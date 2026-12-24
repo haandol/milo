@@ -22,14 +22,46 @@ Milo is a self-hosted software factory based on [OpenAI Symphony](https://github
 
 ## How it works
 
+This is Milo with Linear as the tracker. Jira Cloud, GitHub Issues and CloudWatch alarms take the same place.
+
 ```mermaid
-flowchart LR
-  Ticket --> Analysis --> Decision{"A person<br/>confirms"} --> Plan --> Build --> Evaluation
-  Evaluation -->|"fails"| Build
-  Evaluation -->|"passes"| PR["Pull request"] --> Review["Review tier<br/>+ CI"] --> Merge
+flowchart TB
+  Linear["<b>Linear</b><br/>issue labeled milo"]
+  GitHub["<b>GitHub</b><br/>pull request and CI"]
+  Team["<b>Your team</b><br/>in the web console"]
+
+  subgraph AWS["Your AWS account"]
+    subgraph Control["Control plane"]
+      direction LR
+      Dispatcher["<b>Dispatcher</b><br/>Lambda<br/>every minute"] -->|"starts"| Conductor["<b>Conductor</b><br/>Step Functions<br/>one per run"]
+    end
+    API["<b>Console and API</b><br/>CloudFront, Lambda"]
+
+    subgraph Runtime["Code Runtime: Codex in an isolated AgentCore microVM per task"]
+      direction LR
+      Analyze --> Plan --> Build --> Evaluate
+      Evaluate -->|"fails"| Build
+    end
+    State[("<b>State</b><br/>Aurora DSQL, S3")]
+    Bedrock["<b>Amazon Bedrock</b><br/>OpenAI model"]
+  end
+
+  Linear <-->|"1 · poll issues<br/>5 · comment, state"| Control
+  GitHub <-->|"4 · pull request,<br/>CI, merge"| Control
+  Team -->|"3 · confirm<br/>the decision"| API
+  Control -->|"2 · run each task"| Runtime
+  Control <--> State
+  API <--> State
+  Runtime -->|"model calls"| Bedrock
 ```
 
-A web console, in English and Korean, shows every step and is where people confirm decisions. Milo has no servers to keep running: it uses Lambda, Step Functions, Aurora DSQL and Bedrock AgentCore. [How Milo works](docs/how-milo-works.md) explains each step.
+1. **Pick up.** Milo polls Linear for issues in an active state with the required label, here `milo`. There is no webhook to set up.
+2. **Analyze.** An agent reads the repository and turns the issue into scenarios to satisfy. If something is missing, Milo asks in a comment and you edit the issue.
+3. **Confirm.** A person confirms the decision for a new feature or a contract change in the web console, in English or Korean. A bug fix goes straight on.
+4. **Build and review.** Agents plan, build and evaluate until the checks and scenarios pass. Milo then opens a pull request, gives it a review tier and follows its CI. Your team merges it, or Milo does if you turned that on.
+5. **Report back.** Milo keeps one status comment on the issue and moves its state, up to done after the merge.
+
+Generated code never reaches credentials, and only the control plane writes to Linear and GitHub. There are no servers to keep running. [How Milo works](docs/how-milo-works.md) explains each step, and [Architecture](docs/architecture.md) the trust boundaries.
 
 ## Quick start
 
