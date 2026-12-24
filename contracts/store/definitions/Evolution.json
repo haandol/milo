@@ -1,0 +1,382 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Evolution.json",
+  "description": "Current owners confirm exact candidate revisions. The complete compatible combination activates atomically.",
+  "type": "object",
+  "properties": {
+    "preparationDigest": {
+      "type": "string"
+    },
+    "requestBasis": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "analysisPreview": {
+      "anyOf": [
+        {
+          "$ref": "Analysis.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reviewId": {
+      "type": "string"
+    },
+    "reviewRevision": {
+      "type": "number"
+    },
+    "requestId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "evidenceDigest": {
+      "type": "string"
+    },
+    "before": {
+      "type": "object",
+      "properties": {
+        "baselineId": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "ontologyId": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "profileId": {
+          "type": "string"
+        },
+        "sourceSha": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "baselineId",
+        "digest",
+        "ontologyId",
+        "profileId",
+        "sourceSha"
+      ]
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "$ref": "EvolutionTarget.json"
+      }
+    },
+    "proposalIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "$ref": "BusinessScenario.json"
+      }
+    },
+    "status": {
+      "enum": [
+        "adopted",
+        "proposed",
+        "rejected"
+      ],
+      "type": "string"
+    },
+    "rejection": {
+      "description": "Why a bundle stopped waiting without activation: a person rejected it (`actorId`), or Milo ended it\nbecause its improvement batch's pull request closed unmerged or a new comparison replaced it (`null`).",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "actorId": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "at": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "actorId",
+            "at",
+            "reason"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "approvals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "targetId": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "at": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "actorId",
+          "at",
+          "digest",
+          "targetId"
+        ]
+      }
+    },
+    "adoptedBy": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "adoptedAt": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "activation": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "baselineId": {
+              "type": "string"
+            },
+            "ontologyId": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "profileId": {
+              "type": "string"
+            },
+            "sourceSha": {
+              "type": "string"
+            },
+            "comparison": {
+              "description": "For an improvement batch's bundle: the comparison that allowed it and its effect. An unconfirmed effect\nnames the administrator who saw it and activated anyway, and when.",
+              "type": "object",
+              "properties": {
+                "benchmarkId": {
+                  "type": "string"
+                },
+                "effect": {
+                  "enum": [
+                    "confirmed",
+                    "unconfirmed"
+                  ],
+                  "type": "string"
+                },
+                "acknowledgedBy": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "acknowledgedAt": {
+                  "type": [
+                    "null",
+                    "number"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "acknowledgedAt",
+                "acknowledgedBy",
+                "benchmarkId",
+                "effect"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "baselineId",
+            "ontologyId",
+            "profileId",
+            "sourceSha"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reflections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "confirmed",
+              "unknown",
+              "violated"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "before": {
+                  "enum": [
+                    "failed",
+                    "passed",
+                    "unknown"
+                  ],
+                  "type": "string"
+                },
+                "after": {
+                  "enum": [
+                    "failed",
+                    "passed",
+                    "unknown"
+                  ],
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "after",
+                "before",
+                "id"
+              ]
+            }
+          },
+          "changeDigest": {
+            "type": "string"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "changeDigest",
+          "paths",
+          "reason",
+          "runId",
+          "scenarios",
+          "verdict"
+        ]
+      }
+    },
+    "humanRework": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "actorId": {
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "at": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "actorId",
+          "at",
+          "description",
+          "runId"
+        ]
+      }
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "activation",
+    "adoptedAt",
+    "adoptedBy",
+    "analysisPreview",
+    "approvals",
+    "before",
+    "createdAt",
+    "evidenceDigest",
+    "humanRework",
+    "id",
+    "preparationDigest",
+    "projectId",
+    "proposalIds",
+    "reflections",
+    "requestBasis",
+    "requestId",
+    "reviewId",
+    "reviewRevision",
+    "revision",
+    "scenarios",
+    "status",
+    "targets",
+    "updatedAt"
+  ]
+}

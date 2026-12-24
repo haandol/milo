@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "WriteSettlement.json",
+  "description": "How an administrator settled a write: `not_applied` (the receipt is `failed` and the logical change's next\nwrite is admitted again), `rewritten` — the publication made its pull request, which a person then\nrewrote so no commit holds the write's tree (the receipt is `confirmed`; Milo records the pull request\nwithout a head of its own) — or `unidentified`: the write's tree is on its pull request but no read can\nsingle out its commit (the receipt is `confirmed`; Milo records no head of its own for that write).\n`ended_with_batch` settles an improvement batch's publication whose pull request a person rewrote, as an\nadministrator ends the batch: the receipt is `confirmed` without a result and Milo records no pull request\nfor it, which stays the person's.",
+  "type": "object",
+  "properties": {
+    "outcome": {
+      "enum": [
+        "ended_with_batch",
+        "not_applied",
+        "rewritten",
+        "unidentified"
+      ],
+      "type": "string"
+    },
+    "actorId": {
+      "type": "string"
+    },
+    "at": {
+      "type": "number"
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "actorId",
+    "at",
+    "outcome",
+    "reason"
+  ]
+}

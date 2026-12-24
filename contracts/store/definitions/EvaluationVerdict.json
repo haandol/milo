@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "EvaluationVerdict.json",
+  "description": "What the evaluation chose after a result that did not pass: re-build keeps the plan and fixes the build,\nre-plan revises how the scenarios are tested, accept takes scenarios no plan could execute as they are. The\nevaluator's claim, never evidence that anything passed.",
+  "type": "object",
+  "properties": {
+    "next": {
+      "enum": [
+        "accept",
+        "rebuild",
+        "replan"
+      ],
+      "type": "string"
+    },
+    "feedback": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "feedback",
+    "next"
+  ]
+}

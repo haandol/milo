@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ReviewAssessment.json",
+  "type": "object",
+  "properties": {
+    "summary": {
+      "type": "string"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "ReviewFinding.json"
+      }
+    },
+    "impacts": {
+      "type": "object",
+      "properties": {
+        "ontology": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "needed",
+                "unknown",
+                "unnecessary"
+              ],
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "reason",
+            "status"
+          ]
+        },
+        "workflow": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "needed",
+                "unknown",
+                "unnecessary"
+              ],
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "reason",
+            "status"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "ontology",
+        "workflow"
+      ]
+    },
+    "proposals": {
+      "type": "array",
+      "items": {
+        "$ref": "ReviewProposal.json"
+      }
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "findings",
+    "impacts",
+    "proposals",
+    "summary",
+    "uncertainties"
+  ]
+}

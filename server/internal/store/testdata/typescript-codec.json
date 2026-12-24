@@ -1,0 +1,52 @@
+{
+  "fingerprints": [
+    [
+      "event",
+      "delivery-1",
+      "be096185d9038375f9bf8e625370f4906c6992f8ecd284d4f03791f02b1b603a"
+    ],
+    [
+      "",
+      "",
+      "4eec4c87a217269876989a0d38ac1c596d9406c820f58ca5a4e9b8df43e2e3af"
+    ],
+    [
+      "webhook",
+      "한글 값 😀",
+      "dc84bf6c52c8f6fe2250b68643de873edb5d4429cfcf0260f18953975cb2175c"
+    ]
+  ],
+  "redactionInput": "a registered-sensitive b | plain-token-value and plain-token-value-longer | hook%20secret%2Fwith%3Fchars%26%3D | hook secret/with?chars&= | index-one-value index-two-value named-b-later named-b-value short | {not json but braces | token-%F0%9F%98%80-emoji-value | 재료-비밀-값-여덟 | %EC%9E%AC%EB%A3%8C-%EB%B9%84%EB%B0%80-%EA%B0%92-%EC%97%AC%EB%8D%9F | nothing here",
+  "redactionOutput": "a [redacted] b | [redacted] and [redacted]-longer | [redacted] | [redacted] | [redacted] [redacted] [redacted] named-b-value short | [redacted] | [redacted] | [redacted] | [redacted] | nothing here",
+  "credentials": [
+    {
+      "token": "plain-token-value",
+      "webhookSecret": "hook secret/with?chars&="
+    },
+    {
+      "token": "{\"2\":\"index-two-value\",\"b\":\"named-b-value\",\"1\":\"index-one-value\",\"b\":\"named-b-later\",\"n\":12345678901,\"s\":\"short\"}"
+    },
+    {
+      "token": "{not json but braces",
+      "username": "user"
+    },
+    {
+      "token": "token-😀-emoji-value"
+    },
+    {
+      "token": "plain-token",
+      "webhookSecret": "plain-token-value-longer"
+    }
+  ],
+  "sealed": {
+    "projectId": "project-1",
+    "id": "credential-1",
+    "credential": {
+      "token": "sealed-by-typescript",
+      "username": "u",
+      "webhookSecret": "w"
+    },
+    "sealed": "igQOl1EfNUALPNyu.UOKFKjBT6vbYPf1EeNlGsg==.rHzpyKOYH/ezA3KcbgCW4/2sJKeB+S8ggjUSQ6YSwm7mwKJCI8LeLodwQB/ggZgSp7G3EL/5mdp8Yr1Guuj+PiOudA=="
+  },
+  "lenientFingerprint": "be096185d9038375f9bf8e625370f4906c6992f8ecd284d4f03791f02b1b603a"
+}

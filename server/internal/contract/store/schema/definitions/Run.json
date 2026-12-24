@@ -1,0 +1,1121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Run.json",
+  "type": "object",
+  "properties": {
+    "iterationId": {
+      "type": "string"
+    },
+    "evolutionId": {
+      "type": "string"
+    },
+    "reviewId": {
+      "type": "string"
+    },
+    "reviewGeneration": {
+      "type": "number"
+    },
+    "reviewRevision": {
+      "type": "number"
+    },
+    "reviewGuidanceSnapshot": {
+      "$ref": "ReviewAssessment.json"
+    },
+    "requiredScenarios": {
+      "type": "array",
+      "items": {
+        "$ref": "BusinessScenario.json"
+      }
+    },
+    "reviewSnapshot": {
+      "$ref": "ReviewEvidence.json"
+    },
+    "requestSnapshot": {
+      "anyOf": [
+        {
+          "$ref": "FrozenRequest.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "factoryDraft": {
+      "description": "A baseline run's factory-definition draft, fixed when it was admitted: the draft revision and its digest. The\nrun verifies that revision when its commit has no `MILO.md`; a later draft waits for the next baseline.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "number"
+            },
+            "digest": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "revision"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "analysisSnapshot": {
+      "anyOf": [
+        {
+          "$ref": "Analysis.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "analysisResult": {
+      "$ref": "Analysis.json"
+    },
+    "businessVerification": {
+      "$ref": "BusinessVerification.json",
+      "description": "Derived from actual file changes and trusted checks against the frozen business scenarios, never a model success flag."
+    },
+    "publicationBranch": {
+      "description": "Fixed before the first publication write; reading a lost result back uses the same branch.",
+      "type": "string"
+    },
+    "publicationDraft": {
+      "description": "The draft decision fixed with the branch, so a settled receipt never depends on a recomputed rule.",
+      "type": "boolean"
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "limits": {
+          "$ref": "Limits.json"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "limits"
+      ]
+    },
+    "kind": {
+      "enum": [
+        "analysis",
+        "baseline",
+        "change",
+        "decision",
+        "ontology",
+        "pull_check",
+        "pull_land",
+        "pull_repair",
+        "pull_review",
+        "review"
+      ],
+      "type": "string"
+    },
+    "requestId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "logicalKey": {
+      "type": "string"
+    },
+    "actorId": {
+      "type": "string"
+    },
+    "originalActorId": {
+      "type": "string"
+    },
+    "resumedBy": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "$ref": "RunStatus.json"
+    },
+    "stage": {
+      "type": "string"
+    },
+    "reason": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "sourceSha": {
+      "type": "string"
+    },
+    "baselineId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "ontologyId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "profile": {
+      "$ref": "Profile.json"
+    },
+    "decisionIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "decisionRevisions": {
+      "type": "array",
+      "items": {
+        "$ref": "FrozenDecision.json"
+      }
+    },
+    "basis": {
+      "type": "string"
+    },
+    "activeMs": {
+      "type": "number"
+    },
+    "rounds": {
+      "type": "number"
+    },
+    "activeSince": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "cancelRequested": {
+      "type": "boolean"
+    },
+    "cancelRequestedAt": {
+      "description": "When the pending cancellation was first recorded; the 30-second termination deadline counts from it.",
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "stopJudged": {
+      "description": "When the dispatcher's judgement first found the work's stop (its cancellation or allowance end) come, for\nthat stop: a stop whose every notice was lost ends within 30 seconds of this judgement.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "stop": {
+              "type": "number"
+            },
+            "at": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "at",
+            "stop"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "segmentSpanned": {
+      "description": "The conductor the work named when the dispatcher recorded its end as unconfirmed and sent the span of the\nexecution segment that record ended: a step of that conductor that still ends the same segment sends none.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "stoppedByHold": {
+      "description": "The pending stop intent came only from its request's hold: the work then ends held, and continues once\nthe hold is released, even when its end is established only after that. Any other stop clears it.",
+      "type": "boolean"
+    },
+    "predecessorId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "changes": {
+      "description": "The latest round's changes against the base commit: what the run delivers and its evidence describes.",
+      "type": "array",
+      "items": {
+        "$ref": "FileChange.json"
+      }
+    },
+    "checkpoint": {
+      "description": "Where the next round of a change run starts: the base commit plus these changes. Absent or `null` until a\nround advanced it, which means the base commit itself. See `changeStart`.",
+      "anyOf": [
+        {
+          "$ref": "RunCheckpoint.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "CheckResult.json"
+      }
+    },
+    "workflowObservations": {
+      "description": "Trusted execution evidence is preserved with the run and the round that produced it.",
+      "type": "array",
+      "items": {
+        "$ref": "WorkflowObservation.json"
+      }
+    },
+    "attempts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "round": {
+            "type": "number"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "CheckResult.json"
+            }
+          },
+          "summary": {
+            "type": "string"
+          },
+          "workflowObservations": {
+            "type": "array",
+            "items": {
+              "$ref": "WorkflowObservation.json"
+            }
+          },
+          "businessVerification": {
+            "$ref": "BusinessVerification.json",
+            "description": "Derived from actual file changes and trusted checks against the frozen business scenarios, never a model success flag."
+          },
+          "changes": {
+            "description": "The round's actual changes, kept when the round left the approved scope and later rounds replace them.",
+            "type": "array",
+            "items": {
+              "$ref": "FileChange.json"
+            }
+          },
+          "stalled": {
+            "description": "A model process of the round wrote nothing for the stall period and the round was stopped.",
+            "type": "boolean"
+          },
+          "stalledProcess": {
+            "description": "For a stalled round, the process that wrote nothing; absent means the modifying process.",
+            "enum": [
+              "evaluating",
+              "modifying",
+              "planning"
+            ],
+            "type": "string"
+          },
+          "isolationViolated": {
+            "description": "The trusted runner saw this round cross an isolation boundary; it is evidence only.",
+            "type": "boolean"
+          },
+          "start": {
+            "$ref": "RoundStart.json",
+            "description": "The fixed start point the round worked from."
+          },
+          "roundPaths": {
+            "description": "Paths whose state this round changed relative to its start point.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "workspace": {
+            "$ref": "WorkspaceCacheUse.json",
+            "description": "Whether the round reused the request's cached workspace, and why it was made again."
+          },
+          "workId": {
+            "description": "The execution whose result this round accepted, so a later step never accepts it again.",
+            "type": "string"
+          },
+          "planRevision": {
+            "description": "The plan revision the round built from.",
+            "type": "number"
+          },
+          "hooks": {
+            "description": "The workspace hooks the trusted runner reported for the round.",
+            "type": "array",
+            "items": {
+              "$ref": "HookResult.json"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "checks",
+          "round",
+          "summary"
+        ]
+      }
+    },
+    "model": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "toolVersion": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "usage": {
+      "anyOf": [
+        {
+          "$ref": "Usage.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "costEstimate": {
+      "$ref": "RunCostEstimate.json",
+      "description": "The cost estimate the write that ended the run froze at that end's prices; absent while the run is not\nended, and for an end while any of the four prices was unset ('단가 없음'). Never changed after that end."
+    },
+    "rateLimits": {
+      "description": "The latest rate-limit windows Codex reported during the run.",
+      "anyOf": [
+        {
+          "$ref": "RateLimitSnapshot.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "retry": {
+      "description": "An infrastructure failure (runtime not ready, connection lost) the scheduler retries after `dueAt`:\n10 s × 2^(failures − 1), capped by the profile's retry wait. It consumes neither rounds nor active time.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "failures": {
+              "type": "number"
+            },
+            "dueAt": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "dueAt",
+            "failures"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "execution": {
+      "description": "Operational settings and the turn limit pinned when the run was dispatched.",
+      "type": "object",
+      "properties": {
+        "stallMs": {
+          "type": "number"
+        },
+        "readTimeoutMs": {
+          "type": "number"
+        },
+        "maxTurns": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "maxTurns",
+        "readTimeoutMs",
+        "stallMs"
+      ]
+    },
+    "conductor": {
+      "description": "The conductor that currently advances the run, recorded when the run is claimed. Only that conductor's\nsteps may start work for the run or record its outcome; a step of any other conductor is refused.\n`confirmed` once the conductor's own execution is known to exist. `step` names the invocation of the\nconductor's step that currently advances the run: each invocation records its own when it begins, so of\ntwo invocations of the same step — a retried state machine task — only the later one may write.\n`ended` once the end of the conductor's execution is known (the dispatcher pass that end started\nrecords it): the conductor never counts as running again, whatever the running executions list.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "since": {
+              "type": "number"
+            },
+            "confirmed": {
+              "type": "boolean"
+            },
+            "step": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "ended": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "confirmed",
+            "id",
+            "since",
+            "step"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "workId": {
+      "description": "The execution the run's current step started, recorded before it is sent; a later step follows it.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "settlement": {
+      "description": "An administrator's settlement of the run's end after reads could not confirm it; absent otherwise.",
+      "anyOf": [
+        {
+          "$ref": "AdministratorSettlement.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "resultId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "resultRevision": {
+      "type": "number"
+    },
+    "screens": {
+      "description": "The preview screens of the latest round; the images are kept as separate screen records.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "screenId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "side": {
+            "enum": [
+              "base",
+              "candidate"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "captured",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "reason",
+          "route",
+          "screenId",
+          "side",
+          "status"
+        ]
+      }
+    },
+    "uiTestReport": {
+      "description": "The latest evaluation's UI test report, as the pull request body and the console list show it; the steps are\nin its `uiTestReports` record. Removed when an evaluation reports none or a new build is accepted.",
+      "type": "object",
+      "properties": {
+        "reportId": {
+          "type": "string"
+        },
+        "round": {
+          "type": "number"
+        },
+        "planRevision": {
+          "type": "number"
+        },
+        "status": {
+          "enum": [
+            "ran",
+            "skipped"
+          ],
+          "type": "string"
+        },
+        "skipReason": {
+          "anyOf": [
+            {
+              "enum": [
+                "no_tests",
+                "not_run",
+                "scenario_failed",
+                "time_exhausted",
+                "unproven"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scenarios": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "scenarioId": {
+                "type": "string"
+              },
+              "base": {
+                "enum": [
+                  "failed",
+                  "not_run",
+                  "passed"
+                ],
+                "type": "string"
+              },
+              "candidate": {
+                "enum": [
+                  "failed",
+                  "not_run",
+                  "passed"
+                ],
+                "type": "string"
+              },
+              "screenshots": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "base",
+              "candidate",
+              "scenarioId",
+              "screenshots"
+            ]
+          }
+        },
+        "refused": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "planRevision",
+        "refused",
+        "reportId",
+        "round",
+        "scenarios",
+        "skipReason",
+        "status"
+      ]
+    },
+    "pullTask": {
+      "description": "For `pull_review` and `pull_check`: the pull request and the exact remote state the task was admitted for.",
+      "type": "object",
+      "properties": {
+        "pullId": {
+          "type": "string"
+        },
+        "headSha": {
+          "type": "string"
+        },
+        "baseSha": {
+          "type": "string"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "failures": {
+          "description": "A CI repair's evidence: each failing required CI and the provider's redacted, bounded failure text.",
+          "type": "array",
+          "items": {
+            "$ref": "CiFailure.json"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "baseSha",
+        "fingerprint",
+        "headSha",
+        "pullId"
+      ]
+    },
+    "benchmark": {
+      "description": "A replay of an evaluation case for a benchmark comparison: it works from the case's fixed source version\nand inputs under one profile, never publishes, and is no request's work.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "arm": {
+          "enum": [
+            "candidate",
+            "current"
+          ],
+          "type": "string"
+        },
+        "caseKey": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "arm",
+        "caseKey",
+        "id"
+      ]
+    },
+    "improvement": {
+      "description": "The Factory Milo loop's improvement request: a change run of no ticket request that works the points of one\npattern review in one workspace, plan → build → evaluate like a product request, its evaluation the\nbenchmark comparison of the definition it built. Its result is published as one commit of one pull request.",
+      "type": "object",
+      "properties": {
+        "reviewId": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "ImprovementPoint.json"
+          }
+        },
+        "commit": {
+          "description": "The one commit the run publishes once its evaluation decided: its final changes.",
+          "type": "array",
+          "items": {
+            "$ref": "FileChange.json"
+          }
+        },
+        "baseDefinition": {
+          "description": "The MILO.md digest of the commit the batch works from (`null`: it has none), recorded when its work\nstarts: a definition the project had before the batch is never held as the batch's change.",
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "comparedRound": {
+          "description": "The build round the current comparison evaluates; a later build starts a comparison of its own.",
+          "type": "number"
+        },
+        "comparedContent": {
+          "description": "The MILO.md text that comparison compared (`null`: the build left it as the base has it).",
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "evaluations": {
+          "description": "Each evaluation's failures, in order: the same failures ending three rounds stop the request.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "round": {
+                "type": "number"
+              },
+              "failures": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "failures",
+              "round"
+            ]
+          }
+        },
+        "published": {
+          "description": "Whether that commit is published.",
+          "type": "boolean"
+        },
+        "caseIds": {
+          "description": "The kept evaluation cases its comparison replays, fixed when the batch started; archiving one later\nleaves it in. Active cases beyond the comparison's case limit are named as left out.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "casesLeftOut": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "originRunIds": {
+          "description": "The grouped requests' change runs whose fixed probes the comparisons replay, fixed when the request was made.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "comparisonIds": {
+          "description": "Every comparison the request's evaluations started, whose replays spend the request's allowance.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "enforcingChecks": {
+          "description": "The registered checks whose failures the batch's latest build is answerable for: those it added to\n`MILO.md` and those whose files it changed. Absent when it answers for none, as on a batch built before it\nwas recorded.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "weakening": {
+          "description": "What the batch's changes weaken against its base; such a batch's definition is never activated.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unconfirmed": {
+          "description": "What only a person can judge as weakening or not, such as removed instruction lines; it stays a draft.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evolutionId": {
+          "description": "The bundle and comparison of the pull request head's definition, once it was published.",
+          "type": "string"
+        },
+        "benchmarkId": {
+          "type": "string"
+        },
+        "draftReason": {
+          "description": "Why the pull request stays a draft; the compared head is the candidate definition's source commit.",
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "comparing": {
+          "description": "The comparison of the batch that is starting (`id`, since `at`), from before its definition is read until\nits bundle and comparison are recorded or it starts nothing. Meanwhile an administrator cannot end the\nbatch, and an ended batch is never claimed, so no ended batch gets a bundle or a comparison. A claim\nlives only as long as its comparison may still record; an older one refuses nothing.",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "at": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "at",
+            "id"
+          ]
+        },
+        "ended": {
+          "description": "Why the batch ended before it was presented or decided, by Milo (`actorId` null: its publication could no\nlonger be admitted) or by an administrator. An ended batch is published and compared no more, and the\nfindings it held count again.",
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "actorId": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "at": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "actorId",
+            "at",
+            "reason"
+          ]
+        },
+        "deactivated": {
+          "description": "When the activated batch's definition stopped being the project's active profile: `actorId` activated\n`profileId` in its place at `at`, a rollback when that is the profile the batch replaced. The batch's\nadopted state ends there, once; its recurrence watch then proposes no rollback of it and counts no\nlater work as its own.",
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "number"
+            },
+            "actorId": {
+              "type": "string"
+            },
+            "profileId": {
+              "type": "string"
+            },
+            "rollback": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "actorId",
+            "at",
+            "profileId",
+            "rollback"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "caseIds",
+        "casesLeftOut",
+        "points",
+        "reviewId"
+      ]
+    },
+    "evaluationProbes": {
+      "description": "Evaluation probes fixed by the first evaluation of the current plan revision; never part of the modifier's input.",
+      "type": "array",
+      "items": {
+        "$ref": "EvaluationProbe.json"
+      }
+    },
+    "evaluationUiTests": {
+      "description": "UI tests fixed by the first evaluation of the current plan revision, also when its judge stalled; never part\nof the modifier's input.",
+      "type": "array",
+      "items": {
+        "$ref": "UiTest.json"
+      }
+    },
+    "phase": {
+      "description": "The phase a change run's next or current execution works; absent before its first, which plans. Recorded\nas each phase's result is accepted, so a resumed run continues where it stood.",
+      "enum": [
+        "building",
+        "evaluating",
+        "planning"
+      ],
+      "type": "string"
+    },
+    "phaseSince": {
+      "description": "When the change run began the current execution of its recorded phase; an execution a later step follows\nkeeps the time its phase began. Absent before the first phase starts.",
+      "type": "number"
+    },
+    "templateError": {
+      "description": "Why the run's latest execution ended on its work template, kept as the reason of the draft its changes\nare then delivered as, on every path that records the delivery. Cleared when the run is resumed or\nrecords a new attempt.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "plans": {
+      "description": "The plans the change run adopted, oldest first; the last one is current.",
+      "type": "array",
+      "items": {
+        "$ref": "EvaluationPlan.json"
+      }
+    },
+    "evaluation": {
+      "description": "The latest evaluation: the evaluator's choice and feedback, and what the run followed. Its feedback goes only\nto the phase it followed — a re-plan's to the next plan, a re-build's to the next build. Absent before any.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "round": {
+              "type": "number"
+            },
+            "planRevision": {
+              "type": "number"
+            },
+            "verdict": {
+              "$ref": "EvaluationVerdict.json"
+            },
+            "followed": {
+              "enum": [
+                "accept",
+                "pass",
+                "rebuild",
+                "replan",
+                "stop"
+              ],
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "followed",
+            "planRevision",
+            "round",
+            "verdict"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "planAttempts": {
+      "description": "The plan phases the change run worked, the first plan included; at most 1 + REPLAN_LIMIT.",
+      "type": "number"
+    },
+    "planRejection": {
+      "description": "Why the control service did not adopt the run's latest plan; the next plan receives it. Null once one is adopted.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "phaseWorkIds": {
+      "description": "The plan and evaluation executions whose results the run accepted, the latest few, so none is followed again.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "planReview": {
+      "description": "Approved scenarios a plan reported as not executable as approved; the request then returned to its decision.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "problems": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "scenarioId": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "reason",
+                  "scenarioId"
+                ]
+              }
+            },
+            "at": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "at",
+            "problems"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "pullReview": {
+      "description": "The validated output of a `pull_review` and the review revision that produced it; candidate evidence only.",
+      "type": "object",
+      "properties": {
+        "review": {
+          "$ref": "PullReview.json"
+        },
+        "revision": {
+          "$ref": "ReviewRevision.json"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "review",
+        "revision"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "activeMs",
+    "activeSince",
+    "actorId",
+    "attempts",
+    "baselineId",
+    "basis",
+    "cancelRequested",
+    "changes",
+    "checks",
+    "createdAt",
+    "decisionIds",
+    "decisionRevisions",
+    "id",
+    "kind",
+    "logicalKey",
+    "model",
+    "ontologyId",
+    "originalActorId",
+    "predecessorId",
+    "profile",
+    "projectId",
+    "reason",
+    "requestId",
+    "resultId",
+    "resumedBy",
+    "revision",
+    "rounds",
+    "sourceSha",
+    "stage",
+    "status",
+    "toolVersion",
+    "updatedAt",
+    "usage"
+  ]
+}

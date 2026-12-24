@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TensionMeasure.json",
+  "description": "A loop's tension pair over a window, from the canonical records alone. Completion is the share of the requests\nwhose work ended in the window that merged; cost is the model tokens and active time spent per merged request.\nThe Factory Milo loop counts its own pattern reviews, improvement work and comparisons into the cost, since the\nfactory it improves pays for them. Every value is null where nothing ended, never 0 or success.",
+  "type": "object",
+  "properties": {
+    "goal": {
+      "enum": [
+        "ci_first_pass",
+        "completion_rate"
+      ],
+      "type": "string"
+    },
+    "tension": {
+      "enum": [
+        "cost",
+        "rounds"
+      ],
+      "type": "string"
+    },
+    "ended": {
+      "description": "Requests whose work ended in the window, and those of them that merged.",
+      "type": "number"
+    },
+    "completed": {
+      "type": "number"
+    },
+    "completionRate": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "ciFirstPass": {
+      "description": "Merged requests whose first published head passed every required CI, among those where it is known.",
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "tokensPerCompleted": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "activeMsPerCompleted": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "roundsPerCompleted": {
+      "type": [
+        "null",
+        "number"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "activeMsPerCompleted",
+    "ciFirstPass",
+    "completed",
+    "completionRate",
+    "ended",
+    "goal",
+    "roundsPerCompleted",
+    "tension",
+    "tokensPerCompleted"
+  ]
+}

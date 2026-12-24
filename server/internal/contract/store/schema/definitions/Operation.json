@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Operation.json",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "cancel_merge",
+        "ci_repair",
+        "ci_rerun",
+        "integrate",
+        "label",
+        "merge",
+        "publish",
+        "review_request",
+        "tier_comment",
+        "tier_label"
+      ],
+      "type": "string"
+    },
+    "actorId": {
+      "type": "string"
+    },
+    "targetId": {
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "confirmed",
+        "failed",
+        "sent",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "fingerprint": {
+      "type": "string"
+    },
+    "result": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "transmissionStarted": {
+      "type": "boolean"
+    },
+    "settlement": {
+      "description": "Set when an administrator settled a write that reads could not establish.",
+      "anyOf": [
+        {
+          "$ref": "WriteSettlement.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "refused": {
+      "description": "Set on a `failed` receipt the provider certainly refused once its transmission had started, such as a\ncommit past the provider's limits: nothing of it applied, so it holds no later write back.",
+      "type": "boolean"
+    },
+    "intent": {
+      "description": "For a publication, integration or CI repair commit: what reading it back needs; see {@link WriteIntent}.",
+      "anyOf": [
+        {
+          "$ref": "WriteIntent.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tierWrite": {
+      "description": "For a tier label, tier comment or review request Milo showed or asked for: see {@link TierWrite}.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "tier_label"
+            },
+            "tier": {
+              "$ref": "ReviewTier.json"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "tier"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "tier_comment"
+            },
+            "digest": {
+              "type": "string"
+            },
+            "shows": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "kind",
+            "shows"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "review_request"
+            },
+            "headSha": {
+              "type": "string"
+            },
+            "tier": {
+              "$ref": "ReviewTier.json"
+            },
+            "identities": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "digest": {
+              "type": "string"
+            },
+            "required": {
+              "type": "number"
+            },
+            "ruleOnly": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "headSha",
+            "identities",
+            "kind",
+            "required",
+            "ruleOnly",
+            "tier"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unrecorded": {
+      "description": "For a tier write: set when it is confirmed and cleared together with Milo's pull request record of what it\nleft, so a confirmed write whose record was lost (a failed store transaction, an ended invocation) is read\nback and recorded, and a processing mode that does not allow it withdraws it.",
+      "type": "boolean"
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "actorId",
+    "createdAt",
+    "fingerprint",
+    "id",
+    "key",
+    "kind",
+    "projectId",
+    "result",
+    "revision",
+    "state",
+    "targetId",
+    "transmissionStarted",
+    "updatedAt"
+  ]
+}

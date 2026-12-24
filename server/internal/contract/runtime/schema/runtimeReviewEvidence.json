@@ -1,0 +1,1558 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "runtimeReviewEvidence.json",
+  "type": "object",
+  "properties": {
+    "reviewId": {
+      "$ref": "id.json"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "session",
+        "workflow",
+        "pattern"
+      ]
+    },
+    "pattern": {
+      "type": "object",
+      "properties": {
+        "causes": {
+          "minItems": 1,
+          "maxItems": 7,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "requirement_unclear",
+              "knowledge_gap",
+              "instruction_ignored",
+              "environment_gap",
+              "evaluation_inaccurate",
+              "workflow_inefficient",
+              "incidental"
+            ]
+          }
+        },
+        "findings": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "reviewId": {
+                "$ref": "id.json"
+              },
+              "findingId": {
+                "$ref": "id.json"
+              },
+              "requestId": {
+                "$ref": "id.json"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "cause": {
+                "type": "string",
+                "enum": [
+                  "requirement_unclear",
+                  "knowledge_gap",
+                  "instruction_ignored",
+                  "environment_gap",
+                  "evaluation_inaccurate",
+                  "workflow_inefficient",
+                  "incidental"
+                ]
+              }
+            },
+            "required": [
+              "reviewId",
+              "findingId",
+              "requestId",
+              "summary",
+              "cause"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "checkRequiredCauses": {
+          "minItems": 1,
+          "maxItems": 7,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "requirement_unclear",
+              "knowledge_gap",
+              "instruction_ignored",
+              "environment_gap",
+              "evaluation_inaccurate",
+              "workflow_inefficient",
+              "incidental"
+            ]
+          }
+        }
+      },
+      "required": [
+        "causes",
+        "findings"
+      ],
+      "additionalProperties": false
+    },
+    "iterationId": {
+      "$ref": "id.json"
+    },
+    "requestId": {
+      "anyOf": [
+        {
+          "$ref": "id.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ontologyEnabled": {
+      "type": "boolean"
+    },
+    "sessions": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "$ref": "id.json"
+          },
+          "revision": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "baseline",
+              "ontology",
+              "analysis",
+              "decision",
+              "change"
+            ]
+          },
+          "sourceSha": {
+            "type": "string",
+            "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+          },
+          "baselineId": {
+            "anyOf": [
+              {
+                "$ref": "id.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ontologyId": {
+            "anyOf": [
+              {
+                "$ref": "id.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "profile": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "id.json"
+              },
+              "projectId": {
+                "$ref": "id.json"
+              },
+              "revision": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "createdAt": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "updatedAt": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "evolutionId": {
+                "$ref": "id.json"
+              },
+              "name": {
+                "type": "string"
+              },
+              "checks": {
+                "type": "array",
+                "items": {
+                  "$ref": "check.json"
+                }
+              },
+              "requiredCi": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "limits": {
+                "$ref": "limits.json"
+              },
+              "stages": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "baseline",
+                    "ontology",
+                    "analysis",
+                    "decision",
+                    "change",
+                    "review"
+                  ]
+                }
+              },
+              "harnessInstructions": {
+                "type": "string"
+              },
+              "extensions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "compatible": {
+                "type": "boolean"
+              },
+              "validated": {
+                "type": "boolean"
+              },
+              "parentId": {
+                "anyOf": [
+                  {
+                    "$ref": "id.json"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "workflow": {
+                "$ref": "workflow.json"
+              },
+              "source": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "commit": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "digest": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "commit",
+                      "digest"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "factory": {
+                "$ref": "factorySettings.json"
+              },
+              "instructionsTemplate": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "projectId",
+              "revision",
+              "createdAt",
+              "updatedAt",
+              "name",
+              "checks",
+              "requiredCi",
+              "limits",
+              "stages",
+              "harnessInstructions",
+              "extensions",
+              "compatible",
+              "validated",
+              "parentId"
+            ],
+            "additionalProperties": false
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "id.json"
+                },
+                "revision": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "digest": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "revision",
+                "digest"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "analysis": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "bug",
+                      "feature",
+                      "contract_change",
+                      "no_change",
+                      "clarification"
+                    ]
+                  },
+                  "summary": {
+                    "$ref": "text.json"
+                  },
+                  "affectedPaths": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "path.json"
+                    }
+                  },
+                  "checkCandidates": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "$ref": "text.json"
+                    }
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "evidence.json"
+                    }
+                  },
+                  "importance": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "medium",
+                      "high",
+                      "unknown"
+                    ]
+                  },
+                  "uncertainties": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "text.json"
+                    }
+                  },
+                  "contractChanges": {
+                    "type": "boolean"
+                  },
+                  "workScope": {
+                    "$ref": "workScope.json"
+                  },
+                  "discrepancies": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "contractDiscrepancy.json"
+                    }
+                  },
+                  "otherRepositories": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500,
+                      "allOf": [
+                        {
+                          "pattern": "\\S"
+                        }
+                      ],
+                      "$ref": "text.json"
+                    }
+                  },
+                  "subtasks": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "allOf": [
+                            {
+                              "pattern": "\\S"
+                            }
+                          ],
+                          "$ref": "text.json"
+                        },
+                        "goal": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4000,
+                          "allOf": [
+                            {
+                              "pattern": "\\S"
+                            }
+                          ],
+                          "$ref": "text.json"
+                        },
+                        "dependsOn": {
+                          "maxItems": 20,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "title",
+                        "goal",
+                        "dependsOn"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "discoveries": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "allOf": [
+                            {
+                              "pattern": "\\S"
+                            }
+                          ],
+                          "$ref": "text.json"
+                        },
+                        "summary": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4000,
+                          "allOf": [
+                            {
+                              "pattern": "\\S"
+                            }
+                          ],
+                          "$ref": "text.json"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "summary"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "ticketReview": {
+                    "$ref": "ticketReviewOutput.json"
+                  },
+                  "baselineId": {
+                    "$ref": "id.json"
+                  },
+                  "sourceSha": {
+                    "type": "string",
+                    "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+                  },
+                  "ontologyId": {
+                    "anyOf": [
+                      {
+                        "$ref": "id.json"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "requestRevision": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "baselineRevision": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "ontologyRevision": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "requestSourceRevision": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "summary",
+                  "affectedPaths",
+                  "checkCandidates",
+                  "evidence",
+                  "importance",
+                  "uncertainties",
+                  "contractChanges",
+                  "baselineId",
+                  "sourceSha",
+                  "ontologyId",
+                  "requestRevision"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "id.json"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "object",
+                    "properties": {
+                      "provider": {
+                        "type": "string",
+                        "enum": [
+                          "direct",
+                          "github",
+                          "jira",
+                          "linear",
+                          "cloudwatch"
+                        ]
+                      },
+                      "objectId": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "provider",
+                      "objectId",
+                      "revision",
+                      "url"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "body",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "awaiting_user",
+              "awaiting_external",
+              "completed",
+              "failed",
+              "cancelled",
+              "unknown"
+            ]
+          },
+          "stage": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelRequested": {
+            "type": "boolean"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "$ref": "path.json"
+                },
+                "content": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 4000000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "encoding": {
+                  "type": "string",
+                  "enum": [
+                    "utf8",
+                    "base64"
+                  ]
+                },
+                "executable": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "path",
+                "content",
+                "encoding"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "$ref": "text.json"
+                },
+                "command": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "exitCode": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "passed",
+                    "failed",
+                    "unknown"
+                  ]
+                },
+                "durationMs": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "summary": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "command",
+                "exitCode",
+                "status",
+                "durationMs",
+                "summary"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "workflowObservations": {
+            "type": "array",
+            "items": {
+              "$ref": "runtimeWorkflowObservation.json"
+            }
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "round": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "checks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "$ref": "text.json"
+                      },
+                      "command": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "exitCode": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "passed",
+                          "failed",
+                          "unknown"
+                        ]
+                      },
+                      "durationMs": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "summary": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "command",
+                      "exitCode",
+                      "status",
+                      "durationMs",
+                      "summary"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "workflowObservations": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "runtimeWorkflowObservation.json"
+                  }
+                },
+                "businessVerification": {
+                  "type": "object",
+                  "properties": {
+                    "assessment": {
+                      "$ref": "businessAssessment.json"
+                    },
+                    "sourceSha": {
+                      "type": "string",
+                      "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+                    },
+                    "scopeDigest": {
+                      "type": "string"
+                    },
+                    "changeDigest": {
+                      "type": "string"
+                    },
+                    "checkDigest": {
+                      "type": "string"
+                    },
+                    "profileDigest": {
+                      "type": "string"
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "passed",
+                        "violated",
+                        "unknown"
+                      ]
+                    },
+                    "reasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "sharedScope": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "$ref": "id.json"
+                          },
+                          "contextIds": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "id.json"
+                            }
+                          },
+                          "responsibility": {
+                            "type": "string"
+                          },
+                          "paths": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "path.json"
+                            }
+                          },
+                          "ruleIds": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "id.json"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "contextIds",
+                          "responsibility",
+                          "paths",
+                          "ruleIds"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "workUnits": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "$ref": "id.json"
+                          },
+                          "contextId": {
+                            "$ref": "id.json"
+                          },
+                          "paths": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "path.json"
+                            }
+                          },
+                          "ruleIds": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "id.json"
+                            }
+                          },
+                          "handoffIds": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "id.json"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "contextId",
+                          "paths",
+                          "ruleIds",
+                          "handoffIds"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "scenarios": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "$ref": "id.json"
+                          },
+                          "criterion": {
+                            "type": "string"
+                          },
+                          "input": {
+                            "type": "string"
+                          },
+                          "expectedOutcome": {
+                            "type": "string"
+                          },
+                          "ruleIds": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "id.json"
+                            }
+                          },
+                          "handoffIds": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "id.json"
+                            }
+                          },
+                          "checkRefs": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "passed",
+                              "failed",
+                              "unknown"
+                            ]
+                          },
+                          "checks": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "$ref": "text.json"
+                                },
+                                "command": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "exitCode": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "passed",
+                                    "failed",
+                                    "unknown"
+                                  ]
+                                },
+                                "durationMs": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "summary": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "command",
+                                "exitCode",
+                                "status",
+                                "durationMs",
+                                "summary"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "behavior": {
+                            "type": "string",
+                            "enum": [
+                              "changed",
+                              "preserved"
+                            ]
+                          },
+                          "evidence": {
+                            "type": "string",
+                            "enum": [
+                              "executed",
+                              "unexecuted",
+                              "none"
+                            ]
+                          },
+                          "probe": {
+                            "$ref": "probeReceipt.json"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "criterion",
+                          "input",
+                          "expectedOutcome",
+                          "ruleIds",
+                          "handoffIds",
+                          "checkRefs",
+                          "status",
+                          "checks"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "sourceSha",
+                    "scopeDigest",
+                    "changeDigest",
+                    "checkDigest",
+                    "profileDigest",
+                    "verdict",
+                    "reasons",
+                    "sharedScope",
+                    "workUnits",
+                    "scenarios"
+                  ],
+                  "additionalProperties": false
+                },
+                "changes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "$ref": "path.json"
+                      },
+                      "content": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 4000000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "encoding": {
+                        "type": "string",
+                        "enum": [
+                          "utf8",
+                          "base64"
+                        ]
+                      },
+                      "executable": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "content",
+                      "encoding"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "round",
+                "checks",
+                "summary"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "businessVerification": {
+            "type": "object",
+            "properties": {
+              "assessment": {
+                "$ref": "businessAssessment.json"
+              },
+              "sourceSha": {
+                "type": "string",
+                "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+              },
+              "scopeDigest": {
+                "type": "string"
+              },
+              "changeDigest": {
+                "type": "string"
+              },
+              "checkDigest": {
+                "type": "string"
+              },
+              "profileDigest": {
+                "type": "string"
+              },
+              "verdict": {
+                "type": "string",
+                "enum": [
+                  "passed",
+                  "violated",
+                  "unknown"
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "sharedScope": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "id.json"
+                    },
+                    "contextIds": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "id.json"
+                      }
+                    },
+                    "responsibility": {
+                      "type": "string"
+                    },
+                    "paths": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "path.json"
+                      }
+                    },
+                    "ruleIds": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "id.json"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "contextIds",
+                    "responsibility",
+                    "paths",
+                    "ruleIds"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "workUnits": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "id.json"
+                    },
+                    "contextId": {
+                      "$ref": "id.json"
+                    },
+                    "paths": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "path.json"
+                      }
+                    },
+                    "ruleIds": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "id.json"
+                      }
+                    },
+                    "handoffIds": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "id.json"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "contextId",
+                    "paths",
+                    "ruleIds",
+                    "handoffIds"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "scenarios": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "id.json"
+                    },
+                    "criterion": {
+                      "type": "string"
+                    },
+                    "input": {
+                      "type": "string"
+                    },
+                    "expectedOutcome": {
+                      "type": "string"
+                    },
+                    "ruleIds": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "id.json"
+                      }
+                    },
+                    "handoffIds": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "id.json"
+                      }
+                    },
+                    "checkRefs": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "passed",
+                        "failed",
+                        "unknown"
+                      ]
+                    },
+                    "checks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "$ref": "text.json"
+                          },
+                          "command": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "exitCode": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "passed",
+                              "failed",
+                              "unknown"
+                            ]
+                          },
+                          "durationMs": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "command",
+                          "exitCode",
+                          "status",
+                          "durationMs",
+                          "summary"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "behavior": {
+                      "type": "string",
+                      "enum": [
+                        "changed",
+                        "preserved"
+                      ]
+                    },
+                    "evidence": {
+                      "type": "string",
+                      "enum": [
+                        "executed",
+                        "unexecuted",
+                        "none"
+                      ]
+                    },
+                    "probe": {
+                      "$ref": "probeReceipt.json"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "criterion",
+                    "input",
+                    "expectedOutcome",
+                    "ruleIds",
+                    "handoffIds",
+                    "checkRefs",
+                    "status",
+                    "checks"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "sourceSha",
+              "scopeDigest",
+              "changeDigest",
+              "checkDigest",
+              "profileDigest",
+              "verdict",
+              "reasons",
+              "sharedScope",
+              "workUnits",
+              "scenarios"
+            ],
+            "additionalProperties": false
+          },
+          "plans": {
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "$ref": "evaluationPlan.json"
+            }
+          },
+          "evaluation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "round": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "planRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "verdict": {
+                    "$ref": "evaluationVerdict.json"
+                  },
+                  "followed": {
+                    "type": "string",
+                    "enum": [
+                      "pass",
+                      "rebuild",
+                      "replan",
+                      "accept",
+                      "stop"
+                    ]
+                  }
+                },
+                "required": [
+                  "round",
+                  "planRevision",
+                  "verdict",
+                  "followed"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resultId": {
+            "anyOf": [
+              {
+                "$ref": "id.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rounds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "activeMs": {
+            "type": "number",
+            "minimum": 0
+          },
+          "budgetId": {
+            "$ref": "id.json"
+          }
+        },
+        "required": [
+          "runId",
+          "revision",
+          "kind",
+          "sourceSha",
+          "baselineId",
+          "ontologyId",
+          "profile",
+          "decisions",
+          "analysis",
+          "request",
+          "status",
+          "stage",
+          "reason",
+          "cancelRequested",
+          "changes",
+          "checks",
+          "workflowObservations",
+          "resultId",
+          "rounds",
+          "activeMs",
+          "budgetId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "id.json"
+          },
+          "runId": {
+            "$ref": "id.json"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "scope",
+              "change",
+              "check",
+              "workflow",
+              "outcome",
+              "decision",
+              "feedback",
+              "finding"
+            ]
+          },
+          "value": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "id",
+          "runId",
+          "kind",
+          "value",
+          "digest"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "$ref": "businessScenario.json"
+      }
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "signalDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "reviewId",
+    "kind",
+    "iterationId",
+    "requestId",
+    "ontologyEnabled",
+    "sessions",
+    "observations",
+    "scenarios",
+    "missing"
+  ],
+  "additionalProperties": false
+}

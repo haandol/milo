@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "EvaluationCase.json",
+  "description": "A scenario of a merged Milo pull request proven by executed evidence, kept with what a replay needs: its\nfixed probe and receipts, the source version and the request revision, model and decisions it was made\nunder. It serves only comparisons of execution methods and never gates a product change.",
+  "type": "object",
+  "properties": {
+    "status": {
+      "enum": [
+        "active",
+        "archived"
+      ],
+      "type": "string"
+    },
+    "archived": {
+      "description": "Who archived it and why; an archived case leaves new comparisons and keeps its history.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "actorId": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "at": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "actorId",
+            "at",
+            "reason"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "requestId": {
+      "type": "string"
+    },
+    "runId": {
+      "type": "string"
+    },
+    "pullId": {
+      "type": "string"
+    },
+    "scenario": {
+      "$ref": "BusinessScenario.json"
+    },
+    "probe": {
+      "$ref": "EvaluationProbe.json"
+    },
+    "receipt": {
+      "$ref": "ProbeReceipt.json"
+    },
+    "sourceSha": {
+      "description": "The source version the change was made from, which a replay starts from again.",
+      "type": "string"
+    },
+    "mergedSha": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "baselineId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "ontologyId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "decisionIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "decisionRevisions": {
+      "type": "array",
+      "items": {
+        "$ref": "FrozenDecision.json"
+      }
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "archived",
+    "baselineId",
+    "createdAt",
+    "decisionIds",
+    "decisionRevisions",
+    "id",
+    "mergedSha",
+    "ontologyId",
+    "probe",
+    "projectId",
+    "pullId",
+    "receipt",
+    "requestId",
+    "revision",
+    "runId",
+    "scenario",
+    "sourceSha",
+    "status",
+    "updatedAt"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reviewImpact.json",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "needed",
+        "unnecessary",
+        "unknown"
+      ]
+    },
+    "reason": {
+      "$ref": "text.json"
+    }
+  },
+  "required": [
+    "status",
+    "reason"
+  ],
+  "additionalProperties": false
+}

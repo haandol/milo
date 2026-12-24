@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "evaluationPlan.json",
+  "type": "object",
+  "properties": {
+    "revision": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "scenarios": {
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+        "$ref": "plannedScenario.json"
+      }
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 8000
+    },
+    "replanOf": {
+      "type": "object",
+      "properties": {
+        "round": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "feedback": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        }
+      },
+      "required": [
+        "round",
+        "feedback"
+      ],
+      "additionalProperties": false
+    },
+    "createdAt": {
+      "type": "number",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "revision",
+    "scenarios",
+    "notes",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}

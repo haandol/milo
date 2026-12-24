@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FrozenRequest.json",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "enum": [
+            "cloudwatch",
+            "direct",
+            "github",
+            "jira",
+            "linear"
+          ],
+          "type": "string"
+        },
+        "objectId": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "url": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "objectId",
+        "provider",
+        "revision",
+        "url"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "body",
+    "id",
+    "source",
+    "title"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "CiCheck.json",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "headSha": {
+      "type": "string"
+    },
+    "baseSha": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "status": {
+      "enum": [
+        "failed",
+        "passed",
+        "pending",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "trusted": {
+      "type": "boolean"
+    },
+    "enforced": {
+      "type": "boolean"
+    },
+    "execution": {
+      "description": "The provider's identity of the execution this result comes from, such as a check run or build id; a\nre-run is a new execution with a new identity. Absent or null when the provider names none.",
+      "type": [
+        "null",
+        "string"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "baseSha",
+    "enforced",
+    "headSha",
+    "name",
+    "status",
+    "trusted"
+  ]
+}

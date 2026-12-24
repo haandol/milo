@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TierFloor.json",
+  "description": "A human raise. It stays the minimum tier while the pull request is open, across re-reviews and heads.",
+  "type": "object",
+  "properties": {
+    "tier": {
+      "$ref": "ReviewTier.json"
+    },
+    "actorId": {
+      "type": "string"
+    },
+    "at": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "actorId",
+    "at",
+    "tier"
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "decisionScope.json",
+  "type": "object",
+  "properties": {
+    "contextIds": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "id.json"
+      }
+    },
+    "ruleIds": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "id.json"
+      }
+    },
+    "handoffIds": {
+      "type": "array",
+      "items": {
+        "$ref": "id.json"
+      }
+    },
+    "scenarioIds": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "id.json"
+      }
+    },
+    "owner": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "allOf": [
+            {
+              "pattern": "^(?![\\s\\S]*\\\\)(?!\\/)(?![\\s\\S]*\\/\\/)(?![\\s\\S]*\\/$)(?!(?:[\\s\\S]*\\/)?\\.\\.?(?:\\/|$))[^\\x00-\\x1f]+$"
+            },
+            {
+              "pattern": "^docs\\/adr\\/.+\\.md$"
+            }
+          ],
+          "$ref": "path.json"
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000,
+          "allOf": [
+            {
+              "pattern": "\\S"
+            }
+          ],
+          "$ref": "text.json"
+        },
+        "boundary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000,
+          "allOf": [
+            {
+              "pattern": "\\S"
+            }
+          ],
+          "$ref": "text.json"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "reuse",
+            "amend",
+            "new",
+            "branch"
+          ]
+        },
+        "rationale": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100000,
+              "allOf": [
+                {
+                  "pattern": "\\S"
+                }
+              ],
+              "$ref": "text.json"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "branchOf": {
+          "anyOf": [
+            {
+              "$ref": "path.json"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "question",
+        "boundary",
+        "mode",
+        "rationale",
+        "branchOf"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "contextIds",
+    "ruleIds",
+    "handoffIds",
+    "scenarioIds",
+    "owner"
+  ],
+  "additionalProperties": false
+}

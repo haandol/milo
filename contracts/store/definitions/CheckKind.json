@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "CheckKind.json",
+  "description": "What a registered check verifies. It never changes how the check runs or is judged; it decides the project's\nverification strength (see `verificationStrength`).",
+  "enum": [
+    "architecture",
+    "build",
+    "lint",
+    "other",
+    "test",
+    "type"
+  ],
+  "type": "string"
+}

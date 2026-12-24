@@ -1,0 +1,931 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Profile.json",
+  "type": "object",
+  "properties": {
+    "evolutionId": {
+      "type": "string"
+    },
+    "workflow": {
+      "type": "object",
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "stage": {
+                "enum": [
+                  "analysis",
+                  "baseline",
+                  "change",
+                  "decision",
+                  "ontology",
+                  "review"
+                ],
+                "type": "string"
+              },
+              "stepId": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "stage",
+              "stepId"
+            ]
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "stage": {
+                "enum": [
+                  "analysis",
+                  "baseline",
+                  "change",
+                  "decision",
+                  "ontology",
+                  "review"
+                ],
+                "type": "string"
+              },
+              "purpose": {
+                "type": "string"
+              },
+              "responsibility": {
+                "type": "string"
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "outputs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "preconditions": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "adopted_baseline",
+                    "analyzed_request",
+                    "approval_on_new_contract",
+                    "cumulative_budget",
+                    "current_authority",
+                    "current_merge_policy",
+                    "fixed_basis",
+                    "ontology_enabled",
+                    "registered_development_checks"
+                  ],
+                  "type": "string"
+                }
+              },
+              "requiredChecks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "command": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "kind": {
+                      "enum": [
+                        "architecture",
+                        "build",
+                        "lint",
+                        "other",
+                        "test",
+                        "type"
+                      ],
+                      "type": "string"
+                    },
+                    "timeoutMs": {
+                      "type": "number"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "command",
+                    "name"
+                  ]
+                }
+              },
+              "stopRules": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "approval_missing",
+                    "authority_lost",
+                    "basis_changed",
+                    "budget_exhausted",
+                    "cancelled",
+                    "check_failed",
+                    "outcome_unknown",
+                    "project_inactive",
+                    "scope_changed",
+                    "termination_unknown"
+                  ],
+                  "type": "string"
+                }
+              },
+              "contextIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "ruleIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "adrPaths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "decisionIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "adrPaths",
+              "contextIds",
+              "decisionIds",
+              "id",
+              "inputs",
+              "outputs",
+              "preconditions",
+              "purpose",
+              "requiredChecks",
+              "responsibility",
+              "ruleIds",
+              "stage",
+              "stopRules"
+            ]
+          }
+        },
+        "handoffs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "artifacts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "artifacts",
+              "from",
+              "to"
+            ]
+          }
+        },
+        "references": {
+          "type": "object",
+          "properties": {
+            "baseline": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "number"
+                },
+                "sourceSha": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "revision",
+                "sourceSha"
+              ]
+            },
+            "contextIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "ruleIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "adrs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "quote": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "digest",
+                  "path",
+                  "quote"
+                ]
+              }
+            },
+            "decisions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "number"
+                  },
+                  "digest": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "digest",
+                  "id",
+                  "revision"
+                ]
+              }
+            },
+            "ontology": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "revision"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "adrs",
+            "baseline",
+            "contextIds",
+            "decisions",
+            "ruleIds"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "entries",
+        "handoffs",
+        "steps"
+      ]
+    },
+    "name": {
+      "type": "string"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "DevelopmentCheck.json"
+      }
+    },
+    "requiredCi": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "limits": {
+      "$ref": "Limits.json"
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "$ref": "TaskKind.json"
+      }
+    },
+    "harnessInstructions": {
+      "type": "string"
+    },
+    "extensions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "compatible": {
+      "type": "boolean"
+    },
+    "validated": {
+      "type": "boolean"
+    },
+    "parentId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "source": {
+      "description": "Set when the candidate came from the repository's factory definition.",
+      "anyOf": [
+        {
+          "$ref": "FactorySource.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "factory": {
+      "type": "object",
+      "properties": {
+        "tracker": {
+          "type": "object",
+          "properties": {
+            "writeBack": {
+              "type": "boolean"
+            },
+            "states": {
+              "type": "object",
+              "properties": {
+                "ticketReviewed": {
+                  "type": "string"
+                },
+                "started": {
+                  "type": "string"
+                },
+                "review": {
+                  "type": "string"
+                },
+                "done": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "activeStates": {
+              "description": "Ticket states in which work starts and continues; absent means every received ticket is eligible.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "terminalStates": {
+              "description": "Ticket states that end work.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "requiredLabels": {
+              "description": "Labels a ticket must all carry for work to start or continue. Milo's ticket review label is not one: a ticket\ngets it only once its review passed, and the review needs the ticket taken in first.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "landing": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "ciRetries": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "preview": {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "port": {
+              "type": "number"
+            },
+            "routes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "readySeconds": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "command",
+            "port",
+            "routes"
+          ]
+        },
+        "uiTest": {
+          "type": "object",
+          "properties": {
+            "seed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "seedSeconds": {
+              "type": "number"
+            },
+            "accounts": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "password",
+                  "username"
+                ]
+              }
+            },
+            "login": {
+              "type": "object",
+              "properties": {
+                "route": {
+                  "type": "string"
+                },
+                "username": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "by": {
+                          "type": "string",
+                          "const": "role"
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "by",
+                        "name",
+                        "role"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "by": {
+                          "type": "string",
+                          "const": "name"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "by",
+                        "name"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "by": {
+                          "type": "string",
+                          "const": "testId"
+                        },
+                        "testId": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "by",
+                        "testId"
+                      ]
+                    }
+                  ]
+                },
+                "password": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "by": {
+                          "type": "string",
+                          "const": "role"
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "by",
+                        "name",
+                        "role"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "by": {
+                          "type": "string",
+                          "const": "name"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "by",
+                        "name"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "by": {
+                          "type": "string",
+                          "const": "testId"
+                        },
+                        "testId": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "by",
+                        "testId"
+                      ]
+                    }
+                  ]
+                },
+                "submit": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "by": {
+                          "type": "string",
+                          "const": "role"
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "by",
+                        "name",
+                        "role"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "by": {
+                          "type": "string",
+                          "const": "name"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "by",
+                        "name"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "by": {
+                          "type": "string",
+                          "const": "testId"
+                        },
+                        "testId": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "by",
+                        "testId"
+                      ]
+                    }
+                  ]
+                },
+                "success": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "hidden",
+                            "visible"
+                          ],
+                          "type": "string"
+                        },
+                        "target": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "by": {
+                                  "type": "string",
+                                  "const": "role"
+                                },
+                                "role": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "additionalProperties": false,
+                              "required": [
+                                "by",
+                                "name",
+                                "role"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "by": {
+                                  "type": "string",
+                                  "const": "name"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "additionalProperties": false,
+                              "required": [
+                                "by",
+                                "name"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "by": {
+                                  "type": "string",
+                                  "const": "testId"
+                                },
+                                "testId": {
+                                  "type": "string"
+                                }
+                              },
+                              "additionalProperties": false,
+                              "required": [
+                                "by",
+                                "testId"
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "target"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "text"
+                        },
+                        "text": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "text"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "path"
+                        },
+                        "route": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "route"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "password",
+                "route",
+                "submit",
+                "username"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "description": "A UI test report lane over the preview; review evidence only."
+        },
+        "agent": {
+          "type": "object",
+          "properties": {
+            "maxTurns": {
+              "description": "Turns one round may take on the same Codex thread.",
+              "type": "number"
+            },
+            "retryBackoffMaxMs": {
+              "description": "The cap of the exponential wait before an infrastructure retry.",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "hooks": {
+          "type": "object",
+          "properties": {
+            "afterCreate": {
+              "type": "string"
+            },
+            "beforeRun": {
+              "type": "string"
+            },
+            "afterRun": {
+              "type": "string"
+            },
+            "beforeRemove": {
+              "type": "string"
+            },
+            "timeoutMs": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tools": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "metrics": {
+          "type": "object",
+          "properties": {
+            "goal": {
+              "enum": [
+                "ci_first_pass",
+                "completion_rate"
+              ],
+              "type": "string"
+            },
+            "tension": {
+              "enum": [
+                "cost",
+                "rounds"
+              ],
+              "type": "string"
+            },
+            "windowDays": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "goal",
+            "tension",
+            "windowDays"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "description": "Ticket write-back, landing and preview settings of the factory definition."
+    },
+    "instructionsTemplate": {
+      "description": "Whether `harnessInstructions` is a strict work prompt template: a factory definition's body, or one carried\non unchanged. Absent or false means plain text, as an administrator's own instructions always are.",
+      "type": "boolean"
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "checks",
+    "compatible",
+    "createdAt",
+    "extensions",
+    "harnessInstructions",
+    "id",
+    "limits",
+    "name",
+    "parentId",
+    "projectId",
+    "requiredCi",
+    "revision",
+    "stages",
+    "updatedAt",
+    "validated"
+  ]
+}

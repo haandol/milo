@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TicketReview.json",
+  "description": "The review of one ticket content: one record per logical request and content digest, so the same content is\nreviewed once whichever input revision carries it. A record is written with its verdict, and its verdict,\nitems and scenarios never change; changed content is another record. Two things are added later: Milo's\nconfirmation of its label on a pass, and the withdrawal once a person took that label off. Only a withdrawn\nrecord is written again, by the review that withdrawal started.",
+  "type": "object",
+  "properties": {
+    "logicalKey": {
+      "type": "string"
+    },
+    "connectionId": {
+      "type": "string"
+    },
+    "objectId": {
+      "type": "string"
+    },
+    "digest": {
+      "description": "The digest of the reviewed content: the ticket's title and its body without Milo's ticket review section.",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "TicketReviewStatus.json"
+    },
+    "items": {
+      "$ref": "TicketReviewItems.json"
+    },
+    "scenarios": {
+      "description": "The success conditions with their check methods; plan, build and evaluation work from these.",
+      "type": "array",
+      "items": {
+        "$ref": "TicketReviewScenario.json"
+      }
+    },
+    "missing": {
+      "description": "The required items the ticket does not state, in item order; empty for a pass.",
+      "type": "array",
+      "items": {
+        "$ref": "TicketReviewRequiredItem.json"
+      }
+    },
+    "questions": {
+      "description": "What the requester has to answer by editing the ticket; empty for a pass.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "basis": {
+      "description": "Where the verdict came from: the analysis that reviewed the content, or the ticket's own review section,\nonce Milo had no record of it.",
+      "enum": [
+        "analysis",
+        "ticket"
+      ],
+      "type": "string"
+    },
+    "runId": {
+      "description": "The analysis run that reviewed the content; null when the verdict was recovered from the ticket.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "labelConfirmedAt": {
+      "description": "When Milo confirmed its ticket review label on the ticket for this pass: its label write succeeded, or the\nlabel was on the ticket the pass was recovered from. Only a confirmed label gates the ticket — edits while\nit is on are recorded but not used, and its absence on a later read is a person taking it off. A refused or\nunclear write confirms nothing and is written again.",
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "withdrawnAt": {
+      "description": "When a person took the confirmed label off: the verdict no longer stands for the content, which is reviewed\nagain even when it is unchanged. A withdrawn record counts as no record.",
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "basis",
+    "connectionId",
+    "createdAt",
+    "digest",
+    "id",
+    "items",
+    "logicalKey",
+    "missing",
+    "objectId",
+    "projectId",
+    "questions",
+    "revision",
+    "runId",
+    "scenarios",
+    "status",
+    "updatedAt"
+  ]
+}

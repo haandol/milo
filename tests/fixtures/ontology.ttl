@@ -1,0 +1,54 @@
+@prefix m: <urn:ontology-writer:model:> .
+@prefix onto: <urn:ontology-writer:vocabulary:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+m:orders a onto:BoundedContext ;
+  rdfs:label "Orders" ;
+  onto:definition "Authorized order lookup." .
+
+m:order a onto:BusinessConcept ;
+  rdfs:label "Order" ;
+  onto:definition "An authorized order lookup" ;
+  onto:inContext m:orders .
+
+m:customer a onto:Actor ;
+  rdfs:label "Customer" ;
+  onto:definition "A customer requests an order lookup." ;
+  onto:performs m:request-lookup , m:return-order .
+
+m:order-lookup a onto:Process ;
+  rdfs:label "Order lookup" ;
+  onto:definition "A customer requests and receives an authorized order." ;
+  onto:startCondition "The customer requests an order." ;
+  onto:businessOutcome "The customer receives the permitted order." ;
+  onto:openScope "none"^^onto:NoOpenScope ;
+  onto:status "Proposed" ;
+  onto:hasStep m:request-lookup , m:return-order .
+
+m:request-lookup a onto:Step ;
+  rdfs:label "Request lookup" ;
+  onto:definition "The customer requests an authorized lookup." ;
+  onto:stepKind "system" ;
+  onto:inContext m:orders ;
+  onto:uses m:order ;
+  onto:flowsTo m:return-order .
+
+m:return-order a onto:Step ;
+  rdfs:label "Return order" ;
+  onto:definition "Only the permitted order is returned." ;
+  onto:stepKind "system" ;
+  onto:inContext m:orders ;
+  onto:uses m:order .
+
+m:authorized-lookup a onto:BusinessRule ;
+  rdfs:label "Authorized lookup" ;
+  onto:definition "Order lookup and its result remain limited to authorized users." ;
+  onto:basisKind "contract" ;
+  onto:basis "The confirmed order access contract." ;
+  onto:constrains m:request-lookup , m:return-order .
+
+m:lookup-criterion a onto:ObservationCriterion ;
+  rdfs:label "Permitted lookup" ;
+  onto:startCondition "A customer requests an order." ;
+  onto:observedResult "The permitted order is returned." ;
+  onto:criterionOf m:order-lookup .

@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TierRubric.json",
+  "description": "The active criteria an administrator validated. Rubrics may add escalations but never relax the fixed\ncategories, the weakening rule or the human floor, so none of those appear here as options.",
+  "type": "object",
+  "properties": {
+    "business": {
+      "type": "object",
+      "properties": {
+        "coreContexts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "coreRules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "coreContexts",
+        "coreRules"
+      ]
+    },
+    "complexity": {
+      "type": "object",
+      "properties": {
+        "low": {
+          "$ref": "TierBound.json"
+        },
+        "medium": {
+          "$ref": "TierBound.json"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "low",
+        "medium"
+      ]
+    },
+    "fixedPaths": {
+      "type": "object",
+      "properties": {
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "instructions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ci": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "policy": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "contracts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "infrastructure": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "storage": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "ci",
+        "contracts",
+        "infrastructure",
+        "instructions",
+        "permissions",
+        "policy",
+        "storage"
+      ],
+      "description": "Repository locations per fixed category; an empty list states explicitly that none exists."
+    },
+    "extraHigh": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "paths"
+        ]
+      }
+    },
+    "fastLanes": {
+      "type": "array",
+      "items": {
+        "$ref": "FastLane.json"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "business",
+    "complexity",
+    "extraHigh",
+    "fastLanes",
+    "fixedPaths"
+  ]
+}

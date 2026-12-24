@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "PerspectiveTier.json",
+  "description": "One perspective's judgment; `unknown` means no evidence-backed judgment exists and always reads as high.",
+  "enum": [
+    "high",
+    "low",
+    "medium",
+    "unknown"
+  ],
+  "type": "string"
+}

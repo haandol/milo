@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "change.json",
+  "type": "object",
+  "properties": {
+    "path": {
+      "$ref": "path.json"
+    },
+    "content": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 4000000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "encoding": {
+      "type": "string",
+      "enum": [
+        "utf8",
+        "base64"
+      ]
+    },
+    "executable": {
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "path",
+    "content",
+    "encoding"
+  ],
+  "additionalProperties": false
+}

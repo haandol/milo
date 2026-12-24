@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "DecisionScope.json",
+  "description": "Ownership is a reviewable claim; only an exact user review can confirm a new owner or independent branch.",
+  "type": "object",
+  "properties": {
+    "contextIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ruleIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "handoffIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "scenarioIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "owner": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "boundary": {
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "amend",
+            "branch",
+            "new",
+            "reuse"
+          ],
+          "type": "string"
+        },
+        "rationale": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "branchOf": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "boundary",
+        "branchOf",
+        "mode",
+        "path",
+        "question",
+        "rationale"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "contextIds",
+    "handoffIds",
+    "owner",
+    "ruleIds",
+    "scenarioIds"
+  ]
+}

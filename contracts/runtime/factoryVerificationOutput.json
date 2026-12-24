@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "factoryVerificationOutput.json",
+  "type": "object",
+  "properties": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "preparation": {
+      "maxItems": 2,
+      "type": "array",
+      "items": {
+        "$ref": "hookResult.json"
+      }
+    },
+    "checks": {
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "command": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 4000
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "excluded"
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "tool_missing",
+                  "network",
+                  "failed",
+                  "timed_out"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "check",
+              "installTools",
+              "afterCreate"
+            ]
+          },
+          "exitCode": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "durationMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "name",
+          "command",
+          "status",
+          "reason",
+          "step",
+          "exitCode",
+          "durationMs"
+        ],
+        "additionalProperties": false,
+        "if": {
+          "properties": {
+            "status": {
+              "const": "passed"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "reason": {
+              "type": "null"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "reason": {
+              "not": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "digest",
+    "preparation",
+    "checks"
+  ],
+  "additionalProperties": false
+}

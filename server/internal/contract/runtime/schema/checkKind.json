@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "checkKind.json",
+  "type": "string",
+  "enum": [
+    "type",
+    "lint",
+    "test",
+    "architecture",
+    "build",
+    "other"
+  ]
+}

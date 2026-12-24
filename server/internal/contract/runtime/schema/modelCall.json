@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "modelCall.json",
+  "type": "object",
+  "properties": {
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "startedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "durationMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 28800000
+    },
+    "inputTokens": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outputTokens": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "input": {
+      "maxItems": 16,
+      "type": "array",
+      "items": {
+        "$ref": "modelMessage.json"
+      }
+    },
+    "output": {
+      "maxItems": 16,
+      "type": "array",
+      "items": {
+        "$ref": "modelMessage.json"
+      }
+    },
+    "failed": {
+      "type": "boolean"
+    },
+    "messagesOmitted": {
+      "type": "boolean",
+      "const": true
+    },
+    "earlier": {
+      "type": "object",
+      "properties": {
+        "call": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 21844
+        },
+        "messages": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "call",
+        "messages"
+      ],
+      "additionalProperties": false
+    },
+    "dropped": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "model",
+    "startedAt",
+    "durationMs",
+    "inputTokens",
+    "outputTokens",
+    "input",
+    "output",
+    "failed"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "messagesOmitted": {
+        "const": true
+      }
+    },
+    "required": [
+      "messagesOmitted"
+    ]
+  },
+  "then": {
+    "properties": {
+      "input": {
+        "maxItems": 0
+      },
+      "output": {
+        "maxItems": 0
+      }
+    }
+  }
+}

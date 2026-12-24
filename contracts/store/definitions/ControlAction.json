@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ControlAction.json",
+  "enum": [
+    "baseline_adopt",
+    "baseline_publish",
+    "events_poll",
+    "ontology_adopt",
+    "policy_validate",
+    "pull_classify",
+    "pull_merge",
+    "run_publish"
+  ],
+  "type": "string"
+}

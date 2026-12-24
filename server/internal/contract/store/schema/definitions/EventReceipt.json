@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "EventReceipt.json",
+  "type": "object",
+  "properties": {
+    "connectionId": {
+      "type": "string"
+    },
+    "objectId": {
+      "type": "string"
+    },
+    "sourceRevision": {
+      "type": "string"
+    },
+    "occurredAt": {
+      "type": "number"
+    },
+    "kind": {
+      "enum": [
+        "alarm",
+        "closed",
+        "created",
+        "recovered",
+        "removed",
+        "updated"
+      ],
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "url": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "requestId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "body",
+    "connectionId",
+    "createdAt",
+    "id",
+    "kind",
+    "objectId",
+    "occurredAt",
+    "projectId",
+    "requestId",
+    "revision",
+    "sourceRevision",
+    "title",
+    "updatedAt",
+    "url"
+  ]
+}

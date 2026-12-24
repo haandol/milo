@@ -1,0 +1,80 @@
+{
+  "contexts": [
+    {
+      "id": "orders",
+      "name": "Orders",
+      "meaning": "Authorized order lookup.",
+      "responsibility": "Preserve authorized order lookup and its returned result.",
+      "evidence": [],
+      "sourceVerdict": "inferred"
+    }
+  ],
+  "rules": [
+    {
+      "id": "authorized-lookup",
+      "name": "Authorized lookup",
+      "meaning": "Order lookup and its result remain limited to authorized users.",
+      "contextId": "orders",
+      "stepIds": ["request-lookup", "return-order"],
+      "evidence": [],
+      "sourceVerdict": "inferred",
+      "realizations": [],
+      "unresolvedReason": null
+    }
+  ],
+  "steps": [
+    {
+      "id": "request-lookup",
+      "name": "Request lookup",
+      "meaning": "The customer requests an authorized lookup.",
+      "contextId": "orders",
+      "processId": "order-lookup",
+      "inputs": ["lookup request"],
+      "outputs": ["authorized lookup"],
+      "predecessors": [],
+      "ruleIds": ["authorized-lookup"],
+      "evidence": [],
+      "sourceVerdict": "inferred",
+      "realizations": [],
+      "unresolvedReason": null
+    },
+    {
+      "id": "return-order",
+      "name": "Return order",
+      "meaning": "Only the permitted order is returned.",
+      "contextId": "orders",
+      "processId": "order-lookup",
+      "inputs": ["authorized lookup"],
+      "outputs": ["permitted order"],
+      "predecessors": ["request-lookup"],
+      "ruleIds": ["authorized-lookup"],
+      "evidence": [],
+      "sourceVerdict": "inferred",
+      "realizations": [],
+      "unresolvedReason": null
+    }
+  ],
+  "handoffs": [],
+  "coverage": {
+    "contexts": {
+      "status": "complete",
+      "reason": "The authorized order boundary is represented.",
+      "evidence": []
+    },
+    "rules": {
+      "status": "complete",
+      "reason": "The order access contract reaches the request and returned result.",
+      "evidence": []
+    },
+    "flows": {
+      "status": "complete",
+      "reason": "The lookup and returned result are represented.",
+      "evidence": []
+    },
+    "handoffs": {
+      "status": "not_applicable",
+      "reason": "This fixture's lookup stays inside the order boundary.",
+      "evidence": []
+    }
+  }
+}

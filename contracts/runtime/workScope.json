@@ -1,0 +1,683 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workScope.json",
+  "type": "object",
+  "properties": {
+    "contexts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "id.json"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "allOf": [
+              {
+                "pattern": "\\S"
+              }
+            ],
+            "$ref": "text.json"
+          },
+          "meaning": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "allOf": [
+              {
+                "pattern": "\\S"
+              }
+            ],
+            "$ref": "text.json"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "evidence.json"
+            }
+          },
+          "sourceVerdict": {
+            "type": "string",
+            "enum": [
+              "stated",
+              "inferred",
+              "conflicting",
+              "unconfirmed"
+            ]
+          },
+          "responsibility": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "allOf": [
+              {
+                "pattern": "\\S"
+              }
+            ],
+            "$ref": "text.json"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "meaning",
+          "evidence",
+          "sourceVerdict",
+          "responsibility"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "id.json"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "allOf": [
+              {
+                "pattern": "\\S"
+              }
+            ],
+            "$ref": "text.json"
+          },
+          "meaning": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "allOf": [
+              {
+                "pattern": "\\S"
+              }
+            ],
+            "$ref": "text.json"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "evidence.json"
+            }
+          },
+          "sourceVerdict": {
+            "type": "string",
+            "enum": [
+              "stated",
+              "inferred",
+              "conflicting",
+              "unconfirmed"
+            ]
+          },
+          "contextId": {
+            "$ref": "id.json"
+          },
+          "realizations": {
+            "type": "array",
+            "items": {
+              "$ref": "evidence.json"
+            }
+          },
+          "unresolvedReason": {
+            "anyOf": [
+              {
+                "$ref": "text.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stepIds": {
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "meaning",
+          "evidence",
+          "sourceVerdict",
+          "contextId",
+          "realizations",
+          "unresolvedReason",
+          "stepIds"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "id.json"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "allOf": [
+              {
+                "pattern": "\\S"
+              }
+            ],
+            "$ref": "text.json"
+          },
+          "meaning": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "allOf": [
+              {
+                "pattern": "\\S"
+              }
+            ],
+            "$ref": "text.json"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "evidence.json"
+            }
+          },
+          "sourceVerdict": {
+            "type": "string",
+            "enum": [
+              "stated",
+              "inferred",
+              "conflicting",
+              "unconfirmed"
+            ]
+          },
+          "contextId": {
+            "$ref": "id.json"
+          },
+          "realizations": {
+            "type": "array",
+            "items": {
+              "$ref": "evidence.json"
+            }
+          },
+          "unresolvedReason": {
+            "anyOf": [
+              {
+                "$ref": "text.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "processId": {
+            "$ref": "id.json"
+          },
+          "inputs": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "text.json"
+            }
+          },
+          "outputs": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "text.json"
+            }
+          },
+          "predecessors": {
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          },
+          "ruleIds": {
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "meaning",
+          "evidence",
+          "sourceVerdict",
+          "contextId",
+          "realizations",
+          "unresolvedReason",
+          "processId",
+          "inputs",
+          "outputs",
+          "predecessors",
+          "ruleIds"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "handoffs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "id.json"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "allOf": [
+              {
+                "pattern": "\\S"
+              }
+            ],
+            "$ref": "text.json"
+          },
+          "meaning": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "allOf": [
+              {
+                "pattern": "\\S"
+              }
+            ],
+            "$ref": "text.json"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "evidence.json"
+            }
+          },
+          "sourceVerdict": {
+            "type": "string",
+            "enum": [
+              "stated",
+              "inferred",
+              "conflicting",
+              "unconfirmed"
+            ]
+          },
+          "contextId": {
+            "$ref": "id.json"
+          },
+          "realizations": {
+            "type": "array",
+            "items": {
+              "$ref": "evidence.json"
+            }
+          },
+          "unresolvedReason": {
+            "anyOf": [
+              {
+                "$ref": "text.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fromStepId": {
+            "$ref": "id.json"
+          },
+          "toStepId": {
+            "$ref": "id.json"
+          },
+          "eventId": {
+            "$ref": "id.json"
+          },
+          "policyId": {
+            "$ref": "id.json"
+          },
+          "condition": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "allOf": [
+              {
+                "pattern": "\\S"
+              }
+            ],
+            "$ref": "text.json"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "meaning",
+          "evidence",
+          "sourceVerdict",
+          "contextId",
+          "realizations",
+          "unresolvedReason",
+          "fromStepId",
+          "toStepId",
+          "eventId",
+          "policyId",
+          "condition"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "contexts": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "not_applicable",
+                "unknown"
+              ]
+            },
+            "reason": {
+              "$ref": "text.json"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "$ref": "evidence.json"
+              }
+            }
+          },
+          "required": [
+            "status",
+            "reason",
+            "evidence"
+          ],
+          "additionalProperties": false
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "not_applicable",
+                "unknown"
+              ]
+            },
+            "reason": {
+              "$ref": "text.json"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "$ref": "evidence.json"
+              }
+            }
+          },
+          "required": [
+            "status",
+            "reason",
+            "evidence"
+          ],
+          "additionalProperties": false
+        },
+        "flows": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "not_applicable",
+                "unknown"
+              ]
+            },
+            "reason": {
+              "$ref": "text.json"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "$ref": "evidence.json"
+              }
+            }
+          },
+          "required": [
+            "status",
+            "reason",
+            "evidence"
+          ],
+          "additionalProperties": false
+        },
+        "handoffs": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "not_applicable",
+                "unknown"
+              ]
+            },
+            "reason": {
+              "$ref": "text.json"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "$ref": "evidence.json"
+              }
+            }
+          },
+          "required": [
+            "status",
+            "reason",
+            "evidence"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "contexts",
+        "rules",
+        "flows",
+        "handoffs"
+      ],
+      "additionalProperties": false
+    },
+    "basis": {
+      "type": "string",
+      "enum": [
+        "ontology",
+        "source"
+      ]
+    },
+    "concepts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "id.json"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "allOf": [
+              {
+                "pattern": "\\S"
+              }
+            ],
+            "$ref": "text.json"
+          },
+          "meaning": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "allOf": [
+              {
+                "pattern": "\\S"
+              }
+            ],
+            "$ref": "text.json"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "evidence.json"
+            }
+          },
+          "sourceVerdict": {
+            "type": "string",
+            "enum": [
+              "stated",
+              "inferred",
+              "conflicting",
+              "unconfirmed"
+            ]
+          },
+          "contextId": {
+            "$ref": "id.json"
+          },
+          "importance": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "meaning",
+          "evidence",
+          "sourceVerdict",
+          "contextId",
+          "importance"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "workUnits": {
+      "type": "array",
+      "items": {
+        "$ref": "workUnit.json"
+      }
+    },
+    "sharedScope": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "id.json"
+          },
+          "responsibility": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "allOf": [
+              {
+                "pattern": "\\S"
+              }
+            ],
+            "$ref": "text.json"
+          },
+          "contextIds": {
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          },
+          "ruleIds": {
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          },
+          "allowedPaths": {
+            "type": "array",
+            "items": {
+              "$ref": "path.json"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "evidence.json"
+            }
+          },
+          "sourceVerdict": {
+            "type": "string",
+            "enum": [
+              "stated",
+              "inferred",
+              "conflicting",
+              "unconfirmed"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "responsibility",
+          "contextIds",
+          "ruleIds",
+          "allowedPaths",
+          "evidence",
+          "sourceVerdict"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "$ref": "businessScenario.json"
+      }
+    },
+    "importanceEvidence": {
+      "type": "array",
+      "items": {
+        "$ref": "evidence.json"
+      }
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "$ref": "text.json"
+      }
+    }
+  },
+  "required": [
+    "contexts",
+    "rules",
+    "steps",
+    "handoffs",
+    "coverage",
+    "basis",
+    "concepts",
+    "workUnits",
+    "sharedScope",
+    "scenarios",
+    "importanceEvidence",
+    "uncertainties"
+  ],
+  "additionalProperties": false
+}

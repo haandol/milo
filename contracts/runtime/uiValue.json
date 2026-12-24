@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "uiValue.json",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "const": "text"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "from",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "const": "account"
+        },
+        "account": {
+          "type": "string",
+          "pattern": "^(?!constructor$)[a-z][a-z0-9-]{0,31}$"
+        },
+        "field": {
+          "type": "string",
+          "enum": [
+            "username",
+            "password"
+          ]
+        }
+      },
+      "required": [
+        "from",
+        "account",
+        "field"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

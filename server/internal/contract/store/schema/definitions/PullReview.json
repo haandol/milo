@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "PullReview.json",
+  "description": "The review task's candidate output. It is evidence for the conditions of the active rubric only: it cannot\nchange a rubric, a fixed category, a required approval count or a floor, and it never approves a merge.",
+  "type": "object",
+  "properties": {
+    "perspectives": {
+      "type": "array",
+      "items": {
+        "$ref": "PerspectiveReview.json"
+      }
+    },
+    "similar": {
+      "type": "array",
+      "items": {
+        "$ref": "SimilarLocation.json"
+      }
+    },
+    "fixedCategories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "$ref": "FixedCategory.json"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "Evidence.json"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "category",
+          "evidence",
+          "reason"
+        ]
+      }
+    },
+    "newStructure": {
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "newIntegration": {
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "newDependency": {
+      "description": "Whether the change adds an external dependency in any form, also one no registered declaration format\nrecords; true makes the novelty perspective high whatever the control service's facts say.",
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "weakening": {
+      "type": "object",
+      "properties": {
+        "weakens": {
+          "type": [
+            "null",
+            "boolean"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "Evidence.json"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "evidence",
+        "reasons",
+        "weakens"
+      ]
+    },
+    "defects": {
+      "type": "array",
+      "items": {
+        "$ref": "ReviewDefect.json"
+      }
+    },
+    "importance": {
+      "$ref": "Importance.json"
+    },
+    "importanceEvidence": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "$ref": "ReviewEffect.json"
+      }
+    },
+    "fastLane": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "purposeMatches": {
+              "type": [
+                "null",
+                "boolean"
+              ]
+            },
+            "changeTypeMatches": {
+              "type": [
+                "null",
+                "boolean"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "changeTypeMatches",
+            "name",
+            "purposeMatches",
+            "reason"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "defects",
+    "effects",
+    "fastLane",
+    "fixedCategories",
+    "importance",
+    "importanceEvidence",
+    "newDependency",
+    "newIntegration",
+    "newStructure",
+    "perspectives",
+    "similar",
+    "uncertainties",
+    "weakening"
+  ]
+}

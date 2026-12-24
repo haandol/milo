@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ReviewObservation.json",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "runId": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "change",
+        "check",
+        "decision",
+        "feedback",
+        "finding",
+        "outcome",
+        "scope",
+        "workflow"
+      ],
+      "type": "string"
+    },
+    "value": {
+      "type": "string"
+    },
+    "digest": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "digest",
+    "id",
+    "kind",
+    "runId",
+    "value"
+  ]
+}

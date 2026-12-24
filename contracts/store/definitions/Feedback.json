@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Feedback.json",
+  "description": "Feedback is review evidence from a project member. It never approves, activates or authorizes work.",
+  "type": "object",
+  "properties": {
+    "targetType": {
+      "enum": [
+        "policy",
+        "pull",
+        "request",
+        "run"
+      ],
+      "type": "string"
+    },
+    "targetId": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "authorId": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "authorId",
+    "body",
+    "createdAt",
+    "id",
+    "projectId",
+    "revision",
+    "targetId",
+    "targetType",
+    "updatedAt"
+  ]
+}

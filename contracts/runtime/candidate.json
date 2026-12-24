@@ -1,0 +1,545 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "candidate.json",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "baseline"
+        },
+        "summary": {
+          "$ref": "text.json"
+        },
+        "coverage": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "$ref": "path.json"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "analyzed",
+                  "excluded",
+                  "unknown"
+                ]
+              },
+              "reason": {
+                "$ref": "text.json"
+              }
+            },
+            "required": [
+              "path",
+              "status",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "change.json"
+          }
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "$ref": "text.json"
+          }
+        },
+        "toolVersion": {
+          "$ref": "text.json"
+        }
+      },
+      "required": [
+        "kind",
+        "summary",
+        "coverage",
+        "changes",
+        "conflicts",
+        "toolVersion"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "ontology"
+        },
+        "turtle": {
+          "$ref": "text.json"
+        },
+        "businessModel": {
+          "$ref": "businessModel.json"
+        },
+        "concepts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "id.json"
+              },
+              "contextId": {
+                "$ref": "id.json"
+              },
+              "name": {
+                "$ref": "text.json"
+              },
+              "meaning": {
+                "$ref": "text.json"
+              },
+              "importance": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "unknown"
+                ]
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "$ref": "evidence.json"
+                }
+              },
+              "sourceVerdict": {
+                "type": "string",
+                "enum": [
+                  "stated",
+                  "inferred",
+                  "conflicting",
+                  "unconfirmed"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "meaning",
+              "importance",
+              "evidence",
+              "sourceVerdict"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "relations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "$ref": "id.json"
+              },
+              "to": {
+                "$ref": "id.json"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "hasPart",
+                  "refersTo",
+                  "correspondsTo"
+                ]
+              },
+              "meaning": {
+                "$ref": "text.json"
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "$ref": "evidence.json"
+                }
+              },
+              "sourceVerdict": {
+                "type": "string",
+                "enum": [
+                  "stated",
+                  "inferred",
+                  "conflicting",
+                  "unconfirmed"
+                ]
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "kind",
+              "meaning",
+              "evidence",
+              "sourceVerdict"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "uncertainties": {
+          "type": "array",
+          "items": {
+            "$ref": "text.json"
+          }
+        },
+        "toolVersion": {
+          "$ref": "text.json"
+        }
+      },
+      "required": [
+        "kind",
+        "turtle",
+        "concepts",
+        "relations",
+        "uncertainties",
+        "toolVersion"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "analysis"
+        },
+        "analysis": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "bug",
+                "feature",
+                "contract_change",
+                "no_change",
+                "clarification"
+              ]
+            },
+            "summary": {
+              "$ref": "text.json"
+            },
+            "affectedPaths": {
+              "type": "array",
+              "items": {
+                "$ref": "path.json"
+              }
+            },
+            "checkCandidates": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "text.json"
+              }
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "$ref": "evidence.json"
+              }
+            },
+            "importance": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "unknown"
+              ]
+            },
+            "uncertainties": {
+              "type": "array",
+              "items": {
+                "$ref": "text.json"
+              }
+            },
+            "contractChanges": {
+              "type": "boolean"
+            },
+            "workScope": {
+              "$ref": "workScope.json"
+            },
+            "discrepancies": {
+              "type": "array",
+              "items": {
+                "$ref": "contractDiscrepancy.json"
+              }
+            },
+            "otherRepositories": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "allOf": [
+                  {
+                    "pattern": "\\S"
+                  }
+                ],
+                "$ref": "text.json"
+              }
+            },
+            "subtasks": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "allOf": [
+                      {
+                        "pattern": "\\S"
+                      }
+                    ],
+                    "$ref": "text.json"
+                  },
+                  "goal": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000,
+                    "allOf": [
+                      {
+                        "pattern": "\\S"
+                      }
+                    ],
+                    "$ref": "text.json"
+                  },
+                  "dependsOn": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                    }
+                  }
+                },
+                "required": [
+                  "key",
+                  "title",
+                  "goal",
+                  "dependsOn"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "discoveries": {
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "allOf": [
+                      {
+                        "pattern": "\\S"
+                      }
+                    ],
+                    "$ref": "text.json"
+                  },
+                  "summary": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000,
+                    "allOf": [
+                      {
+                        "pattern": "\\S"
+                      }
+                    ],
+                    "$ref": "text.json"
+                  }
+                },
+                "required": [
+                  "title",
+                  "summary"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "ticketReview": {
+              "$ref": "ticketReviewOutput.json"
+            }
+          },
+          "required": [
+            "kind",
+            "summary",
+            "affectedPaths",
+            "checkCandidates",
+            "evidence",
+            "importance",
+            "uncertainties",
+            "contractChanges"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kind",
+        "analysis"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "decision"
+        },
+        "title": {
+          "$ref": "text.json"
+        },
+        "body": {
+          "$ref": "text.json"
+        },
+        "verification": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "text.json"
+          }
+        },
+        "prerequisites": {
+          "type": "array",
+          "items": {
+            "$ref": "id.json"
+          }
+        },
+        "scope": {
+          "$ref": "decisionScope.json"
+        },
+        "adoptionPrerequisites": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "$ref": "decisionAdoption.json"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "title",
+        "body",
+        "verification",
+        "prerequisites",
+        "scope",
+        "adoptionPrerequisites"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "change"
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "change.json"
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "$ref": "text.json"
+              },
+              "command": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "exitCode": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "passed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "durationMs": {
+                "type": "number",
+                "minimum": 0
+              },
+              "summary": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "command",
+              "exitCode",
+              "status",
+              "durationMs",
+              "summary"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "summary": {
+          "$ref": "text.json"
+        },
+        "scopeChanged": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "changes",
+        "checks",
+        "summary",
+        "scopeChanged"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "review"
+        },
+        "assessment": {
+          "$ref": "reviewAssessment.json"
+        }
+      },
+      "required": [
+        "kind",
+        "assessment"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

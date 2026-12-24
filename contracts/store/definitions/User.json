@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "User.json",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "operator": {
+      "type": "boolean"
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "agent": {
+      "description": "The installation agent: a non-human identity that authenticates with its own token, never through a browser\nlogin, and may perform only the setup actions the API allows it. It is never a human user's stand-in.",
+      "type": "boolean"
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "createdAt",
+    "enabled",
+    "id",
+    "name",
+    "operator",
+    "projectId",
+    "revision",
+    "updatedAt"
+  ]
+}

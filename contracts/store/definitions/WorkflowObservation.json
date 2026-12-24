@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "WorkflowObservation.json",
+  "description": "The controller records actual available artifacts and executed checks, never a model's claimed workflow trace.",
+  "type": "object",
+  "properties": {
+    "stepId": {
+      "type": "string"
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "CheckResult.json"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "checks",
+    "inputs",
+    "outputs",
+    "stepId"
+  ]
+}

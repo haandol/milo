@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FactoryDefinitionRecord.json",
+  "description": "What Milo last observed of a project's definition of one goal on its default branch.",
+  "type": "object",
+  "properties": {
+    "goal": {
+      "$ref": "FactoryGoal.json"
+    },
+    "path": {
+      "type": "string"
+    },
+    "commit": {
+      "description": "The default-branch commit the observation read.",
+      "type": "string"
+    },
+    "digest": {
+      "description": "The definition file's digest, or null when the branch has none.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "status": {
+      "description": "`proposed`: a new profile candidate; `unchanged`: an existing candidate already holds this content;\n`applied`: only operational settings changed and they were applied without a candidate; `held`: an\nimprovement batch changed this definition, so it becomes no profile candidate of its own and only that\nbatch's bundle activates it, after the batch's comparison (`problems` says why).",
+      "enum": [
+        "absent",
+        "applied",
+        "held",
+        "invalid",
+        "proposed",
+        "unchanged"
+      ],
+      "type": "string"
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "profileId": {
+      "description": "The candidate: a profile for the product goal, an factory loop definition for the factory goal.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "heldDigests": {
+      "description": "The MILO.md digests every observation of this project recorded `held`, kept across later observations: a\ndefinition held as the merged one while an improvement batch waited for its decision stays that batch's,\nso no profile of it is selected outside a bundle after the batch was decided either. A definition the\nproject had before the batch started is never held, so it is never kept here.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "activeProfileId": {
+      "description": "The profile active when the definition was judged. A candidate inherits from it, so the same commit is\njudged again once another profile is active.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "observedAt": {
+      "type": "number"
+    },
+    "operations": {
+      "description": "The operational settings in effect for the project: the last valid definition's, or null (installation\ndefaults) when the branch has no definition. An invalid definition keeps the previous value.",
+      "anyOf": [
+        {
+          "$ref": "FactoryOperations.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ignored": {
+      "description": "Keys the definition carried that had no effect: the Symphony keys Milo does not take, unknown keys and the\nper-state concurrency entries Symphony ignores.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "adjusted": {
+      "description": "Symphony numbers outside Milo's ranges, each with the bound it was moved to.",
+      "type": "array",
+      "items": {
+        "$ref": "FactoryAdjustment.json"
+      }
+    },
+    "contentDigest": {
+      "description": "sha256 of the definition's text, null when it could not be read as text: a definition compared before it was\npublished is recognized by it once merged, whatever digest the provider gives the file.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "commit",
+    "createdAt",
+    "digest",
+    "goal",
+    "id",
+    "observedAt",
+    "path",
+    "problems",
+    "profileId",
+    "projectId",
+    "revision",
+    "status",
+    "updatedAt"
+  ]
+}

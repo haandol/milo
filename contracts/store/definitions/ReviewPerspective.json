@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ReviewPerspective.json",
+  "description": "Business importance, complexity, difference from existing code and verification evidence.",
+  "enum": [
+    "business",
+    "complexity",
+    "novelty",
+    "verification"
+  ],
+  "type": "string"
+}

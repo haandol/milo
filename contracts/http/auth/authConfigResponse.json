@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "authConfigResponse.json",
+  "description": "The body of GET /api/auth/config: how a person signs in to this installation.",
+  "type": "object",
+  "properties": {
+    "mode": {
+      "description": "cognito: through the browser login (GET /api/auth/login). local: with a token (POST /api/session).",
+      "enum": ["cognito", "local"]
+    }
+  },
+  "required": ["mode"],
+  "additionalProperties": false
+}

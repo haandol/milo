@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ReviewEffect.json",
+  "enum": [
+    "concurrency",
+    "documentation",
+    "interface",
+    "runtime",
+    "state",
+    "storage"
+  ],
+  "type": "string"
+}

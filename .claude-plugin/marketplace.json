@@ -1,0 +1,26 @@
+{
+  "name": "milo",
+  "owner": {
+    "name": "haandol",
+    "url": "https://github.com/haandol"
+  },
+  "metadata": {
+    "description": "Milo, an AWS-native software factory harness, set up from the repository with a coding agent.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "milo",
+      "source": "./plugins/milo",
+      "description": "Set a repository up as a Milo software factory: installation, source access, pull request CI, the MILO.md draft and the project connection.",
+      "version": "0.1.0",
+      "author": {
+        "name": "haandol"
+      },
+      "homepage": "https://github.com/haandol/milo",
+      "category": "development",
+      "tags": ["milo", "aws", "onboarding"],
+      "strict": false
+    }
+  ]
+}

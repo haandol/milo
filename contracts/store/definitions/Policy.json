@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Policy.json",
+  "type": "object",
+  "properties": {
+    "activatedBy": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "name": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "archived",
+        "draft",
+        "paused"
+      ],
+      "type": "string"
+    },
+    "rubric": {
+      "$ref": "TierRubric.json",
+      "description": "The review-tier rubric of this revision. A revision without one never sets a tier."
+    },
+    "validatedReview": {
+      "description": "The review revision the rubric was validated with; a different review revision cannot judge low.",
+      "anyOf": [
+        {
+          "$ref": "ReviewRevision.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "trainingIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "validation": {
+      "type": "array",
+      "items": {
+        "$ref": "TierValidationRow.json"
+      }
+    },
+    "validatedRulesDigest": {
+      "description": "Digest of the rubric the validation judged; activation needs it to equal the current rubric.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "validatedContext": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "underTier": {
+      "description": "An under-tier that a validation of this revision recorded. It stays however the revision is validated\nagain: the revision never activates, and only a new revision is validated.",
+      "type": "boolean"
+    },
+    "underCases": {
+      "description": "The cases a validation of this revision judged below the tier a person confirmed. Every later validation\nof any revision of the project includes each of them, and no revision with this content activates.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unknownCases": {
+      "description": "The cases of the latest validation that left unknown outcomes; a new validation includes every one.",
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rationale": {
+      "type": "string"
+    },
+    "parentId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "activatedBy",
+    "createdAt",
+    "id",
+    "name",
+    "parentId",
+    "projectId",
+    "rationale",
+    "revision",
+    "status",
+    "trainingIds",
+    "updatedAt",
+    "validatedRulesDigest",
+    "validation"
+  ]
+}

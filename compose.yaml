@@ -1,0 +1,264 @@
+name: milo-local
+# The full local stack (`pnpm local:app`, profile `app`) runs every Milo component after the tracker in
+# containers: the services below without a profile, which `pnpm local:up` and the tests use, and the control
+# services of the profile, all on the local control image (server/Control.Dockerfile's `local` stage) that `api`
+# builds. Run it through `pnpm local --app`, which builds the executables and the console first and binds the
+# control services to the runtime of the same build (MILO_LOCAL_REVISION); `docker compose --profile app` alone
+# gives them the placeholder revision, which they refuse to start with.
+x-milo-control: &milo-control
+  image: milo-control:local
+  pull_policy: never
+  platform: linux/arm64
+  profiles: [app]
+  user: '${MILO_LOCAL_UID:-1000}:${MILO_LOCAL_GID:-1000}'
+  cap_drop: ['ALL']
+  security_opt: ['no-new-privileges:true']
+  read_only: true
+  # git's work trees and HOME; the image has no home for a user without a passwd entry.
+  tmpfs: ['/tmp:mode=1777,size=2g']
+  init: true
+x-milo-environment: &milo-environment
+  MILO_ENVIRONMENT: development
+  HOME: /tmp
+  # Only the private files mounted below; nothing searches upward for a checkout.
+  MILO_DATA_DIR: /run/secrets
+  MILO_ENCRYPTION_KEY_FILE: /run/secrets/data-key
+  MILO_DATABASE_URL: postgres://milo:milo-local@postgres:5432/milo
+  # The API and the worker read objects and sign the runtime's URLs at the same address the runtime reaches.
+  MILO_OBJECT_ENDPOINT: http://objects:9000
+  MILO_RUNTIME_OBJECT_ENDPOINT: http://objects:9000
+  MILO_ARTIFACT_BUCKET: milo-local
+# The operator's settings: each is passed from .env when it is set there, and left to the code's default when not.
+x-milo-settings: &milo-settings
+  MILO_PROVIDER_ORIGINS:
+  MILO_CONCURRENCY:
+  MILO_DAILY_TOKEN_LIMIT:
+  MILO_INPUT_TOKEN_PRICE:
+  MILO_CACHED_INPUT_TOKEN_PRICE:
+  MILO_OUTPUT_TOKEN_PRICE:
+  MILO_RUNTIME_HOUR_PRICE:
+  MILO_CANARY_PROJECT:
+# The Code Runtime of this same build: the runtime refuses every control of another revision, so the control
+# services may send it every input key its contract defines, the UI test lane included (MILO_RUNTIME_CONTRACT).
+x-milo-runtime-client: &milo-runtime-client
+  MILO_RUNTIME_CONTROL_TOKEN_FILE: /run/secrets/runtime-token
+  MILO_RUNTIME_URL: http://runtime:8080
+  MILO_RUNTIME_REVISION: ${MILO_LOCAL_REVISION:-0000000000000000000000000000000000000000}
+  MILO_RUNTIME_CONTRACT: current
+# Each private file alone, read-only; a missing one fails the start instead of becoming a directory.
+x-data-key: &data-key
+  type: bind
+  source: ./.milo/data-key
+  target: /run/secrets/data-key
+  read_only: true
+  bind: { create_host_path: false }
+x-runtime-token: &runtime-token
+  type: bind
+  source: ./.milo/runtime-token
+  target: /run/secrets/runtime-token
+  read_only: true
+  bind: { create_host_path: false }
+x-admin-token: &admin-token
+  type: bind
+  source: ./.milo/admin-token
+  target: /run/secrets/admin-token
+  read_only: true
+  bind: { create_host_path: false }
+services:
+  postgres:
+    # The Docker official images come from ECR Public's copy, which shared build hosts such as CodeBuild's pull
+    # without Docker Hub's anonymous rate limit.
+    image: public.ecr.aws/docker/library/postgres:17-alpine
+    # A development and test server only (docs/development.md): it skips the flushes that survive a host crash
+    # (PostgreSQL's non-durable settings) and allows the connections parallel Go test processes open.
+    command:
+      - postgres
+      - -c
+      - fsync=off
+      - -c
+      - synchronous_commit=off
+      - -c
+      - full_page_writes=off
+      - -c
+      - checkpoint_timeout=30min
+      - -c
+      - max_wal_size=2GB
+      - -c
+      - max_connections=500
+    environment:
+      POSTGRES_USER: milo
+      POSTGRES_PASSWORD: milo-local
+      POSTGRES_DB: milo
+    ports: ['127.0.0.1:${MILO_PG_PORT:-5436}:5432']
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./server/internal/store/schema.sql:/docker-entrypoint-initdb.d/001-milo.sql:ro
+    networks: [control]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U milo -d milo']
+      interval: 2s
+      timeout: 2s
+      retries: 20
+    # Every long-lived service comes back with the Docker daemon, so the stack returns whole after a reboot.
+    restart: unless-stopped
+  objects:
+    image: milo-objects:versitygw-1.12.0
+    build:
+      context: config
+      dockerfile: Objects.Dockerfile
+    command:
+      [--port, ':9000', --health, /health, --quiet, posix, --versioning-dir, /data/versions, /data/buckets]
+    environment:
+      ROOT_ACCESS_KEY: milo-local
+      ROOT_SECRET_KEY: milo-local-secret
+    ports: ['127.0.0.1:${MILO_OBJECT_PORT:-9006}:9000']
+    volumes: ['object-data:/data']
+    networks: [control, execution]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:9000/health']
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    restart: unless-stopped
+  runtime:
+    image: milo-agentcore:local
+    user: '${MILO_LOCAL_UID:-1000}:${MILO_LOCAL_GID:-1000}'
+    # The release image with the development assembly and the native gate (`pnpm test:runtime`), from the
+    # executables `pnpm local` builds into .milo/executables with the release's Go settings and flags.
+    build:
+      context: .
+      dockerfile: packages/runner/AgentCore.Dockerfile
+      target: development
+      additional_contexts:
+        # `pnpm local` names the checkout of the tools tools.lock.json pins.
+        milo-tools: ${MILO_TOOLS_CONTEXT:-./.milo/tools/run-pnpm-local}
+        milo-executables: ./.milo/executables
+      args:
+        # The placeholder, except in the full stack, whose control services expect this build's revision.
+        MILO_REVISION: ${MILO_LOCAL_REVISION:-0000000000000000000000000000000000000000}
+    command: ['/opt/milo/bin/runtime-development']
+    environment:
+      MILO_RUNTIME_MODE: development
+      MILO_RUNTIME_CONTROL_TOKEN_FILE: /run/secrets/runtime-token
+      MILO_MODEL_SECRET_FILE: /run/secrets/model-secret
+      MILO_MODEL: ${MILO_MODEL:-}
+      # `bedrock-runtime` calls Bedrock as in production with the short-lived credentials and region
+      # `pnpm local up` writes for the supervisor; empty uses the key in model-secret.json.
+      MILO_MODEL_PROVIDER: ${MILO_MODEL_PROVIDER:-}
+      MILO_JOB_S3_ORIGIN: http://objects:9000
+      MILO_ARTIFACT_BUCKET: milo-local
+    ports: ['127.0.0.1:${MILO_RUNTIME_PORT:-8086}:8080']
+    env_file:
+      - path: ./.milo/runtime-aws.env
+        required: false
+    volumes:
+      - ./.milo/runtime-token:/run/secrets/runtime-token:ro
+      - ./.milo/model-secret.json:/run/secrets/model-secret:ro
+    cap_drop: ['ALL']
+    security_opt:
+      - no-new-privileges:true
+      - seccomp:./config/agentcore-seccomp.json
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=512m
+      - /var/lib/milo-runtime:uid=${MILO_LOCAL_UID:-1000},gid=${MILO_LOCAL_GID:-1000},mode=0700,size=2g
+    init: true
+    # No path to the canonical store: only to the objects its signed URLs name and the control services.
+    networks: [execution]
+    depends_on: [objects]
+    restart: unless-stopped
+  migrate:
+    <<: *milo-control
+    command: ['/opt/milo/bin/schema']
+    environment: *milo-environment
+    volumes: [*data-key]
+    networks: [control]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: 'no'
+  objects-init:
+    <<: *milo-control
+    command: ['/opt/milo/bin/local-objects']
+    environment: *milo-environment
+    volumes: [*data-key]
+    networks: [control]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      objects: { condition: service_healthy }
+    restart: 'no'
+  api:
+    <<: *milo-control
+    build:
+      context: .
+      dockerfile: server/Control.Dockerfile
+      target: local
+      additional_contexts:
+        milo-executables: ./.milo/executables
+        milo-web: ./packages/web/dist
+    # The API runs in the network namespace `console` owns and listens on its loopback, which only the console's
+    # proxy reaches. The stateless console owns the namespace because a container that joins another one keeps
+    # the namespace it joined when that one's owner is restarted: the API, which exits on any startup failure,
+    # rejoins the console's current namespace on every restart.
+    command: ['/opt/milo/bin/api', '--listen', '127.0.0.1:4310']
+    environment:
+      <<: [*milo-environment, *milo-settings, *milo-runtime-client]
+      MILO_OPERATOR_TOKEN_FILE: /run/secrets/admin-token
+      MILO_PUBLIC_URL: http://127.0.0.1:${MILO_CONSOLE_PORT:-4311}
+    volumes: [*data-key, *runtime-token, *admin-token]
+    network_mode: service:console
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', '-m', '2', '-o', '/dev/null', 'http://127.0.0.1:4310/health']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+    depends_on:
+      console: { condition: service_started, restart: true }
+      objects-init: { condition: service_completed_successfully }
+      runtime: { condition: service_healthy }
+    restart: unless-stopped
+  console:
+    <<: *milo-control
+    # Serves the built console and sends the API's paths to the API on the shared loopback. Its listener is on
+    # both networks, so the runtime's supervisor reaches the whole API surface at console:4311 too; the API's own
+    # authentication guards it, and the runtime's egress filter keeps repository commands off private addresses.
+    command:
+      - /opt/milo/bin/local-console
+      - serve
+      - --listen
+      - 0.0.0.0:4311
+      - --web
+      - /opt/milo/web
+      - --api
+      - http://127.0.0.1:4310
+    ports: ['127.0.0.1:${MILO_CONSOLE_PORT:-4311}:4311']
+    # The API's networks: the store's and the runtime's.
+    networks: [control, execution]
+    # Healthy when it serves the console itself; `api` has its own healthcheck, and it starts after this one.
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', '-m', '2', '-o', '/dev/null', 'http://127.0.0.1:4311/']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+  worker:
+    <<: *milo-control
+    command: ['/opt/milo/bin/worker']
+    environment:
+      <<: [*milo-environment, *milo-settings, *milo-runtime-client]
+    volumes: [*data-key, *runtime-token]
+    networks: [control, execution]
+    depends_on:
+      objects-init: { condition: service_completed_successfully }
+      runtime: { condition: service_healthy }
+    restart: unless-stopped
+    # The worker closes within 30 seconds of SIGTERM.
+    stop_grace_period: 40s
+networks:
+  # The canonical store's network: the runtime is not on it.
+  control: {}
+  # The Code Runtime's network. Both reach the internet (GitHub, Linear, Bedrock), so neither is internal.
+  execution: {}
+volumes:
+  database:
+  object-data:

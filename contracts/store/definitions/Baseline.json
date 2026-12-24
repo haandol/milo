@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Baseline.json",
+  "type": "object",
+  "properties": {
+    "sourceSha": {
+      "type": "string"
+    },
+    "adoptedSha": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "status": {
+      "description": "A replaced adoption, including an earlier adoption of the same version, becomes `stale`.",
+      "enum": [
+        "adopted",
+        "awaiting_merge",
+        "candidate",
+        "incomplete",
+        "stale"
+      ],
+      "type": "string"
+    },
+    "invalidatedBy": {
+      "description": "Why an adoption stopped holding for something other than the default branch moving on: the active\nprofile's harness instructions changed, or the repository was reconnected. Only an administrator's review\nadopts after that; an automatic renewal never inherits it.",
+      "enum": [
+        "connection",
+        "harness"
+      ],
+      "type": "string"
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "$ref": "Coverage.json"
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "BaselineChange.json"
+      }
+    },
+    "renewal": {
+      "$ref": "BaselineRenewal.json",
+      "description": "Automatic renewal provenance: the administrator-adopted baseline inherited and the merged Milo PRs it adds.\nA renewal over other commits names no PRs and lists every path that differs from the inherited version."
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "summary": {
+      "type": "string"
+    },
+    "toolVersion": {
+      "type": "string"
+    },
+    "runId": {
+      "type": "string"
+    },
+    "ontologyId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "pullId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "adoptedBy": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "factoryVerification": {
+      "$ref": "BaselineFactoryVerification.json",
+      "description": "The verification of the factory definition the candidate carries or the commit holds; absent when the\ncommit has no `MILO.md` and the project no draft."
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "adoptedBy",
+    "adoptedSha",
+    "changes",
+    "conflicts",
+    "coverage",
+    "createdAt",
+    "id",
+    "ontologyId",
+    "projectId",
+    "pullId",
+    "revision",
+    "runId",
+    "sourceSha",
+    "status",
+    "summary",
+    "toolVersion",
+    "updatedAt"
+  ]
+}

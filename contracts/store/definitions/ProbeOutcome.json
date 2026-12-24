@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ProbeOutcome.json",
+  "type": "object",
+  "properties": {
+    "status": {
+      "enum": [
+        "failed",
+        "passed",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "exitCode": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "output": {
+      "description": "A bounded excerpt of what the probe printed; untrusted output, redacted before anyone sees it.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "exitCode",
+    "output",
+    "status"
+  ]
+}

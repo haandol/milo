@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FactoryCheckVerification.json",
+  "description": "One verified check: passed, or excluded with its reason and the step that decided it.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "command": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "enum": [
+        "excluded",
+        "passed"
+      ],
+      "type": "string"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "failed",
+            "network",
+            "timed_out",
+            "tool_missing"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "step": {
+      "description": "`check` when the check itself ran; a preparation step's name when that step failed and the check never ran.",
+      "enum": [
+        "afterCreate",
+        "check",
+        "installTools"
+      ],
+      "type": "string"
+    },
+    "exitCode": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "durationMs": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "command",
+    "durationMs",
+    "exitCode",
+    "name",
+    "reason",
+    "status",
+    "step"
+  ]
+}

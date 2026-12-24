@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FactorySource.json",
+  "description": "The provenance a profile candidate made from a repository definition keeps.",
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string"
+    },
+    "commit": {
+      "type": "string"
+    },
+    "digest": {
+      "description": "The provider's digest of the file.",
+      "type": "string"
+    },
+    "contentDigest": {
+      "description": "sha256 of the file's text, the same whichever provider reads it: a definition an improvement request built\nand compared before it was published is recognized by it once a person merges it.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "commit",
+    "digest",
+    "path"
+  ]
+}

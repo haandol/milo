@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ActiveRubric.json",
+  "description": "The active rubric revision used for a judgment; null when the project has no active rubric.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "rubric": {
+      "$ref": "TierRubric.json"
+    },
+    "validatedReview": {
+      "description": "The review revision the rubric was validated with; a different one cannot judge low.",
+      "anyOf": [
+        {
+          "$ref": "ReviewRevision.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "revision",
+    "rubric",
+    "validatedReview"
+  ]
+}

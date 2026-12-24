@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "decisionAdoption.json",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "ontology",
+        "profile"
+      ]
+    },
+    "id": {
+      "$ref": "id.json"
+    },
+    "revision": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "impact": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100000,
+      "allOf": [
+        {
+          "pattern": "\\S"
+        }
+      ],
+      "$ref": "text.json"
+    }
+  },
+  "required": [
+    "kind",
+    "id",
+    "revision",
+    "impact"
+  ],
+  "additionalProperties": false
+}

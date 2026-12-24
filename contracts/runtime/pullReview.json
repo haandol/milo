@@ -1,0 +1,323 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pullReview.json",
+  "type": "object",
+  "properties": {
+    "perspectives": {
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "perspective": {
+            "type": "string",
+            "enum": [
+              "business",
+              "complexity",
+              "novelty",
+              "verification"
+            ]
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "unknown"
+            ]
+          },
+          "reasons": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            }
+          },
+          "evidence": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "evidence.json"
+            }
+          }
+        },
+        "required": [
+          "perspective",
+          "tier",
+          "reasons",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "similar": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "$ref": "path.json"
+          },
+          "startLine": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "endLine": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "path",
+          "startLine",
+          "endLine",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "fixedCategories": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "permissions",
+              "instructions",
+              "ci",
+              "policy",
+              "contracts",
+              "infrastructure",
+              "storage"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "evidence": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "evidence.json"
+            }
+          }
+        },
+        "required": [
+          "category",
+          "reason",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "newStructure": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "newIntegration": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "newDependency": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "weakening": {
+      "type": "object",
+      "properties": {
+        "weakens": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "reasons": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "evidence": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "$ref": "evidence.json"
+          }
+        }
+      },
+      "required": [
+        "weakens",
+        "reasons",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "defects": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "path": {
+            "anyOf": [
+              {
+                "$ref": "path.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "evidence.json"
+            }
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "preExisting": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "summary",
+          "path",
+          "evidence",
+          "title",
+          "preExisting"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "importance": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "unknown"
+      ]
+    },
+    "importanceEvidence": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "$ref": "evidence.json"
+      }
+    },
+    "effects": {
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "state",
+          "concurrency",
+          "storage",
+          "interface",
+          "documentation",
+          "runtime"
+        ]
+      }
+    },
+    "fastLane": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "purposeMatches": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "changeTypeMatches": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            }
+          },
+          "required": [
+            "name",
+            "purposeMatches",
+            "changeTypeMatches",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "uncertainties": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "$ref": "text.json"
+      }
+    }
+  },
+  "required": [
+    "perspectives",
+    "similar",
+    "fixedCategories",
+    "newStructure",
+    "newIntegration",
+    "newDependency",
+    "weakening",
+    "defects",
+    "importance",
+    "importanceEvidence",
+    "effects",
+    "fastLane",
+    "uncertainties"
+  ],
+  "additionalProperties": false
+}

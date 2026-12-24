@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "BaselineChange.json",
+  "description": "A proposed harness file. `init_instructions` is the `/init` AGENTS.md; `preparation` is any additional\nMilo preparation output. Records stored before the distinction existed have no artifact kind.",
+  "type": "object",
+  "properties": {
+    "artifact": {
+      "enum": [
+        "init_instructions",
+        "preparation"
+      ],
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "content": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "encoding": {
+      "enum": [
+        "base64",
+        "utf8"
+      ],
+      "type": "string"
+    },
+    "executable": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "content",
+    "encoding",
+    "path"
+  ]
+}

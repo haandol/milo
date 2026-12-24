@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Capabilities.json",
+  "description": "Independently observed provider capabilities. `null` means unverified and never grants an action.\nReviewer request and approval reading is its own capability because a readable, publishable\nconnection can still be unable to request reviewers or read the approvals a review tier needs.",
+  "type": "object",
+  "properties": {
+    "read": {
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "publish": {
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "checks": {
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "review": {
+      "description": "Reviewer requests and approval reads; absent on records observed before it existed, meaning unverified.",
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "merge": {
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "mergeStrategy": {
+      "description": "`fast-forward` merges exactly the checked source commit; the provider rejects it once the target moves.",
+      "anyOf": [
+        {
+          "enum": [
+            "fast-forward",
+            "merge-train",
+            "protected-head"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "checks",
+    "merge",
+    "mergeStrategy",
+    "publish",
+    "read",
+    "reasons"
+  ]
+}

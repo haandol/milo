@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "SoloOperation.json",
+  "description": "An administrator's choice of solo operation for one project, with who made it and when.",
+  "type": "object",
+  "properties": {
+    "enabled": {
+      "type": "boolean"
+    },
+    "changedBy": {
+      "description": "The administrator who made this choice.",
+      "type": "string"
+    },
+    "changedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "changedAt",
+    "changedBy",
+    "enabled"
+  ]
+}

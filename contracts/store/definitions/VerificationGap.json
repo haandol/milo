@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "VerificationGap.json",
+  "description": "What a project's checks lack: a static check (`type` or `lint`) or a test.",
+  "enum": [
+    "static",
+    "test"
+  ],
+  "type": "string"
+}

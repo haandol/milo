@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "evidence.json",
+  "type": "object",
+  "properties": {
+    "path": {
+      "anyOf": [
+        {
+          "$ref": "path.json"
+        },
+        {
+          "type": "string",
+          "const": "milo://request"
+        }
+      ]
+    },
+    "digest": {
+      "$ref": "text.json"
+    },
+    "quote": {
+      "type": "string",
+      "maxLength": 4000
+    }
+  },
+  "required": [
+    "path",
+    "digest",
+    "quote"
+  ],
+  "additionalProperties": false
+}

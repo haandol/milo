@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Ontology.json",
+  "type": "object",
+  "properties": {
+    "turtle": {
+      "type": "string"
+    },
+    "baselineId": {
+      "type": "string"
+    },
+    "sourceSha": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "adopted",
+        "candidate",
+        "incomplete",
+        "stale"
+      ],
+      "type": "string"
+    },
+    "concepts": {
+      "type": "array",
+      "items": {
+        "$ref": "OntologyConcept.json"
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "$ref": "OntologyRelation.json"
+      }
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "toolVersion": {
+      "type": "string"
+    },
+    "adoptedBy": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "businessModel": {
+      "$ref": "BusinessModel.json",
+      "description": "Source verdicts are evidence claims. Only the containing ontology's current adoption by an administrator or\na designated domain expert makes the model the project's business meaning; it never grants permissions."
+    },
+    "previousId": {
+      "description": "The project's latest adoption when this candidate was recorded; null for a project's first model.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "changeKind": {
+      "description": "How the candidate differs from `previousId`: `initial` without one; `relocation` when meaning, Turtle and\nevery element's cited bytes and quotations are equal so only file locations moved, the only kind that\nmay later renew that adoption without a new meaning review; `meaning` for anything else, which waits\nfor an administrator or designated domain expert to adopt it.",
+      "enum": [
+        "initial",
+        "meaning",
+        "relocation"
+      ],
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "adoptedBy",
+    "baselineId",
+    "concepts",
+    "createdAt",
+    "id",
+    "projectId",
+    "relations",
+    "revision",
+    "sourceSha",
+    "status",
+    "toolVersion",
+    "turtle",
+    "uncertainties",
+    "updatedAt"
+  ]
+}

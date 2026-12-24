@@ -1,0 +1,184 @@
+// CloudFormation custom resource: the operating Region's shared observability, created only when missing.
+// Transaction Search, its `aws/spans` log group and the Omni domain are one per account and Region and may
+// already serve other systems. An existing one is used as it is: never owned, changed or deleted here.
+const https = require('node:https')
+const {
+  CloudWatchLogsClient,
+  CreateLogGroupCommand,
+  DescribeLogGroupsCommand,
+  PutResourcePolicyCommand,
+  PutRetentionPolicyCommand,
+  ResourceAlreadyExistsException,
+} = require('@aws-sdk/client-cloudwatch-logs')
+const {
+  XRayClient,
+  GetTraceSegmentDestinationCommand,
+  UpdateIndexingRuleCommand,
+  UpdateTraceSegmentDestinationCommand,
+} = require('@aws-sdk/client-xray')
+const {
+  CloudWatchOmniClient,
+  CreateDomainCommand,
+  CreateSpaceCommand,
+  GetDomainCommand,
+  GetSpaceCommand,
+  ListDomainsCommand,
+  ListSpacesCommand,
+} = require('@aws-sdk/client-cloudwatchomni')
+
+const SPANS = 'aws/spans'
+const SPANS_RETENTION_DAYS = 90
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function spans(logs) {
+  const found = (await logs.send(new DescribeLogGroupsCommand({ logGroupNamePrefix: SPANS }))).logGroups ?? []
+  const existing = found.find((group) => group.logGroupName === SPANS)
+  if (existing) return { created: false, retentionInDays: existing.retentionInDays ?? null }
+  try {
+    await logs.send(new CreateLogGroupCommand({ logGroupName: SPANS }))
+  } catch (error) {
+    // Another deployment created it in between: it is someone else's now and is used as it is.
+    if (error instanceof ResourceAlreadyExistsException) return spans(logs)
+    throw error
+  }
+  await logs.send(
+    new PutRetentionPolicyCommand({ logGroupName: SPANS, retentionInDays: SPANS_RETENTION_DAYS })
+  )
+  return { created: true, retentionInDays: SPANS_RETENTION_DAYS }
+}
+
+async function transactionSearch(xray, logs, { account, region, partition }) {
+  const current = await xray.send(new GetTraceSegmentDestinationCommand({}))
+  if (current.Destination === 'CloudWatchLogs' && current.Status !== 'FAILED') return { enabled: false }
+  // Only X-Ray of this account may write spans; the policy is added only when this installation turns it on.
+  const logGroup = (name) => `arn:${partition}:logs:${region}:${account}:log-group:${name}:*`
+  await logs.send(
+    new PutResourcePolicyCommand({
+      policyName: 'MiloTransactionSearch',
+      policyDocument: JSON.stringify({
+        Version: '2012-10-17',
+        Statement: [
+          {
+            Sid: 'TransactionSearchXRayAccess',
+            Effect: 'Allow',
+            Principal: { Service: 'xray.amazonaws.com' },
+            Action: 'logs:PutLogEvents',
+            Resource: [logGroup(SPANS), logGroup('/aws/application-signals/data')],
+            Condition: {
+              ArnLike: { 'aws:SourceArn': `arn:${partition}:xray:${region}:${account}:*` },
+              StringEquals: { 'aws:SourceAccount': account },
+            },
+          },
+        ],
+      }),
+    })
+  )
+  await xray.send(new UpdateTraceSegmentDestinationCommand({ Destination: 'CloudWatchLogs' }))
+  await xray.send(
+    new UpdateIndexingRuleCommand({
+      Name: 'Default',
+      Rule: { Probabilistic: { DesiredSamplingPercentage: 1 } },
+    })
+  )
+  return { enabled: true }
+}
+
+async function waitActive(read, deadline) {
+  for (;;) {
+    const status = await read()
+    if (status === 'ACTIVE') return
+    if (/FAIL|DELET/i.test(status ?? '') || Date.now() > deadline) throw new Error(`Omni status ${status}`)
+    await sleep(5000)
+  }
+}
+
+async function all(list) {
+  const items = []
+  let nextToken
+  do {
+    const page = await list(nextToken)
+    items.push(...(page.items ?? []))
+    nextToken = page.nextToken
+  } while (nextToken)
+  return items
+}
+
+async function omni(client, { spaceName, domainName, dataAccessRoleArn, region }, deadline) {
+  const domains = await all((nextToken) => client.send(new ListDomainsCommand({ nextToken })))
+  let domain = domains.find((item) => item.region === region)
+  let domainCreated = false
+  if (!domain) {
+    domain = await client.send(new CreateDomainCommand({ name: domainName, identityProviders: ['IAM'] }))
+    domainCreated = true
+  }
+  const domainId = domain.domainId
+  await waitActive(
+    async () => (await client.send(new GetDomainCommand({ domainId }))).domain?.status,
+    deadline
+  )
+  const spaces = await all((nextToken) => client.send(new ListSpacesCommand({ domainId, nextToken })))
+  let space = spaces.find((item) => item.name === spaceName)
+  let spaceCreated = false
+  if (!space) {
+    space = await client.send(new CreateSpaceCommand({ name: spaceName, domainId, dataAccessRoleArn }))
+    spaceCreated = true
+  }
+  const spaceId = space.spaceId
+  await waitActive(async () => (await client.send(new GetSpaceCommand({ spaceId }))).space?.status, deadline)
+  return { domainId, domainCreated, spaceId, spaceArn: space.spaceArn, spaceCreated }
+}
+
+/** Creates what is missing and reports what it found; changes nothing that existed. */
+async function ensure(properties, deadline) {
+  const region = process.env.AWS_REGION
+  const logs = new CloudWatchLogsClient({ region })
+  const found = await spans(logs)
+  const search = await transactionSearch(new XRayClient({ region }), logs, { ...properties, region })
+  const space = await omni(new CloudWatchOmniClient({ region }), { ...properties, region }, deadline)
+  return {
+    SpansCreated: String(found.created),
+    SpansRetentionInDays: String(found.retentionInDays ?? 'never'),
+    TransactionSearchEnabled: String(search.enabled),
+    DomainId: space.domainId,
+    DomainCreated: String(space.domainCreated),
+    SpaceId: space.spaceId,
+    SpaceArn: space.spaceArn ?? '',
+    SpaceCreated: String(space.spaceCreated),
+  }
+}
+
+function respond(event, status, data, reason) {
+  const body = JSON.stringify({
+    Status: status,
+    Reason: reason ?? 'See the function log',
+    PhysicalResourceId: event.PhysicalResourceId ?? `shared-observability-${event.LogicalResourceId}`,
+    StackId: event.StackId,
+    RequestId: event.RequestId,
+    LogicalResourceId: event.LogicalResourceId,
+    Data: data,
+  })
+  return new Promise((resolve, reject) => {
+    const request = https.request(
+      event.ResponseURL,
+      { method: 'PUT', headers: { 'content-type': '', 'content-length': Buffer.byteLength(body) } },
+      (response) => {
+        response.resume()
+        response.on('end', resolve)
+      }
+    )
+    request.on('error', reject)
+    request.end(body)
+  })
+}
+
+exports.handler = async (event, context) => {
+  // Deleting the installation leaves every shared resource in place, whoever created it.
+  if (event.RequestType === 'Delete') return respond(event, 'SUCCESS', {})
+  try {
+    const deadline = Date.now() + context.getRemainingTimeInMillis() - 30_000
+    return await respond(event, 'SUCCESS', await ensure(event.ResourceProperties, deadline))
+  } catch (error) {
+    // Only the error name leaves the function; provider messages stay out of the stack events.
+    return respond(event, 'FAILED', {}, `Shared observability failed: ${error?.name ?? 'Error'}`)
+  }
+}

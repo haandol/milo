@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TicketStage.json",
+  "description": "The ticket stage Milo reflects: the ticket's content passed its ticket review (shown as a state only where the\ntracker cannot take Milo's ticket review label), work started, a pull request awaits review, the change merged.",
+  "enum": [
+    "done",
+    "review",
+    "started",
+    "ticketReviewed"
+  ],
+  "type": "string"
+}

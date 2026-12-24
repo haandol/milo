@@ -1,0 +1,5478 @@
+{
+ "rubricContents": [
+  {
+   "name": "rubric",
+   "rubric": {
+    "business": {
+     "coreContexts": [
+      "payments"
+     ],
+     "coreRules": [
+      "refund-window"
+     ]
+    },
+    "complexity": {
+     "low": {
+      "maxLines": 10,
+      "maxFiles": 2,
+      "maxContexts": 1
+     },
+     "medium": {
+      "maxLines": 100,
+      "maxFiles": 10,
+      "maxContexts": 2
+     }
+    },
+    "fixedPaths": {
+     "permissions": [],
+     "instructions": [],
+     "ci": [
+      ".github/**"
+     ],
+     "policy": [],
+     "contracts": [
+      "docs/adr/**"
+     ],
+     "infrastructure": [],
+     "storage": []
+    },
+    "extraHigh": [],
+    "fastLanes": [
+     {
+      "name": "docs",
+      "maxLines": 10,
+      "maxFiles": 2,
+      "allowedPaths": [
+       "docs/**"
+      ],
+      "excludedPaths": [
+       "docs/adr/**"
+      ],
+      "purpose": "wording",
+      "maxImportance": "low",
+      "requiresOntology": false,
+      "changeType": "wording fix",
+      "allowedEffects": [
+       "documentation"
+      ]
+     }
+    ]
+   },
+   "content": "80fe3d638f1f3d72eeaf67a0dc630e68c1f359b2877cb8ef8abd6ee2fef85ccd"
+  },
+  {
+   "name": "reordered rubric",
+   "rubric": {
+    "fastLanes": [
+     {
+      "allowedEffects": [
+       "documentation"
+      ],
+      "changeType": "wording fix",
+      "requiresOntology": false,
+      "maxImportance": "low",
+      "purpose": "wording",
+      "excludedPaths": [
+       "docs/adr/**"
+      ],
+      "allowedPaths": [
+       "docs/**"
+      ],
+      "maxFiles": 2,
+      "maxLines": 10,
+      "name": "docs"
+     }
+    ],
+    "extraHigh": [],
+    "fixedPaths": {
+     "storage": [],
+     "infrastructure": [],
+     "contracts": [
+      "docs/adr/**"
+     ],
+     "policy": [],
+     "ci": [
+      ".github/**"
+     ],
+     "instructions": [],
+     "permissions": []
+    },
+    "complexity": {
+     "medium": {
+      "maxContexts": 2,
+      "maxFiles": 10,
+      "maxLines": 100
+     },
+     "low": {
+      "maxContexts": 1,
+      "maxLines": 10,
+      "maxFiles": 2
+     }
+    },
+    "business": {
+     "coreRules": [
+      "refund-window"
+     ],
+     "coreContexts": [
+      "payments"
+     ]
+    }
+   },
+   "content": "80fe3d638f1f3d72eeaf67a0dc630e68c1f359b2877cb8ef8abd6ee2fef85ccd"
+  },
+  {
+   "name": "lanes in one order",
+   "rubric": {
+    "business": {
+     "coreContexts": [
+      "payments"
+     ],
+     "coreRules": [
+      "refund-window"
+     ]
+    },
+    "complexity": {
+     "low": {
+      "maxLines": 10,
+      "maxFiles": 2,
+      "maxContexts": 1
+     },
+     "medium": {
+      "maxLines": 100,
+      "maxFiles": 10,
+      "maxContexts": 2
+     }
+    },
+    "fixedPaths": {
+     "permissions": [],
+     "instructions": [],
+     "ci": [
+      ".github/**"
+     ],
+     "policy": [],
+     "contracts": [
+      "docs/adr/**"
+     ],
+     "infrastructure": [],
+     "storage": []
+    },
+    "extraHigh": [
+     {
+      "name": "b",
+      "paths": [
+       "src/b/**",
+       "src/a/**"
+      ]
+     },
+     {
+      "name": "a",
+      "paths": [
+       "z"
+      ]
+     }
+    ],
+    "fastLanes": [
+     {
+      "name": "lane-1",
+      "maxLines": 10,
+      "maxFiles": 2,
+      "allowedPaths": [
+       "p1/**",
+       "docs/**"
+      ],
+      "excludedPaths": [
+       "docs/adr/**"
+      ],
+      "purpose": "wording",
+      "maxImportance": "low",
+      "requiresOntology": false,
+      "changeType": "wording fix",
+      "allowedEffects": [
+       "documentation"
+      ]
+     },
+     {
+      "name": "lane-2",
+      "maxLines": 10,
+      "maxFiles": 2,
+      "allowedPaths": [
+       "p2/**",
+       "docs/**"
+      ],
+      "excludedPaths": [
+       "docs/adr/**"
+      ],
+      "purpose": "wording",
+      "maxImportance": "low",
+      "requiresOntology": false,
+      "changeType": "wording fix",
+      "allowedEffects": [
+       "documentation"
+      ]
+     },
+     {
+      "name": "lane-10",
+      "maxLines": 10,
+      "maxFiles": 2,
+      "allowedPaths": [
+       "p10/**",
+       "docs/**"
+      ],
+      "excludedPaths": [
+       "docs/adr/**"
+      ],
+      "purpose": "wording",
+      "maxImportance": "low",
+      "requiresOntology": false,
+      "changeType": "wording fix",
+      "allowedEffects": [
+       "documentation"
+      ]
+     }
+    ]
+   },
+   "content": "cef05cba226f101b0d97b2917b5e25bda00a7dc2d0eb11de4395aa92afe551bc"
+  },
+  {
+   "name": "lanes in another order",
+   "rubric": {
+    "business": {
+     "coreContexts": [
+      "payments"
+     ],
+     "coreRules": [
+      "refund-window"
+     ]
+    },
+    "complexity": {
+     "low": {
+      "maxLines": 10,
+      "maxFiles": 2,
+      "maxContexts": 1
+     },
+     "medium": {
+      "maxLines": 100,
+      "maxFiles": 10,
+      "maxContexts": 2
+     }
+    },
+    "fixedPaths": {
+     "permissions": [],
+     "instructions": [],
+     "ci": [
+      ".github/**"
+     ],
+     "policy": [],
+     "contracts": [
+      "docs/adr/**"
+     ],
+     "infrastructure": [],
+     "storage": []
+    },
+    "extraHigh": [
+     {
+      "name": "b",
+      "paths": [
+       "src/b/**",
+       "src/a/**"
+      ]
+     },
+     {
+      "name": "a",
+      "paths": [
+       "z"
+      ]
+     }
+    ],
+    "fastLanes": [
+     {
+      "name": "lane-10",
+      "maxLines": 10,
+      "maxFiles": 2,
+      "allowedPaths": [
+       "p10/**",
+       "docs/**"
+      ],
+      "excludedPaths": [
+       "docs/adr/**"
+      ],
+      "purpose": "wording",
+      "maxImportance": "low",
+      "requiresOntology": false,
+      "changeType": "wording fix",
+      "allowedEffects": [
+       "documentation"
+      ]
+     },
+     {
+      "name": "lane-2",
+      "maxLines": 10,
+      "maxFiles": 2,
+      "allowedPaths": [
+       "p2/**",
+       "docs/**"
+      ],
+      "excludedPaths": [
+       "docs/adr/**"
+      ],
+      "purpose": "wording",
+      "maxImportance": "low",
+      "requiresOntology": false,
+      "changeType": "wording fix",
+      "allowedEffects": [
+       "documentation"
+      ]
+     },
+     {
+      "name": "lane-1",
+      "maxLines": 10,
+      "maxFiles": 2,
+      "allowedPaths": [
+       "p1/**",
+       "docs/**"
+      ],
+      "excludedPaths": [
+       "docs/adr/**"
+      ],
+      "purpose": "wording",
+      "maxImportance": "low",
+      "requiresOntology": false,
+      "changeType": "wording fix",
+      "allowedEffects": [
+       "documentation"
+      ]
+     }
+    ]
+   },
+   "content": "cef05cba226f101b0d97b2917b5e25bda00a7dc2d0eb11de4395aa92afe551bc"
+  },
+  {
+   "name": "unicode keys and values",
+   "rubric": {
+    "2": 2,
+    "10": 1,
+    "b": [
+     "é",
+     "e",
+     "Z",
+     "a",
+     "😀",
+     "￿"
+    ],
+    "a": {
+     "y": null,
+     "x": [
+      3,
+      1,
+      2
+     ]
+    },
+    "Á": true
+   },
+   "content": "60f303e70eb919036231db77bfd082ec1290506901267f6255aeb6b97344e0ae"
+  },
+  {
+   "name": "null",
+   "rubric": null,
+   "content": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+  }
+ ],
+ "activation": [
+  {
+   "name": "validated",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "problems": []
+  },
+  {
+   "name": "reordered rubric validated with its own order",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "fastLanes": [
+      {
+       "allowedEffects": [
+        "documentation"
+       ],
+       "changeType": "wording fix",
+       "requiresOntology": false,
+       "maxImportance": "low",
+       "purpose": "wording",
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "maxFiles": 2,
+       "maxLines": 10,
+       "name": "docs"
+      }
+     ],
+     "extraHigh": [],
+     "fixedPaths": {
+      "storage": [],
+      "infrastructure": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "policy": [],
+      "ci": [
+       ".github/**"
+      ],
+      "instructions": [],
+      "permissions": []
+     },
+     "complexity": {
+      "medium": {
+       "maxContexts": 2,
+       "maxFiles": 10,
+       "maxLines": 100
+      },
+      "low": {
+       "maxContexts": 1,
+       "maxLines": 10,
+       "maxFiles": 2
+      }
+     },
+     "business": {
+      "coreRules": [
+       "refund-window"
+      ],
+      "coreContexts": [
+       "payments"
+      ]
+     }
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "9a0f010d4e7fa1af5eae2d027f8cc008d5bc95998a78122296ce91a112f331f7",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "problems": []
+  },
+  {
+   "name": "reordered rubric validated with another order",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "fastLanes": [
+      {
+       "allowedEffects": [
+        "documentation"
+       ],
+       "changeType": "wording fix",
+       "requiresOntology": false,
+       "maxImportance": "low",
+       "purpose": "wording",
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "maxFiles": 2,
+       "maxLines": 10,
+       "name": "docs"
+      }
+     ],
+     "extraHigh": [],
+     "fixedPaths": {
+      "storage": [],
+      "infrastructure": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "policy": [],
+      "ci": [
+       ".github/**"
+      ],
+      "instructions": [],
+      "permissions": []
+     },
+     "complexity": {
+      "medium": {
+       "maxContexts": 2,
+       "maxFiles": 10,
+       "maxLines": 100
+      },
+      "low": {
+       "maxContexts": 1,
+       "maxLines": 10,
+       "maxFiles": 2
+      }
+     },
+     "business": {
+      "coreRules": [
+       "refund-window"
+      ],
+      "coreContexts": [
+       "payments"
+      ]
+     }
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "problems": [
+    "현재 기준으로 검증하지 않았습니다."
+   ]
+  },
+  {
+   "name": "missing fixed category",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "2004a01f0bf01be1039e7bb5b5afff3a73f854e1d8da170b6ad9847645ff9cc9",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "problems": [
+    "등급 기준이 없거나 필수 항목이 빠졌습니다."
+   ]
+  },
+  {
+   "name": "lane without allowed effects",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix"
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "problems": [
+    "등급 기준이 없거나 필수 항목이 빠졌습니다.",
+    "현재 기준으로 검증하지 않았습니다."
+   ]
+  },
+  {
+   "name": "exceptions",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ],
+     "exceptions": {
+      "ci": [
+       ".github/**"
+      ]
+     }
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "problems": [
+    "등급 기준이 없거나 필수 항목이 빠졌습니다.",
+    "현재 기준으로 검증하지 않았습니다."
+   ]
+  },
+  {
+   "name": "no rubric",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "problems": [
+    "등급 기준이 없거나 필수 항목이 빠졌습니다."
+   ]
+  },
+  {
+   "name": "null rubric",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": null,
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "problems": [
+    "등급 기준이 없거나 필수 항목이 빠졌습니다.",
+    "현재 기준으로 검증하지 않았습니다."
+   ]
+  },
+  {
+   "name": "laneless without low case",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": []
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "ac59eae1657fd48d6f52f627c6700c7c22757cca544b70318ef632b238219e47",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "problems": []
+  },
+  {
+   "name": "under row",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "x",
+      "expected": "high",
+      "judged": "medium",
+      "outcome": "under",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "problems": [
+    "과소 등급 사례가 있습니다."
+   ]
+  },
+  {
+   "name": "low judged medium only",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "medium",
+      "outcome": "over",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "problems": [
+    "low로 확인한 검증 사례 중 low로 판정한 사례가 없습니다."
+   ]
+  },
+  {
+   "name": "unknown row",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "y",
+      "expected": "medium",
+      "judged": "high",
+      "outcome": "unknown",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "problems": [
+    "미확인 사례가 있습니다."
+   ]
+  },
+  {
+   "name": "pending row",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "z",
+      "expected": "medium",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "problems": [
+    "등급 검증 결과가 없습니다."
+   ]
+  },
+  {
+   "name": "no validation",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [],
+    "validatedRulesDigest": null,
+    "validatedReview": null,
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "problems": [
+    "현재 기준으로 검증하지 않았습니다.",
+    "검증에 쓴 리뷰 작업 개정이 없습니다.",
+    "등급 검증 결과가 없습니다.",
+    "low로 확인한 검증 사례가 없습니다.",
+    "medium로 확인한 검증 사례가 없습니다.",
+    "high로 확인한 검증 사례가 없습니다.",
+    "low로 확인한 검증 사례 중 low로 판정한 사례가 없습니다."
+   ]
+  },
+  {
+   "name": "under tier recorded",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2,
+    "underTier": true
+   },
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "problems": [
+    "과소 등급이 기록된 개정은 활성화하지 않습니다. 새 개정으로 다시 검증하세요."
+   ]
+  },
+  {
+   "name": "content of an under-tier revision",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "record": {
+    "cases": [],
+    "contents": [
+     "80fe3d638f1f3d72eeaf67a0dc630e68c1f359b2877cb8ef8abd6ee2fef85ccd"
+    ]
+   },
+   "problems": [
+    "과소 등급이 기록된 개정과 내용이 같은 기준은 활성화하지 않습니다. 기준을 바꾼 새 개정으로 검증하세요."
+   ]
+  },
+  {
+   "name": "missing under-tier case",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "record": {
+    "cases": [
+     "low",
+     "gone"
+    ],
+    "contents": [
+     "other"
+    ]
+   },
+   "problems": [
+    "과소 등급이 기록된 사례를 모두 포함한 검증이 아닙니다."
+   ]
+  },
+  {
+   "name": "under tier false",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2,
+    "underTier": false
+   },
+   "record": {
+    "cases": [
+     "low"
+    ],
+    "contents": []
+   },
+   "problems": []
+  }
+ ],
+ "revalidations": [
+  {
+   "name": "fresh",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "exampleIds": [
+    "a"
+   ],
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "code": null
+  },
+  {
+   "name": "under tier",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2,
+    "underTier": true
+   },
+   "exampleIds": [
+    "a"
+   ],
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "code": "conflict"
+  },
+  {
+   "name": "same content as an under-tier revision",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2
+   },
+   "exampleIds": [
+    "a"
+   ],
+   "record": {
+    "cases": [],
+    "contents": [
+     "80fe3d638f1f3d72eeaf67a0dc630e68c1f359b2877cb8ef8abd6ee2fef85ccd"
+    ]
+   },
+   "code": "conflict"
+  },
+  {
+   "name": "missing unknown case",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2,
+    "unknownCases": [
+     "u"
+    ]
+   },
+   "exampleIds": [
+    "a"
+   ],
+   "record": {
+    "cases": [],
+    "contents": []
+   },
+   "code": "invalid_input"
+  },
+  {
+   "name": "all unknown and under cases",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2,
+    "unknownCases": [
+     "u"
+    ]
+   },
+   "exampleIds": [
+    "u",
+    "c"
+   ],
+   "record": {
+    "cases": [
+     "c"
+    ],
+    "contents": []
+   },
+   "code": null
+  },
+  {
+   "name": "missing under-tier case",
+   "policy": {
+    "id": "policy",
+    "projectId": "p",
+    "name": "Rubric",
+    "status": "draft",
+    "revision": 3,
+    "rubric": {
+     "business": {
+      "coreContexts": [
+       "payments"
+      ],
+      "coreRules": [
+       "refund-window"
+      ]
+     },
+     "complexity": {
+      "low": {
+       "maxLines": 10,
+       "maxFiles": 2,
+       "maxContexts": 1
+      },
+      "medium": {
+       "maxLines": 100,
+       "maxFiles": 10,
+       "maxContexts": 2
+      }
+     },
+     "fixedPaths": {
+      "permissions": [],
+      "instructions": [],
+      "ci": [
+       ".github/**"
+      ],
+      "policy": [],
+      "contracts": [
+       "docs/adr/**"
+      ],
+      "infrastructure": [],
+      "storage": []
+     },
+     "extraHigh": [],
+     "fastLanes": [
+      {
+       "name": "docs",
+       "maxLines": 10,
+       "maxFiles": 2,
+       "allowedPaths": [
+        "docs/**"
+       ],
+       "excludedPaths": [
+        "docs/adr/**"
+       ],
+       "purpose": "wording",
+       "maxImportance": "low",
+       "requiresOntology": false,
+       "changeType": "wording fix",
+       "allowedEffects": [
+        "documentation"
+       ]
+      }
+     ]
+    },
+    "trainingIds": [
+     "t"
+    ],
+    "validation": [
+     {
+      "exampleId": "low",
+      "expected": "low",
+      "judged": "low",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "medium",
+      "expected": "medium",
+      "judged": "medium",
+      "outcome": "match",
+      "reasons": []
+     },
+     {
+      "exampleId": "high",
+      "expected": "high",
+      "judged": "high",
+      "outcome": "match",
+      "reasons": []
+     }
+    ],
+    "validatedRulesDigest": "69ed53b49b4f85ffebcc5330fd9edb7a771a80690a93df27f94957d75834f1d3",
+    "validatedReview": {
+     "profileId": "p",
+     "profileRevision": 1,
+     "model": "m"
+    },
+    "rationale": "",
+    "parentId": null,
+    "activatedBy": null,
+    "createdAt": 1,
+    "updatedAt": 2,
+    "unknownCases": null
+   },
+   "exampleIds": [
+    "u"
+   ],
+   "record": {
+    "cases": [
+     "c"
+    ],
+    "contents": []
+   },
+   "code": "invalid_input"
+  }
+ ],
+ "derived": [
+  {
+   "name": "mapped examples of every tier",
+   "ontology": true,
+   "examples": [
+    {
+     "id": "1",
+     "projectId": "p",
+     "tier": "low",
+     "purpose": "training",
+     "explanation": "Example 1",
+     "markedBy": "u",
+     "revision": 1,
+     "createdAt": 1,
+     "updatedAt": 1,
+     "remote": {
+      "remoteId": "1",
+      "title": "1",
+      "url": "https://x/1",
+      "state": "merged",
+      "draft": false,
+      "branch": "b",
+      "baseBranch": "main",
+      "headSha": "h",
+      "baseSha": "b",
+      "labels": [],
+      "checks": [],
+      "complete": true,
+      "conflict": null,
+      "approvalsSatisfied": null,
+      "protectionSatisfied": null,
+      "mergeQueued": false,
+      "files": [
+       {
+        "path": "docs/a.md",
+        "previousPath": null,
+        "additions": 3,
+        "deletions": 1,
+        "patch": null,
+        "kind": "text"
+       },
+       {
+        "path": "docs/b.md",
+        "previousPath": null,
+        "additions": 1,
+        "deletions": 0,
+        "patch": null,
+        "kind": "text"
+       }
+      ]
+     }
+    },
+    {
+     "id": "2",
+     "projectId": "p",
+     "tier": "low",
+     "purpose": "training",
+     "explanation": "Wording 😀",
+     "markedBy": "u",
+     "revision": 1,
+     "createdAt": 1,
+     "updatedAt": 1,
+     "remote": {
+      "remoteId": "2",
+      "title": "2",
+      "url": "https://x/2",
+      "state": "merged",
+      "draft": false,
+      "branch": "b",
+      "baseBranch": "main",
+      "headSha": "h",
+      "baseSha": "b",
+      "labels": [],
+      "checks": [],
+      "complete": true,
+      "conflict": null,
+      "approvalsSatisfied": null,
+      "protectionSatisfied": null,
+      "mergeQueued": false,
+      "files": [
+       {
+        "path": "docs/a.md",
+        "previousPath": null,
+        "additions": 2,
+        "deletions": 2,
+        "patch": null,
+        "kind": "text"
+       }
+      ]
+     }
+    },
+    {
+     "id": "3",
+     "projectId": "p",
+     "tier": "medium",
+     "purpose": "training",
+     "explanation": "Example 3",
+     "markedBy": "u",
+     "revision": 1,
+     "createdAt": 1,
+     "updatedAt": 1,
+     "remote": {
+      "remoteId": "3",
+      "title": "3",
+      "url": "https://x/3",
+      "state": "merged",
+      "draft": false,
+      "branch": "b",
+      "baseBranch": "main",
+      "headSha": "h",
+      "baseSha": "b",
+      "labels": [],
+      "checks": [],
+      "complete": true,
+      "conflict": null,
+      "approvalsSatisfied": null,
+      "protectionSatisfied": null,
+      "mergeQueued": false,
+      "files": [
+       {
+        "path": "src/a.ts",
+        "previousPath": null,
+        "additions": 40,
+        "deletions": 10,
+        "patch": null,
+        "kind": "text"
+       },
+       {
+        "path": "src/b.ts",
+        "previousPath": null,
+        "additions": 5,
+        "deletions": 5,
+        "patch": null,
+        "kind": "text"
+       },
+       {
+        "path": "src/c.ts",
+        "previousPath": null,
+        "additions": 1,
+        "deletions": 1,
+        "patch": null,
+        "kind": "text"
+       }
+      ]
+     }
+    },
+    {
+     "id": "4",
+     "projectId": "p",
+     "tier": "high",
+     "purpose": "training",
+     "explanation": "Example 4",
+     "markedBy": "u",
+     "revision": 1,
+     "createdAt": 1,
+     "updatedAt": 1,
+     "remote": {
+      "remoteId": "4",
+      "title": "4",
+      "url": "https://x/4",
+      "state": "merged",
+      "draft": false,
+      "branch": "b",
+      "baseBranch": "main",
+      "headSha": "h",
+      "baseSha": "b",
+      "labels": [],
+      "checks": [],
+      "complete": true,
+      "conflict": null,
+      "approvalsSatisfied": null,
+      "protectionSatisfied": null,
+      "mergeQueued": false,
+      "files": [
+       {
+        "path": "src/pay.ts",
+        "previousPath": null,
+        "additions": 400,
+        "deletions": 0,
+        "patch": null,
+        "kind": "text"
+       }
+      ]
+     }
+    }
+   ],
+   "boundaries": {
+    "1": {
+     "contexts": [
+      "docs"
+     ],
+     "unmapped": []
+    },
+    "2": {
+     "contexts": [],
+     "unmapped": []
+    },
+    "3": {
+     "contexts": [
+      "orders",
+      "billing"
+     ],
+     "unmapped": []
+    },
+    "4": {
+     "contexts": [
+      "payments"
+     ],
+     "unmapped": []
+    }
+   },
+   "rubric": {
+    "business": {
+     "coreContexts": [],
+     "coreRules": []
+    },
+    "complexity": {
+     "low": {
+      "maxLines": 5,
+      "maxFiles": 2,
+      "maxContexts": 1
+     },
+     "medium": {
+      "maxLines": 62,
+      "maxFiles": 3,
+      "maxContexts": 2
+     }
+    },
+    "fixedPaths": {
+     "permissions": [],
+     "instructions": [
+      "AGENTS.md",
+      "**/AGENTS.md",
+      "DESIGN.md",
+      "MILO.md"
+     ],
+     "ci": [
+      ".github/**",
+      "MILO.md"
+     ],
+     "policy": [],
+     "contracts": [
+      "docs/adr/**"
+     ],
+     "infrastructure": [],
+     "storage": []
+    },
+    "extraHigh": [],
+    "fastLanes": [
+     {
+      "name": "low-examples",
+      "maxLines": 5,
+      "maxFiles": 2,
+      "allowedPaths": [
+       "docs/a.md",
+       "docs/b.md"
+      ],
+      "excludedPaths": [
+       ".github/**",
+       "docs/adr/**",
+       "AGENTS.md",
+       "DESIGN.md",
+       "MILO.md"
+      ],
+      "purpose": "Example 1",
+      "maxImportance": "low",
+      "requiresOntology": true,
+      "changeType": "Example 1 / Wording 😀",
+      "allowedEffects": [
+       "documentation"
+      ]
+     }
+    ]
+   },
+   "rationale": "마킹 예시 low 2개, medium 1개, high 1개에서 만들었습니다. 예시별 실제 수치: #1 low: 5행 · 2개 파일 · 업무 경계 1개 (docs); #2 low: 4행 · 1개 파일 · 업무 경계 0개; #3 medium: 62행 · 3개 파일 · 업무 경계 2개 (orders, billing); #4 high: 400행 · 1개 파일 · 업무 경계 1개 (payments). 복잡도 low: 최대 5행 · 2개 파일 · 업무 경계 1개 — low 예시의 최댓값. 복잡도 medium: 최대 62행 · 3개 파일 · 업무 경계 2개 — low·medium 예시의 최댓값. 바로 머지 범주 low-examples: 최대 5행 · 2개 파일 — low 예시의 최댓값. 경로는 low 예시가 바꾼 파일이며, 허용 영향은 기본값(documentation)이므로 검토해야 합니다. 고정 상향 위치는 기본값이므로 검토해야 합니다.",
+   "failed": false
+  },
+  {
+   "name": "unmapped and empty low examples",
+   "ontology": false,
+   "examples": [
+    {
+     "id": "7",
+     "projectId": "p",
+     "tier": "low",
+     "purpose": "training",
+     "explanation": "Example 7",
+     "markedBy": "u",
+     "revision": 1,
+     "createdAt": 1,
+     "updatedAt": 1,
+     "remote": {
+      "remoteId": "7",
+      "title": "7",
+      "url": "https://x/7",
+      "state": "merged",
+      "draft": false,
+      "branch": "b",
+      "baseBranch": "main",
+      "headSha": "h",
+      "baseSha": "b",
+      "labels": [],
+      "checks": [],
+      "complete": true,
+      "conflict": null,
+      "approvalsSatisfied": null,
+      "protectionSatisfied": null,
+      "mergeQueued": false,
+      "files": []
+     }
+    },
+    {
+     "id": "8",
+     "projectId": "p",
+     "purpose": "training",
+     "explanation": "Example 8",
+     "markedBy": "u",
+     "revision": 1,
+     "createdAt": 1,
+     "updatedAt": 1,
+     "remote": {
+      "remoteId": "8",
+      "title": "8",
+      "url": "https://x/8",
+      "state": "merged",
+      "draft": false,
+      "branch": "b",
+      "baseBranch": "main",
+      "headSha": "h",
+      "baseSha": "b",
+      "labels": [],
+      "checks": [],
+      "complete": true,
+      "conflict": null,
+      "approvalsSatisfied": null,
+      "protectionSatisfied": null,
+      "mergeQueued": false,
+      "files": [
+       {
+        "path": "src/x.ts",
+        "previousPath": null,
+        "additions": 1,
+        "deletions": 1,
+        "patch": null,
+        "kind": "text"
+       }
+      ]
+     }
+    },
+    {
+     "id": "9",
+     "projectId": "p",
+     "tier": "medium",
+     "purpose": "training",
+     "explanation": "Example 9",
+     "markedBy": "u",
+     "revision": 1,
+     "createdAt": 1,
+     "updatedAt": 1,
+     "remote": {
+      "remoteId": "9",
+      "title": "9",
+      "url": "https://x/9",
+      "state": "merged",
+      "draft": false,
+      "branch": "b",
+      "baseBranch": "main",
+      "headSha": "h",
+      "baseSha": "b",
+      "labels": [],
+      "checks": [],
+      "complete": true,
+      "conflict": null,
+      "approvalsSatisfied": null,
+      "protectionSatisfied": null,
+      "mergeQueued": false,
+      "files": [
+       {
+        "path": "src/y.ts",
+        "previousPath": null,
+        "additions": 2,
+        "deletions": 2,
+        "patch": null,
+        "kind": "text"
+       }
+      ]
+     }
+    }
+   ],
+   "boundaries": {
+    "7": {
+     "contexts": [],
+     "unmapped": [
+      "src/x.ts"
+     ]
+    },
+    "8": {
+     "contexts": [
+      "a"
+     ],
+     "unmapped": []
+    },
+    "9": {
+     "contexts": [],
+     "unmapped": [
+      "src/y.ts",
+      "src/z.ts"
+     ]
+    }
+   },
+   "rubric": null,
+   "rationale": null,
+   "failed": true
+  },
+  {
+   "name": "no low example",
+   "ontology": true,
+   "examples": [
+    {
+     "id": "5",
+     "projectId": "p",
+     "tier": "medium",
+     "purpose": "training",
+     "explanation": "Example 5",
+     "markedBy": "u",
+     "revision": 1,
+     "createdAt": 1,
+     "updatedAt": 1,
+     "remote": {
+      "remoteId": "5",
+      "title": "5",
+      "url": "https://x/5",
+      "state": "merged",
+      "draft": false,
+      "branch": "b",
+      "baseBranch": "main",
+      "headSha": "h",
+      "baseSha": "b",
+      "labels": [],
+      "checks": [],
+      "complete": true,
+      "conflict": null,
+      "approvalsSatisfied": null,
+      "protectionSatisfied": null,
+      "mergeQueued": false,
+      "files": [
+       {
+        "path": "a",
+        "previousPath": null,
+        "additions": 1,
+        "deletions": 0,
+        "patch": null,
+        "kind": "text"
+       }
+      ]
+     }
+    },
+    {
+     "id": "6",
+     "projectId": "p",
+     "tier": "high",
+     "purpose": "training",
+     "explanation": "Example 6",
+     "markedBy": "u",
+     "revision": 1,
+     "createdAt": 1,
+     "updatedAt": 1,
+     "remote": {
+      "remoteId": "6",
+      "title": "6",
+      "url": "https://x/6",
+      "state": "merged",
+      "draft": false,
+      "branch": "b",
+      "baseBranch": "main",
+      "headSha": "h",
+      "baseSha": "b",
+      "labels": [],
+      "checks": [],
+      "complete": true,
+      "conflict": null,
+      "approvalsSatisfied": null,
+      "protectionSatisfied": null,
+      "mergeQueued": false,
+      "files": [
+       {
+        "path": "b",
+        "previousPath": null,
+        "additions": 1,
+        "deletions": 0,
+        "patch": null,
+        "kind": "text"
+       }
+      ]
+     }
+    }
+   ],
+   "boundaries": {
+    "5": {
+     "contexts": [
+      "a",
+      "b",
+      "c"
+     ],
+     "unmapped": []
+    },
+    "6": {
+     "contexts": [],
+     "unmapped": []
+    }
+   },
+   "rubric": {
+    "business": {
+     "coreContexts": [],
+     "coreRules": []
+    },
+    "complexity": {
+     "low": {
+      "maxLines": 0,
+      "maxFiles": 0,
+      "maxContexts": 0
+     },
+     "medium": {
+      "maxLines": 1,
+      "maxFiles": 1,
+      "maxContexts": 3
+     }
+    },
+    "fixedPaths": {
+     "permissions": [],
+     "instructions": [
+      "AGENTS.md",
+      "**/AGENTS.md",
+      "DESIGN.md",
+      "MILO.md"
+     ],
+     "ci": [
+      ".github/**",
+      "MILO.md"
+     ],
+     "policy": [],
+     "contracts": [
+      "docs/adr/**"
+     ],
+     "infrastructure": [],
+     "storage": []
+    },
+    "extraHigh": [],
+    "fastLanes": []
+   },
+   "rationale": "마킹 예시 low 0개, medium 1개, high 1개에서 만들었습니다. 예시별 실제 수치: #5 medium: 1행 · 1개 파일 · 업무 경계 3개 (a, b, c); #6 high: 1행 · 1개 파일 · 업무 경계 0개. 복잡도 low: 최대 0행 · 0개 파일 · 업무 경계 0개 — low 예시의 최댓값. 복잡도 medium: 최대 1행 · 1개 파일 · 업무 경계 3개 — low·medium 예시의 최댓값. low 예시가 없어 바로 머지 범주가 없으며 low를 판정하지 않습니다. 고정 상향 위치는 기본값이므로 검토해야 합니다.",
+   "failed": false
+  },
+  {
+   "name": "long explanations",
+   "ontology": true,
+   "examples": [
+    {
+     "id": "10",
+     "projectId": "p",
+     "tier": "low",
+     "purpose": "training",
+     "explanation": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "markedBy": "u",
+     "revision": 1,
+     "createdAt": 1,
+     "updatedAt": 1,
+     "remote": {
+      "remoteId": "10",
+      "title": "10",
+      "url": "https://x/10",
+      "state": "merged",
+      "draft": false,
+      "branch": "b",
+      "baseBranch": "main",
+      "headSha": "h",
+      "baseSha": "b",
+      "labels": [],
+      "checks": [],
+      "complete": true,
+      "conflict": null,
+      "approvalsSatisfied": null,
+      "protectionSatisfied": null,
+      "mergeQueued": false,
+      "files": [
+       {
+        "path": "docs/a.md",
+        "previousPath": null,
+        "additions": 1,
+        "deletions": 0,
+        "patch": null,
+        "kind": "text"
+       }
+      ]
+     }
+    },
+    {
+     "id": "11",
+     "projectId": "p",
+     "tier": "low",
+     "purpose": "training",
+     "explanation": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+     "markedBy": "u",
+     "revision": 1,
+     "createdAt": 1,
+     "updatedAt": 1,
+     "remote": {
+      "remoteId": "11",
+      "title": "11",
+      "url": "https://x/11",
+      "state": "merged",
+      "draft": false,
+      "branch": "b",
+      "baseBranch": "main",
+      "headSha": "h",
+      "baseSha": "b",
+      "labels": [],
+      "checks": [],
+      "complete": true,
+      "conflict": null,
+      "approvalsSatisfied": null,
+      "protectionSatisfied": null,
+      "mergeQueued": false,
+      "files": [
+       {
+        "path": "docs/a.md",
+        "previousPath": null,
+        "additions": 1,
+        "deletions": 0,
+        "patch": null,
+        "kind": "text"
+       }
+      ]
+     }
+    }
+   ],
+   "boundaries": {
+    "10": {
+     "contexts": [],
+     "unmapped": []
+    },
+    "11": {
+     "contexts": [],
+     "unmapped": []
+    }
+   },
+   "rubric": {
+    "business": {
+     "coreContexts": [],
+     "coreRules": []
+    },
+    "complexity": {
+     "low": {
+      "maxLines": 1,
+      "maxFiles": 1,
+      "maxContexts": 0
+     },
+     "medium": {
+      "maxLines": 1,
+      "maxFiles": 1,
+      "maxContexts": 0
+     }
+    },
+    "fixedPaths": {
+     "permissions": [],
+     "instructions": [
+      "AGENTS.md",
+      "**/AGENTS.md",
+      "DESIGN.md",
+      "MILO.md"
+     ],
+     "ci": [
+      ".github/**",
+      "MILO.md"
+     ],
+     "policy": [],
+     "contracts": [
+      "docs/adr/**"
+     ],
+     "infrastructure": [],
+     "storage": []
+    },
+    "extraHigh": [],
+    "fastLanes": [
+     {
+      "name": "low-examples",
+      "maxLines": 1,
+      "maxFiles": 1,
+      "allowedPaths": [
+       "docs/a.md"
+      ],
+      "excludedPaths": [
+       ".github/**",
+       "docs/adr/**",
+       "AGENTS.md",
+       "DESIGN.md",
+       "MILO.md"
+      ],
+      "purpose": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "maxImportance": "low",
+      "requiresOntology": true,
+      "changeType": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx / 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\ud83d",
+      "allowedEffects": [
+       "documentation"
+      ]
+     }
+    ]
+   },
+   "rationale": "마킹 예시 low 2개, medium 0개, high 0개에서 만들었습니다. 예시별 실제 수치: #10 low: 1행 · 1개 파일 · 업무 경계 0개; #11 low: 1행 · 1개 파일 · 업무 경계 0개. 복잡도 low: 최대 1행 · 1개 파일 · 업무 경계 0개 — low 예시의 최댓값. 복잡도 medium: 최대 1행 · 1개 파일 · 업무 경계 0개 — low·medium 예시의 최댓값. 바로 머지 범주 low-examples: 최대 1행 · 1개 파일 — low 예시의 최댓값. 경로는 low 예시가 바꾼 파일이며, 허용 영향은 기본값(documentation)이므로 검토해야 합니다. 고정 상향 위치는 기본값이므로 검토해야 합니다.",
+   "failed": false
+  },
+  {
+   "name": "empty explanation",
+   "ontology": true,
+   "examples": [
+    {
+     "id": "12",
+     "projectId": "p",
+     "tier": "low",
+     "purpose": "training",
+     "explanation": "",
+     "markedBy": "u",
+     "revision": 1,
+     "createdAt": 1,
+     "updatedAt": 1,
+     "remote": {
+      "remoteId": "12",
+      "title": "12",
+      "url": "https://x/12",
+      "state": "merged",
+      "draft": false,
+      "branch": "b",
+      "baseBranch": "main",
+      "headSha": "h",
+      "baseSha": "b",
+      "labels": [],
+      "checks": [],
+      "complete": true,
+      "conflict": null,
+      "approvalsSatisfied": null,
+      "protectionSatisfied": null,
+      "mergeQueued": false,
+      "files": [
+       {
+        "path": "docs/a.md",
+        "previousPath": null,
+        "additions": 1,
+        "deletions": 0,
+        "patch": null,
+        "kind": "text"
+       }
+      ]
+     }
+    }
+   ],
+   "boundaries": {
+    "12": {
+     "contexts": [],
+     "unmapped": []
+    }
+   },
+   "rubric": null,
+   "rationale": null,
+   "failed": true
+  }
+ ],
+ "capabilities": [
+  {
+   "capabilities": {
+    "read": true,
+    "publish": true,
+    "mergeStrategy": null,
+    "reasons": [],
+    "checks": true,
+    "review": true,
+    "merge": true
+   },
+   "reason": null
+  },
+  {
+   "capabilities": {
+    "read": true,
+    "publish": true,
+    "mergeStrategy": null,
+    "reasons": [],
+    "checks": false,
+    "review": true,
+    "merge": true
+   },
+   "reason": "연결의 CI 조회 능력이 확인되지 않아, 다시 확인될 때까지 Milo가 리뷰 요청과 병합을 멈춥니다."
+  },
+  {
+   "capabilities": {
+    "read": true,
+    "publish": true,
+    "mergeStrategy": null,
+    "reasons": [],
+    "checks": true,
+    "merge": null
+   },
+   "reason": "연결의 리뷰어 요청과 승인 확인·조건부 병합 능력이 확인되지 않아, 다시 확인될 때까지 Milo가 리뷰 요청과 병합을 멈춥니다."
+  },
+  {
+   "capabilities": {
+    "read": true,
+    "publish": true,
+    "mergeStrategy": null,
+    "reasons": [],
+    "checks": null,
+    "review": false,
+    "merge": false
+   },
+   "reason": "연결의 CI 조회·리뷰어 요청과 승인 확인·조건부 병합 능력이 확인되지 않아, 다시 확인될 때까지 Milo가 리뷰 요청과 병합을 멈춥니다."
+  },
+  {
+   "capabilities": {
+    "read": true,
+    "publish": true,
+    "mergeStrategy": null,
+    "reasons": [],
+    "checks": true,
+    "review": null,
+    "merge": true
+   },
+   "reason": "연결의 리뷰어 요청과 승인 확인 능력이 확인되지 않아, 다시 확인될 때까지 Milo가 리뷰 요청과 병합을 멈춥니다."
+  }
+ ],
+ "shown": [
+  {
+   "state": {
+    "headSha": "h",
+    "reviews": [],
+    "commits": [],
+    "requested": [
+     "a",
+     "b"
+    ],
+    "rule": null,
+    "complete": true
+   },
+   "codecommit": false,
+   "required": 2,
+   "identities": [
+    "a",
+    "b"
+   ],
+   "shown": true
+  },
+  {
+   "state": {
+    "headSha": "h",
+    "reviews": [
+     {
+      "identity": "b",
+      "state": "approved",
+      "sha": null,
+      "bot": false
+     }
+    ],
+    "commits": [],
+    "requested": [
+     "a"
+    ],
+    "rule": null,
+    "complete": true
+   },
+   "codecommit": false,
+   "required": 2,
+   "identities": [
+    "a",
+    "b"
+   ],
+   "shown": true
+  },
+  {
+   "state": {
+    "headSha": "h",
+    "reviews": [],
+    "commits": [],
+    "requested": [
+     "a"
+    ],
+    "rule": null,
+    "complete": true
+   },
+   "codecommit": false,
+   "required": 1,
+   "identities": [
+    "a",
+    "c"
+   ],
+   "shown": false
+  },
+  {
+   "state": {
+    "headSha": "h",
+    "reviews": [],
+    "commits": [],
+    "requested": [
+     "a",
+     "b"
+    ],
+    "rule": null,
+    "complete": true
+   },
+   "codecommit": true,
+   "required": 2,
+   "identities": [
+    "a",
+    "b"
+   ],
+   "shown": false
+  },
+  {
+   "state": {
+    "headSha": "h",
+    "reviews": [],
+    "commits": [],
+    "requested": [
+     "a",
+     "b"
+    ],
+    "rule": {
+     "required": 2,
+     "members": [
+      "b",
+      "a"
+     ],
+     "overridden": false
+    },
+    "complete": true
+   },
+   "codecommit": true,
+   "required": 2,
+   "identities": [
+    "a",
+    "b"
+   ],
+   "shown": true
+  },
+  {
+   "state": {
+    "headSha": "h",
+    "reviews": [],
+    "commits": [],
+    "requested": [
+     "a",
+     "b"
+    ],
+    "rule": {
+     "required": 1,
+     "members": [
+      "a",
+      "b"
+     ],
+     "overridden": false
+    },
+    "complete": true
+   },
+   "codecommit": true,
+   "required": 2,
+   "identities": [
+    "a",
+    "b"
+   ],
+   "shown": false
+  },
+  {
+   "state": {
+    "headSha": "h",
+    "reviews": [],
+    "commits": [],
+    "requested": [
+     "a",
+     "b"
+    ],
+    "rule": {
+     "required": 2,
+     "members": [
+      "a",
+      "a",
+      "b"
+     ],
+     "overridden": false
+    },
+    "complete": true
+   },
+   "codecommit": true,
+   "required": 2,
+   "identities": [
+    "a",
+    "b"
+   ],
+   "shown": true
+  },
+  {
+   "state": {
+    "headSha": "h",
+    "reviews": [],
+    "commits": [],
+    "requested": [
+     "a",
+     "b"
+    ],
+    "rule": {
+     "required": 2,
+     "members": [
+      "a",
+      "c"
+     ],
+     "overridden": false
+    },
+    "complete": true
+   },
+   "codecommit": true,
+   "required": 2,
+   "identities": [
+    "a",
+    "b"
+   ],
+   "shown": false
+  },
+  {
+   "state": {
+    "headSha": "h",
+    "reviews": [],
+    "commits": [],
+    "requested": [],
+    "rule": {
+     "required": 0,
+     "members": [],
+     "overridden": false
+    },
+    "complete": true
+   },
+   "codecommit": true,
+   "required": 0,
+   "identities": [],
+   "shown": true
+  }
+ ],
+ "unvoids": [
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    }
+   },
+   "basis": {
+    "tier": "high",
+    "fingerprint": "f",
+    "at": 1
+   },
+   "clears": false
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    },
+    "voidedRuleHeadSha": null
+   },
+   "basis": {
+    "tier": "high",
+    "fingerprint": "f",
+    "at": 1
+   },
+   "clears": false
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    },
+    "voidedRuleHeadSha": "h"
+   },
+   "basis": {
+    "tier": "high",
+    "fingerprint": "x",
+    "at": null
+   },
+   "clears": true
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    },
+    "voidedRuleHeadSha": "h",
+    "tierJudgment": {
+     "at": 5,
+     "fingerprint": "f"
+    }
+   },
+   "basis": {
+    "tier": "low",
+    "fingerprint": "f",
+    "at": 5
+   },
+   "clears": true
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    },
+    "voidedRuleHeadSha": "h",
+    "tierJudgment": {
+     "at": 5,
+     "fingerprint": "f"
+    }
+   },
+   "basis": {
+    "tier": "medium",
+    "fingerprint": "g",
+    "at": 5
+   },
+   "clears": false
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    },
+    "voidedRuleHeadSha": "h",
+    "tierJudgment": {
+     "at": 5,
+     "fingerprint": "f"
+    }
+   },
+   "basis": {
+    "tier": "medium",
+    "fingerprint": "f",
+    "at": 6
+   },
+   "clears": false
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    },
+    "voidedRuleHeadSha": "h",
+    "tierJudgment": null
+   },
+   "basis": {
+    "tier": "medium",
+    "fingerprint": "f",
+    "at": null
+   },
+   "clears": false
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    },
+    "voidedRuleHeadSha": "h"
+   },
+   "basis": {
+    "tier": "low",
+    "fingerprint": "f",
+    "at": null
+   },
+   "clears": false
+  }
+ ],
+ "holds": [
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    }
+   },
+   "holds": false
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    },
+    "tierLabel": "low"
+   },
+   "holds": true
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    },
+    "tierLabel": null,
+    "reviewRequest": null,
+    "providerReview": null,
+    "tierComment": null
+   },
+   "holds": false
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    },
+    "tierComment": {
+     "id": "c",
+     "digest": "d",
+     "shows": false
+    }
+   },
+   "holds": false
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    },
+    "tierComment": {
+     "id": "c",
+     "digest": "d",
+     "shows": true
+    }
+   },
+   "holds": true
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    },
+    "reviewRequest": {
+     "headSha": "h",
+     "tier": "low",
+     "identities": [],
+     "required": 1
+    }
+   },
+   "holds": true
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    },
+    "providerReview": {
+     "identities": [
+      "a"
+     ],
+     "required": null
+    }
+   },
+   "holds": true
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "merged",
+     "files": []
+    },
+    "tierLabel": "high"
+   },
+   "holds": false
+  }
+ ],
+ "heads": [
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": null,
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    }
+   },
+   "heads": []
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": "a",
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    }
+   },
+   "heads": [
+    "a"
+   ]
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": "a",
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    },
+    "publishedHeads": [
+     "b",
+     "c"
+    ]
+   },
+   "heads": [
+    "b",
+    "c"
+   ]
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": "a",
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    },
+    "publishedHeads": []
+   },
+   "heads": []
+  },
+  {
+   "pull": {
+    "id": "pull",
+    "projectId": "p",
+    "runId": "r",
+    "logicalKey": "k",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "developmentPassed": true,
+    "mergeReasons": [],
+    "mergeState": "none",
+    "publishedHeadSha": "",
+    "testedHeadSha": null,
+    "remote": {
+     "state": "open",
+     "files": []
+    }
+   },
+   "heads": []
+  }
+ ],
+ "sameSets": [
+  {
+   "left": [
+    "a",
+    "b"
+   ],
+   "right": [
+    "b",
+    "a"
+   ],
+   "same": true
+  },
+  {
+   "left": [
+    "a",
+    "a",
+    "b"
+   ],
+   "right": [
+    "b",
+    "a"
+   ],
+   "same": true
+  },
+  {
+   "left": [
+    "a"
+   ],
+   "right": [
+    "a",
+    "b"
+   ],
+   "same": false
+  },
+  {
+   "left": [
+    "a",
+    "c"
+   ],
+   "right": [
+    "a",
+    "b"
+   ],
+   "same": false
+  },
+  {
+   "left": [],
+   "right": [],
+   "same": true
+  }
+ ],
+ "again": [
+  {
+   "key": "a:1",
+   "again": false
+  },
+  {
+   "key": "a:2",
+   "again": true
+  },
+  {
+   "key": "a:11",
+   "again": true
+  },
+  {
+   "key": "",
+   "again": true
+  }
+ ],
+ "untieredDigests": [
+  "f7e5fddf0608ef81e39a4623f00a7e0e54d43d0f855bfe133aa3c200d790ae16",
+  "dce3cf9cfa1233647cb9cfb53e9bf2365139d3bfa9a66cab82cbcfe81aaffc88"
+ ],
+ "noticeOnly": {
+  "with": [
+   "dce3cf9cfa1233647cb9cfb53e9bf2365139d3bfa9a66cab82cbcfe81aaffc88",
+   "9ae721af616e84b24601bd0cd18275b0cbde1f7923e7cc3c162fcf4ce1ec5b28"
+  ],
+  "without": [
+   "f7e5fddf0608ef81e39a4623f00a7e0e54d43d0f855bfe133aa3c200d790ae16",
+   "c658f387529d923bf7a1140bfcb56fa51ecdd75cb4cdc5951c5e938d334f97fb"
+  ]
+ },
+ "comments": [
+  {
+   "name": "full judgment",
+   "judgment": {
+    "tier": "high",
+    "judged": "high",
+    "requiredApprovals": 2,
+    "headSha": "0123456789abcdef0123",
+    "at": 1,
+    "fingerprint": "f",
+    "status": "judged",
+    "unknownOnly": false,
+    "fastLane": null,
+    "floor": null,
+    "review": null,
+    "rubric": {
+     "id": "rubric <b>@x",
+     "revision": 4
+    },
+    "extraHigh": [],
+    "perspectives": {
+     "business": {
+      "tier": "low",
+      "conditions": [
+       "중요도 low"
+      ],
+      "reasons": [
+       "Reason with <html> & @someone"
+      ],
+      "evidence": []
+     },
+     "complexity": {
+      "tier": "medium",
+      "conditions": [
+       "10행 > 5행",
+       "a",
+       "b",
+       "c",
+       "d"
+      ],
+      "reasons": [
+       "e"
+      ],
+      "evidence": []
+     },
+     "novelty": {
+      "tier": "high",
+      "conditions": [],
+      "reasons": [],
+      "evidence": []
+     },
+     "verification": {
+      "tier": "unknown",
+      "conditions": [],
+      "reasons": [
+       "`code` *bold* _it_ #h [x] |t|\n\ttabbed nbsp　ideographic  "
+      ],
+      "evidence": []
+     }
+    },
+    "fixed": [
+     {
+      "category": "ci",
+      "paths": [
+       ".github/w0.yml",
+       ".github/w1.yml",
+       ".github/w2.yml",
+       ".github/w3.yml",
+       ".github/w4.yml",
+       ".github/w5.yml",
+       ".github/w6.yml",
+       ".github/w7.yml",
+       ".github/w8.yml",
+       ".github/w9.yml",
+       ".github/w10.yml",
+       ".github/w11.yml"
+      ],
+      "reasons": []
+     },
+     {
+      "category": "storage",
+      "paths": [],
+      "reasons": []
+     }
+    ],
+    "weakening": {
+     "weakens": true,
+     "reasons": [
+      "weak 0",
+      "weak 1",
+      "weak 2",
+      "weak 3",
+      "weak 4",
+      "weak 5",
+      "weak 6",
+      "weak 7",
+      "weak 8",
+      "weak 9",
+      "weak 10",
+      "weak 11"
+     ]
+    },
+    "defects": [
+     {
+      "summary": "defect one",
+      "path": "src/a.ts",
+      "evidence": []
+     },
+     {
+      "summary": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": null,
+      "evidence": []
+     },
+     {
+      "summary": "empty path",
+      "path": "",
+      "evidence": []
+     }
+    ],
+    "reasons": [
+     "reason a",
+     "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   },
+   "approvals": null,
+   "notice": null,
+   "body": "<!-- milo-review-tier -->\n## Milo 리뷰 등급: high · 필요 사람 승인 2명\n\n리뷰 등급은 병합 전에 필요한 사람 리뷰의 양이며 병합 승인이 아닙니다.\n판정 대상 head: `0123456789ab` · 등급 기준: rubric ‹b›@​x@4\n\n**약화 변경 — 수동 병합 필요.** Milo는 이 PR을 병합하지 않습니다.\n\n### 관점별 근거\n- 업무 중요도: low — 중요도 low / Reason with ‹html› & @​someone\n- 복잡도: medium — 10행 › 5행 / a / b / c\n- 기존 코드와의 차이: high\n- 검증 근거: unknown — \\`code\\` \\*bold\\* \\_it\\_ \\#h \\[x\\] \\|t\\| tabbed nbsp ideographic\n\n### 고정 상향 범주\n- CI·검사 설정: .github/w0.yml, .github/w1.yml, .github/w2.yml, .github/w3.yml, .github/w4.yml, .github/w5.yml, .github/w6.yml, .github/w7.yml, .github/w8.yml, .github/w9.yml\n- 저장 구조 이전\n\n### 약화 근거\n- weak 0\n- weak 1\n- weak 2\n- weak 3\n- weak 4\n- weak 5\n- weak 6\n- weak 7\n- weak 8\n- weak 9\n\n### 결함 의심\n- defect one (src/a.ts)\n- ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n- empty path\n\n### 판정 이유\n- reason a\n- ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+  },
+  {
+   "name": "approvals counted",
+   "judgment": {
+    "tier": "high",
+    "judged": "high",
+    "requiredApprovals": 2,
+    "headSha": "0123456789abcdef0123",
+    "at": 1,
+    "fingerprint": "f",
+    "status": "judged",
+    "unknownOnly": false,
+    "fastLane": null,
+    "floor": null,
+    "review": null,
+    "rubric": {
+     "id": "rubric <b>@x",
+     "revision": 4
+    },
+    "extraHigh": [],
+    "perspectives": {
+     "business": {
+      "tier": "low",
+      "conditions": [
+       "중요도 low"
+      ],
+      "reasons": [
+       "Reason with <html> & @someone"
+      ],
+      "evidence": []
+     },
+     "complexity": {
+      "tier": "medium",
+      "conditions": [
+       "10행 > 5행",
+       "a",
+       "b",
+       "c",
+       "d"
+      ],
+      "reasons": [
+       "e"
+      ],
+      "evidence": []
+     },
+     "novelty": {
+      "tier": "high",
+      "conditions": [],
+      "reasons": [],
+      "evidence": []
+     },
+     "verification": {
+      "tier": "unknown",
+      "conditions": [],
+      "reasons": [
+       "`code` *bold* _it_ #h [x] |t|\n\ttabbed nbsp　ideographic  "
+      ],
+      "evidence": []
+     }
+    },
+    "fixed": [
+     {
+      "category": "ci",
+      "paths": [
+       ".github/w0.yml",
+       ".github/w1.yml",
+       ".github/w2.yml",
+       ".github/w3.yml",
+       ".github/w4.yml",
+       ".github/w5.yml",
+       ".github/w6.yml",
+       ".github/w7.yml",
+       ".github/w8.yml",
+       ".github/w9.yml",
+       ".github/w10.yml",
+       ".github/w11.yml"
+      ],
+      "reasons": []
+     },
+     {
+      "category": "storage",
+      "paths": [],
+      "reasons": []
+     }
+    ],
+    "weakening": {
+     "weakens": true,
+     "reasons": [
+      "weak 0",
+      "weak 1",
+      "weak 2",
+      "weak 3",
+      "weak 4",
+      "weak 5",
+      "weak 6",
+      "weak 7",
+      "weak 8",
+      "weak 9",
+      "weak 10",
+      "weak 11"
+     ]
+    },
+    "defects": [
+     {
+      "summary": "defect one",
+      "path": "src/a.ts",
+      "evidence": []
+     },
+     {
+      "summary": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": null,
+      "evidence": []
+     },
+     {
+      "summary": "empty path",
+      "path": "",
+      "evidence": []
+     }
+    ],
+    "reasons": [
+     "reason a",
+     "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   },
+   "approvals": {
+    "required": 3,
+    "approved": 1
+   },
+   "notice": "Milo notice",
+   "body": "<!-- milo-review-tier -->\n## Milo 리뷰 등급: high · 필요 사람 승인 3명\n\n현재 자격 승인: 1/3명\n\nMilo notice\n\n리뷰 등급은 병합 전에 필요한 사람 리뷰의 양이며 병합 승인이 아닙니다.\n판정 대상 head: `0123456789ab` · 등급 기준: rubric ‹b›@​x@4\n\n**약화 변경 — 수동 병합 필요.** Milo는 이 PR을 병합하지 않습니다.\n\n### 관점별 근거\n- 업무 중요도: low — 중요도 low / Reason with ‹html› & @​someone\n- 복잡도: medium — 10행 › 5행 / a / b / c\n- 기존 코드와의 차이: high\n- 검증 근거: unknown — \\`code\\` \\*bold\\* \\_it\\_ \\#h \\[x\\] \\|t\\| tabbed nbsp ideographic\n\n### 고정 상향 범주\n- CI·검사 설정: .github/w0.yml, .github/w1.yml, .github/w2.yml, .github/w3.yml, .github/w4.yml, .github/w5.yml, .github/w6.yml, .github/w7.yml, .github/w8.yml, .github/w9.yml\n- 저장 구조 이전\n\n### 약화 근거\n- weak 0\n- weak 1\n- weak 2\n- weak 3\n- weak 4\n- weak 5\n- weak 6\n- weak 7\n- weak 8\n- weak 9\n\n### 결함 의심\n- defect one (src/a.ts)\n- ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n- empty path\n\n### 판정 이유\n- reason a\n- ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+  },
+  {
+   "name": "approvals not counted",
+   "judgment": {
+    "tier": "high",
+    "judged": "high",
+    "requiredApprovals": 2,
+    "headSha": "0123456789abcdef0123",
+    "at": 1,
+    "fingerprint": "f",
+    "status": "judged",
+    "unknownOnly": false,
+    "fastLane": null,
+    "floor": null,
+    "review": null,
+    "rubric": {
+     "id": "rubric <b>@x",
+     "revision": 4
+    },
+    "extraHigh": [],
+    "perspectives": {
+     "business": {
+      "tier": "low",
+      "conditions": [
+       "중요도 low"
+      ],
+      "reasons": [
+       "Reason with <html> & @someone"
+      ],
+      "evidence": []
+     },
+     "complexity": {
+      "tier": "medium",
+      "conditions": [
+       "10행 > 5행",
+       "a",
+       "b",
+       "c",
+       "d"
+      ],
+      "reasons": [
+       "e"
+      ],
+      "evidence": []
+     },
+     "novelty": {
+      "tier": "high",
+      "conditions": [],
+      "reasons": [],
+      "evidence": []
+     },
+     "verification": {
+      "tier": "unknown",
+      "conditions": [],
+      "reasons": [
+       "`code` *bold* _it_ #h [x] |t|\n\ttabbed nbsp　ideographic  "
+      ],
+      "evidence": []
+     }
+    },
+    "fixed": [
+     {
+      "category": "ci",
+      "paths": [
+       ".github/w0.yml",
+       ".github/w1.yml",
+       ".github/w2.yml",
+       ".github/w3.yml",
+       ".github/w4.yml",
+       ".github/w5.yml",
+       ".github/w6.yml",
+       ".github/w7.yml",
+       ".github/w8.yml",
+       ".github/w9.yml",
+       ".github/w10.yml",
+       ".github/w11.yml"
+      ],
+      "reasons": []
+     },
+     {
+      "category": "storage",
+      "paths": [],
+      "reasons": []
+     }
+    ],
+    "weakening": {
+     "weakens": true,
+     "reasons": [
+      "weak 0",
+      "weak 1",
+      "weak 2",
+      "weak 3",
+      "weak 4",
+      "weak 5",
+      "weak 6",
+      "weak 7",
+      "weak 8",
+      "weak 9",
+      "weak 10",
+      "weak 11"
+     ]
+    },
+    "defects": [
+     {
+      "summary": "defect one",
+      "path": "src/a.ts",
+      "evidence": []
+     },
+     {
+      "summary": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": null,
+      "evidence": []
+     },
+     {
+      "summary": "empty path",
+      "path": "",
+      "evidence": []
+     }
+    ],
+    "reasons": [
+     "reason a",
+     "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   },
+   "approvals": {
+    "required": 2,
+    "approved": null
+   },
+   "notice": "",
+   "body": "<!-- milo-review-tier -->\n## Milo 리뷰 등급: high · 필요 사람 승인 2명\n\n현재 자격 승인: 아직 세지 않았습니다.\n\n리뷰 등급은 병합 전에 필요한 사람 리뷰의 양이며 병합 승인이 아닙니다.\n판정 대상 head: `0123456789ab` · 등급 기준: rubric ‹b›@​x@4\n\n**약화 변경 — 수동 병합 필요.** Milo는 이 PR을 병합하지 않습니다.\n\n### 관점별 근거\n- 업무 중요도: low — 중요도 low / Reason with ‹html› & @​someone\n- 복잡도: medium — 10행 › 5행 / a / b / c\n- 기존 코드와의 차이: high\n- 검증 근거: unknown — \\`code\\` \\*bold\\* \\_it\\_ \\#h \\[x\\] \\|t\\| tabbed nbsp ideographic\n\n### 고정 상향 범주\n- CI·검사 설정: .github/w0.yml, .github/w1.yml, .github/w2.yml, .github/w3.yml, .github/w4.yml, .github/w5.yml, .github/w6.yml, .github/w7.yml, .github/w8.yml, .github/w9.yml\n- 저장 구조 이전\n\n### 약화 근거\n- weak 0\n- weak 1\n- weak 2\n- weak 3\n- weak 4\n- weak 5\n- weak 6\n- weak 7\n- weak 8\n- weak 9\n\n### 결함 의심\n- defect one (src/a.ts)\n- ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n- empty path\n\n### 판정 이유\n- reason a\n- ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+  },
+  {
+   "name": "raised by a person",
+   "judgment": {
+    "tier": "medium",
+    "judged": "low",
+    "requiredApprovals": 2,
+    "headSha": "😀😀😀😀😀😀😀😀",
+    "at": 1,
+    "fingerprint": "f",
+    "status": "judged",
+    "unknownOnly": false,
+    "fastLane": null,
+    "floor": {
+     "tier": "medium",
+     "actorId": "u",
+     "at": 1
+    },
+    "review": null,
+    "rubric": null,
+    "extraHigh": [],
+    "perspectives": {
+     "business": {
+      "tier": "low",
+      "conditions": [
+       "중요도 low"
+      ],
+      "reasons": [
+       "Reason with <html> & @someone"
+      ],
+      "evidence": []
+     },
+     "complexity": {
+      "tier": "medium",
+      "conditions": [
+       "10행 > 5행",
+       "a",
+       "b",
+       "c",
+       "d"
+      ],
+      "reasons": [
+       "e"
+      ],
+      "evidence": []
+     },
+     "novelty": {
+      "tier": "high",
+      "conditions": [],
+      "reasons": [],
+      "evidence": []
+     },
+     "verification": {
+      "tier": "unknown",
+      "conditions": [],
+      "reasons": [
+       "`code` *bold* _it_ #h [x] |t|\n\ttabbed nbsp　ideographic  "
+      ],
+      "evidence": []
+     }
+    },
+    "fixed": [],
+    "weakening": {
+     "weakens": false,
+     "reasons": [
+      "ignored"
+     ]
+    },
+    "defects": [],
+    "reasons": []
+   },
+   "approvals": null,
+   "notice": null,
+   "body": "<!-- milo-review-tier -->\n## Milo 리뷰 등급: medium · 필요 사람 승인 2명\n\n리뷰 등급은 병합 전에 필요한 사람 리뷰의 양이며 병합 승인이 아닙니다.\n판정 대상 head: `😀😀😀😀😀😀` · 등급 기준: 활성 기준 없음\n\n사람이 등급을 medium로 올렸습니다 (판정 low).\n\n### 관점별 근거\n- 업무 중요도: low — 중요도 low / Reason with ‹html› & @​someone\n- 복잡도: medium — 10행 › 5행 / a / b / c\n- 기존 코드와의 차이: high\n- 검증 근거: unknown — \\`code\\` \\*bold\\* \\_it\\_ \\#h \\[x\\] \\|t\\| tabbed nbsp ideographic"
+  },
+  {
+   "name": "floor below",
+   "judgment": {
+    "tier": "high",
+    "judged": "high",
+    "requiredApprovals": 2,
+    "headSha": "0123456789abcdef0123",
+    "at": 1,
+    "fingerprint": "f",
+    "status": "judged",
+    "unknownOnly": false,
+    "fastLane": null,
+    "floor": {
+     "tier": "low",
+     "actorId": "u",
+     "at": 1
+    },
+    "review": null,
+    "rubric": {
+     "id": "rubric <b>@x",
+     "revision": 4
+    },
+    "extraHigh": [],
+    "perspectives": {
+     "business": {
+      "tier": "low",
+      "conditions": [
+       "중요도 low"
+      ],
+      "reasons": [
+       "Reason with <html> & @someone"
+      ],
+      "evidence": []
+     },
+     "complexity": {
+      "tier": "medium",
+      "conditions": [
+       "10행 > 5행",
+       "a",
+       "b",
+       "c",
+       "d"
+      ],
+      "reasons": [
+       "e"
+      ],
+      "evidence": []
+     },
+     "novelty": {
+      "tier": "high",
+      "conditions": [],
+      "reasons": [],
+      "evidence": []
+     },
+     "verification": {
+      "tier": "unknown",
+      "conditions": [],
+      "reasons": [
+       "`code` *bold* _it_ #h [x] |t|\n\ttabbed nbsp　ideographic  "
+      ],
+      "evidence": []
+     }
+    },
+    "fixed": [
+     {
+      "category": "ci",
+      "paths": [
+       ".github/w0.yml",
+       ".github/w1.yml",
+       ".github/w2.yml",
+       ".github/w3.yml",
+       ".github/w4.yml",
+       ".github/w5.yml",
+       ".github/w6.yml",
+       ".github/w7.yml",
+       ".github/w8.yml",
+       ".github/w9.yml",
+       ".github/w10.yml",
+       ".github/w11.yml"
+      ],
+      "reasons": []
+     },
+     {
+      "category": "storage",
+      "paths": [],
+      "reasons": []
+     }
+    ],
+    "weakening": {
+     "weakens": true,
+     "reasons": [
+      "weak 0",
+      "weak 1",
+      "weak 2",
+      "weak 3",
+      "weak 4",
+      "weak 5",
+      "weak 6",
+      "weak 7",
+      "weak 8",
+      "weak 9",
+      "weak 10",
+      "weak 11"
+     ]
+    },
+    "defects": [
+     {
+      "summary": "defect one",
+      "path": "src/a.ts",
+      "evidence": []
+     },
+     {
+      "summary": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": null,
+      "evidence": []
+     },
+     {
+      "summary": "empty path",
+      "path": "",
+      "evidence": []
+     }
+    ],
+    "reasons": [
+     "reason a",
+     "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   },
+   "approvals": null,
+   "notice": null,
+   "body": "<!-- milo-review-tier -->\n## Milo 리뷰 등급: high · 필요 사람 승인 2명\n\n리뷰 등급은 병합 전에 필요한 사람 리뷰의 양이며 병합 승인이 아닙니다.\n판정 대상 head: `0123456789ab` · 등급 기준: rubric ‹b›@​x@4\n\n**약화 변경 — 수동 병합 필요.** Milo는 이 PR을 병합하지 않습니다.\n\n### 관점별 근거\n- 업무 중요도: low — 중요도 low / Reason with ‹html› & @​someone\n- 복잡도: medium — 10행 › 5행 / a / b / c\n- 기존 코드와의 차이: high\n- 검증 근거: unknown — \\`code\\` \\*bold\\* \\_it\\_ \\#h \\[x\\] \\|t\\| tabbed nbsp ideographic\n\n### 고정 상향 범주\n- CI·검사 설정: .github/w0.yml, .github/w1.yml, .github/w2.yml, .github/w3.yml, .github/w4.yml, .github/w5.yml, .github/w6.yml, .github/w7.yml, .github/w8.yml, .github/w9.yml\n- 저장 구조 이전\n\n### 약화 근거\n- weak 0\n- weak 1\n- weak 2\n- weak 3\n- weak 4\n- weak 5\n- weak 6\n- weak 7\n- weak 8\n- weak 9\n\n### 결함 의심\n- defect one (src/a.ts)\n- ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n- empty path\n\n### 판정 이유\n- reason a\n- ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+  },
+  {
+   "name": "longer than the comment limit",
+   "judgment": {
+    "tier": "high",
+    "judged": "high",
+    "requiredApprovals": 2,
+    "headSha": "0123456789abcdef0123",
+    "at": 1,
+    "fingerprint": "f",
+    "status": "judged",
+    "unknownOnly": false,
+    "fastLane": null,
+    "floor": null,
+    "review": null,
+    "rubric": {
+     "id": "rubric <b>@x",
+     "revision": 4
+    },
+    "extraHigh": [],
+    "perspectives": {
+     "business": {
+      "tier": "low",
+      "conditions": [
+       "중요도 low"
+      ],
+      "reasons": [
+       "Reason with <html> & @someone"
+      ],
+      "evidence": []
+     },
+     "complexity": {
+      "tier": "medium",
+      "conditions": [
+       "10행 > 5행",
+       "a",
+       "b",
+       "c",
+       "d"
+      ],
+      "reasons": [
+       "e"
+      ],
+      "evidence": []
+     },
+     "novelty": {
+      "tier": "high",
+      "conditions": [],
+      "reasons": [],
+      "evidence": []
+     },
+     "verification": {
+      "tier": "unknown",
+      "conditions": [],
+      "reasons": [
+       "`code` *bold* _it_ #h [x] |t|\n\ttabbed nbsp　ideographic  "
+      ],
+      "evidence": []
+     }
+    },
+    "fixed": [
+     {
+      "category": "ci",
+      "paths": [
+       ".github/w0.yml",
+       ".github/w1.yml",
+       ".github/w2.yml",
+       ".github/w3.yml",
+       ".github/w4.yml",
+       ".github/w5.yml",
+       ".github/w6.yml",
+       ".github/w7.yml",
+       ".github/w8.yml",
+       ".github/w9.yml",
+       ".github/w10.yml",
+       ".github/w11.yml"
+      ],
+      "reasons": []
+     },
+     {
+      "category": "storage",
+      "paths": [],
+      "reasons": []
+     }
+    ],
+    "weakening": {
+     "weakens": true,
+     "reasons": [
+      "weak 0",
+      "weak 1",
+      "weak 2",
+      "weak 3",
+      "weak 4",
+      "weak 5",
+      "weak 6",
+      "weak 7",
+      "weak 8",
+      "weak 9",
+      "weak 10",
+      "weak 11"
+     ]
+    },
+    "defects": [
+     {
+      "summary": "0 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "1 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "2 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "3 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "4 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "5 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "6 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "7 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "8 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "9 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "10 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "11 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "12 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "13 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "14 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "15 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "16 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "17 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "18 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "19 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "20 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "21 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "22 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "23 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "24 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "25 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "26 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "27 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "28 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     },
+     {
+      "summary": "29 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "path": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": []
+     }
+    ],
+    "reasons": [
+     "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   },
+   "approvals": null,
+   "notice": null,
+   "body": "<!-- milo-review-tier -->\n## Milo 리뷰 등급: high · 필요 사람 승인 2명\n\n리뷰 등급은 병합 전에 필요한 사람 리뷰의 양이며 병합 승인이 아닙니다.\n판정 대상 head: `0123456789ab` · 등급 기준: rubric ‹b›@​x@4\n\n**약화 변경 — 수동 병합 필요.** Milo는 이 PR을 병합하지 않습니다.\n\n### 관점별 근거\n- 업무 중요도: low — 중요도 low / Reason with ‹html› & @​someone\n- 복잡도: medium — 10행 › 5행 / a / b / c\n- 기존 코드와의 차이: high\n- 검증 근거: unknown — \\`code\\` \\*bold\\* \\_it\\_ \\#h \\[x\\] \\|t\\| tabbed nbsp ideographic\n\n### 고정 상향 범주\n- CI·검사 설정: .github/w0.yml, .github/w1.yml, .github/w2.yml, .github/w3.yml, .github/w4.yml, .github/w5.yml, .github/w6.yml, .github/w7.yml, .github/w8.yml, .github/w9.yml\n- 저장 구조 이전\n\n### 약화 근거\n- weak 0\n- weak 1\n- weak 2\n- weak 3\n- weak 4\n- weak 5\n- weak 6\n- weak 7\n- weak 8\n- weak 9\n\n### 결함 의심\n- 0 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…)\n- 1 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…)\n- 2 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…)\n- 3 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…)\n- 4 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…)\n- 5 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…)\n- 6 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…)\n- 7 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…)\n- 8 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…)\n- 9 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…)\n- 10 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…)\n- 11 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…)\n- 12 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…)\n- 13 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ…"
+  }
+ ],
+ "untiered": [
+  {
+   "notice": null,
+   "body": "<!-- milo-review-tier -->\n## Milo 리뷰 등급: 판정 없음\n\n현재 변경에는 아직 Milo가 정한 리뷰 등급이 없습니다.\n등급이 정해질 때까지 Milo는 이 PR을 병합하지 않습니다."
+  },
+  {
+   "notice": "",
+   "body": "<!-- milo-review-tier -->\n## Milo 리뷰 등급: 판정 없음\n\n현재 변경에는 아직 Milo가 정한 리뷰 등급이 없습니다.\n등급이 정해질 때까지 Milo는 이 PR을 병합하지 않습니다."
+  },
+  {
+   "notice": "notice",
+   "body": "<!-- milo-review-tier -->\n## Milo 리뷰 등급: 판정 없음\n\n현재 변경에는 아직 Milo가 정한 리뷰 등급이 없습니다.\n등급이 정해질 때까지 Milo는 이 PR을 병합하지 않습니다.\n\nnotice"
+  }
+ ],
+ "invalidated": [
+  {
+   "reason": "a  <b> @c",
+   "notice": null,
+   "body": "<!-- milo-review-tier -->\n## Milo 리뷰 등급: 판정 없음\n\n이전에 표시한 등급은 현재 변경에 적용되지 않습니다. a ‹b› @​c\n등급이 다시 정해질 때까지 Milo는 이 PR을 병합하지 않습니다."
+  },
+  {
+   "reason": "ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "notice": "notice",
+   "body": "<!-- milo-review-tier -->\n## Milo 리뷰 등급: 판정 없음\n\n이전에 표시한 등급은 현재 변경에 적용되지 않습니다. ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n등급이 다시 정해질 때까지 Milo는 이 PR을 병합하지 않습니다.\n\nnotice"
+  },
+  {
+   "reason": "",
+   "notice": "",
+   "body": "<!-- milo-review-tier -->\n## Milo 리뷰 등급: 판정 없음\n\n이전에 표시한 등급은 현재 변경에 적용되지 않습니다. \n등급이 다시 정해질 때까지 Milo는 이 PR을 병합하지 않습니다."
+  }
+ ]
+}

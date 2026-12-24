@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "EvaluationProbe.json",
+  "description": "An executable check the independent evaluation wrote for one scenario, outside the candidate change. The\nmodifying agent never receives it; the runner executes it on the fixed base and on each candidate.",
+  "type": "object",
+  "properties": {
+    "scenarioId": {
+      "type": "string"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "content",
+          "path"
+        ]
+      }
+    },
+    "command": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "command",
+    "files",
+    "scenarioId"
+  ]
+}

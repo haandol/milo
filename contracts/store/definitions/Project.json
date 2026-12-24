@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Project.json",
+  "type": "object",
+  "properties": {
+    "evolutionId": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "connection": {
+      "$ref": "SourceConnection.json"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "disconnected",
+        "needs_attention",
+        "paused"
+      ],
+      "type": "string"
+    },
+    "profileId": {
+      "type": "string"
+    },
+    "baselineId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "ontologyEnabled": {
+      "type": "boolean"
+    },
+    "authorityEpoch": {
+      "type": "number"
+    },
+    "reviewMode": {
+      "description": "Review-tier processing chosen by an administrator. Absent reads as `manual`: Milo then shows tiers on\nits own screen only and writes nothing tier-related to the provider.",
+      "enum": [
+        "apply",
+        "display",
+        "manual"
+      ],
+      "type": "string"
+    },
+    "soloOperation": {
+      "$ref": "SoloOperation.json",
+      "description": "The administrator's solo-operation choice. Absent reads as off: the requester's own approval never counts.\nWhile on, it applies only to a count whose requester is the project's only administrator and only active\nreviewer (see `ApprovalCount.soloOperation`)."
+    },
+    "factoryLoopDefinitionId": {
+      "description": "The active factory loop definition, chosen by an administrator; none keeps the factory loop's schedule off.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "factoryLoopActivatedAt": {
+      "description": "When the administrator activated it: no scheduled pattern review slot before this runs.",
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "authorityEpoch",
+    "baselineId",
+    "connection",
+    "createdAt",
+    "id",
+    "name",
+    "ontologyEnabled",
+    "profileId",
+    "projectId",
+    "revision",
+    "status",
+    "updatedAt"
+  ]
+}

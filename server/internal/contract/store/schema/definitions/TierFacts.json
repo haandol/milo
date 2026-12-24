@@ -1,0 +1,397 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TierFacts.json",
+  "description": "What the control service established itself from the actual diff, the fixed base and head, the adopted\nmodel or decision mapping and the request's run. Nothing here comes from a review claim except the\nverification result of locations the review cited.",
+  "type": "object",
+  "properties": {
+    "complete": {
+      "description": "The actual diff was read completely; otherwise every diff-based perspective stays unknown.",
+      "type": "boolean"
+    },
+    "unread": {
+      "description": "Why the control service could not read the base or head snapshot. The diff is then incomplete, every\ndiff-based perspective stays unknown with this reason, and the next pass judges the same state again.",
+      "type": "string"
+    },
+    "lines": {
+      "description": "Actual added plus deleted lines.",
+      "type": "number"
+    },
+    "files": {
+      "type": "number"
+    },
+    "paths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "special": {
+      "description": "Renamed, binary, generated or unreadable files, kept as separate characteristics instead of 0 lines.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "binary",
+              "generated",
+              "renamed",
+              "text",
+              "unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "path"
+        ]
+      }
+    },
+    "addedTests": {
+      "description": "The test files the change adds that the base commit lacks, check configuration excluded, with their lines.\nA build that changes code must add one, so a fast lane's allowed paths and size and the complexity bounds\ndo not count them; a lane's excluded paths and the fixed categories still do.",
+      "type": "object",
+      "properties": {
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lines": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "lines",
+        "paths"
+      ]
+    },
+    "fixed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "$ref": "FixedCategory.json"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "category",
+          "paths"
+        ]
+      }
+    },
+    "extraHigh": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "paths"
+        ]
+      }
+    },
+    "dependencies": {
+      "description": "External dependencies added to a manifest; `unknown` names the declaration files that could not be\ncompared and the code files that bring in external code without one.",
+      "type": "object",
+      "properties": {
+        "added": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "added",
+        "unknown"
+      ]
+    },
+    "newPaths": {
+      "description": "Package or service units the change creates that the base commit does not have.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "boundaries": {
+      "type": "object",
+      "properties": {
+        "contexts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unmapped": {
+          "description": "Changed files no adopted-model or decision evidence maps to a business boundary.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "importance": {
+          "$ref": "Importance.json",
+          "description": "Highest importance of the touched elements; unknown when any touched element states none."
+        },
+        "unconfirmed": {
+          "description": "The adopted meaning is unconfirmed, for example while the model waits for its re-evaluation. The\nimportance then stays unknown: no review claim can establish it.",
+          "type": "boolean"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "enum": [
+                "ontology",
+                "source"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "contexts",
+        "importance",
+        "rules",
+        "source",
+        "unmapped"
+      ]
+    },
+    "similar": {
+      "description": "The review's similar-implementation citations. Each package or service unit the change touches needs a\ncitation that lies in that same unit at the base; a file outside every package is a unit by each business\nboundary it maps to, or by itself when it maps to none, and needs a citation of that boundary. `units`\nholds each unit's outcome: a verified citation, only citations the control service could not read\n(`unchecked`), none, or a changed file whose unit the control service could not determine\n(`undetermined`, named by its path), which no citation verifies.",
+      "type": "object",
+      "properties": {
+        "verified": {
+          "type": "array",
+          "items": {
+            "$ref": "SimilarLocation.json"
+          }
+        },
+        "rejected": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "reason"
+            ]
+          }
+        },
+        "unchecked": {
+          "description": "Citations of files the base holds unreadably, or that a base read incompletely may hold.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "reason"
+            ]
+          }
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "unit": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "missing",
+                  "unchecked",
+                  "undetermined",
+                  "verified"
+                ],
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "unit"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "rejected",
+        "unchecked",
+        "units",
+        "verified"
+      ]
+    },
+    "behaviors": {
+      "description": "Changed behaviors from the approved request revision and whether this exact change has their results.\n`unexecuted` names scenarios the evaluation accepted without executed probe evidence. `assumed`\nmarks a rubric validation case, which carries no request scenarios: its changed behavior is judged as\nhaving executed evidence, so the fast lanes and the other perspectives are what the validation judges.\nLive judgments never assume it.",
+      "type": "object",
+      "properties": {
+        "scenarioIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "covered": {
+          "type": "boolean"
+        },
+        "unexecuted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "assumed": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "covered",
+        "scenarioIds"
+      ]
+    },
+    "verificationStrength": {
+      "$ref": "VerificationStrength.json",
+      "description": "The project's verification strength when the control service judged: whether the active registered checks\nhold a static check and a test. It is shown with the verification perspective; once a check declares a kind, a\nmissing static check or test keeps that perspective above low. Absent on facts recorded before it existed."
+    },
+    "preExistingDefects": {
+      "description": "The positions, in the review's `defects`, of the pre-existing defects the control service confirmed: each\nhas a quote, and every quote is in the head's file and in the base commit's file of the same path. A\npre-existing claim it could not confirm stays the change's own defect. Absent when none is confirmed and on\nfacts recorded before it existed.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "weakening": {
+      "type": "object",
+      "properties": {
+        "deletedTests": {
+          "description": "Test files the change deletes or moves out of the test paths: presumed weakening.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "removedAssertions": {
+          "description": "Test files whose assertion lines decreased: deterministic weakening no review clears.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "changedAssertions": {
+          "description": "Test files with any deleted or rewritten line, whatever its assertion syntax, and no net decrease of\nthe assertion lines Milo recognises, or whose diff could not be read: presumed weakening until a review\nclears it with matched evidence.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "removedChecks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidenceMatched": {
+          "description": "Every location the review cites as evidence that the change does not weaken is at the fixed base or\nhead with the same digest and quote. Only matched evidence clears the weakening presumption.",
+          "type": "boolean"
+        },
+        "repairedChecks": {
+          "description": "CI definitions, check scripts and tests that a CI repair round of the pull request changed and the\ndiff still changes. A repair has every reason to remove what fails, so no review clears these.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "deletedTests",
+        "removedAssertions",
+        "removedChecks"
+      ]
+    },
+    "ontologyReady": {
+      "description": "The adopted model confirms every touched element for the current base.",
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "behaviors",
+    "boundaries",
+    "complete",
+    "dependencies",
+    "extraHigh",
+    "files",
+    "fixed",
+    "lines",
+    "newPaths",
+    "ontologyReady",
+    "paths",
+    "similar",
+    "special",
+    "weakening"
+  ]
+}

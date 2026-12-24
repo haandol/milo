@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "EvaluationPlan.json",
+  "description": "A change run's evaluation plan as the control service adopted it: every required scenario once, with the\napproved scenario's wording kept as it is. Fixed per revision; a re-plan adds a revision.",
+  "type": "object",
+  "properties": {
+    "revision": {
+      "type": "number"
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "$ref": "PlannedScenario.json"
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "replanOf": {
+      "description": "Why the revision was made: absent for the first; for a re-plan, the round the evaluation judged and its feedback.",
+      "type": "object",
+      "properties": {
+        "round": {
+          "type": "number"
+        },
+        "feedback": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "feedback",
+        "round"
+      ]
+    },
+    "createdAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "createdAt",
+    "notes",
+    "revision",
+    "scenarios"
+  ]
+}

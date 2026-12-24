@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "CheckResult.json",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "command": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "exitCode": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "status": {
+      "enum": [
+        "failed",
+        "passed",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "durationMs": {
+      "type": "number"
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "command",
+    "durationMs",
+    "exitCode",
+    "name",
+    "status",
+    "summary"
+  ]
+}

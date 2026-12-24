@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ControlJob.json",
+  "type": "object",
+  "properties": {
+    "actorId": {
+      "type": "string"
+    },
+    "action": {
+      "$ref": "ControlAction.json"
+    },
+    "targetId": {
+      "type": "string"
+    },
+    "expectedRevision": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "exampleIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "state": {
+      "enum": [
+        "cancelled",
+        "completed",
+        "failed",
+        "queued",
+        "running",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "result": {},
+    "error": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "startedAt": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "completedAt": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "progress": {
+      "description": "Where a rubric validation stands between dispatcher passes: the judged cases so far, the review revision\nthey used, the review execution of the next case once it was started, and the executions already judged.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "rows": {
+              "type": "array",
+              "items": {
+                "$ref": "TierValidationRow.json"
+              }
+            },
+            "used": {
+              "anyOf": [
+                {
+                  "$ref": "ReviewRevision.json"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "workId": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "since": {
+              "description": "When the next case's review began; its deadline counts from here across passes.",
+              "type": [
+                "null",
+                "number"
+              ]
+            },
+            "consumed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "consumed",
+            "rows",
+            "since",
+            "used",
+            "workId"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "action",
+    "actorId",
+    "completedAt",
+    "createdAt",
+    "error",
+    "exampleIds",
+    "expectedRevision",
+    "id",
+    "projectId",
+    "result",
+    "revision",
+    "startedAt",
+    "state",
+    "targetId",
+    "updatedAt"
+  ]
+}

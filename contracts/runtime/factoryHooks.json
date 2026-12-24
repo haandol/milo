@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "factoryHooks.json",
+  "type": "object",
+  "properties": {
+    "afterCreate": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20000
+    },
+    "beforeRun": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20000
+    },
+    "afterRun": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20000
+    },
+    "beforeRemove": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20000
+    },
+    "timeoutMs": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 600000
+    }
+  },
+  "additionalProperties": false
+}

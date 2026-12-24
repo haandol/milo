@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "SoloOperationCount.json",
+  "description": "How the project's solo operation, while on, took part in one count.",
+  "type": "object",
+  "properties": {
+    "applies": {
+      "description": "Whether the requester's own approval of the head could count as one qualified approval.",
+      "type": "boolean"
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "applies",
+    "reason"
+  ]
+}

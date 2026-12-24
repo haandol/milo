@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "CiFailure.json",
+  "description": "One failing required CI as a repair round receives it; the excerpt is untrusted provider text.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "const": "failed"
+    },
+    "excerpt": {
+      "type": [
+        "null",
+        "string"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "excerpt",
+    "name",
+    "status"
+  ]
+}

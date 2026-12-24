@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RuntimeReadiness.json",
+  "description": "What the Code Runtime's probe last reported about its tools, the installation's one record: the probe that\nguards each execution records it, and the console's tool status reads it instead of probing. It holds for\nthe runtime image revision the probe answered for only.",
+  "type": "object",
+  "properties": {
+    "imageRevision": {
+      "description": "The runtime image revision the probe answered for.",
+      "type": "string"
+    },
+    "runtime": {
+      "type": "boolean"
+    },
+    "codex": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "adrWriter": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "ontologyWriter": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "modelConfigured": {
+      "type": "boolean"
+    },
+    "observedAt": {
+      "description": "When the probe answered.",
+      "type": "number"
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "adrWriter",
+    "codex",
+    "createdAt",
+    "id",
+    "imageRevision",
+    "modelConfigured",
+    "observedAt",
+    "ontologyWriter",
+    "projectId",
+    "revision",
+    "runtime",
+    "updatedAt"
+  ]
+}

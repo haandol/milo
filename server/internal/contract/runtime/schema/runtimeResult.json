@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "runtimeResult.json",
+  "anyOf": [
+    {
+      "$ref": "runtimeWorkResult.json"
+    },
+    {
+      "$ref": "runtimeReviewResult.json"
+    },
+    {
+      "$ref": "runtimeCheckResult.json"
+    }
+  ]
+}

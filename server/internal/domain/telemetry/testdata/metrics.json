@@ -1,0 +1,8 @@
+{
+  "inFlight": "milo.factory.in_flight",
+  "awaitingHuman": "milo.factory.awaiting_human",
+  "merged": "milo.pulls.merged",
+  "firstRound": "milo.runs.first_round",
+  "finished": "milo.runs.finished",
+  "spans": "milo.spans.exported"
+}

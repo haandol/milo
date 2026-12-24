@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "UiAssert.json",
+  "description": "What a UI test step checks: an element shown or hidden, a text on the page, or the page's path.",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "hidden",
+            "visible"
+          ],
+          "type": "string"
+        },
+        "target": {
+          "$ref": "UiTarget.json"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "target"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "text"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "text"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "path"
+        },
+        "route": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "route"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "repository": "https://github.com/haandol/alps-writer-plugins.git",
+  "version": "0.18.10",
+  "tag": "v0.18.10",
+  "commit": "4a5f02f3d2ac4a745c60e5e0ff1b5fb5f39a3407",
+  "plugins": ["adr-writer", "ontology-writer"]
+}

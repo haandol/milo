@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ReviewSession.json",
+  "description": "Only observable input, public outputs and trusted checks are included; never model reasoning or credentials.",
+  "type": "object",
+  "properties": {
+    "runId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "kind": {
+      "enum": [
+        "analysis",
+        "baseline",
+        "change",
+        "decision",
+        "ontology"
+      ],
+      "type": "string"
+    },
+    "sourceSha": {
+      "type": "string"
+    },
+    "baselineId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "ontologyId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "profile": {
+      "$ref": "Profile.json"
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "$ref": "FrozenDecision.json"
+      }
+    },
+    "analysis": {
+      "anyOf": [
+        {
+          "$ref": "Analysis.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "request": {
+      "anyOf": [
+        {
+          "$ref": "FrozenRequest.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "$ref": "RunStatus.json"
+    },
+    "stage": {
+      "type": "string"
+    },
+    "reason": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "cancelRequested": {
+      "type": "boolean"
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "FileChange.json"
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "CheckResult.json"
+      }
+    },
+    "attempts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "round": {
+            "type": "number"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "CheckResult.json"
+            }
+          },
+          "summary": {
+            "type": "string"
+          },
+          "workflowObservations": {
+            "type": "array",
+            "items": {
+              "$ref": "WorkflowObservation.json"
+            }
+          },
+          "businessVerification": {
+            "$ref": "BusinessVerification.json",
+            "description": "Derived from actual file changes and trusted checks against the frozen business scenarios, never a model success flag."
+          },
+          "changes": {
+            "description": "The round's actual changes, kept when the round left the approved scope and later rounds replace them.",
+            "type": "array",
+            "items": {
+              "$ref": "FileChange.json"
+            }
+          },
+          "stalled": {
+            "description": "A model process of the round wrote nothing for the stall period and the round was stopped.",
+            "type": "boolean"
+          },
+          "stalledProcess": {
+            "description": "For a stalled round, the process that wrote nothing; absent means the modifying process.",
+            "enum": [
+              "evaluating",
+              "modifying",
+              "planning"
+            ],
+            "type": "string"
+          },
+          "isolationViolated": {
+            "description": "The trusted runner saw this round cross an isolation boundary; it is evidence only.",
+            "type": "boolean"
+          },
+          "start": {
+            "$ref": "RoundStart.json",
+            "description": "The fixed start point the round worked from."
+          },
+          "roundPaths": {
+            "description": "Paths whose state this round changed relative to its start point.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "workspace": {
+            "$ref": "WorkspaceCacheUse.json",
+            "description": "Whether the round reused the request's cached workspace, and why it was made again."
+          },
+          "workId": {
+            "description": "The execution whose result this round accepted, so a later step never accepts it again.",
+            "type": "string"
+          },
+          "planRevision": {
+            "description": "The plan revision the round built from.",
+            "type": "number"
+          },
+          "hooks": {
+            "description": "The workspace hooks the trusted runner reported for the round.",
+            "type": "array",
+            "items": {
+              "$ref": "HookResult.json"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "checks",
+          "round",
+          "summary"
+        ]
+      }
+    },
+    "workflowObservations": {
+      "type": "array",
+      "items": {
+        "$ref": "WorkflowObservation.json"
+      }
+    },
+    "businessVerification": {
+      "$ref": "BusinessVerification.json",
+      "description": "Derived from actual file changes and trusted checks against the frozen business scenarios, never a model success flag."
+    },
+    "plans": {
+      "description": "A change run's plan revisions, each with the evaluation feedback that asked for it, and its latest evaluation.",
+      "type": "array",
+      "items": {
+        "$ref": "EvaluationPlan.json"
+      }
+    },
+    "evaluation": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "round": {
+              "type": "number"
+            },
+            "planRevision": {
+              "type": "number"
+            },
+            "verdict": {
+              "$ref": "EvaluationVerdict.json"
+            },
+            "followed": {
+              "enum": [
+                "accept",
+                "pass",
+                "rebuild",
+                "replan",
+                "stop"
+              ],
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "followed",
+            "planRevision",
+            "round",
+            "verdict"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "resultId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "rounds": {
+      "type": "number"
+    },
+    "activeMs": {
+      "type": "number"
+    },
+    "budgetId": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "activeMs",
+    "analysis",
+    "baselineId",
+    "budgetId",
+    "cancelRequested",
+    "changes",
+    "checks",
+    "decisions",
+    "kind",
+    "ontologyId",
+    "profile",
+    "reason",
+    "request",
+    "resultId",
+    "revision",
+    "rounds",
+    "runId",
+    "sourceSha",
+    "stage",
+    "status",
+    "workflowObservations"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Limits.json",
+  "type": "object",
+  "properties": {
+    "activeMs": {
+      "type": "number"
+    },
+    "rounds": {
+      "type": "number"
+    },
+    "tokens": {
+      "description": "The total tokens its model work may record; absent is the product default.",
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "activeMs",
+    "rounds"
+  ]
+}

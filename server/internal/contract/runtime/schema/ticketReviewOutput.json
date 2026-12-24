@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ticketReviewOutput.json",
+  "type": "object",
+  "properties": {
+    "intent": {
+      "type": "object",
+      "properties": {
+        "present": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "present",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "goal": {
+      "type": "object",
+      "properties": {
+        "present": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "present",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "kpi": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "enum": [
+            "ticket",
+            "supplemented",
+            "none"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "source",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "tension": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "enum": [
+            "ticket",
+            "supplemented",
+            "none"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "source",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "intent",
+    "goal",
+    "kpi",
+    "tension"
+  ],
+  "additionalProperties": false
+}

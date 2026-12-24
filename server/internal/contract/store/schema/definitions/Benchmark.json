@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Benchmark.json",
+  "description": "The comparison of an improvement batch's profile candidate with the active profile: its case set is the\ngrouped requests' probes and the kept cases the batch fixed when it started, and does not change once the\ncomparison started. Each case runs once under each profile with the same inputs, scored by the same probe\nand the active profile's registered checks, and nothing it runs publishes. Activation needs no regression\nand no weakening; the effect is only shown.",
+  "type": "object",
+  "properties": {
+    "evolutionId": {
+      "type": "string"
+    },
+    "current": {
+      "type": "object",
+      "properties": {
+        "profileId": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "profileId",
+        "revision"
+      ]
+    },
+    "candidate": {
+      "type": "object",
+      "properties": {
+        "profileId": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "profileId",
+        "revision"
+      ]
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "$ref": "BenchmarkCase.json"
+      }
+    },
+    "casesDigest": {
+      "type": "string"
+    },
+    "caseRequests": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "BenchmarkCaseRequest.json"
+      },
+      "description": "Each case's request as read when the comparison started, by case key; outside the case set and its digest."
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "limits": {
+          "$ref": "Limits.json"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "limits"
+      ]
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "incomplete",
+        "running"
+      ],
+      "type": "string"
+    },
+    "reason": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "BenchmarkArmResult.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidate": {
+            "anyOf": [
+              {
+                "$ref": "BenchmarkArmResult.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "candidate",
+          "current",
+          "key"
+        ]
+      }
+    },
+    "regressions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "improved": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "weakening": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "effect": {
+      "anyOf": [
+        {
+          "enum": [
+            "confirmed",
+            "unconfirmed"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "startedBy": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "budget",
+    "candidate",
+    "caseRequests",
+    "cases",
+    "casesDigest",
+    "createdAt",
+    "current",
+    "effect",
+    "evolutionId",
+    "id",
+    "improved",
+    "projectId",
+    "reason",
+    "regressions",
+    "results",
+    "revision",
+    "startedBy",
+    "status",
+    "updatedAt",
+    "weakening"
+  ]
+}

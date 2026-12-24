@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workflow.json",
+  "type": "object",
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "baseline",
+              "ontology",
+              "analysis",
+              "decision",
+              "change",
+              "review"
+            ]
+          },
+          "stepId": {
+            "$ref": "id.json"
+          }
+        },
+        "required": [
+          "stage",
+          "stepId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "id.json"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "baseline",
+              "ontology",
+              "analysis",
+              "decision",
+              "change",
+              "review"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "allOf": [
+              {
+                "pattern": "\\S"
+              }
+            ],
+            "$ref": "text.json"
+          },
+          "responsibility": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "allOf": [
+              {
+                "pattern": "\\S"
+              }
+            ],
+            "$ref": "text.json"
+          },
+          "inputs": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          },
+          "outputs": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          },
+          "preconditions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "current_authority",
+                "fixed_basis",
+                "current_merge_policy",
+                "cumulative_budget",
+                "adopted_baseline",
+                "ontology_enabled",
+                "analyzed_request",
+                "approval_on_new_contract",
+                "registered_development_checks"
+              ]
+            }
+          },
+          "requiredChecks": {
+            "type": "array",
+            "items": {
+              "$ref": "check.json"
+            }
+          },
+          "stopRules": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "authority_lost",
+                "project_inactive",
+                "cancelled",
+                "basis_changed",
+                "budget_exhausted",
+                "termination_unknown",
+                "outcome_unknown",
+                "approval_missing",
+                "check_failed",
+                "scope_changed"
+              ]
+            }
+          },
+          "contextIds": {
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          },
+          "ruleIds": {
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          },
+          "adrPaths": {
+            "type": "array",
+            "items": {
+              "$ref": "path.json"
+            }
+          },
+          "decisionIds": {
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "stage",
+          "purpose",
+          "responsibility",
+          "inputs",
+          "outputs",
+          "preconditions",
+          "requiredChecks",
+          "stopRules",
+          "contextIds",
+          "ruleIds",
+          "adrPaths",
+          "decisionIds"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "handoffs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "id.json"
+          },
+          "to": {
+            "$ref": "id.json"
+          },
+          "artifacts": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "artifacts"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "references": {
+      "type": "object",
+      "properties": {
+        "baseline": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "id.json"
+            },
+            "revision": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "sourceSha": {
+              "$ref": "id.json"
+            }
+          },
+          "required": [
+            "id",
+            "revision",
+            "sourceSha"
+          ],
+          "additionalProperties": false
+        },
+        "ontology": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "id.json"
+            },
+            "revision": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "id",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "contextIds": {
+          "type": "array",
+          "items": {
+            "$ref": "id.json"
+          }
+        },
+        "ruleIds": {
+          "type": "array",
+          "items": {
+            "$ref": "id.json"
+          }
+        },
+        "adrs": {
+          "type": "array",
+          "items": {
+            "$ref": "evidence.json"
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "id.json"
+              },
+              "revision": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "digest": {
+                "$ref": "text.json"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "digest"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "baseline",
+        "contextIds",
+        "ruleIds",
+        "adrs",
+        "decisions"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "entries",
+    "steps",
+    "handoffs"
+  ],
+  "additionalProperties": false
+}

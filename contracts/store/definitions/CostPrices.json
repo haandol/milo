@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "CostPrices.json",
+  "description": "The installation's prices a run's cost is estimated with: input, cached input and output tokens in USD per\nmillion tokens, and Code Runtime active time in USD per hour.",
+  "type": "object",
+  "properties": {
+    "inputPerMillion": {
+      "type": "number"
+    },
+    "cachedInputPerMillion": {
+      "type": "number"
+    },
+    "outputPerMillion": {
+      "type": "number"
+    },
+    "runtimePerHour": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "cachedInputPerMillion",
+    "inputPerMillion",
+    "outputPerMillion",
+    "runtimePerHour"
+  ]
+}

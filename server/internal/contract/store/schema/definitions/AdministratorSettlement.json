@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "AdministratorSettlement.json",
+  "description": "An administrator's settlement of an outcome reads could not establish: a write recorded as not applied, or\nan execution recorded as ended, after the administrator checked the provider. Who, when and why; the\nreason is redacted text, never provider output.",
+  "type": "object",
+  "properties": {
+    "actorId": {
+      "type": "string"
+    },
+    "at": {
+      "type": "number"
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "actorId",
+    "at",
+    "reason"
+  ]
+}

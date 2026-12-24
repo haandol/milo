@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "UiTestRun.json",
+  "description": "One UI test on one side.",
+  "type": "object",
+  "properties": {
+    "status": {
+      "enum": [
+        "failed",
+        "not_run",
+        "passed"
+      ],
+      "type": "string"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "login_failed",
+            "side_not_run",
+            "time_exhausted"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "UiStepRun.json"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "reason",
+    "status",
+    "steps"
+  ]
+}

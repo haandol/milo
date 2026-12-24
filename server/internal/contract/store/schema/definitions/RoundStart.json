@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RoundStart.json",
+  "description": "Where a round started: the round of the checkpoint it continued (`null` for the base commit) and its digest.",
+  "type": "object",
+  "properties": {
+    "round": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "digest": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "digest",
+    "round"
+  ]
+}

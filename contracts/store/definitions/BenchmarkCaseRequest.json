@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "BenchmarkCaseRequest.json",
+  "description": "A case's request as its comparison read it when the comparison started: the original ticket and the request's\ntimes, which a work template reads besides the request revision the case's run fixed. Every round of both\narms renders from this one read, so a ticket that changes between the arms' rounds does not set them apart.",
+  "type": "object",
+  "properties": {
+    "ticket": {
+      "anyOf": [
+        {
+          "$ref": "TicketSnapshot.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "createdAt",
+    "ticket",
+    "updatedAt"
+  ]
+}

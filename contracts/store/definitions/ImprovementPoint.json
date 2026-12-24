@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ImprovementPoint.json",
+  "description": "One point of a factory-improvement request: a pattern review's proposal for the execution method, with the\ncause and the different requests that showed it. The proposal text is model output, passed only as data.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "cause": {
+      "enum": [
+        "environment_gap",
+        "evaluation_inaccurate",
+        "incidental",
+        "instruction_ignored",
+        "knowledge_gap",
+        "requirement_unclear",
+        "workflow_inefficient"
+      ],
+      "type": "string"
+    },
+    "requestIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "proposal": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string"
+        },
+        "before": {
+          "type": "string"
+        },
+        "after": {
+          "type": "string"
+        },
+        "registeredCheck": {
+          "description": "The registered check a profile proposal adds so that the rule it answers is checked mechanically: what the\ncheck runs and which rule it verifies; null when it adds none.",
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "noCheckReason": {
+          "description": "Why a profile proposal that adds no registered check leaves its rule to guidance: the reason the rule\ncannot be checked mechanically; null when it adds a check or the question does not arise. A proposal for an\nignored instruction that has neither is not accepted.",
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "after",
+        "before",
+        "noCheckReason",
+        "reason",
+        "registeredCheck"
+      ],
+      "description": "The pattern review's candidate it works: the change, its reason, and the registered check it proposes for\nthe rule or why it leaves the rule to guidance (see `ReviewProposal`)."
+    },
+    "enforcement": {
+      "description": "How the point is enforced: `registered` adds a registered check to `MILO.md`, `harness_check` changes a mechanical\ncheck a registered check runs, `guidance` changes only guidance text. A batch records the kind its proposal\nplans and replaces it with the kind each build's changes show. A point recorded without it reads as its\nproposal plans: `registered` with a registered check, `guidance` without one.",
+      "enum": [
+        "guidance",
+        "harness_check",
+        "registered"
+      ],
+      "type": "string"
+    },
+    "checkRequired": {
+      "description": "The point's cause recurred after an activated batch fixed it only by a guidance sentence: a build that\nenforces it only by guidance is built again. Absent means false.",
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "cause",
+    "id",
+    "proposal",
+    "requestIds"
+  ]
+}

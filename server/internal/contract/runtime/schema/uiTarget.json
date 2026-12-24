@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "uiTarget.json",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "by": {
+          "type": "string",
+          "const": "role"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "^[a-z]{1,40}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "by",
+        "role",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "by": {
+          "type": "string",
+          "const": "name"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "by",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "by": {
+          "type": "string",
+          "const": "testId"
+        },
+        "testId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,100}$"
+        }
+      },
+      "required": [
+        "by",
+        "testId"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

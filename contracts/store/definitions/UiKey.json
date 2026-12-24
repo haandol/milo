@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "UiKey.json",
+  "enum": [
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowUp",
+    "Backspace",
+    "Enter",
+    "Escape",
+    "Space",
+    "Tab"
+  ],
+  "type": "string"
+}

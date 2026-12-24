@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "sourceMap": false,
+    "allowJs": true,
+    "checkJs": true,
+    "noImplicitAny": false,
+    "noUncheckedIndexedAccess": false,
+    "lib": ["ES2023"]
+  },
+  "include": ["milo/scripts/**/*.mjs"]
+}

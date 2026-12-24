@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contractDiscrepancy.json",
+  "type": "object",
+  "properties": {
+    "scenarioId": {
+      "$ref": "id.json"
+    },
+    "ruleIds": {
+      "type": "array",
+      "items": {
+        "$ref": "id.json"
+      }
+    },
+    "expected": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100000,
+      "allOf": [
+        {
+          "pattern": "\\S"
+        }
+      ],
+      "$ref": "text.json"
+    },
+    "actual": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100000,
+      "allOf": [
+        {
+          "pattern": "\\S"
+        }
+      ],
+      "$ref": "text.json"
+    },
+    "contract": {
+      "type": "array",
+      "items": {
+        "$ref": "evidence.json"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "evidence.json"
+      }
+    }
+  },
+  "required": [
+    "scenarioId",
+    "ruleIds",
+    "expected",
+    "actual",
+    "contract",
+    "evidence"
+  ],
+  "additionalProperties": false
+}

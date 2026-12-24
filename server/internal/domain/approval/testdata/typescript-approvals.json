@@ -1,0 +1,806 @@
+{
+ "counts": [
+  {
+   "name": "excludes the requester, bots, removed reviewers and non-members",
+   "input": {
+    "required": 2,
+    "reviewers": [
+     {
+      "id": "requester",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "requester",
+      "provider": "github",
+      "identity": "1",
+      "displayName": "1",
+      "commitEmails": [],
+      "status": "active"
+     },
+     {
+      "id": "a",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "a",
+      "provider": "github",
+      "identity": "2",
+      "displayName": "2",
+      "commitEmails": [],
+      "status": "active"
+     },
+     {
+      "id": "b",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "b",
+      "provider": "github",
+      "identity": "3",
+      "displayName": "3",
+      "commitEmails": [],
+      "status": "active"
+     },
+     {
+      "id": "c",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "c",
+      "provider": "github",
+      "identity": "4",
+      "displayName": "4",
+      "commitEmails": [],
+      "status": "removed"
+     },
+     {
+      "id": "d",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "d",
+      "provider": "github",
+      "identity": "5",
+      "displayName": "5",
+      "commitEmails": [],
+      "status": "active"
+     },
+     {
+      "id": "outsider",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "outsider",
+      "provider": "github",
+      "identity": "6",
+      "displayName": "6",
+      "commitEmails": [],
+      "status": "active"
+     }
+    ],
+    "members": [
+     "requester",
+     "a",
+     "b",
+     "c",
+     "d"
+    ],
+    "requesterId": "requester",
+    "miloCommits": [],
+    "state": {
+     "headSha": "h",
+     "reviews": [
+      {
+       "identity": "1",
+       "state": "approved",
+       "sha": "h",
+       "bot": false
+      },
+      {
+       "identity": "2",
+       "state": "approved",
+       "sha": "h",
+       "bot": false
+      },
+      {
+       "identity": "3",
+       "state": "approved",
+       "sha": "h",
+       "bot": true
+      },
+      {
+       "identity": "4",
+       "state": "approved",
+       "sha": "h",
+       "bot": false
+      },
+      {
+       "identity": "5",
+       "state": "changes_requested",
+       "sha": "h",
+       "bot": false
+      },
+      {
+       "identity": "6",
+       "state": "approved",
+       "sha": "h",
+       "bot": false
+      }
+     ],
+     "commits": [],
+     "requested": [],
+     "rule": null,
+     "complete": true
+    }
+   },
+   "count": {
+    "headSha": "h",
+    "required": 2,
+    "approvers": [
+     "a"
+    ],
+    "eligible": [
+     "2",
+     "3",
+     "5"
+    ],
+    "unattributed": [],
+    "reasons": []
+   }
+  },
+  {
+   "name": "counts only approvals of the head, once per member, sorted",
+   "input": {
+    "required": 3,
+    "reviewers": [
+     {
+      "id": "zoë",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "zoë",
+      "provider": "github",
+      "identity": "z",
+      "displayName": "z",
+      "commitEmails": [],
+      "status": "active"
+     },
+     {
+      "id": "😀",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "😀",
+      "provider": "github",
+      "identity": "y",
+      "displayName": "y",
+      "commitEmails": [],
+      "status": "active"
+     },
+     {
+      "id": "￿",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "￿",
+      "provider": "github",
+      "identity": "q",
+      "displayName": "q",
+      "commitEmails": [],
+      "status": "active"
+     },
+     {
+      "id": "x",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "x",
+      "provider": "github",
+      "identity": "x",
+      "displayName": "x",
+      "commitEmails": [],
+      "status": "active"
+     },
+     {
+      "id": "w",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "w",
+      "provider": "github",
+      "identity": "w",
+      "displayName": "w",
+      "commitEmails": [],
+      "status": "active"
+     },
+     {
+      "id": "v",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "v",
+      "provider": "github",
+      "identity": "v",
+      "displayName": "v",
+      "commitEmails": [],
+      "status": "active"
+     },
+     {
+      "id": "￿z",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "￿z",
+      "provider": "github",
+      "identity": "Z",
+      "displayName": "Z",
+      "commitEmails": [],
+      "status": "active"
+     }
+    ],
+    "members": [
+     "zoë",
+     "😀",
+     "￿",
+     "x",
+     "w",
+     "v",
+     "￿z"
+    ],
+    "requesterId": null,
+    "miloCommits": [],
+    "state": {
+     "headSha": "h",
+     "reviews": [
+      {
+       "identity": "z",
+       "state": "approved",
+       "sha": "h",
+       "bot": false
+      },
+      {
+       "identity": "Y",
+       "state": "approved",
+       "sha": "h",
+       "bot": false
+      },
+      {
+       "identity": "x",
+       "state": "approved",
+       "sha": "old",
+       "bot": false
+      },
+      {
+       "identity": "w",
+       "state": "approved",
+       "sha": null,
+       "bot": false
+      },
+      {
+       "identity": "v",
+       "state": "dismissed",
+       "sha": "h",
+       "bot": false
+      },
+      {
+       "identity": "y",
+       "state": "approved",
+       "sha": "h",
+       "bot": false
+      }
+     ],
+     "commits": [],
+     "requested": [],
+     "rule": null,
+     "complete": true
+    }
+   },
+   "count": {
+    "headSha": "h",
+    "required": 3,
+    "approvers": [
+     "😀",
+     "￿z"
+    ],
+    "eligible": [
+     "z",
+     "y",
+     "q",
+     "x",
+     "w",
+     "v",
+     "Z"
+    ],
+    "unattributed": [],
+    "reasons": []
+   }
+  },
+  {
+   "name": "keeps a commit author from approving and blocks an unattributed human commit",
+   "input": {
+    "required": 2,
+    "reviewers": [
+     {
+      "id": "bob",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "bob",
+      "provider": "github",
+      "identity": "arn:aws:iam::123456789012:user/bob",
+      "displayName": "arn:aws:iam::123456789012:user/bob",
+      "commitEmails": [
+       "bob@example.test"
+      ],
+      "status": "active"
+     },
+     {
+      "id": "carol",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "carol",
+      "provider": "github",
+      "identity": "arn:aws:iam::123456789012:user/carol",
+      "displayName": "arn:aws:iam::123456789012:user/carol",
+      "commitEmails": [
+       "carol@example.test"
+      ],
+      "status": "active"
+     },
+     {
+      "id": "dave",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "dave",
+      "provider": "github",
+      "identity": "arn:aws:iam::123456789012:user/dave",
+      "displayName": "arn:aws:iam::123456789012:user/dave",
+      "commitEmails": [
+       "dave@example.test"
+      ],
+      "status": "active"
+     }
+    ],
+    "members": [
+     "bob",
+     "carol",
+     "dave"
+    ],
+    "requesterId": null,
+    "miloCommits": [
+     "milo"
+    ],
+    "state": {
+     "headSha": "merge",
+     "reviews": [
+      {
+       "identity": "arn:aws:iam::123456789012:user/bob",
+       "state": "approved",
+       "sha": "merge",
+       "bot": false
+      },
+      {
+       "identity": "arn:aws:iam::123456789012:user/dave",
+       "state": "approved",
+       "sha": "merge",
+       "bot": false
+      }
+     ],
+     "commits": [
+      {
+       "sha": "milo",
+       "authorIdentity": null,
+       "authorEmail": null,
+       "bot": false
+      },
+      {
+       "sha": "bobs",
+       "authorIdentity": null,
+       "authorEmail": "BOB@example.test",
+       "bot": false
+      },
+      {
+       "sha": "strange",
+       "authorIdentity": null,
+       "authorEmail": "stranger@example.test",
+       "bot": false
+      },
+      {
+       "sha": "known",
+       "authorIdentity": "arn:aws:iam::123456789012:user/someone",
+       "authorEmail": null,
+       "bot": false
+      },
+      {
+       "sha": "empty",
+       "authorIdentity": "",
+       "authorEmail": "",
+       "bot": false
+      },
+      {
+       "sha": "bot",
+       "authorIdentity": null,
+       "authorEmail": null,
+       "bot": true
+      },
+      {
+       "sha": "merge",
+       "authorIdentity": null,
+       "authorEmail": null,
+       "bot": false,
+       "parents": [
+        "milo",
+        "bobs"
+       ]
+      }
+     ],
+     "requested": [],
+     "rule": null,
+     "complete": true
+    }
+   },
+   "count": {
+    "headSha": "merge",
+    "required": 2,
+    "approvers": [
+     "dave"
+    ],
+    "eligible": [
+     "arn:aws:iam::123456789012:user/carol",
+     "arn:aws:iam::123456789012:user/dave"
+    ],
+    "unattributed": [
+     "strange",
+     "empty",
+     "merge"
+    ],
+    "reasons": [
+     "작성자를 확인하지 못한 사람 커밋이 있어 Milo가 병합하지 않습니다: strange, empty, merge"
+    ]
+   }
+  },
+  {
+   "name": "attributes a commit by the identity of an Identity Center session",
+   "input": {
+    "required": 1,
+    "reviewers": [
+     {
+      "id": "bob",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "bob",
+      "provider": "github",
+      "identity": "arn:aws:sts::123456789012:assumed-role/AWSReservedSSO_Reviewers_0123456789abcdef/bob@example.com",
+      "displayName": "arn:aws:sts::123456789012:assumed-role/AWSReservedSSO_Reviewers_0123456789abcdef/bob@example.com",
+      "commitEmails": [],
+      "status": "active"
+     },
+     {
+      "id": "carol",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "carol",
+      "provider": "github",
+      "identity": "arn:aws:sts::123456789012:assumed-role/AWSReservedSSO_Reviewers_0123456789abcdef/carol@example.com",
+      "displayName": "arn:aws:sts::123456789012:assumed-role/AWSReservedSSO_Reviewers_0123456789abcdef/carol@example.com",
+      "commitEmails": [],
+      "status": "active"
+     }
+    ],
+    "members": [
+     "bob",
+     "carol"
+    ],
+    "requesterId": null,
+    "miloCommits": [],
+    "state": {
+     "headSha": "h",
+     "reviews": [
+      {
+       "identity": "arn:aws:sts::123456789012:assumed-role/AWSReservedSSO_Reviewers_0123456789abcdef/Carol@example.com",
+       "state": "approved",
+       "sha": "h",
+       "bot": false
+      },
+      {
+       "identity": "arn:aws:sts::123456789012:assumed-role/AWSReservedSSO_Admins_0123456789abcdef/carol@example.com",
+       "state": "approved",
+       "sha": "h",
+       "bot": false
+      }
+     ],
+     "commits": [
+      {
+       "sha": "c1",
+       "authorIdentity": "arn:aws:sts::123456789012:assumed-role/AWSReservedSSO_Reviewers_0123456789abcdef/BOB@example.com",
+       "authorEmail": null,
+       "bot": false
+      }
+     ],
+     "requested": [],
+     "rule": null,
+     "complete": true
+    }
+   },
+   "count": {
+    "headSha": "h",
+    "required": 1,
+    "approvers": [
+     "carol"
+    ],
+    "eligible": [
+     "arn:aws:sts::123456789012:assumed-role/AWSReservedSSO_Reviewers_0123456789abcdef/carol@example.com"
+    ],
+    "unattributed": [],
+    "reasons": []
+   }
+  },
+  {
+   "name": "counts nothing from incomplete lists",
+   "input": {
+    "required": 0,
+    "reviewers": [
+     {
+      "id": "a",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "a",
+      "provider": "github",
+      "identity": "2",
+      "displayName": "2",
+      "commitEmails": [],
+      "status": "active"
+     }
+    ],
+    "members": [
+     "a"
+    ],
+    "requesterId": null,
+    "miloCommits": [],
+    "state": {
+     "headSha": "h",
+     "reviews": [
+      {
+       "identity": "2",
+       "state": "approved",
+       "sha": "h",
+       "bot": false
+      }
+     ],
+     "commits": [],
+     "requested": [],
+     "rule": null,
+     "complete": false
+    }
+   },
+   "count": {
+    "headSha": "h",
+    "required": 0,
+    "approvers": [],
+    "eligible": [
+     "2"
+    ],
+    "unattributed": [],
+    "reasons": [
+     "리뷰·커밋 목록을 모두 읽지 못해 승인 수를 확정하지 못했습니다."
+    ]
+   }
+  },
+  {
+   "name": "reads a later reviewer of the same person and email in its place",
+   "input": {
+    "required": 1,
+    "reviewers": [
+     {
+      "id": "first",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "first",
+      "provider": "github",
+      "identity": "id",
+      "displayName": "id",
+      "commitEmails": [
+       "shared@example.test"
+      ],
+      "status": "active"
+     },
+     {
+      "id": "second",
+      "projectId": "p",
+      "revision": 1,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "userId": "second",
+      "provider": "github",
+      "identity": "Id",
+      "displayName": "Id",
+      "commitEmails": [
+       "shared@example.test"
+      ],
+      "status": "active"
+     }
+    ],
+    "members": [
+     "first",
+     "second"
+    ],
+    "requesterId": null,
+    "miloCommits": [],
+    "state": {
+     "headSha": "h",
+     "reviews": [
+      {
+       "identity": "ID",
+       "state": "approved",
+       "sha": "h",
+       "bot": false
+      }
+     ],
+     "commits": [
+      {
+       "sha": "c",
+       "authorIdentity": null,
+       "authorEmail": "Shared@Example.test",
+       "bot": false
+      }
+     ],
+     "requested": [],
+     "rule": null,
+     "complete": true
+    }
+   },
+   "count": {
+    "headSha": "h",
+    "required": 1,
+    "approvers": [],
+    "eligible": [
+     "id"
+    ],
+    "unattributed": [],
+    "reasons": []
+   }
+  },
+  {
+   "name": "reports a lone human commit with no reviewers",
+   "input": {
+    "required": 1,
+    "reviewers": [],
+    "members": [],
+    "requesterId": null,
+    "miloCommits": [],
+    "state": {
+     "headSha": "h",
+     "reviews": [],
+     "commits": [
+      {
+       "sha": "head",
+       "authorIdentity": null,
+       "authorEmail": "a@example.test",
+       "bot": false
+      }
+     ],
+     "requested": [],
+     "rule": null,
+     "complete": true
+    }
+   },
+   "count": {
+    "headSha": "h",
+    "required": 1,
+    "approvers": [],
+    "eligible": [],
+    "unattributed": [
+     "head"
+    ],
+    "reasons": [
+     "작성자를 확인하지 못한 사람 커밋이 있어 Milo가 병합하지 않습니다: head",
+     "자격 리뷰어가 0명으로 필요 승인 1명보다 적습니다."
+    ]
+   }
+  }
+ ],
+ "persons": [
+  [
+   "arn:aws:iam::123456789012:user/engineering/Alice",
+   "arn:aws:iam::123456789012:user/engineering/alice"
+  ],
+  [
+   "arn:aws:iam::123456789012:user/bob@example.com",
+   "arn:aws:iam::123456789012:user/bob@example.com"
+  ],
+  [
+   "arn:aws:sts::123456789012:assumed-role/AWSReservedSSO_Reviewers_0123456789abcdef/bob@example.com",
+   "aws:123456789012:identity-center:bob@example.com"
+  ],
+  [
+   "arn:aws:sts::123456789012:assumed-role/AWSReservedSSO_Reviewers_0123456789abcdef/BOB@Example.com",
+   "aws:123456789012:identity-center:bob@example.com"
+  ],
+  [
+   "arn:aws:sts::123456789012:assumed-role/awsreservedsso_reviewers_0123456789abcdef/bob@example.com",
+   "aws:123456789012:identity-center:bob@example.com"
+  ],
+  [
+   "arn:aws:sts::999999999999:assumed-role/AWSReservedSSO_Admins_1/bob@example.com",
+   "aws:999999999999:identity-center:bob@example.com"
+  ],
+  [
+   "ARN:AWS:STS::123456789012:ASSUMED-ROLE/AWSRESERVEDSSO_X/Carol",
+   "aws:123456789012:identity-center:carol"
+  ],
+  [
+   "arn:aws:sts::123456789012:assumed-role/AWSReservedSSO_Reviewers_0123456789abcdef/b",
+   "arn:aws:sts::123456789012:assumed-role/awsreservedsso_reviewers_0123456789abcdef/b"
+  ],
+  [
+   "arn:aws:sts::123456789012:assumed-role/AWSReservedSSO_Reviewers_0123456789abcdef/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+   "aws:123456789012:identity-center:nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+  ],
+  [
+   "arn:aws:sts::123456789012:assumed-role/AWSReservedSSO_Reviewers_0123456789abcdef/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+   "arn:aws:sts::123456789012:assumed-role/awsreservedsso_reviewers_0123456789abcdef/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+  ],
+  [
+   "arn:aws:sts::123456789012:assumed-role/AWSReservedSSO_Reviewers_0123456789abcdef/bob@example.com/extra",
+   "arn:aws:sts::123456789012:assumed-role/awsreservedsso_reviewers_0123456789abcdef/bob@example.com/extra"
+  ],
+  [
+   "arn:aws:sts::12345678901:assumed-role/AWSReservedSSO_X/carol",
+   "arn:aws:sts::12345678901:assumed-role/awsreservedsso_x/carol"
+  ],
+  [
+   "12345",
+   "12345"
+  ],
+  [
+   "İSTANBUL",
+   "i̇stanbul"
+  ],
+  [
+   "ΟΔΟΣ",
+   "οδος"
+  ],
+  [
+   "Straße",
+   "straße"
+  ],
+  [
+   "ǅ",
+   "ǆ"
+  ],
+  [
+   "K",
+   "k"
+  ],
+  [
+   "ÀÉÎ😀",
+   "àéî😀"
+  ]
+ ]
+}

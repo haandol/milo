@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Usage.json",
+  "description": "Token use the runner observed. Totals come from Codex's absolute thread totals, counted once per report.",
+  "type": "object",
+  "properties": {
+    "inputTokens": {
+      "type": "number"
+    },
+    "outputTokens": {
+      "type": "number"
+    },
+    "totalTokens": {
+      "type": "number"
+    },
+    "turns": {
+      "description": "Codex turns the round took on its thread.",
+      "type": "number"
+    },
+    "cachedInputTokens": {
+      "description": "The part of `inputTokens` Codex reported as cached input; never more than `inputTokens`.",
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "inputTokens",
+    "outputTokens"
+  ]
+}

@@ -1,0 +1,3238 @@
+{
+ "keys": [
+  {
+   "connectionId": "connection-1",
+   "objectId": "ABC-7",
+   "key": "dec99e75140d40c09292a71f68e8e00b7a29734004e7aa4a6753f9bb1c863fb6"
+  },
+  {
+   "connectionId": "",
+   "objectId": "",
+   "key": "e7ac0786668e0ff0f02b62bd04f45ff636fd82db63b1104601c975dc005f3a67"
+  },
+  {
+   "connectionId": "연결",
+   "objectId": "티켓-1",
+   "key": "348df3b972a71962afbeebf4cd85d6d11d0509b244002d3851066c23f16a990f"
+  },
+  {
+   "connectionId": "c",
+   "objectId": "emoji-😀",
+   "key": "bbd09e0b5f201622c064839badac96bc3a158d384fb18691b0e13f9a48a64f12"
+  },
+  {
+   "connectionId": "c",
+   "objectId": "lone-\ud800-surrogate",
+   "key": "5de75300a9acbc69109ed20185d31fb0efd2e0831bfef302f79fe2c566fd84c5"
+  },
+  {
+   "connectionId": "a:b",
+   "objectId": "c",
+   "key": "b0ee04f880c4ff4261479e2e7822b7410aee4c7159f4185ad5b0d88a312b495e"
+  }
+ ],
+ "tickets": [
+  {
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     " Agent",
+     "agent",
+     "",
+     "Backend "
+    ],
+    "priority": 2,
+    "createdAt": 5
+   },
+   "observedAt": 99,
+   "snapshot": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent",
+     "backend"
+    ],
+    "priority": 2,
+    "createdAt": 5,
+    "observedAt": 99
+   }
+  },
+  {
+   "ticket": {
+    "identifier": null,
+    "state": null,
+    "labels": [],
+    "priority": null,
+    "createdAt": null
+   },
+   "observedAt": 99,
+   "snapshot": {
+    "identifier": null,
+    "state": null,
+    "labels": [],
+    "priority": null,
+    "createdAt": null,
+    "observedAt": 99
+   }
+  },
+  {
+   "ticket": {
+    "identifier": "X",
+    "state": "In Progress",
+    "labels": [
+     "İstanbul",
+     "ΣΑΣ"
+    ],
+    "priority": 0,
+    "createdAt": 1.5
+   },
+   "observedAt": 99,
+   "snapshot": {
+    "identifier": "X",
+    "state": "In Progress",
+    "labels": [
+     "i̇stanbul",
+     "σας"
+    ],
+    "priority": 0,
+    "createdAt": 1.5,
+    "observedAt": 99
+   }
+  }
+ ],
+ "same": [
+  {
+   "a": null,
+   "b": null,
+   "same": true
+  },
+  {
+   "a": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "b": null,
+   "same": false
+  },
+  {
+   "a": null,
+   "b": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "same": false
+  },
+  {
+   "a": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "b": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 2
+   },
+   "same": true
+  },
+  {
+   "a": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "b": {
+    "identifier": "ABC-8",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "same": false
+  },
+  {
+   "a": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "b": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "same": false
+  },
+  {
+   "a": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "b": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "same": false
+  },
+  {
+   "a": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "b": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 2,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "same": false
+  },
+  {
+   "a": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "b": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": null,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "same": false
+  },
+  {
+   "a": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "b": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": null,
+    "observedAt": 1
+   },
+   "same": false
+  },
+  {
+   "a": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "b": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "same": false
+  },
+  {
+   "a": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "a",
+     "b"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "b": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "b",
+     "a"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "same": false
+  },
+  {
+   "a": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "b": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "same": true
+  }
+ ],
+ "selects": [
+  {
+   "tracker": null,
+   "selects": false
+  },
+  {
+   "tracker": {},
+   "selects": false
+  },
+  {
+   "tracker": {
+    "activeStates": []
+   },
+   "selects": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ]
+   },
+   "selects": true
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ]
+   },
+   "selects": true
+  },
+  {
+   "tracker": {
+    "requiredLabels": []
+   },
+   "selects": false
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "selects": false
+  }
+ ],
+ "eligible": [
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": null,
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo"
+    ],
+    "terminalStates": [
+     "Todo"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent"
+    ],
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "requiredLabels": [
+     "agent",
+     ""
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     "In Progress"
+    ],
+    "requiredLabels": [
+     "Agent"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": false
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Todo",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": " in progress ",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Done",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": "Backlog",
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "agent"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "terminalStates": [
+     "Done"
+    ]
+   },
+   "ticket": {
+    "identifier": "ABC-7",
+    "state": null,
+    "labels": [
+     "agent",
+     "bug"
+    ],
+    "priority": 1,
+    "createdAt": 10,
+    "observedAt": 1
+   },
+   "eligible": true
+  },
+  {
+   "tracker": {
+    "activeStates": [
+     "Todo",
+     " In Progress "
+    ],
+    "terminalStates": [
+     "Done",
+     "Cancelled"
+    ]
+   },
+   "ticket": null,
+   "eligible": false
+  }
+ ],
+ "groups": {
+  "connection": {
+   "id": "connection-1",
+   "provider": "jira"
+  },
+  "requests": [
+   {
+    "id": "r1",
+    "source": {
+     "provider": "jira",
+     "objectId": "A-1",
+     "revision": "1",
+     "url": null
+    },
+    "logicalKey": "6914a098ce97cea2b1eb7ed691b6b0c33ec31f9d90cb46d13f61b8beb3999403"
+   },
+   {
+    "id": "r2",
+    "source": {
+     "provider": "jira",
+     "objectId": "A-2",
+     "revision": "1",
+     "url": null
+    },
+    "logicalKey": "1515314fb92767e6db33a5083e35370bea5c0f0cf5b615ba5e1be4c1535e9e9c"
+   },
+   {
+    "id": "r3",
+    "source": {
+     "provider": "linear",
+     "objectId": "A-1",
+     "revision": "1",
+     "url": null
+    },
+    "logicalKey": "6914a098ce97cea2b1eb7ed691b6b0c33ec31f9d90cb46d13f61b8beb3999403"
+   },
+   {
+    "id": "r4",
+    "source": {
+     "provider": "jira",
+     "objectId": "A-1",
+     "revision": "1",
+     "url": null
+    },
+    "logicalKey": "cde454fcf3f182708f5dc94efdf273468fcfdd613d9141af84a4678531bc6869"
+   },
+   {
+    "id": "r5",
+    "source": {
+     "provider": "jira",
+     "objectId": "A-1",
+     "revision": "1",
+     "url": null
+    },
+    "logicalKey": "6914a098ce97cea2b1eb7ed691b6b0c33ec31f9d90cb46d13f61b8beb3999403"
+   },
+   {
+    "id": "r6",
+    "source": {
+     "provider": "jira",
+     "objectId": "A-3",
+     "revision": "1",
+     "url": null
+    },
+    "logicalKey": "direct-key"
+   }
+  ],
+  "groups": [
+   {
+    "objectId": "A-1",
+    "requests": [
+     "r1",
+     "r5"
+    ]
+   },
+   {
+    "objectId": "A-2",
+    "requests": [
+     "r2"
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "PerspectiveReview.json",
+  "description": "The review task's judgment of one perspective with the locations and reasons it rests on.",
+  "type": "object",
+  "properties": {
+    "perspective": {
+      "$ref": "ReviewPerspective.json"
+    },
+    "tier": {
+      "$ref": "PerspectiveTier.json"
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "evidence",
+    "perspective",
+    "reasons",
+    "tier"
+  ]
+}

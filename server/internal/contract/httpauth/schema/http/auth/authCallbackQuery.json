@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "authCallbackQuery.json",
+  "description": "The query of GET /api/auth/callback, where the browser login returns. Each parameter is its decoded value, or the list of its values when the query repeats it, so a repeated code or state is refused. Other parameters are allowed and ignored. The route answers with a redirect, which has no body.",
+  "type": "object",
+  "properties": {
+    "code": {
+      "description": "The authorization code the identity provider issued.",
+      "type": "string"
+    },
+    "state": {
+      "description": "The login's state, which must match the state cookie GET /api/auth/login set.",
+      "type": "string"
+    }
+  },
+  "required": ["code", "state"]
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "VerificationStrength.json",
+  "description": "Whether a project's active registered checks hold a static check (`type` or `lint`) and a test: the kinds they\ndeclare, each once in `CHECK_KINDS` order (an undeclared kind reads as `other`), and what they lack.",
+  "type": "object",
+  "properties": {
+    "kinds": {
+      "type": "array",
+      "items": {
+        "$ref": "CheckKind.json"
+      }
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "$ref": "VerificationGap.json"
+      }
+    },
+    "declared": {
+      "description": "At least one check declares a kind (`other` included; a check without one declares none). Only then does a\nmissing static check or test keep the verification perspective above low. Absent on strengths fixed before\nit existed, which changed no tier.",
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "kinds",
+    "missing"
+  ]
+}

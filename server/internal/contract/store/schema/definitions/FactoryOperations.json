@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FactoryOperations.json",
+  "description": "Operational settings: applied without an administrator's adoption because they change neither authority,\nbudget, verification nor the agent's instructions. Absent values mean the installation default.",
+  "type": "object",
+  "properties": {
+    "pollIntervalMs": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "maxConcurrent": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "maxConcurrentByState": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      },
+      "description": "Keyed by normalized ticket state."
+    },
+    "stallMs": {
+      "description": "0 turns quiet-time stall judgement off.",
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "turnTimeoutMs": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "readTimeoutMs": {
+      "type": [
+        "null",
+        "number"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "maxConcurrent",
+    "maxConcurrentByState",
+    "pollIntervalMs",
+    "readTimeoutMs",
+    "stallMs",
+    "turnTimeoutMs"
+  ]
+}

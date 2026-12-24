@@ -1,0 +1,68 @@
+[
+  {
+    "name": "no answers",
+    "sourceBody": "Fix the guide.",
+    "answers": [],
+    "body": "Fix the guide."
+  },
+  {
+    "name": "one answer",
+    "sourceBody": "Fix the guide.",
+    "answers": [
+      {
+        "actorId": "u1",
+        "at": 1900000000123,
+        "questions": [
+          "Which guide?"
+        ],
+        "body": "The setup guide."
+      }
+    ],
+    "body": "Fix the guide.\n\n---\n\n### 추가 확인 답변 1 (u1, 2030-03-17T17:46:40.123Z)\n질문:\n- Which guide?\n답변:\nThe setup guide."
+  },
+  {
+    "name": "answers in order with their questions",
+    "sourceBody": "가이드를 고쳐 주세요.\n두 번째 줄",
+    "answers": [
+      {
+        "actorId": "u1",
+        "at": 0,
+        "questions": [
+          "어느 문서인가요?",
+          "언제까지인가요?"
+        ],
+        "body": "설치 가이드입니다.\n이번 주까지."
+      },
+      {
+        "actorId": "u2",
+        "at": 1700000000000,
+        "questions": [],
+        "body": ""
+      },
+      {
+        "actorId": "u3",
+        "at": 253402300799999,
+        "questions": [
+          "😀 emoji?"
+        ],
+        "body": "😀"
+      }
+    ],
+    "body": "가이드를 고쳐 주세요.\n두 번째 줄\n\n---\n\n### 추가 확인 답변 1 (u1, 1970-01-01T00:00:00.000Z)\n질문:\n- 어느 문서인가요?\n- 언제까지인가요?\n답변:\n설치 가이드입니다.\n이번 주까지.\n### 추가 확인 답변 2 (u2, 2023-11-14T22:13:20.000Z)\n질문:\n답변:\n\n### 추가 확인 답변 3 (u3, 9999-12-31T23:59:59.999Z)\n질문:\n- 😀 emoji?\n답변:\n😀"
+  },
+  {
+    "name": "an empty source text",
+    "sourceBody": "",
+    "answers": [
+      {
+        "actorId": "u1",
+        "at": 86400000,
+        "questions": [
+          "q"
+        ],
+        "body": "a"
+      }
+    ],
+    "body": "\n\n---\n\n### 추가 확인 답변 1 (u1, 1970-01-02T00:00:00.000Z)\n질문:\n- q\n답변:\na"
+  }
+]

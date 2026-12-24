@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "PlannedScenario.json",
+  "description": "How the build exposes one required scenario and how the evaluation tests it; planner output, never authority.",
+  "type": "object",
+  "properties": {
+    "scenarioId": {
+      "type": "string"
+    },
+    "interface": {
+      "description": "The observable interface the build provides: commands, modules and functions, routes, inputs and outputs.",
+      "type": "string"
+    },
+    "testMethod": {
+      "description": "How the scenario is tested without network, credentials or installed dependencies.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "interface",
+    "scenarioId",
+    "testMethod"
+  ]
+}

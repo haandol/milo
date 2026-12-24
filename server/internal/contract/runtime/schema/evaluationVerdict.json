@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "evaluationVerdict.json",
+  "type": "object",
+  "properties": {
+    "next": {
+      "type": "string",
+      "enum": [
+        "rebuild",
+        "replan",
+        "accept"
+      ]
+    },
+    "feedback": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000
+    }
+  },
+  "required": [
+    "next",
+    "feedback"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ReviewProposal.json",
+  "description": "A semantic diff is a proposal. It cannot adopt a model, approve a decision or authorize execution.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "target": {
+      "enum": [
+        "baseline",
+        "decision",
+        "ontology",
+        "profile"
+      ],
+      "type": "string"
+    },
+    "findingIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "contextIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ruleIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "adrPaths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "scenarioIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "before": {
+      "type": "string"
+    },
+    "after": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "workflowJson": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "registeredCheck": {
+      "description": "The registered check a profile proposal adds so that the rule it answers is checked mechanically: what the\ncheck runs and which rule it verifies; null when it adds none.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "noCheckReason": {
+      "description": "Why a profile proposal that adds no registered check leaves its rule to guidance: the reason the rule\ncannot be checked mechanically; null when it adds a check or the question does not arise. A proposal for an\nignored instruction that has neither is not accepted.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "verification": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "adrPaths",
+    "after",
+    "before",
+    "contextIds",
+    "findingIds",
+    "id",
+    "noCheckReason",
+    "reason",
+    "registeredCheck",
+    "ruleIds",
+    "scenarioIds",
+    "target",
+    "workflowJson"
+  ]
+}

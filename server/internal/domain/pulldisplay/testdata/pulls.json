@@ -1,0 +1,284 @@
+{
+  "heads": [
+    {
+      "name": "no records",
+      "pull": {
+        "id": "pull",
+        "remote": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "ciRepair": null,
+      "landing": null,
+      "readingBack": {
+        "ciRepair": false,
+        "landing": false
+      }
+    },
+    {
+      "name": "null records",
+      "pull": {
+        "id": "pull",
+        "remote": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "ciRepair": null,
+        "landing": null
+      },
+      "ciRepair": null,
+      "landing": null,
+      "readingBack": {
+        "ciRepair": false,
+        "landing": false
+      }
+    },
+    {
+      "name": "records of the head",
+      "pull": {
+        "id": "pull",
+        "remote": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "ciRepair": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "reason": "r",
+          "state": "failed"
+        },
+        "landing": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "reason": "r",
+          "state": "conflicted"
+        }
+      },
+      "ciRepair": {
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reason": "r",
+        "state": "failed"
+      },
+      "landing": {
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reason": "r",
+        "state": "conflicted"
+      },
+      "readingBack": {
+        "ciRepair": false,
+        "landing": false
+      }
+    },
+    {
+      "name": "records of an earlier head",
+      "pull": {
+        "id": "pull",
+        "remote": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "ciRepair": {
+          "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "reason": "r",
+          "state": "failed"
+        },
+        "landing": {
+          "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "reason": "r",
+          "state": "conflicted"
+        }
+      },
+      "ciRepair": null,
+      "landing": null,
+      "readingBack": {
+        "ciRepair": false,
+        "landing": false
+      }
+    },
+    {
+      "name": "records reading back",
+      "pull": {
+        "id": "pull",
+        "remote": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "ciRepair": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "reason": "r",
+          "state": "outcome_unknown"
+        },
+        "landing": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "reason": "r",
+          "state": "outcome_unknown"
+        }
+      },
+      "ciRepair": {
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reason": "r",
+        "state": "outcome_unknown"
+      },
+      "landing": {
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reason": "r",
+        "state": "outcome_unknown"
+      },
+      "readingBack": {
+        "ciRepair": true,
+        "landing": true
+      }
+    },
+    {
+      "name": "paused records",
+      "pull": {
+        "id": "pull",
+        "remote": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "ciRepair": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "reason": "r",
+          "state": "paused"
+        },
+        "landing": {
+          "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "reason": "r",
+          "state": "outcome_unknown"
+        }
+      },
+      "ciRepair": {
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reason": "r",
+        "state": "paused"
+      },
+      "landing": null,
+      "readingBack": {
+        "ciRepair": false,
+        "landing": false
+      }
+    }
+  ],
+  "merges": [
+    {
+      "name": "not merged",
+      "pull": {
+        "id": "pull",
+        "remote": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "personMerge": null
+    },
+    {
+      "name": "null merge",
+      "pull": {
+        "id": "pull",
+        "remote": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "mergedBy": null
+      },
+      "personMerge": null
+    },
+    {
+      "name": "merged by Milo",
+      "pull": {
+        "id": "pull",
+        "remote": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "mergedBy": {
+          "by": "milo",
+          "required": 2,
+          "approved": 2
+        }
+      },
+      "personMerge": null
+    },
+    {
+      "name": "no tier judgment",
+      "pull": {
+        "id": "pull",
+        "remote": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "mergedBy": {
+          "by": "person",
+          "required": null,
+          "approved": null
+        }
+      },
+      "personMerge": "사람 병합 · 현재 head의 등급 판정 없음"
+    },
+    {
+      "name": "approvals unknown",
+      "pull": {
+        "id": "pull",
+        "remote": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "mergedBy": {
+          "by": "person",
+          "required": 2,
+          "approved": null
+        }
+      },
+      "personMerge": "사람 병합 · 등급 승인 충족 여부 미확인 (필요 2명)"
+    },
+    {
+      "name": "approvals met",
+      "pull": {
+        "id": "pull",
+        "remote": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "mergedBy": {
+          "by": "person",
+          "required": 2,
+          "approved": 3
+        }
+      },
+      "personMerge": "사람 병합 · 등급 승인 충족 (자격 승인 3/2)"
+    },
+    {
+      "name": "approvals exactly met",
+      "pull": {
+        "id": "pull",
+        "remote": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "mergedBy": {
+          "by": "person",
+          "required": 1,
+          "approved": 1
+        }
+      },
+      "personMerge": "사람 병합 · 등급 승인 충족 (자격 승인 1/1)"
+    },
+    {
+      "name": "approvals short",
+      "pull": {
+        "id": "pull",
+        "remote": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "mergedBy": {
+          "by": "person",
+          "required": 2,
+          "approved": 1
+        }
+      },
+      "personMerge": "사람 병합 · 등급 승인 미충족 (자격 승인 1/2)"
+    },
+    {
+      "name": "no approval required",
+      "pull": {
+        "id": "pull",
+        "remote": {
+          "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "mergedBy": {
+          "by": "person",
+          "required": 0,
+          "approved": 0
+        }
+      },
+      "personMerge": "사람 병합 · 등급 승인 충족 (자격 승인 0/0)"
+    }
+  ]
+}

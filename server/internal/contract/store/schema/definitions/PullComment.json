@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "PullComment.json",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "comment",
+        "review"
+      ],
+      "type": "string"
+    },
+    "state": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "body": {
+      "type": "string"
+    },
+    "at": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "at",
+    "author",
+    "body",
+    "id",
+    "kind",
+    "state"
+  ]
+}

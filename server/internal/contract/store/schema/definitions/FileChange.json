@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FileChange.json",
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string"
+    },
+    "content": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "encoding": {
+      "enum": [
+        "base64",
+        "utf8"
+      ],
+      "type": "string"
+    },
+    "executable": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "content",
+    "encoding",
+    "path"
+  ]
+}

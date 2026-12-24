@@ -1,0 +1,18 @@
+[
+  {
+    "reason": "tool_missing",
+    "label": "도구 없음"
+  },
+  {
+    "reason": "network",
+    "label": "네트워크·외부 서비스 필요"
+  },
+  {
+    "reason": "failed",
+    "label": "실패"
+  },
+  {
+    "reason": "timed_out",
+    "label": "시간 초과"
+  }
+]

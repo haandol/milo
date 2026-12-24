@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "WorkScope.json",
+  "description": "Selected business meaning is checked against the adopted model, or fixed source evidence when disabled.",
+  "type": "object",
+  "properties": {
+    "basis": {
+      "enum": [
+        "ontology",
+        "source"
+      ],
+      "type": "string"
+    },
+    "concepts": {
+      "type": "array",
+      "items": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "contextId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "meaning": {
+            "type": "string"
+          },
+          "importance": {
+            "$ref": "Importance.json"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "Evidence.json"
+            }
+          },
+          "sourceVerdict": {
+            "enum": [
+              "conflicting",
+              "inferred",
+              "stated",
+              "unconfirmed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "contextId",
+          "evidence",
+          "id",
+          "importance",
+          "meaning",
+          "name",
+          "sourceVerdict"
+        ]
+      }
+    },
+    "workUnits": {
+      "type": "array",
+      "items": {
+        "$ref": "WorkUnit.json"
+      }
+    },
+    "sharedScope": {
+      "type": "array",
+      "items": {
+        "$ref": "SharedWorkScope.json"
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "$ref": "BusinessScenario.json"
+      }
+    },
+    "importanceEvidence": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "contexts": {
+      "type": "array",
+      "items": {
+        "$ref": "BoundedContext.json"
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "$ref": "BusinessRule.json"
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "BusinessStep.json"
+      }
+    },
+    "handoffs": {
+      "type": "array",
+      "items": {
+        "$ref": "BusinessHandoff.json"
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "handoffs": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "complete",
+                "not_applicable",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "$ref": "Evidence.json"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "evidence",
+            "reason",
+            "status"
+          ]
+        },
+        "contexts": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "complete",
+                "not_applicable",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "$ref": "Evidence.json"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "evidence",
+            "reason",
+            "status"
+          ]
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "complete",
+                "not_applicable",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "$ref": "Evidence.json"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "evidence",
+            "reason",
+            "status"
+          ]
+        },
+        "flows": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "complete",
+                "not_applicable",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "$ref": "Evidence.json"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "evidence",
+            "reason",
+            "status"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "contexts",
+        "flows",
+        "handoffs",
+        "rules"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "basis",
+    "concepts",
+    "contexts",
+    "coverage",
+    "handoffs",
+    "importanceEvidence",
+    "rules",
+    "scenarios",
+    "sharedScope",
+    "steps",
+    "uncertainties",
+    "workUnits"
+  ]
+}

@@ -1,0 +1,50 @@
+@prefix m: <urn:ontology-writer:model:> .
+@prefix onto: <urn:ontology-writer:vocabulary:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+m:shipping a onto:BoundedContext ;
+  rdfs:label "Shipping" ;
+  onto:definition "Shipment instructions." .
+
+m:shipping-order a onto:BusinessConcept ;
+  rdfs:label "Order" ;
+  onto:definition "A shipment instruction" ;
+  onto:inContext m:shipping .
+
+m:order onto:correspondsTo m:shipping-order .
+m:return-order onto:emits m:order-read .
+m:order-read a onto:BusinessEvent ;
+  rdfs:label "Order read" ;
+  onto:definition "The permitted order was returned." ;
+  onto:inContext m:orders ;
+  onto:triggers m:begin-shipping .
+
+m:begin-shipping a onto:Policy ;
+  rdfs:label "Begin shipping" ;
+  onto:definition "Shipping receives a permitted order." ;
+  onto:reactionCondition "Lookup completed with a permitted order." ;
+  onto:basisKind "contract" ;
+  onto:basis "The confirmed handoff contract." ;
+  onto:inContext m:shipping ;
+  onto:starts m:dispatch-instruction .
+
+m:customer onto:performs m:dispatch-instruction .
+m:shipping-process a onto:Process ;
+  rdfs:label "Shipment instruction" ;
+  onto:definition "Prepare a shipment instruction from a permitted order." ;
+  onto:startCondition "A permitted order was returned." ;
+  onto:businessOutcome "A shipment instruction is prepared." ;
+  onto:status "Proposed" ;
+  onto:openScope "none"^^onto:NoOpenScope ;
+  onto:hasStep m:dispatch-instruction .
+m:dispatch-instruction a onto:Step ;
+  rdfs:label "Dispatch instruction" ;
+  onto:definition "The shipment instruction is prepared." ;
+  onto:stepKind "system" ;
+  onto:inContext m:shipping ;
+  onto:uses m:shipping-order .
+m:shipping-criterion a onto:ObservationCriterion ;
+  rdfs:label "Prepared instruction" ;
+  onto:startCondition "A permitted order was returned." ;
+  onto:observedResult "The shipment instruction is prepared." ;
+  onto:criterionOf m:shipping-process .

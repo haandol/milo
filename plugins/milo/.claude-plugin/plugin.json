@@ -1,0 +1,12 @@
+{
+  "name": "milo",
+  "description": "Set a repository up as a Milo software factory from the repository itself: install or update Milo in your AWS account, prepare source access and pull request CI, draft MILO.md from repository evidence, and connect the project as Milo's installation agent.",
+  "version": "0.1.0",
+  "author": {
+    "name": "haandol"
+  },
+  "homepage": "https://github.com/haandol/milo",
+  "repository": "https://github.com/haandol/milo",
+  "license": "Apache-2.0",
+  "keywords": ["milo", "software-factory", "aws", "onboarding", "symphony"]
+}

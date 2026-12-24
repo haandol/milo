@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ReviewRevision.json",
+  "description": "The review task revision a judgment or a rubric validation used.",
+  "type": "object",
+  "properties": {
+    "profileId": {
+      "type": "string"
+    },
+    "profileRevision": {
+      "type": "number"
+    },
+    "model": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "model",
+    "profileId",
+    "profileRevision"
+  ]
+}

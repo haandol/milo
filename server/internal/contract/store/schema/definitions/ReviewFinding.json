@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ReviewFinding.json",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "verdict": {
+      "enum": [
+        "met",
+        "unknown",
+        "violated"
+      ],
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "cause": {
+      "description": "The failure cause; a finding without one is recorded as incidental, an unexplained failure.",
+      "enum": [
+        "environment_gap",
+        "evaluation_inaccurate",
+        "incidental",
+        "instruction_ignored",
+        "knowledge_gap",
+        "requirement_unclear",
+        "workflow_inefficient"
+      ],
+      "type": "string"
+    },
+    "causeReason": {
+      "description": "Why the review gave the finding its cause; a recorded finding says so when the review gave none.",
+      "type": "string"
+    },
+    "contextIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ruleIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "handoffIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "scenarioIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidenceIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "contextIds",
+    "evidenceIds",
+    "handoffIds",
+    "id",
+    "ruleIds",
+    "scenarioIds",
+    "summary",
+    "verdict"
+  ]
+}

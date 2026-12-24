@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "UiTarget.json",
+  "description": "The element a UI test step operates or checks: by accessible role and name, accessible name, or data-testid.",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "by": {
+          "type": "string",
+          "const": "role"
+        },
+        "role": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "by",
+        "name",
+        "role"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "by": {
+          "type": "string",
+          "const": "name"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "by",
+        "name"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "by": {
+          "type": "string",
+          "const": "testId"
+        },
+        "testId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "by",
+        "testId"
+      ]
+    }
+  ]
+}

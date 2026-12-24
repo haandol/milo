@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "BusinessScenario.json",
+  "description": "Check references name registered checks. The scenario neither executes commands nor replaces required checks.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "description": "`request` when the request states this success condition; `supplemented` when the analysis derived it from\nthe request's stated intent and goal because the request named none or did not cover them. Kept apart so a\nreader can tell which criteria still rest on the analysis rather than on the requester.",
+      "enum": [
+        "request",
+        "supplemented"
+      ],
+      "type": "string"
+    },
+    "criterion": {
+      "type": "string"
+    },
+    "input": {
+      "type": "string"
+    },
+    "expectedOutcome": {
+      "type": "string"
+    },
+    "behavior": {
+      "description": "Whether the expected outcome is behavior the request changes (a bug fix, a new feature or a contract\nchange) or behavior it must preserve. Fixed before code work; without it a scenario can never have\nexecuted evidence and, if the evaluation accepts it, is recorded as accepted without execution evidence.",
+      "enum": [
+        "changed",
+        "preserved"
+      ],
+      "type": "string"
+    },
+    "ruleIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "handoffIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "checkRefs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    },
+    "verification": {
+      "$ref": "ScenarioVerification.json"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "checkRefs",
+    "criterion",
+    "evidence",
+    "expectedOutcome",
+    "handoffIds",
+    "id",
+    "input",
+    "ruleIds",
+    "source",
+    "verification"
+  ]
+}

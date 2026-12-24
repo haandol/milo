@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ticketEvent.json",
+  "type": "object",
+  "properties": {
+    "objectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "occurredAt": {
+      "type": "number",
+      "minimum": 0
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "created",
+        "updated",
+        "closed",
+        "alarm",
+        "recovered",
+        "removed"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "body": {
+      "type": "string",
+      "maxLength": 100000
+    },
+    "url": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uri",
+          "x-milo-rules": [
+            "httpsWithoutCredentials"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ticket": {
+      "$ref": "ticketMetadata.json"
+    }
+  },
+  "required": [
+    "objectId",
+    "revision",
+    "occurredAt",
+    "kind",
+    "title",
+    "body",
+    "url"
+  ],
+  "additionalProperties": false
+}

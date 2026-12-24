@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RuntimeExecution.json",
+  "type": "object",
+  "properties": {
+    "actorId": {
+      "type": "string"
+    },
+    "runId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "kind": {
+      "enum": [
+        "assess",
+        "check",
+        "perform"
+      ],
+      "type": "string"
+    },
+    "runtimeArn": {
+      "type": "string"
+    },
+    "qualifier": {
+      "type": "string"
+    },
+    "imageRevision": {
+      "type": "string"
+    },
+    "sessionId": {
+      "type": "string"
+    },
+    "inputKey": {
+      "type": "string"
+    },
+    "inputDigest": {
+      "type": "string"
+    },
+    "outputKey": {
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "finished",
+        "prepared",
+        "running",
+        "sent",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "terminated": {
+      "type": "boolean"
+    },
+    "activeMs": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "startedAt": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "completedAt": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "phase": {
+      "description": "The step the execution last reported while running; display only, never a gate.",
+      "anyOf": [
+        {
+          "enum": [
+            "checking",
+            "evaluating",
+            "modifying",
+            "planning"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "collected": {
+      "description": "Its output was read and its end recorded from it; a later read of the same output reports nothing again.",
+      "type": "boolean"
+    },
+    "stallMs": {
+      "description": "The stall time pinned when it was sent: the conductor step judges its running model process stalled once\nthe session reports that quiet for this long, and the work stalled once its status reads fail for as long.",
+      "type": "number"
+    },
+    "process": {
+      "description": "The model process a change run's phase runs, which a stall of this execution names: its plan plans, its\nevaluation evaluates, its build modifies; null for other work.",
+      "anyOf": [
+        {
+          "enum": [
+            "evaluating",
+            "modifying",
+            "planning"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unanswered": {
+      "description": "The status reads that failed in a row: how long steps read without an answer (`ms`, the reads themselves and\none step's pauses between them, never a time no step was reading) and when the latest one failed (`at`). An\nanswer ends it.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "ms": {
+              "type": "number"
+            },
+            "at": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "at",
+            "ms"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "activeMs",
+    "actorId",
+    "completedAt",
+    "createdAt",
+    "id",
+    "imageRevision",
+    "inputDigest",
+    "inputKey",
+    "kind",
+    "outputKey",
+    "process",
+    "projectId",
+    "qualifier",
+    "revision",
+    "runId",
+    "runtimeArn",
+    "sessionId",
+    "stallMs",
+    "startedAt",
+    "state",
+    "terminated",
+    "updatedAt"
+  ]
+}

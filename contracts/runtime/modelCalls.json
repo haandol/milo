@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "modelCalls.json",
+  "maxItems": 21845,
+  "type": "array",
+  "items": {
+    "$ref": "modelCall.json"
+  },
+  "x-milo-rules": [
+    "earlierCalls"
+  ]
+}

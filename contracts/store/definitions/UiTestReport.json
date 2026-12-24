@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "UiTestReport.json",
+  "description": "One evaluation's UI test report: the tests it ran on the base and the candidate, step by step, the captures kept\nas screen records. Review evidence only: it never decides a scenario, eligibility or a review tier.",
+  "type": "object",
+  "properties": {
+    "runId": {
+      "type": "string"
+    },
+    "round": {
+      "description": "The round of the evaluation that judged the attempt.",
+      "type": "number"
+    },
+    "planRevision": {
+      "type": "number"
+    },
+    "status": {
+      "enum": [
+        "ran",
+        "skipped"
+      ],
+      "type": "string"
+    },
+    "skipReason": {
+      "anyOf": [
+        {
+          "enum": [
+            "no_tests",
+            "not_run",
+            "scenario_failed",
+            "time_exhausted",
+            "unproven"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sides": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "base": {
+              "$ref": "UiSideRun.json"
+            },
+            "candidate": {
+              "$ref": "UiSideRun.json"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "base",
+            "candidate"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "$ref": "UiTest.json"
+      }
+    },
+    "refused": {
+      "type": "array",
+      "items": {
+        "$ref": "UiRefusal.json"
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "scenarioId": {
+            "type": "string"
+          },
+          "base": {
+            "$ref": "UiTestRun.json"
+          },
+          "candidate": {
+            "$ref": "UiTestRun.json"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "base",
+          "candidate",
+          "scenarioId"
+        ]
+      }
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "createdAt",
+    "id",
+    "planRevision",
+    "projectId",
+    "refused",
+    "results",
+    "revision",
+    "round",
+    "runId",
+    "sides",
+    "skipReason",
+    "status",
+    "tests",
+    "updatedAt"
+  ]
+}

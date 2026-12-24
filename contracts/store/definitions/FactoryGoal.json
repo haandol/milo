@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FactoryGoal.json",
+  "description": "`product`: tickets become code changes. `factory`: recurring review findings become factory changes.",
+  "enum": [
+    "factory",
+    "product"
+  ],
+  "type": "string"
+}

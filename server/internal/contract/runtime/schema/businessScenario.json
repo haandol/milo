@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "businessScenario.json",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "id.json"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "request",
+        "supplemented"
+      ]
+    },
+    "criterion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100000,
+      "allOf": [
+        {
+          "pattern": "\\S"
+        }
+      ],
+      "$ref": "text.json"
+    },
+    "input": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100000,
+      "allOf": [
+        {
+          "pattern": "\\S"
+        }
+      ],
+      "$ref": "text.json"
+    },
+    "expectedOutcome": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100000,
+      "allOf": [
+        {
+          "pattern": "\\S"
+        }
+      ],
+      "$ref": "text.json"
+    },
+    "behavior": {
+      "type": "string",
+      "enum": [
+        "changed",
+        "preserved"
+      ]
+    },
+    "ruleIds": {
+      "type": "array",
+      "items": {
+        "$ref": "id.json"
+      }
+    },
+    "handoffIds": {
+      "type": "array",
+      "items": {
+        "$ref": "id.json"
+      }
+    },
+    "checkRefs": {
+      "type": "array",
+      "items": {
+        "$ref": "id.json"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "evidence.json"
+      }
+    },
+    "verification": {
+      "$ref": "scenarioVerification.json"
+    }
+  },
+  "required": [
+    "id",
+    "source",
+    "criterion",
+    "input",
+    "expectedOutcome",
+    "ruleIds",
+    "handoffIds",
+    "checkRefs",
+    "evidence",
+    "verification"
+  ],
+  "additionalProperties": false
+}

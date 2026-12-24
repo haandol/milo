@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "BaselineFactoryVerification.json",
+  "description": "The verification evidence a baseline candidate keeps. `verified`: every check has a result; `invalid`: the\ncommit's own definition has errors (`problems`), so nothing ran; `missing`: the run returned no complete result.\n`candidate` says whether the candidate's changes carry the `MILO.md` built from the draft; `noChecks` that no\ncheck passed, so the definition it registers has none.",
+  "type": "object",
+  "properties": {
+    "source": {
+      "enum": [
+        "draft",
+        "repository"
+      ],
+      "type": "string"
+    },
+    "digest": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "invalid",
+        "missing",
+        "verified"
+      ],
+      "type": "string"
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "preparation": {
+      "type": "array",
+      "items": {
+        "$ref": "HookResult.json"
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "FactoryCheckVerification.json"
+      }
+    },
+    "candidate": {
+      "type": "boolean"
+    },
+    "noChecks": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "candidate",
+    "checks",
+    "digest",
+    "noChecks",
+    "preparation",
+    "problems",
+    "source",
+    "status"
+  ]
+}

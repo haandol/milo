@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hookResult.json",
+  "type": "object",
+  "properties": {
+    "hook": {
+      "type": "string",
+      "enum": [
+        "installTools",
+        "afterCreate",
+        "beforeRun",
+        "afterRun",
+        "beforeRemove"
+      ]
+    },
+    "status": {
+      "$ref": "hookResultStatus.json"
+    },
+    "durationMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "output": {
+      "type": "string",
+      "maxLength": 8192
+    }
+  },
+  "required": [
+    "hook",
+    "status",
+    "durationMs",
+    "output"
+  ],
+  "additionalProperties": false
+}

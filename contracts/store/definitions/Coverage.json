@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Coverage.json",
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "analyzed",
+        "excluded",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "digest": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "path",
+    "reason",
+    "status"
+  ]
+}

@@ -1,0 +1,9 @@
+# For development hosts whose Docker AppArmor profile and masked /proc stop bubblewrap inside the runtime
+# container (Ubuntu 24.04 and similar). Only the runtime service changes; Compose merges these options with the base
+# file's, so cap_drop ALL, no-new-privileges and the repository seccomp profile stay. `pnpm local` adds this file when
+# MILO_LOCAL_SANDBOX=unconfined. AgentCore microVMs have no such Docker restriction.
+services:
+  runtime:
+    security_opt:
+      - apparmor=unconfined
+      - systempaths=unconfined

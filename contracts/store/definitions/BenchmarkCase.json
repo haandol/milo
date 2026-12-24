@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "BenchmarkCase.json",
+  "description": "One replayable case of a benchmark: a kept evaluation case or a probe of a request the pattern grouped.",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string"
+    },
+    "origin": {
+      "type": "boolean"
+    },
+    "causes": {
+      "description": "For a case of a grouped request: the causes of the batch's points that request is evidence of.",
+      "type": "array",
+      "items": {
+        "enum": [
+          "environment_gap",
+          "evaluation_inaccurate",
+          "incidental",
+          "instruction_ignored",
+          "knowledge_gap",
+          "requirement_unclear",
+          "workflow_inefficient"
+        ],
+        "type": "string"
+      }
+    },
+    "evaluationCaseId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "requestId": {
+      "type": "string"
+    },
+    "runId": {
+      "type": "string"
+    },
+    "scenario": {
+      "$ref": "BusinessScenario.json"
+    },
+    "probe": {
+      "$ref": "EvaluationProbe.json"
+    },
+    "sourceSha": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "evaluationCaseId",
+    "key",
+    "origin",
+    "probe",
+    "requestId",
+    "runId",
+    "scenario",
+    "sourceSha"
+  ]
+}

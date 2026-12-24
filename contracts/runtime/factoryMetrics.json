@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "factoryMetrics.json",
+  "type": "object",
+  "properties": {
+    "goal": {
+      "type": "string",
+      "enum": [
+        "completion_rate",
+        "ci_first_pass"
+      ]
+    },
+    "tension": {
+      "type": "string",
+      "enum": [
+        "cost",
+        "rounds"
+      ]
+    },
+    "windowDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 90
+    }
+  },
+  "required": [
+    "goal",
+    "tension",
+    "windowDays"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ApprovalCount.json",
+  "description": "What Milo counted for one head; a merge needs `approvers.length` at least the tier's required count.",
+  "type": "object",
+  "properties": {
+    "headSha": {
+      "type": "string"
+    },
+    "required": {
+      "type": "number"
+    },
+    "approvers": {
+      "description": "Members whose approval counts, one per member.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "eligible": {
+      "description": "Eligible reviewers Milo may request: active, current members, not a commit author, and not the requester\nunless solo operation applies.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unattributed": {
+      "description": "Human commits whose author Milo could not attribute to a reviewer or a provider user.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "soloOperation": {
+      "$ref": "SoloOperationCount.json",
+      "description": "Whether the project's solo operation applied to this count, and why; present only while it is on. It is shown,\nnever a reason that holds a merge by itself. Absent means it was off and the requester's approval did not count."
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "approvers",
+    "eligible",
+    "headSha",
+    "reasons",
+    "required",
+    "unattributed"
+  ]
+}

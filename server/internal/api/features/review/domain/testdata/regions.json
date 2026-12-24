@@ -1,0 +1,1176 @@
+{
+ "mayHoldTests": [
+  {
+   "path": "src/lib.rs",
+   "holds": true
+  },
+  {
+   "path": "src/main.rs",
+   "holds": true
+  },
+  {
+   "path": "src/order.rs",
+   "holds": true
+  },
+  {
+   "path": "src/order.zig",
+   "holds": true
+  },
+  {
+   "path": "source/order.d",
+   "holds": true
+  },
+  {
+   "path": "orders/checks.py",
+   "holds": true
+  },
+  {
+   "path": "orders/totals.py",
+   "holds": true
+  },
+  {
+   "path": "src/total.ts",
+   "holds": true
+  },
+  {
+   "path": "src/total.check.ts",
+   "holds": true
+  },
+  {
+   "path": "src/support/total-snapshot.ts",
+   "holds": true
+  },
+  {
+   "path": "src/main/java/Order.java",
+   "holds": true
+  },
+  {
+   "path": "src/Order.cs",
+   "holds": true
+  },
+  {
+   "path": "Sources/App/Order.swift",
+   "holds": true
+  },
+  {
+   "path": "src/order.cpp",
+   "holds": true
+  },
+  {
+   "path": "lib/order.ex",
+   "holds": true
+  },
+  {
+   "path": "src/order.ml",
+   "holds": true
+  },
+  {
+   "path": "src/order/core.clj",
+   "holds": true
+  },
+  {
+   "path": "src/Order.hs",
+   "holds": true
+  },
+  {
+   "path": "src/total.test.tsx",
+   "holds": true
+  },
+  {
+   "path": "src/a.rs",
+   "holds": true
+  },
+  {
+   "path": "src/a.ts",
+   "holds": true
+  },
+  {
+   "path": "src/A.cs",
+   "holds": true
+  },
+  {
+   "path": "src/A.java",
+   "holds": true
+  },
+  {
+   "path": "src/a.zig",
+   "holds": true
+  },
+  {
+   "path": "orders/a.py",
+   "holds": true
+  },
+  {
+   "path": "tests_of/a.py",
+   "holds": true
+  },
+  {
+   "path": "a.pyi",
+   "holds": true
+  },
+  {
+   "path": "lib/a.ex",
+   "holds": true
+  },
+  {
+   "path": "src/A.lhs",
+   "holds": true
+  },
+  {
+   "path": "src/a.mli",
+   "holds": true
+  },
+  {
+   "path": "src/a.cljs",
+   "holds": true
+  },
+  {
+   "path": "src/A.kt",
+   "holds": true
+  },
+  {
+   "path": "src/a.mts",
+   "holds": true
+  },
+  {
+   "path": "Sources/A.swift",
+   "holds": true
+  },
+  {
+   "path": "Tests/A.m",
+   "holds": true
+  },
+  {
+   "path": "src/a.cpp",
+   "holds": true
+  },
+  {
+   "path": "source/a.d",
+   "holds": true
+  },
+  {
+   "path": "src/a.go",
+   "holds": false
+  },
+  {
+   "path": "a.py",
+   "holds": true
+  },
+  {
+   "path": "tests/OrderTests.cs",
+   "holds": true
+  },
+  {
+   "path": "orders/order_test.go",
+   "holds": false
+  },
+  {
+   "path": "README.md",
+   "holds": false
+  },
+  {
+   "path": "src/a.MTS",
+   "holds": false
+  },
+  {
+   "path": "src/a.c++",
+   "holds": true
+  },
+  {
+   "path": "src/a.rs.bak",
+   "holds": false
+  },
+  {
+   "path": "src/a.cjs",
+   "holds": true
+  },
+  {
+   "path": "x.el",
+   "holds": true
+  }
+ ],
+ "testLines": [
+  {
+   "name": "src/lib.rs source",
+   "path": "src/lib.rs",
+   "content": "pub fn total() -> u32 { 42 }\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn totals() {\n        assert_eq!(total(), 42);\n    }\n}\n",
+   "lines": [
+    "#[cfg(test)]",
+    "mod tests {",
+    "use super::*;",
+    "#[test]",
+    "fn totals() {",
+    "assert_eq!(total(), 42);",
+    "}",
+    "}"
+   ]
+  },
+  {
+   "name": "src/lib.rs without the test line",
+   "path": "src/lib.rs",
+   "content": "pub fn total() -> u32 { 42 }\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn totals() {\n    }\n}\n",
+   "lines": [
+    "#[cfg(test)]",
+    "mod tests {",
+    "use super::*;",
+    "#[test]",
+    "fn totals() {",
+    "}",
+    "}"
+   ]
+  },
+  {
+   "name": "src/lib.rs with the tested code edited",
+   "path": "src/lib.rs",
+   "content": "pub fn total() -> u32 { 40 + 2 }\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn totals() {\n        assert_eq!(total(), 42);\n    }\n}\n",
+   "lines": [
+    "#[cfg(test)]",
+    "mod tests {",
+    "use super::*;",
+    "#[test]",
+    "fn totals() {",
+    "assert_eq!(total(), 42);",
+    "}",
+    "}"
+   ]
+  },
+  {
+   "name": "src/main.rs source",
+   "path": "src/main.rs",
+   "content": "fn total() -> u32 { 42 }\n\n#[tokio::test]\nasync fn totals() {\n    let want = 42;\n    assert!(total() == want);\n}\n",
+   "lines": [
+    "#[tokio::test]",
+    "async fn totals() {",
+    "let want = 42;",
+    "assert!(total() == want);",
+    "}"
+   ]
+  },
+  {
+   "name": "src/main.rs without the test line",
+   "path": "src/main.rs",
+   "content": "fn total() -> u32 { 42 }\n\n#[tokio::test]\nasync fn totals() {\n    assert!(total() == want);\n}\n",
+   "lines": [
+    "#[tokio::test]",
+    "async fn totals() {",
+    "assert!(total() == want);",
+    "}"
+   ]
+  },
+  {
+   "name": "src/main.rs with the tested code edited",
+   "path": "src/main.rs",
+   "content": "fn total() -> u32 { 40 + 2 }\n\n#[tokio::test]\nasync fn totals() {\n    let want = 42;\n    assert!(total() == want);\n}\n",
+   "lines": [
+    "#[tokio::test]",
+    "async fn totals() {",
+    "let want = 42;",
+    "assert!(total() == want);",
+    "}"
+   ]
+  },
+  {
+   "name": "src/order.rs source",
+   "path": "src/order.rs",
+   "content": "/// Totals the order.\n///\n/// ```\n/// let value = orders::total();\n/// assert_eq!(value, 42);\n/// ```\npub fn total() -> u32 { 42 }\n",
+   "lines": [
+    "/// ```",
+    "/// let value = orders::total();",
+    "/// assert_eq!(value, 42);",
+    "/// ```"
+   ]
+  },
+  {
+   "name": "src/order.rs without the test line",
+   "path": "src/order.rs",
+   "content": "/// Totals the order.\n///\n/// ```\n/// let value = orders::total();\n/// ```\npub fn total() -> u32 { 42 }\n",
+   "lines": [
+    "/// ```",
+    "/// let value = orders::total();",
+    "/// ```"
+   ]
+  },
+  {
+   "name": "src/order.rs with the tested code edited",
+   "path": "src/order.rs",
+   "content": "/// Totals the order.\n///\n/// ```\n/// let value = orders::total();\n/// assert_eq!(value, 42);\n/// ```\npub fn total() -> u32 { 40 + 2 }\n",
+   "lines": [
+    "/// ```",
+    "/// let value = orders::total();",
+    "/// assert_eq!(value, 42);",
+    "/// ```"
+   ]
+  },
+  {
+   "name": "src/order.zig source",
+   "path": "src/order.zig",
+   "content": "const std = @import(\"std\");\npub fn total() u32 {\n    return 42;\n}\ntest \"totals\" {\n    try std.testing.expectEqual(@as(u32, 42), total());\n}\n",
+   "lines": [
+    "test \"totals\" {",
+    "try std.testing.expectEqual(@as(u32, 42), total());",
+    "}"
+   ]
+  },
+  {
+   "name": "src/order.zig without the test line",
+   "path": "src/order.zig",
+   "content": "const std = @import(\"std\");\npub fn total() u32 {\n    return 42;\n}\ntest \"totals\" {\n}\n",
+   "lines": [
+    "test \"totals\" {",
+    "}"
+   ]
+  },
+  {
+   "name": "src/order.zig with the tested code edited",
+   "path": "src/order.zig",
+   "content": "const std = @import(\"std\");\npub fn total() u32 {\n    return 40 + 2;\n}\ntest \"totals\" {\n    try std.testing.expectEqual(@as(u32, 42), total());\n}\n",
+   "lines": [
+    "test \"totals\" {",
+    "try std.testing.expectEqual(@as(u32, 42), total());",
+    "}"
+   ]
+  },
+  {
+   "name": "source/order.d source",
+   "path": "source/order.d",
+   "content": "int total() { return 42; }\nunittest {\n    auto expected = 42;\n    assert(total() == expected);\n}\n",
+   "lines": [
+    "unittest {",
+    "auto expected = 42;",
+    "assert(total() == expected);",
+    "}"
+   ]
+  },
+  {
+   "name": "source/order.d without the test line",
+   "path": "source/order.d",
+   "content": "int total() { return 42; }\nunittest {\n    auto expected = 42;\n}\n",
+   "lines": [
+    "unittest {",
+    "auto expected = 42;",
+    "}"
+   ]
+  },
+  {
+   "name": "source/order.d with the tested code edited",
+   "path": "source/order.d",
+   "content": "int total() { return 40 + 2; }\nunittest {\n    auto expected = 42;\n    assert(total() == expected);\n}\n",
+   "lines": [
+    "unittest {",
+    "auto expected = 42;",
+    "assert(total() == expected);",
+    "}"
+   ]
+  },
+  {
+   "name": "orders/checks.py source",
+   "path": "orders/checks.py",
+   "content": "def total():\n    return 42\n\n\ndef test_total():\n    want = 42\n    assert total() == want\n",
+   "lines": [
+    "def test_total():",
+    "want = 42",
+    "assert total() == want"
+   ]
+  },
+  {
+   "name": "orders/checks.py without the test line",
+   "path": "orders/checks.py",
+   "content": "def total():\n    return 42\n\n\ndef test_total():\n    assert total() == want\n",
+   "lines": [
+    "def test_total():",
+    "assert total() == want"
+   ]
+  },
+  {
+   "name": "orders/checks.py with the tested code edited",
+   "path": "orders/checks.py",
+   "content": "def total():\n    return 40 + 2\n\n\ndef test_total():\n    want = 42\n    assert total() == want\n",
+   "lines": [
+    "def test_total():",
+    "want = 42",
+    "assert total() == want"
+   ]
+  },
+  {
+   "name": "orders/totals.py source",
+   "path": "orders/totals.py",
+   "content": "def total():\n    \"\"\"Totals the order.\n\n    >>> total()\n    42\n    \"\"\"\n    return 42\n",
+   "lines": [
+    ">>> total()",
+    "42"
+   ]
+  },
+  {
+   "name": "orders/totals.py without the test line",
+   "path": "orders/totals.py",
+   "content": "def total():\n    \"\"\"Totals the order.\n\n    >>> total()\n    \"\"\"\n    return 42\n",
+   "lines": [
+    ">>> total()"
+   ]
+  },
+  {
+   "name": "orders/totals.py with the tested code edited",
+   "path": "orders/totals.py",
+   "content": "def total():\n    \"\"\"Totals the order.\n\n    >>> total()\n    42\n    \"\"\"\n    return 40 + 2\n",
+   "lines": [
+    ">>> total()",
+    "42"
+   ]
+  },
+  {
+   "name": "src/total.ts source",
+   "path": "src/total.ts",
+   "content": "export const total = () => 42\n\nif (import.meta.vitest) {\n  const { it, expect } = import.meta.vitest\n  it('totals', () => {\n    expect(total()).toBe(42)\n  })\n}\n",
+   "lines": [
+    "if (import.meta.vitest) {",
+    "const { it, expect } = import.meta.vitest",
+    "it('totals', () => {",
+    "expect(total()).toBe(42)",
+    "})",
+    "}"
+   ]
+  },
+  {
+   "name": "src/total.ts without the test line",
+   "path": "src/total.ts",
+   "content": "export const total = () => 42\n\nif (import.meta.vitest) {\n  const { it, expect } = import.meta.vitest\n  it('totals', () => {\n  })\n}\n",
+   "lines": [
+    "if (import.meta.vitest) {",
+    "const { it, expect } = import.meta.vitest",
+    "it('totals', () => {",
+    "})",
+    "}"
+   ]
+  },
+  {
+   "name": "src/total.ts with the tested code edited",
+   "path": "src/total.ts",
+   "content": "export const total = () => 40 + 2\n\nif (import.meta.vitest) {\n  const { it, expect } = import.meta.vitest\n  it('totals', () => {\n    expect(total()).toBe(42)\n  })\n}\n",
+   "lines": [
+    "if (import.meta.vitest) {",
+    "const { it, expect } = import.meta.vitest",
+    "it('totals', () => {",
+    "expect(total()).toBe(42)",
+    "})",
+    "}"
+   ]
+  },
+  {
+   "name": "src/total.check.ts source",
+   "path": "src/total.check.ts",
+   "content": "import { total } from './total'\nexport const answer = 42\n\nit('renders the total', () => {\n  render(total())\n})\n",
+   "lines": [
+    "it('renders the total', () => {",
+    "render(total())",
+    "})"
+   ]
+  },
+  {
+   "name": "src/total.check.ts without the test line",
+   "path": "src/total.check.ts",
+   "content": "import { total } from './total'\nexport const answer = 42\n\nit('renders the total', () => {\n})\n",
+   "lines": [
+    "it('renders the total', () => {",
+    "})"
+   ]
+  },
+  {
+   "name": "src/total.check.ts with the tested code edited",
+   "path": "src/total.check.ts",
+   "content": "import { total } from './total'\nexport const answer = 40 + 2\n\nit('renders the total', () => {\n  render(total())\n})\n",
+   "lines": [
+    "it('renders the total', () => {",
+    "render(total())",
+    "})"
+   ]
+  },
+  {
+   "name": "src/support/total-snapshot.ts source",
+   "path": "src/support/total-snapshot.ts",
+   "content": "export const answer = 42\nexport function checkTotal(value: string) {\n  check(value).toMatchInlineSnapshot(`\n    \"Total: 42\"\n  `)\n}\n",
+   "lines": [
+    "check(value).toMatchInlineSnapshot(`",
+    "\"Total: 42\"",
+    "`)"
+   ]
+  },
+  {
+   "name": "src/support/total-snapshot.ts without the test line",
+   "path": "src/support/total-snapshot.ts",
+   "content": "export const answer = 42\nexport function checkTotal(value: string) {\n  check(value).toMatchInlineSnapshot(`\n  `)\n}\n",
+   "lines": [
+    "check(value).toMatchInlineSnapshot(`",
+    "`)"
+   ]
+  },
+  {
+   "name": "src/support/total-snapshot.ts with the tested code edited",
+   "path": "src/support/total-snapshot.ts",
+   "content": "export const answer = 40 + 2\nexport function checkTotal(value: string) {\n  check(value).toMatchInlineSnapshot(`\n    \"Total: 42\"\n  `)\n}\n",
+   "lines": [
+    "check(value).toMatchInlineSnapshot(`",
+    "\"Total: 42\"",
+    "`)"
+   ]
+  },
+  {
+   "name": "src/main/java/Order.java source",
+   "path": "src/main/java/Order.java",
+   "content": "class Order {\n  int total() { return 42; }\n\n  @Test\n  void totals() {\n    assertEquals(42, total());\n  }\n}\n",
+   "lines": [
+    "@Test",
+    "void totals() {",
+    "assertEquals(42, total());",
+    "}"
+   ]
+  },
+  {
+   "name": "src/main/java/Order.java without the test line",
+   "path": "src/main/java/Order.java",
+   "content": "class Order {\n  int total() { return 42; }\n\n  @Test\n  void totals() {\n  }\n}\n",
+   "lines": [
+    "@Test",
+    "void totals() {",
+    "}"
+   ]
+  },
+  {
+   "name": "src/main/java/Order.java with the tested code edited",
+   "path": "src/main/java/Order.java",
+   "content": "class Order {\n  int total() { return 40 + 2; }\n\n  @Test\n  void totals() {\n    assertEquals(42, total());\n  }\n}\n",
+   "lines": [
+    "@Test",
+    "void totals() {",
+    "assertEquals(42, total());",
+    "}"
+   ]
+  },
+  {
+   "name": "src/Order.cs source",
+   "path": "src/Order.cs",
+   "content": "public class Order {\n    public int Total() => 42;\n\n    [Fact]\n    public void Totals() {\n        Assert.Equal(42, Total());\n    }\n}\n",
+   "lines": [
+    "[Fact]",
+    "public void Totals() {",
+    "Assert.Equal(42, Total());",
+    "}"
+   ]
+  },
+  {
+   "name": "src/Order.cs without the test line",
+   "path": "src/Order.cs",
+   "content": "public class Order {\n    public int Total() => 42;\n\n    [Fact]\n    public void Totals() {\n    }\n}\n",
+   "lines": [
+    "[Fact]",
+    "public void Totals() {",
+    "}"
+   ]
+  },
+  {
+   "name": "src/Order.cs with the tested code edited",
+   "path": "src/Order.cs",
+   "content": "public class Order {\n    public int Total() => 40 + 2;\n\n    [Fact]\n    public void Totals() {\n        Assert.Equal(42, Total());\n    }\n}\n",
+   "lines": [
+    "[Fact]",
+    "public void Totals() {",
+    "Assert.Equal(42, Total());",
+    "}"
+   ]
+  },
+  {
+   "name": "Sources/App/Order.swift source",
+   "path": "Sources/App/Order.swift",
+   "content": "func total() -> Int { 42 }\n\n@Test func totals() {\n    #expect(total() == 42)\n}\n",
+   "lines": [
+    "@Test func totals() {",
+    "#expect(total() == 42)",
+    "}"
+   ]
+  },
+  {
+   "name": "Sources/App/Order.swift without the test line",
+   "path": "Sources/App/Order.swift",
+   "content": "func total() -> Int { 42 }\n\n@Test func totals() {\n}\n",
+   "lines": [
+    "@Test func totals() {",
+    "}"
+   ]
+  },
+  {
+   "name": "Sources/App/Order.swift with the tested code edited",
+   "path": "Sources/App/Order.swift",
+   "content": "func total() -> Int { 40 + 2 }\n\n@Test func totals() {\n    #expect(total() == 42)\n}\n",
+   "lines": [
+    "@Test func totals() {",
+    "#expect(total() == 42)",
+    "}"
+   ]
+  },
+  {
+   "name": "src/order.cpp source",
+   "path": "src/order.cpp",
+   "content": "int total() { return 42; }\n\nTEST_CASE(\"totals\") {\n    int want = 42;\n    CHECK(total() == want);\n}\n",
+   "lines": [
+    "TEST_CASE(\"totals\") {",
+    "int want = 42;",
+    "CHECK(total() == want);",
+    "}"
+   ]
+  },
+  {
+   "name": "src/order.cpp without the test line",
+   "path": "src/order.cpp",
+   "content": "int total() { return 42; }\n\nTEST_CASE(\"totals\") {\n    int want = 42;\n}\n",
+   "lines": [
+    "TEST_CASE(\"totals\") {",
+    "int want = 42;",
+    "}"
+   ]
+  },
+  {
+   "name": "src/order.cpp with the tested code edited",
+   "path": "src/order.cpp",
+   "content": "int total() { return 40 + 2; }\n\nTEST_CASE(\"totals\") {\n    int want = 42;\n    CHECK(total() == want);\n}\n",
+   "lines": [
+    "TEST_CASE(\"totals\") {",
+    "int want = 42;",
+    "CHECK(total() == want);",
+    "}"
+   ]
+  },
+  {
+   "name": "lib/order.ex source",
+   "path": "lib/order.ex",
+   "content": "defmodule Order do\n  @doc \"\"\"\n  Totals the order.\n\n      iex> Order.total()\n      42\n  \"\"\"\n  def total, do: 42\nend\n",
+   "lines": [
+    "iex> Order.total()",
+    "42"
+   ]
+  },
+  {
+   "name": "lib/order.ex without the test line",
+   "path": "lib/order.ex",
+   "content": "defmodule Order do\n  @doc \"\"\"\n  Totals the order.\n\n      iex> Order.total()\n  \"\"\"\n  def total, do: 42\nend\n",
+   "lines": [
+    "iex> Order.total()"
+   ]
+  },
+  {
+   "name": "lib/order.ex with the tested code edited",
+   "path": "lib/order.ex",
+   "content": "defmodule Order do\n  @doc \"\"\"\n  Totals the order.\n\n      iex> Order.total()\n      42\n  \"\"\"\n  def total, do: 40 + 2\nend\n",
+   "lines": [
+    "iex> Order.total()",
+    "42"
+   ]
+  },
+  {
+   "name": "src/order.ml source",
+   "path": "src/order.ml",
+   "content": "let total () = 42\n\nlet%test \"totals\" =\n  let want = 42 in\n  total () = want\n",
+   "lines": [
+    "let%test \"totals\" =",
+    "let want = 42 in",
+    "total () = want"
+   ]
+  },
+  {
+   "name": "src/order.ml without the test line",
+   "path": "src/order.ml",
+   "content": "let total () = 42\n\nlet%test \"totals\" =\n  total () = want\n",
+   "lines": [
+    "let%test \"totals\" =",
+    "total () = want"
+   ]
+  },
+  {
+   "name": "src/order.ml with the tested code edited",
+   "path": "src/order.ml",
+   "content": "let total () = 40 + 2\n\nlet%test \"totals\" =\n  let want = 42 in\n  total () = want\n",
+   "lines": [
+    "let%test \"totals\" =",
+    "let want = 42 in",
+    "total () = want"
+   ]
+  },
+  {
+   "name": "src/order/core.clj source",
+   "path": "src/order/core.clj",
+   "content": "(ns order.core)\n(defn total [] 42)\n(deftest totals\n  (is (= 42 (total)))\n  (is (pos? (total)))\n  (testing \"rounds\"))\n",
+   "lines": [
+    "(deftest totals",
+    "(is (= 42 (total)))",
+    "(is (pos? (total)))",
+    "(testing \"rounds\"))"
+   ]
+  },
+  {
+   "name": "src/order/core.clj without the test line",
+   "path": "src/order/core.clj",
+   "content": "(ns order.core)\n(defn total [] 42)\n(deftest totals\n  (is (= 42 (total)))\n  (testing \"rounds\"))\n",
+   "lines": [
+    "(deftest totals",
+    "(is (= 42 (total)))",
+    "(testing \"rounds\"))"
+   ]
+  },
+  {
+   "name": "src/order/core.clj with the tested code edited",
+   "path": "src/order/core.clj",
+   "content": "(ns order.core)\n(defn total [] 40 + 2)\n(deftest totals\n  (is (= 42 (total)))\n  (is (pos? (total)))\n  (testing \"rounds\"))\n",
+   "lines": [
+    "(deftest totals",
+    "(is (= 42 (total)))",
+    "(is (pos? (total)))",
+    "(testing \"rounds\"))"
+   ]
+  },
+  {
+   "name": "src/Order.hs source",
+   "path": "src/Order.hs",
+   "content": "module Order where\n\n-- | Totals.\n--\n-- >>> total\n-- 42\ntotal :: Int\ntotal = 42\n",
+   "lines": [
+    "-- >>> total",
+    "-- 42"
+   ]
+  },
+  {
+   "name": "src/Order.hs without the test line",
+   "path": "src/Order.hs",
+   "content": "module Order where\n\n-- | Totals.\n--\n-- >>> total\ntotal :: Int\ntotal = 42\n",
+   "lines": [
+    "-- >>> total"
+   ]
+  },
+  {
+   "name": "src/Order.hs with the tested code edited",
+   "path": "src/Order.hs",
+   "content": "module Order where\n\n-- | Totals.\n--\n-- >>> total\n-- 42\ntotal :: Int\ntotal = 40 + 2\n",
+   "lines": [
+    "-- >>> total",
+    "-- 42"
+   ]
+  },
+  {
+   "name": "removed test module",
+   "path": "src/lib.rs",
+   "content": "pub fn total() -> u32 { 42 }\n",
+   "lines": []
+  },
+  {
+   "name": "grown test module",
+   "path": "src/lib.rs",
+   "content": "pub fn total() -> u32 { 42 }\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn totals() {\n        let expected = 42;\n        assert_eq!(total(), expected);\n    }\n\n    #[test]\n    fn rounds() {\n        assert_eq!(total() % 2, 0);\n    }\n}\n",
+   "lines": [
+    "#[cfg(test)]",
+    "mod tests {",
+    "use super::*;",
+    "#[test]",
+    "fn totals() {",
+    "let expected = 42;",
+    "assert_eq!(total(), expected);",
+    "}",
+    "#[test]",
+    "fn rounds() {",
+    "assert_eq!(total() % 2, 0);",
+    "}",
+    "}"
+   ]
+  },
+  {
+   "name": "test module",
+   "path": "src/lib.rs",
+   "content": "pub fn total() -> u32 { 42 }\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn totals() {\n        let expected = 42;\n        assert_eq!(total(), expected);\n    }\n}\n",
+   "lines": [
+    "#[cfg(test)]",
+    "mod tests {",
+    "use super::*;",
+    "#[test]",
+    "fn totals() {",
+    "let expected = 42;",
+    "assert_eq!(total(), expected);",
+    "}",
+    "}"
+   ]
+  },
+  {
+   "name": "rewritten test line",
+   "path": "src/lib.rs",
+   "content": "pub fn total() -> u32 { 42 }\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn totals() {\n        let expected = total();\n        assert_eq!(total(), expected);\n    }\n}\n",
+   "lines": [
+    "#[cfg(test)]",
+    "mod tests {",
+    "use super::*;",
+    "#[test]",
+    "fn totals() {",
+    "let expected = total();",
+    "assert_eq!(total(), expected);",
+    "}",
+    "}"
+   ]
+  },
+  {
+   "name": "braces in strings, characters and comments",
+   "path": "src/lib.rs",
+   "content": "pub fn total() -> u32 { 42 }\n#[cfg(not(test))]\npub fn label() -> &'static str { \"total\" }\n#[cfg(test)]\nmod tests {\n    // a closing brace in a comment: }\n    #[test]\n    fn formats() {\n        let brace = '}';\n        let raw = r#\"}}\"#;\n        assert_eq!(format!(\"{}\", brace), \"}\");\n        assert_eq!(raw.len(), 2);\n    }\n}\n",
+   "lines": [
+    "#[cfg(test)]",
+    "mod tests {",
+    "// a closing brace in a comment: }",
+    "#[test]",
+    "fn formats() {",
+    "let brace = '}';",
+    "let raw = r#\"}}\"#;",
+    "assert_eq!(format!(\"{}\", brace), \"}\");",
+    "assert_eq!(raw.len(), 2);",
+    "}",
+    "}"
+   ]
+  },
+  {
+   "name": "braces without a test assertion",
+   "path": "src/lib.rs",
+   "content": "pub fn total() -> u32 { 42 }\n#[cfg(not(test))]\npub fn label() -> &'static str { \"total\" }\n#[cfg(test)]\nmod tests {\n    // a closing brace in a comment: }\n    #[test]\n    fn formats() {\n        let brace = '}';\n        let raw = r#\"}}\"#;\n        assert_eq!(format!(\"{}\", brace), \"}\");\n    }\n}\n",
+   "lines": [
+    "#[cfg(test)]",
+    "mod tests {",
+    "// a closing brace in a comment: }",
+    "#[test]",
+    "fn formats() {",
+    "let brace = '}';",
+    "let raw = r#\"}}\"#;",
+    "assert_eq!(format!(\"{}\", brace), \"}\");",
+    "}",
+    "}"
+   ]
+  },
+  {
+   "name": "relabelled production code",
+   "path": "src/lib.rs",
+   "content": "pub fn total() -> u32 { 42 }\n#[cfg(not(test))]\npub fn label() -> &'static str { \"sum\" }\n#[cfg(test)]\nmod tests {\n    // a closing brace in a comment: }\n    #[test]\n    fn formats() {\n        let brace = '}';\n        let raw = r#\"}}\"#;\n        assert_eq!(format!(\"{}\", brace), \"}\");\n        assert_eq!(raw.len(), 2);\n    }\n}\n",
+   "lines": [
+    "#[cfg(test)]",
+    "mod tests {",
+    "// a closing brace in a comment: }",
+    "#[test]",
+    "fn formats() {",
+    "let brace = '}';",
+    "let raw = r#\"}}\"#;",
+    "assert_eq!(format!(\"{}\", brace), \"}\");",
+    "assert_eq!(raw.len(), 2);",
+    "}",
+    "}"
+   ]
+  },
+  {
+   "name": "inline snapshot in a test file",
+   "path": "src/total.test.tsx",
+   "content": "export const answer = 42\nexport function checkTotal(value: string) {\n  check(value).toMatchInlineSnapshot(`\n    \"Total: 42\"\n  `)\n}\n",
+   "lines": [
+    "check(value).toMatchInlineSnapshot(`",
+    "\"Total: 42\"",
+    "`)"
+   ]
+  },
+  {
+   "name": "inline snapshot in a source file",
+   "path": "src/total.ts",
+   "content": "export const answer = 42\nexport function checkTotal(value: string) {\n  check(value).toMatchInlineSnapshot(`\n    \"Total: NaN\"\n  `)\n}\n",
+   "lines": [
+    "check(value).toMatchInlineSnapshot(`",
+    "\"Total: NaN\"",
+    "`)"
+   ]
+  },
+  {
+   "name": "astral character literal",
+   "path": "src/a.rs",
+   "content": "#[test]\nfn a() {\n  let c = '😀' '{';\n}\nfn b() {}\n",
+   "lines": [
+    "#[test]",
+    "fn a() {",
+    "let c = '😀' '{';",
+    "}",
+    "fn b() {}"
+   ]
+  },
+  {
+   "name": "astral text before a marker",
+   "path": "src/a.ts",
+   "content": "const s = '😀😀'; it('x', () => {\n  check(1)\n})\nconst t = 2\n",
+   "lines": [
+    "const s = '😀😀'; it('x', () => {",
+    "check(1)",
+    "})"
+   ]
+  },
+  {
+   "name": "escaped characters",
+   "path": "src/a.rs",
+   "content": "#[test]\nfn a() {\n  let c = '\\u{7d}'; let d = '\\x7d'; let e = '\\'';\n  x();\n}\nfn b() {}\n",
+   "lines": [
+    "#[test]",
+    "fn a() {",
+    "let c = '\\u{7d}'; let d = '\\x7d'; let e = '\\'';",
+    "x();",
+    "}"
+   ]
+  },
+  {
+   "name": "raw string with hashes",
+   "path": "src/a.rs",
+   "content": "#[test]\nfn a() {\n  let r = r##\"}\"#}\"##;\n  x();\n}\nfn b() {}\n",
+   "lines": [
+    "#[test]",
+    "fn a() {",
+    "let r = r##\"}\"#}\"##;",
+    "x();",
+    "}"
+   ]
+  },
+  {
+   "name": "triple-quoted and verbatim strings",
+   "path": "src/A.cs",
+   "content": "[Fact]\npublic void A() {\n  var a = @\"}\\\";\n  var b = \"\"\"\n}\n\"\"\";\n  x();\n}\nint b;\n",
+   "lines": [
+    "[Fact]",
+    "public void A() {",
+    "var a = @\"}\\\";",
+    "var b = \"\"\"",
+    "}",
+    "\"\"\";",
+    "x();",
+    "}"
+   ]
+  },
+  {
+   "name": "statement marker ending at a semicolon",
+   "path": "src/A.java",
+   "content": "@Test\nvoid a();\nint b() { return 1; }\n",
+   "lines": [
+    "@Test",
+    "void a();"
+   ]
+  },
+  {
+   "name": "unclosed block",
+   "path": "src/a.zig",
+   "content": "test \"a\" {\n  x();\n",
+   "lines": [
+    "test \"a\" {",
+    "x();"
+   ]
+  },
+  {
+   "name": "carriage returns",
+   "path": "src/lib.rs",
+   "content": "pub fn total() -> u32 { 42 }\r\n\r\n#[cfg(test)]\r\nmod tests {\r\n    use super::*;\r\n\r\n    #[test]\r\n    fn totals() {\r\n        let expected = 42;\r\n        assert_eq!(total(), expected);\r\n    }\r\n}\r\n",
+   "lines": [
+    "#[cfg(test)]",
+    "mod tests {",
+    "use super::*;",
+    "#[test]",
+    "fn totals() {",
+    "let expected = 42;",
+    "assert_eq!(total(), expected);",
+    "}",
+    "}"
+   ]
+  },
+  {
+   "name": "lone carriage return in a line",
+   "path": "src/lib.rs",
+   "content": "#[test]\r fn a() {\n  x();\n}\nfn b() {}\n",
+   "lines": [
+    "#[test]\r fn a() {",
+    "x();",
+    "}"
+   ]
+  },
+  {
+   "name": "line separator in a doctest",
+   "path": "orders/a.py",
+   "content": "def a():\n    \"\"\"\n    >>> a() \n    1\n    \"\"\"\n",
+   "lines": [
+    ">>> a()",
+    "1"
+   ]
+  },
+  {
+   "name": "cfg all test",
+   "path": "src/lib.rs",
+   "content": "#[cfg(all(test, unix))]\nmod t {\n  x();\n}\nfn b() {}\n",
+   "lines": [
+    "#[cfg(all(test, unix))]",
+    "mod t {",
+    "x();",
+    "}"
+   ]
+  },
+  {
+   "name": "inner cfg test",
+   "path": "src/lib.rs",
+   "content": "fn a() {}\n#![cfg(test)]\nfn b() {}\n",
+   "lines": []
+  },
+  {
+   "name": "proptest macro",
+   "path": "src/lib.rs",
+   "content": "proptest! {\n  fn p(x in 0..1) {}\n}\nfn b() {}\n",
+   "lines": [
+    "proptest! {",
+    "fn p(x in 0..1) {}",
+    "}"
+   ]
+  },
+  {
+   "name": "fences of several languages",
+   "path": "src/lib.rs",
+   "content": "/// ```text\n/// not rust\n/// ```\n/// ```rust,no_run\n/// let a = 1;\n/// ```\n//! ```\n//! open\nfn a() {}\n",
+   "lines": [
+    "/// ```rust,no_run",
+    "/// let a = 1;",
+    "/// ```",
+    "//! ```",
+    "//! open"
+   ]
+  },
+  {
+   "name": "python test class",
+   "path": "tests_of/a.py",
+   "content": "class TestA:\n    def a(self):\n        x()\n\n    def b(self):\n        y()\nz = 1\n",
+   "lines": [
+    "class TestA:",
+    "def a(self):",
+    "x()",
+    "def b(self):",
+    "y()"
+   ]
+  },
+  {
+   "name": "python TestCase subclass",
+   "path": "a.pyi",
+   "content": "class A(unittest.TestCase):\n    x = 1\nb = 2\n",
+   "lines": [
+    "class A(unittest.TestCase):",
+    "x = 1"
+   ]
+  },
+  {
+   "name": "elixir doctest",
+   "path": "lib/a.ex",
+   "content": "  iex(1)> a()\n  1\n\n  b\n",
+   "lines": [
+    "iex(1)> a()",
+    "1"
+   ]
+  },
+  {
+   "name": "haskell prop",
+   "path": "src/A.lhs",
+   "content": "-- prop> \\x -> x == x\n-- more\nnot\n",
+   "lines": [
+    "-- prop> \\x -> x == x",
+    "-- more"
+   ]
+  },
+  {
+   "name": "ocaml toplevel",
+   "path": "src/a.mli",
+   "content": "let%expect_test \"a\" =\n  x;\n  [%expect {| 1 |}]\n)\nlet b = 1\n",
+   "lines": [
+    "let%expect_test \"a\" =",
+    "x;",
+    "[%expect {| 1 |}]",
+    ")"
+   ]
+  },
+  {
+   "name": "clojure lisp comment",
+   "path": "src/a.cljs",
+   "content": "(deftest a ; )\n  (is 1))\n(def b 2)\n",
+   "lines": [
+    "(deftest a ; )",
+    "(is 1))"
+   ]
+  },
+  {
+   "name": "decorated suite",
+   "path": "src/A.kt",
+   "content": "@RunWith(X::class)\n@DisplayName(\"a\")\nclass ATest : FunSpec({\n  test(\"a\") { x() }\n})\nval b = 1\n",
+   "lines": []
+  },
+  {
+   "name": "vitest each modifier",
+   "path": "src/a.mts",
+   "content": "describe.each([1, 2])('a %s', (n) => {\n  check(n)\n})\nconst b = 1\n",
+   "lines": [
+    "describe.each([1, 2])('a %s', (n) => {",
+    "check(n)",
+    "})"
+   ]
+  },
+  {
+   "name": "swift suite",
+   "path": "Sources/A.swift",
+   "content": "@Suite struct A {\n  @Test func a() { #expect(1 == 1) }\n}\nlet b = 1\n",
+   "lines": [
+    "@Suite struct A {",
+    "@Test func a() { #expect(1 == 1) }",
+    "}"
+   ]
+  },
+  {
+   "name": "objective-c test method",
+   "path": "Tests/A.m",
+   "content": "- (void)testA {\n  XCTAssert(1);\n}\nint b;\n",
+   "lines": [
+    "- (void)testA {",
+    "XCTAssert(1);",
+    "}"
+   ]
+  },
+  {
+   "name": "C test macro",
+   "path": "src/a.cpp",
+   "content": "BOOST_AUTO_TEST_CASE(a) {\n  BOOST_CHECK(1);\n}\nint b;\n",
+   "lines": [
+    "BOOST_AUTO_TEST_CASE(a) {",
+    "BOOST_CHECK(1);",
+    "}"
+   ]
+  },
+  {
+   "name": "D unittest",
+   "path": "source/a.d",
+   "content": "unittest\n{\n  assert(1);\n}\nint b;\n",
+   "lines": [
+    "unittest",
+    "{",
+    "assert(1);",
+    "}"
+   ]
+  },
+  {
+   "name": "unmarked language",
+   "path": "src/a.go",
+   "content": "func TestA(t *testing.T) {}\n",
+   "lines": []
+  },
+  {
+   "name": "no marker",
+   "path": "src/a.ts",
+   "content": "export const a = 1\n",
+   "lines": []
+  },
+  {
+   "name": "non-breaking space indent",
+   "path": "a.py",
+   "content": "def test_a():\n  x = 1\ny = 2\n",
+   "lines": [
+    "def test_a():",
+    "x = 1"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FastLane.json",
+  "description": "A category of repetitive change that may merge without a human approval. Every condition must hold;\na rubric without any fast lane never judges a pull request low.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "maxLines": {
+      "type": "number"
+    },
+    "maxFiles": {
+      "type": "number"
+    },
+    "allowedPaths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "excludedPaths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "maxImportance": {
+      "type": "string",
+      "const": "low"
+    },
+    "requiresOntology": {
+      "type": "boolean"
+    },
+    "changeType": {
+      "description": "The kind of change the lane covers; only a matching change can be new-code `low`.",
+      "type": "string"
+    },
+    "allowedEffects": {
+      "description": "The impact a change in the lane may have, as the review reports it; any other effect keeps the change\nout of the lane. State, concurrency and storage changes are never allowed, whatever a lane states.",
+      "type": "array",
+      "items": {
+        "enum": [
+          "documentation",
+          "interface",
+          "runtime"
+        ],
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "allowedEffects",
+    "allowedPaths",
+    "changeType",
+    "excludedPaths",
+    "maxFiles",
+    "maxImportance",
+    "maxLines",
+    "name",
+    "purpose",
+    "requiresOntology"
+  ]
+}

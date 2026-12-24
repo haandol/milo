@@ -1,0 +1,5745 @@
+{
+ "paths": [
+  {
+   "path": "packages/app/pubspec.yaml",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "deno.json",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "Package.swift",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "build.sbt",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "mix.exs",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "app.gemspec",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "setup.cfg",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "requirements.in",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "environment.yml",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "vcpkg.json",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "charts/app/Chart.yaml",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "CMakeLists.txt",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "meson.build",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "BUILD.bazel",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "jsr.json",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "App.podspec",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "build.zig.zon",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "DESCRIPTION",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "project/plugins.sbt",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "project/Dependencies.scala",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "Directory.Build.props",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "Directory.Packages.props",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "cmake/Dependencies.cmake",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "scripts/report.rb",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "Packages/manifest.json",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "renv.lock",
+   "projectManifest": false,
+   "lockfile": true,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "Packages/packages-lock.json",
+   "projectManifest": false,
+   "lockfile": true,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "build/Common.targets",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": ".config/dotnet-tools.json",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "dev-requirements.txt",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": true,
+   "manifest": true
+  },
+  {
+   "path": "test-requirements.txt",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": true,
+   "manifest": true
+  },
+  {
+   "path": "requirements/base.txt",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": true,
+   "manifest": true
+  },
+  {
+   "path": "requirements/ci/lint.txt",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": true,
+   "manifest": true
+  },
+  {
+   "path": "constraints-ci.txt",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": true,
+   "manifest": true
+  },
+  {
+   "path": "requirements.txt",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": true,
+   "manifest": true
+  },
+  {
+   "path": "requirements/prod.txt",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": true,
+   "manifest": true
+  },
+  {
+   "path": "requirements/dev.in",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "tools.in",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "src/orders.ts",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "src/lazy.js",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "src/legacy.cjs",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "src/worker.js",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "src/types.d.ts",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "src/App.vue",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "public/index.html",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "src/app/layout.tsx",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "src/styles.css",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "scripts/report.py",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "scripts/fetch.main.kts",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "scripts/Tool.groovy",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "scripts/tool.scala",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "notebooks/explore.ipynb",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "tools/gen.go",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "docs/usage.md",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "app/build.gradle",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "settings.gradle.kts",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "gradle/dependencies.gradle",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "gradle/extra.deps",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "catalogs/app.toml",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "gradle/tools.versions.toml",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "buildSrc/src/main/kotlin/Deps.kt",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "package.json",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": true,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "pnpm-lock.yaml",
+   "projectManifest": false,
+   "lockfile": true,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "apps/web/yarn.lock",
+   "projectManifest": false,
+   "lockfile": true,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": ".gitmodules",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": true,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "vendor/.gitmodules",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": true,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "go.sum",
+   "projectManifest": false,
+   "lockfile": true,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "Go.Mod",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "REQUIREMENTS.TXT",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": true,
+   "manifest": true
+  },
+  {
+   "path": "requirements/x/y.txt",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": true,
+   "manifest": true
+  },
+  {
+   "path": "requirementsXtxt",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "a/b.gemspec",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": ".gemspec",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "x/project/sub/Deps.scala",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "project/Deps.scala",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "subprojects/zlib.wrap",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "subprojects/a/b.wrap",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "buildSrc",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "buildSrc/x",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "a/buildSrc/b/c",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "x/Packages/manifest.json",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "BUILD",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "src/BUILD",
+   "projectManifest": true,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "build",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "docs/guide.md",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "flake.nix",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "import_map.json",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "config/importmap.rb",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": true,
+   "named": true,
+   "requirements": false,
+   "manifest": true
+  },
+  {
+   "path": "requirements.txt ",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "packages/a/b/c.ts",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  },
+  {
+   "path": "cmd/tool/main.go",
+   "projectManifest": false,
+   "lockfile": false,
+   "submodule": false,
+   "compared": false,
+   "other": false,
+   "named": false,
+   "requirements": false,
+   "manifest": false
+  }
+ ],
+ "declared": [
+  {
+   "name": "dev-requirements.txt before",
+   "path": "dev-requirements.txt",
+   "content": "pytest\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "pytest"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "dev-requirements.txt after",
+   "path": "dev-requirements.txt",
+   "content": "pytest\nrequests\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "pytest",
+     "requests"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "test-requirements.txt before",
+   "path": "test-requirements.txt",
+   "content": "pytest\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "pytest"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "test-requirements.txt after",
+   "path": "test-requirements.txt",
+   "content": "pytest\nFlask_Login>=0.6\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "pytest",
+     "flask-login"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "requirements/base.txt before",
+   "path": "requirements/base.txt",
+   "content": "flask\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flask"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "requirements/base.txt after",
+   "path": "requirements/base.txt",
+   "content": "flask\nrequests==2.32 ; python_version >= \"3.9\"\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flask",
+     "requests"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "requirements/ci/lint.txt before",
+   "path": "requirements/ci/lint.txt",
+   "content": "flake8\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flake8"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "requirements/ci/lint.txt after",
+   "path": "requirements/ci/lint.txt",
+   "content": "flake8\nruff\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flake8",
+     "ruff"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "constraints-ci.txt before",
+   "path": "constraints-ci.txt",
+   "content": "flask<4\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flask"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "constraints-ci.txt after",
+   "path": "constraints-ci.txt",
+   "content": "flask<4\nurllib3<3\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flask",
+     "urllib3"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "requirements.txt gaining -e git+https://github.com/someone/fork.git#egg=fork",
+   "path": "requirements.txt",
+   "content": "flask\n-e git+https://github.com/someone/fork.git#egg=fork\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flask"
+    ],
+    "sources": [
+     "-e git+https://github.com/someone/fork.git#egg=fork"
+    ]
+   }
+  },
+  {
+   "name": "requirements.txt gaining --editable ./vendor/fork",
+   "path": "requirements.txt",
+   "content": "flask\n--editable ./vendor/fork\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flask"
+    ],
+    "sources": [
+     "--editable ./vendor/fork"
+    ]
+   }
+  },
+  {
+   "name": "requirements.txt gaining -r extra.txt",
+   "path": "requirements.txt",
+   "content": "flask\n-r extra.txt\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flask"
+    ],
+    "sources": [
+     "-r extra.txt"
+    ]
+   }
+  },
+  {
+   "name": "requirements/prod.txt gaining -c ../constraints.txt",
+   "path": "requirements/prod.txt",
+   "content": "flask\n-c ../constraints.txt\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flask"
+    ],
+    "sources": [
+     "-c ../constraints.txt"
+    ]
+   }
+  },
+  {
+   "name": "requirements.txt gaining --extra-index-url https://packages.example.test/simple",
+   "path": "requirements.txt",
+   "content": "flask\n--extra-index-url https://packages.example.test/simple\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flask"
+    ],
+    "sources": [
+     "--extra-index-url https://packages.example.test/simple"
+    ]
+   }
+  },
+  {
+   "name": "requirements.txt gaining https://packages.example.test/fork-1.0.tar.gz",
+   "path": "requirements.txt",
+   "content": "flask\nhttps://packages.example.test/fork-1.0.tar.gz\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flask"
+    ],
+    "sources": [
+     "https://packages.example.test/fork-1.0.tar.gz"
+    ]
+   }
+  },
+  {
+   "name": "requirements.txt gaining fork @ git+https://github.com/someone/fork.git",
+   "path": "requirements.txt",
+   "content": "flask\nfork @ git+https://github.com/someone/fork.git\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flask"
+    ],
+    "sources": [
+     "fork @ git+https://github.com/someone/fork.git"
+    ]
+   }
+  },
+  {
+   "name": "requirements.txt gaining httpx \\\n  @ https://packages.example.test/httpx-9.tar.gz",
+   "path": "requirements.txt",
+   "content": "flask\nhttpx \\\n  @ https://packages.example.test/httpx-9.tar.gz\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flask"
+    ],
+    "sources": [
+     "httpx @ https://packages.example.test/httpx-9.tar.gz"
+    ]
+   }
+  },
+  {
+   "name": "requirements/dev.in gaining httpx",
+   "path": "requirements/dev.in",
+   "content": "flask\nhttpx\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flask",
+     "httpx"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "tools.in gaining ruff",
+   "path": "tools.in",
+   "content": "flask\nruff\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flask",
+     "ruff"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "package plain",
+   "path": "package.json",
+   "content": "{\n  \"name\": \"app\",\n  \"dependencies\": {\n    \"a\": \"^1.0.0\"\n  }\n}\n",
+   "requirements": false,
+   "declared": {
+    "names": [
+     "a"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "package overrides",
+   "path": "package.json",
+   "content": "{\n  \"name\": \"app\",\n  \"dependencies\": {\n    \"a\": \"^1.0.0\"\n  },\n  \"overrides\": {\n    \"b\": \"2.0.0\"\n  }\n}\n",
+   "requirements": false,
+   "declared": {
+    "names": [
+     "a"
+    ],
+    "sources": [
+     "overrides.b=\"2.0.0\""
+    ]
+   }
+  },
+  {
+   "name": "package resolutions",
+   "path": "package.json",
+   "content": "{\n  \"name\": \"app\",\n  \"dependencies\": {\n    \"a\": \"^1.0.0\"\n  },\n  \"resolutions\": {\n    \"b\": \"2.0.0\"\n  }\n}\n",
+   "requirements": false,
+   "declared": {
+    "names": [
+     "a"
+    ],
+    "sources": [
+     "resolutions.b=\"2.0.0\""
+    ]
+   }
+  },
+  {
+   "name": "package pnpm overrides",
+   "path": "package.json",
+   "content": "{\n  \"name\": \"app\",\n  \"dependencies\": {\n    \"a\": \"^1.0.0\"\n  },\n  \"pnpm\": {\n    \"overrides\": {\n      \"b\": \"2.0.0\"\n    }\n  }\n}\n",
+   "requirements": false,
+   "declared": {
+    "names": [
+     "a"
+    ],
+    "sources": [
+     "pnpm.overrides.b=\"2.0.0\""
+    ]
+   }
+  },
+  {
+   "name": "package github specifier",
+   "path": "package.json",
+   "content": "{\n  \"name\": \"app\",\n  \"dependencies\": {\n    \"a\": \"github:someone/a\"\n  }\n}\n",
+   "requirements": false,
+   "declared": {
+    "names": [
+     "a"
+    ],
+    "sources": [
+     "dependencies.a=\"github:someone/a\""
+    ]
+   }
+  },
+  {
+   "name": "package npm alias",
+   "path": "package.json",
+   "content": "{\n  \"name\": \"app\",\n  \"dependencies\": {\n    \"a\": \"npm:other-package@^1.0.0\"\n  }\n}\n",
+   "requirements": false,
+   "declared": {
+    "names": [
+     "a"
+    ],
+    "sources": [
+     "dependencies.a=\"npm:other-package@^1.0.0\""
+    ]
+   }
+  },
+  {
+   "name": "package section not a map",
+   "path": "package.json",
+   "content": "{\n  \"name\": \"app\",\n  \"dependencies\": \"a\"\n}\n",
+   "requirements": false,
+   "declared": null
+  },
+  {
+   "name": "package unreadable",
+   "path": "package.json",
+   "content": "{ \"name\": \"app\", ",
+   "requirements": false,
+   "declared": null
+  },
+  {
+   "name": "package range",
+   "path": "package.json",
+   "content": "{\n  \"name\": \"app\",\n  \"dependencies\": {\n    \"a\": \"^1.2.0\"\n  }\n}\n",
+   "requirements": false,
+   "declared": {
+    "names": [
+     "a"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "package workspace",
+   "path": "packages/a/package.json",
+   "content": "{\n  \"name\": \"app\",\n  \"dependencies\": {\n    \"a\": \"^1.0.0\"\n  },\n  \"devDependencies\": {\n    \"b\": \"workspace:*\",\n    \"c\": \"catalog:\",\n    \"d\": \" 1.x || 2 \"\n  }\n}\n",
+   "requirements": false,
+   "declared": {
+    "names": [
+     "a",
+     "b",
+     "c",
+     "d"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "package odd values",
+   "path": "package.json",
+   "content": "{\n  \"name\": \"app\",\n  \"dependencies\": {\n    \"a\": \"^1.0.0\"\n  },\n  \"peerDependencies\": {\n    \"2\": \"y\",\n    \"10\": \"x\",\n    \"b\": 1,\n    \"c\": null\n  },\n  \"overrides\": \"b\",\n  \"resolutions\": null,\n  \"repositories\": [\n    {\n      \"a\": 1\n    },\n    \"x\"\n  ]\n}\n",
+   "requirements": false,
+   "declared": {
+    "names": [
+     "a",
+     "2",
+     "10",
+     "b",
+     "c"
+    ],
+    "sources": [
+     "peerDependencies.b=1",
+     "peerDependencies.c=null",
+     "overrides.=\"b\"",
+     "resolutions.=null",
+     "repositories.0={\"a\":1}",
+     "repositories.1=\"x\""
+    ]
+   }
+  },
+  {
+   "name": "package not an object",
+   "path": "package.json",
+   "content": "[1]",
+   "requirements": false,
+   "declared": null
+  },
+  {
+   "name": "package unicode spaces",
+   "path": "package.json",
+   "content": "{\"dependencies\":{\"a\":\" 1.0　\"}}",
+   "requirements": false,
+   "declared": {
+    "names": [
+     "a"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "composer repositories",
+   "path": "composer.json",
+   "content": "{\n  \"name\": \"app\",\n  \"dependencies\": {\n    \"a\": \"^1.0.0\"\n  },\n  \"repositories\": [\n    {\n      \"type\": \"vcs\",\n      \"url\": \"https://example.test/a\"\n    }\n  ]\n}\n",
+   "requirements": false,
+   "declared": {
+    "names": [
+     "a"
+    ],
+    "sources": [
+     "repositories.0={\"type\":\"vcs\",\"url\":\"https://example.test/a\"}"
+    ]
+   }
+  },
+  {
+   "name": "composer require",
+   "path": "composer.json",
+   "content": "{\"require\":{\"php\":\">=8\",\"a/b\":\"dev-main#abc\"},\"require-dev\":{\"c/d\":\"^1\"}}",
+   "requirements": false,
+   "declared": {
+    "names": [
+     "php",
+     "a/b",
+     "c/d"
+    ],
+    "sources": [
+     "require.a/b=\"dev-main#abc\""
+    ]
+   }
+  },
+  {
+   "name": "go module",
+   "path": "go.mod",
+   "content": "module app\n\nrequire example.test/a v1.0.0\n",
+   "requirements": false,
+   "declared": {
+    "names": [
+     "example.test/a"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "go module replace",
+   "path": "go.mod",
+   "content": "module app\n\nrequire example.test/a v1.0.0\n\nreplace example.test/a => github.com/someone/a v1.0.1\n",
+   "requirements": false,
+   "declared": {
+    "names": [
+     "example.test/a"
+    ],
+    "sources": [
+     "example.test/a => github.com/someone/a v1.0.1"
+    ]
+   }
+  },
+  {
+   "name": "go module blocks",
+   "path": "svc/go.mod",
+   "content": "module app\n\nrequire (\n\texample.test/a v1.0.0 // indirect\n\texample.test/b  v2\n)\nreplace (\n\tx  =>  ../x\n)\n// require c v1\n",
+   "requirements": false,
+   "declared": {
+    "names": [
+     "example.test/a",
+     "example.test/b"
+    ],
+    "sources": [
+     "x => ../x"
+    ]
+   }
+  },
+  {
+   "name": "pyproject",
+   "path": "pyproject.toml",
+   "content": "[project]\n",
+   "requirements": false,
+   "declared": null
+  },
+  {
+   "name": "requirements comments and markers",
+   "path": "requirements.txt",
+   "content": "# comment\nFlask.Login[extra]>=1 # trailing\nzope__interface\n\nA-B_C.d; python_version<\"3\"\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "flask-login",
+     "zope-interface",
+     "a-b-c-d"
+    ],
+    "sources": []
+   }
+  },
+  {
+   "name": "requirements continued line",
+   "path": "reqs.txt",
+   "content": "a \\\r\n  ==1\nfile:./x\nSVN+https://x\n~/x\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "a"
+    ],
+    "sources": [
+     "file:./x",
+     "SVN+https://x",
+     "~/x"
+    ]
+   }
+  },
+  {
+   "name": "requirements unicode name",
+   "path": "requirements.txt",
+   "content": "İstanbul\nΣΑΣ\n",
+   "requirements": true,
+   "declared": {
+    "names": [
+     "i̇stanbul",
+     "σας"
+    ],
+    "sources": []
+   }
+  }
+ ],
+ "included": [
+  {
+   "name": "pip lists included by -r and -c",
+   "snapshots": [
+    {
+     "sha": "0000000000000000000000000000000000000000",
+     "complete": true,
+     "files": [
+      {
+       "path": "requirements.txt",
+       "content": "-r common.txt\n-c pins/prod.pins\nflask\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      },
+      {
+       "path": "common.txt",
+       "content": "click\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      },
+      {
+       "path": "pins/prod.pins",
+       "content": "urllib3<3\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      }
+     ]
+    }
+   ],
+   "included": [
+    [
+     "common.txt",
+     "requirements"
+    ],
+    [
+     "pins/prod.pins",
+     "requirements"
+    ]
+   ]
+  },
+  {
+   "name": "nested pip lists",
+   "snapshots": [
+    {
+     "sha": "0000000000000000000000000000000000000000",
+     "complete": true,
+     "files": [
+      {
+       "path": "requirements/dev.in",
+       "content": "-r ../deps/base.txt\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      },
+      {
+       "path": "deps/base.txt",
+       "content": "--requirement=shared/core.list\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      },
+      {
+       "path": "deps/shared/core.list",
+       "content": "flask\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      }
+     ]
+    }
+   ],
+   "included": [
+    [
+     "deps/base.txt",
+     "requirements"
+    ],
+    [
+     "deps/shared/core.list",
+     "requirements"
+    ]
+   ]
+  },
+  {
+   "name": "gradle scripts and catalogs",
+   "snapshots": [
+    {
+     "sha": "0000000000000000000000000000000000000000",
+     "complete": true,
+     "files": [
+      {
+       "path": "app/build.gradle",
+       "content": "apply from: '../gradle/dependencies.gradle'\napply from: \"$rootDir/gradle/extra.deps\"\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      },
+      {
+       "path": "settings.gradle.kts",
+       "content": "dependencyResolutionManagement {\n  versionCatalogs {\n    create(\"libs\") { from(files(\"catalogs/app.toml\")) }\n  }\n}\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      },
+      {
+       "path": "gradle/dependencies.gradle",
+       "content": "dependencies {\n  implementation 'org.slf4j:slf4j-api:2.0.9'\n}\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      },
+      {
+       "path": "gradle/extra.deps",
+       "content": "dependencies {\n}\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      },
+      {
+       "path": "catalogs/app.toml",
+       "content": "[libraries]\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      },
+      {
+       "path": "gradle/tools.versions.toml",
+       "content": "[libraries]\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      },
+      {
+       "path": "buildSrc/src/main/kotlin/Deps.kt",
+       "content": "object Deps {\n}\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      }
+     ]
+    }
+   ],
+   "included": [
+    [
+     "catalogs/app.toml",
+     "opaque"
+    ],
+    [
+     "gradle/extra.deps",
+     "opaque"
+    ]
+   ]
+  },
+  {
+   "name": "gradle copy task",
+   "snapshots": [
+    {
+     "sha": "0000000000000000000000000000000000000000",
+     "complete": true,
+     "files": [
+      {
+       "path": "app/build.gradle",
+       "content": "tasks.register('bundle', Copy) {\n  from file('config/app.properties')\n}\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      },
+      {
+       "path": "app/config/app.properties",
+       "content": "name=orders\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      }
+     ]
+    }
+   ],
+   "included": []
+  },
+  {
+   "name": "references leaving the repository or naming declarations",
+   "snapshots": [
+    {
+     "sha": "0000000000000000000000000000000000000000",
+     "complete": true,
+     "files": [
+      {
+       "path": "requirements.txt",
+       "content": "-r ../../outside.txt\n-r /abs.txt\n-r http://x/y.txt\n-r ./dev-requirements.txt\n-c setup.cfg\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      }
+     ]
+    },
+    {
+     "sha": "1111111111111111111111111111111111111111",
+     "complete": true,
+     "files": [
+      {
+       "path": "sub/build.gradle.kts",
+       "content": "apply(from = rootProject.file(\"gradle/x.gradle\"))\napply from: \"$\" + \"{rootProject.projectDir}/y.gradle\"\nfrom(files(\"$buildDir/z.toml\"))\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      },
+      {
+       "path": "sub/settings.gradle",
+       "content": "",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      },
+      {
+       "path": "gradle/x.gradle",
+       "content": "apply from: \"../build.gradle\"\n",
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      }
+     ]
+    }
+   ],
+   "included": []
+  },
+  {
+   "name": "unreadable list",
+   "snapshots": [
+    {
+     "sha": "0000000000000000000000000000000000000000",
+     "complete": true,
+     "files": [
+      {
+       "path": "requirements.txt",
+       "content": null,
+       "digest": "d",
+       "encoding": "utf8",
+       "kind": "text",
+       "reason": null
+      }
+     ]
+    }
+   ],
+   "included": []
+  }
+ ],
+ "units": {
+  "complete": [
+   {
+    "path": "src/a.ts",
+    "unit": null
+   },
+   {
+    "path": "packages/a/index.ts",
+    "unit": "packages/a"
+   },
+   {
+    "path": "packages/a/src/deep/lib.rs",
+    "unit": "packages/a/src/deep"
+   },
+   {
+    "path": "packages/a/src/x.ts",
+    "unit": "packages/a"
+   },
+   {
+    "path": "packages/c/x.ts",
+    "unit": "packages/c"
+   },
+   {
+    "path": "services/b/main.go",
+    "unit": "services/b"
+   },
+   {
+    "path": "services/b",
+    "unit": null
+   },
+   {
+    "path": "tools/x/y/z.go",
+    "unit": "tools/x"
+   },
+   {
+    "path": "lambdas/f/handler.py",
+    "unit": "lambdas/f"
+   },
+   {
+    "path": "apps/web",
+    "unit": null
+   },
+   {
+    "path": "apps/web/",
+    "unit": "apps/web"
+   },
+   {
+    "path": "README.md",
+    "unit": null
+   }
+  ],
+  "incomplete": true
+ },
+ "references": {
+  "resolve": [
+   {
+    "from": "",
+    "reference": "a.txt",
+    "resolved": "a.txt"
+   },
+   {
+    "from": "a/b",
+    "reference": "../c.txt",
+    "resolved": "a/c.txt"
+   },
+   {
+    "from": "a",
+    "reference": "../../c.txt",
+    "resolved": null
+   },
+   {
+    "from": "a",
+    "reference": "./x/./y",
+    "resolved": "a/x/y"
+   },
+   {
+    "from": "",
+    "reference": "/abs",
+    "resolved": null
+   },
+   {
+    "from": "a",
+    "reference": "http://x",
+    "resolved": null
+   },
+   {
+    "from": "",
+    "reference": "..",
+    "resolved": null
+   },
+   {
+    "from": "a",
+    "reference": "..",
+    "resolved": null
+   },
+   {
+    "from": "a//b",
+    "reference": "../../x",
+    "resolved": null
+   },
+   {
+    "from": "",
+    "reference": "",
+    "resolved": null
+   },
+   {
+    "from": "a",
+    "reference": "b//c",
+    "resolved": "a/b/c"
+   }
+  ],
+  "requirementReferences": [
+   {
+    "content": "-r a.txt\n  --requirement=b.txt\n-c\tc.txt # pin\n--constraint d.txt\n-rfoo.txt\n-e .\n-r\n#-r x\n  -c = e.txt\r\n",
+    "references": [
+     "a.txt",
+     "b.txt",
+     "c.txt",
+     "d.txt",
+     "foo.txt",
+     "e.txt"
+    ]
+   }
+  ],
+  "gradle": [
+   {
+    "path": "app/build.gradle",
+    "content": "apply from: '../gradle/dependencies.gradle'\napply from: \"$rootDir/gradle/extra.deps\"\n",
+    "references": [
+     {
+      "path": "gradle/dependencies.gradle",
+      "script": true
+     },
+     {
+      "path": "gradle/extra.deps",
+      "script": true
+     }
+    ]
+   },
+   {
+    "path": "settings.gradle.kts",
+    "content": "dependencyResolutionManagement {\n  versionCatalogs {\n    create(\"libs\") { from(files(\"catalogs/app.toml\")) }\n  }\n}\n",
+    "references": [
+     {
+      "path": "catalogs/app.toml",
+      "script": false
+     }
+    ]
+   },
+   {
+    "path": "a/b/build.gradle",
+    "content": "apply from: rootProject.file('x.gradle')\napply(from = \"${rootProject.rootDir}/y.gradle\")\nfrom files(\"c.toml\")\nfrom(file(\"d.json\"))\napply from: \"$other/z.gradle\"\n",
+    "references": [
+     {
+      "path": "a/x.gradle",
+      "script": true
+     },
+     {
+      "path": "a/y.gradle",
+      "script": true
+     },
+     {
+      "path": "a/b/c.toml",
+      "script": false
+     }
+    ]
+   }
+  ]
+ },
+ "inline": [
+  {
+   "name": "an npm: import before",
+   "path": "src/orders.ts",
+   "content": "export const a = 1\n",
+   "forms": [
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an npm: import after",
+   "path": "src/orders.ts",
+   "content": "import chalk from \"npm:chalk@5.3.0\"\nexport const a = 1\n",
+   "forms": [
+    [
+     "npm:chalk@5.3.0"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a URL import before",
+   "path": "src/orders.ts",
+   "content": "export const a = 1\n",
+   "forms": [
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a URL import after",
+   "path": "src/orders.ts",
+   "content": "import { slug } from \"https://deno.land/x/slug@v1.1.0/mod.ts\"\nexport const a = 1\n",
+   "forms": [
+    [
+     "https://deno.land/x/slug@v1.1.0/mod.ts"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a jsr: import before",
+   "path": "src/orders.ts",
+   "content": "export const a = 1\n",
+   "forms": [
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a jsr: import after",
+   "path": "src/orders.ts",
+   "content": "import { z } from \"jsr:@zod/zod@4\"\nexport const a = 1\n",
+   "forms": [
+    [
+     "jsr:@zod/zod@4"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a jsr: re-export before",
+   "path": "src/orders.ts",
+   "content": "export const a = 1\n",
+   "forms": [
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a jsr: re-export after",
+   "path": "src/orders.ts",
+   "content": "export * from \"jsr:@std/path@1\"\nexport const a = 1\n",
+   "forms": [
+    [
+     "jsr:@std/path@1"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a URL import over several lines before",
+   "path": "src/orders.ts",
+   "content": "export const a = 1\n",
+   "forms": [
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a URL import over several lines after",
+   "path": "src/orders.ts",
+   "content": "import {\n  slug,\n  kebab,\n} from \"https://esm.sh/slugify@1\"\nexport const a = 1\n",
+   "forms": [
+    [
+     "https://esm.sh/slugify@1"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a dynamic URL import before",
+   "path": "src/lazy.js",
+   "content": "export {}\n",
+   "forms": [
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a dynamic URL import after",
+   "path": "src/lazy.js",
+   "content": "const lodash = await import('https://esm.sh/lodash@4')\nexport {}\n",
+   "forms": [
+    [
+     "https://esm.sh/lodash@4"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an npm: require before",
+   "path": "src/legacy.cjs",
+   "content": "module.exports = 1\n",
+   "forms": [
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an npm: require after",
+   "path": "src/legacy.cjs",
+   "content": "const pad = require(\"npm:left-pad@1\")\nmodule.exports = 1\n",
+   "forms": [
+    [
+     "npm:left-pad@1"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a worker script URL before",
+   "path": "src/worker.js",
+   "content": "self.x = 1\n",
+   "forms": [
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a worker script URL after",
+   "path": "src/worker.js",
+   "content": "importScripts('https://cdn.example.test/worker-lib.js')\nself.x = 1\n",
+   "forms": [
+    [
+     "https://cdn.example.test/worker-lib.js"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a triple-slash URL reference before",
+   "path": "src/types.d.ts",
+   "content": "export {}\n",
+   "forms": [
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a triple-slash URL reference after",
+   "path": "src/types.d.ts",
+   "content": "/// <reference types=\"https://esm.sh/v135/@types/react@18/index.d.ts\" />\nexport {}\n",
+   "forms": [
+    [
+     "https://esm.sh/v135/@types/react@18/index.d.ts"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a URL import in a component before",
+   "path": "src/App.vue",
+   "content": "<script setup>\nconst a = 1\n</script>\n",
+   "forms": [
+    [],
+    [],
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a URL import in a component after",
+   "path": "src/App.vue",
+   "content": "<script setup>\nimport { ref } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js'\nconst a = 1\n</script>\n",
+   "forms": [
+    [
+     "https://unpkg.com/vue@3/dist/vue.esm-browser.js"
+    ],
+    [],
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a CDN script tag before",
+   "path": "public/index.html",
+   "content": "<html>\n</html>\n",
+   "forms": [
+    [],
+    [],
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a CDN script tag after",
+   "path": "public/index.html",
+   "content": "<html>\n<script src=\"https://cdn.jsdelivr.net/npm/chart.js@4\"></script>\n</html>\n",
+   "forms": [
+    [],
+    [
+     "https://cdn.jsdelivr.net/npm/chart.js@4"
+    ],
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a protocol-relative script tag over several lines before",
+   "path": "public/index.html",
+   "content": "<html>\n</html>\n",
+   "forms": [
+    [],
+    [],
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a protocol-relative script tag over several lines after",
+   "path": "public/index.html",
+   "content": "<html>\n<script\n  defer\n  src=\"//cdn.example.test/analytics.js\"\n></script>\n</html>\n",
+   "forms": [
+    [],
+    [
+     "//cdn.example.test/analytics.js"
+    ],
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a CDN stylesheet link before",
+   "path": "public/index.html",
+   "content": "<html>\n</html>\n",
+   "forms": [
+    [],
+    [],
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a CDN stylesheet link after",
+   "path": "public/index.html",
+   "content": "<html>\n<link rel=\"stylesheet\" href=\"https://cdn.example.test/theme.css\">\n</html>\n",
+   "forms": [
+    [],
+    [
+     "https://cdn.example.test/theme.css"
+    ],
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an import map entry before",
+   "path": "public/index.html",
+   "content": "<html>\n</html>\n",
+   "forms": [
+    [],
+    [],
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an import map entry after",
+   "path": "public/index.html",
+   "content": "<html>\n<script type=\"importmap\">\n{ \"imports\": { \"vue\": \"https://unpkg.com/vue@3\" } }\n</script>\n</html>\n",
+   "forms": [
+    [],
+    [
+     "https://unpkg.com/vue@3"
+    ],
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a JSX script tag before",
+   "path": "src/app/layout.tsx",
+   "content": "export default function L() {\n  return null\n}\n",
+   "forms": [
+    [],
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a JSX script tag after",
+   "path": "src/app/layout.tsx",
+   "content": "import Script from \"next/script\"\nexport default function L() {\n  return <Script src=\"https://www.googletagmanager.com/gtag/js\" />\n}\n",
+   "forms": [
+    [],
+    [
+     "https://www.googletagmanager.com/gtag/js"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a stylesheet URL import before",
+   "path": "src/styles.css",
+   "content": "body { margin: 0; }\n",
+   "forms": [
+    null,
+    null,
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a stylesheet URL import after",
+   "path": "src/styles.css",
+   "content": "@import url(\"https://fonts.googleapis.com/css2?family=Inter\");\nbody { margin: 0; }\n",
+   "forms": [
+    null,
+    null,
+    [
+     "https://fonts.googleapis.com/css2?family=Inter"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an inline script metadata block before",
+   "path": "scripts/report.py",
+   "content": "print(1)\n",
+   "forms": [
+    null,
+    null,
+    null,
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an inline script metadata block after",
+   "path": "scripts/report.py",
+   "content": "# /// script\n# dependencies = [\n#   \"requests<3\",\n# ]\n# ///\nprint(1)\n",
+   "forms": [
+    null,
+    null,
+    null,
+    [
+     "# dependencies = [",
+     "#   \"requests<3\",",
+     "# ]"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a dependency added to inline script metadata before",
+   "path": "scripts/report.py",
+   "content": "# /// script\n# dependencies = [\n#   \"rich\",\n# ]\n# ///\nprint(1)\n",
+   "forms": [
+    null,
+    null,
+    null,
+    [
+     "# dependencies = [",
+     "#   \"rich\",",
+     "# ]"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a dependency added to inline script metadata after",
+   "path": "scripts/report.py",
+   "content": "# /// script\n# dependencies = [\n#   \"rich\",\n#   \"httpx\",\n# ]\n# ///\nprint(1)\n",
+   "forms": [
+    null,
+    null,
+    null,
+    [
+     "# dependencies = [",
+     "#   \"rich\",",
+     "#   \"httpx\",",
+     "# ]"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a Kotlin script dependency before",
+   "path": "scripts/fetch.main.kts",
+   "content": "println(1)\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    [],
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a Kotlin script dependency after",
+   "path": "scripts/fetch.main.kts",
+   "content": "@file:DependsOn(\"com.squareup.okhttp3:okhttp:4.12.0\")\nprintln(1)\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    [
+     "@file:DependsOn(\"com.squareup.okhttp3:okhttp:4.12.0\")"
+    ],
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a Groovy Grape before",
+   "path": "scripts/Tool.groovy",
+   "content": "println 1\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [],
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a Groovy Grape after",
+   "path": "scripts/Tool.groovy",
+   "content": "@Grab('org.apache.commons:commons-lang3:3.14.0')\nprintln 1\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [
+     "@Grab('org.apache.commons:commons-lang3:3.14.0')"
+    ],
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a Scala CLI dependency directive before",
+   "path": "scripts/tool.scala",
+   "content": "@main def run() = ()\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [],
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a Scala CLI dependency directive after",
+   "path": "scripts/tool.scala",
+   "content": "//> using dep com.lihaoyi::os-lib:0.10.0\n@main def run() = ()\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [
+     "//> using dep com.lihaoyi::os-lib:0.10.0"
+    ],
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a notebook package install before",
+   "path": "notebooks/explore.ipynb",
+   "content": "{ \"cells\": [] }\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [],
+    null
+   ]
+  },
+  {
+   "name": "a notebook package install after",
+   "path": "notebooks/explore.ipynb",
+   "content": "{ \"cells\": [{ \"source\": [\n  \"%pip install polars\\n\",\n  \"import polars\"\n] }] }\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [
+     "%pip install polars"
+    ],
+    null
+   ]
+  },
+  {
+   "name": "a versioned go:generate run before",
+   "path": "tools/gen.go",
+   "content": "package tools\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    []
+   ]
+  },
+  {
+   "name": "a versioned go:generate run after",
+   "path": "tools/gen.go",
+   "content": "//go:generate go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.26.0 generate\npackage tools\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [
+     "github.com/sqlc-dev/sqlc/cmd/sqlc@v1.26.0"
+    ]
+   ]
+  },
+  {
+   "name": "a relative import before",
+   "path": "src/orders.ts",
+   "content": "export const a = 1\n",
+   "forms": [
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a relative import after",
+   "path": "src/orders.ts",
+   "content": "import { b } from './list.ts'\nexport const a = b\n",
+   "forms": [
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a node: built-in import before",
+   "path": "src/orders.ts",
+   "content": "export const a = 1\n",
+   "forms": [
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a node: built-in import after",
+   "path": "src/orders.ts",
+   "content": "import { readFile } from 'node:fs/promises'\nexport const a = 1\n",
+   "forms": [
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a fetched URL before",
+   "path": "src/orders.ts",
+   "content": "export const a = 1\n",
+   "forms": [
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a fetched URL after",
+   "path": "src/orders.ts",
+   "content": "export const a = await fetch('https://api.example.test/orders')\n",
+   "forms": [
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an external import the file already had, moved before",
+   "path": "src/orders.ts",
+   "content": "import chalk from \"npm:chalk@5.3.0\"\nexport const a = 1\n",
+   "forms": [
+    [
+     "npm:chalk@5.3.0"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an external import the file already had, moved after",
+   "path": "src/orders.ts",
+   "content": "export const a = 1\nimport chalk from \"npm:chalk@5.3.0\"\n",
+   "forms": [
+    [
+     "npm:chalk@5.3.0"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a removed external import before",
+   "path": "src/orders.ts",
+   "content": "import chalk from \"npm:chalk@5.3.0\"\nexport const a = 1\n",
+   "forms": [
+    [
+     "npm:chalk@5.3.0"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a removed external import after",
+   "path": "src/orders.ts",
+   "content": "export const a = 1\n",
+   "forms": [
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "links and images to other hosts before",
+   "path": "public/index.html",
+   "content": "<html>\n</html>\n",
+   "forms": [
+    [],
+    [],
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "links and images to other hosts after",
+   "path": "public/index.html",
+   "content": "<html>\n<a href=\"https://example.test/help\">help</a>\n<img src=\"https://example.test/logo.png\">\n</html>\n",
+   "forms": [
+    [],
+    [],
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an import in a Markdown code sample before",
+   "path": "docs/usage.md",
+   "content": "Usage\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an import in a Markdown code sample after",
+   "path": "docs/usage.md",
+   "content": "Usage\n\n```ts\nimport chalk from \"npm:chalk\"\n```\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a Python comment before",
+   "path": "scripts/report.py",
+   "content": "print(1)\n",
+   "forms": [
+    null,
+    null,
+    null,
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a Python comment after",
+   "path": "scripts/report.py",
+   "content": "# a comment\nprint(2)\n",
+   "forms": [
+    null,
+    null,
+    null,
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an Imports entry of an R package DESCRIPTION before",
+   "path": "DESCRIPTION",
+   "content": "Package: orders\nImports:\n    jsonlite\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an Imports entry of an R package DESCRIPTION after",
+   "path": "DESCRIPTION",
+   "content": "Package: orders\nImports:\n    jsonlite,\n    httr2\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an sbt plugin in project/plugins.sbt before",
+   "path": "project/plugins.sbt",
+   "content": "addSbtPlugin(\"org.scalameta\" % \"sbt-scalafmt\" % \"2.5.2\")\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an sbt plugin in project/plugins.sbt after",
+   "path": "project/plugins.sbt",
+   "content": "addSbtPlugin(\"org.scalameta\" % \"sbt-scalafmt\" % \"2.5.2\")\naddSbtPlugin(\"com.github.sbt\" % \"sbt-native-packager\" % \"1.10.4\")\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an sbt dependency in a project/*.scala build definition before",
+   "path": "project/Dependencies.scala",
+   "content": "object Dependencies {\n  val all = Seq(\"org.typelevel\" %% \"cats-core\" % \"2.12.0\")\n}\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [],
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an sbt dependency in a project/*.scala build definition after",
+   "path": "project/Dependencies.scala",
+   "content": "object Dependencies {\n  val all = Seq(\"org.typelevel\" %% \"cats-core\" % \"2.12.0\",\n    \"com.softwaremill.sttp.client3\" %% \"core\" % \"3.9.7\")\n}\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [],
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a PackageReference in Directory.Build.props before",
+   "path": "Directory.Build.props",
+   "content": "<Project>\n  <ItemGroup>\n  </ItemGroup>\n</Project>\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a PackageReference in Directory.Build.props after",
+   "path": "Directory.Build.props",
+   "content": "<Project>\n  <ItemGroup>\n    <PackageReference Include=\"Polly\" Version=\"8.4.1\" />\n  </ItemGroup>\n</Project>\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a central package version in Directory.Packages.props before",
+   "path": "Directory.Packages.props",
+   "content": "<Project>\n  <ItemGroup>\n  </ItemGroup>\n</Project>\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a central package version in Directory.Packages.props after",
+   "path": "Directory.Packages.props",
+   "content": "<Project>\n  <ItemGroup>\n    <PackageVersion Include=\"Polly\" Version=\"8.4.1\" />\n  </ItemGroup>\n</Project>\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a CPM package in a cmake/*.cmake module before",
+   "path": "cmake/Dependencies.cmake",
+   "content": "include(cmake/CPM.cmake)\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a CPM package in a cmake/*.cmake module after",
+   "path": "cmake/Dependencies.cmake",
+   "content": "include(cmake/CPM.cmake)\nCPMAddPackage(\"gh:fmtlib/fmt#11.0.2\")\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a FetchContent declaration in a cmake/*.cmake module before",
+   "path": "cmake/Dependencies.cmake",
+   "content": "include(FetchContent)\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a FetchContent declaration in a cmake/*.cmake module after",
+   "path": "cmake/Dependencies.cmake",
+   "content": "include(FetchContent)\nFetchContent_Declare(json URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a gem of a Ruby bundler/inline block before",
+   "path": "scripts/report.rb",
+   "content": "puts 1\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    [],
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a gem of a Ruby bundler/inline block after",
+   "path": "scripts/report.rb",
+   "content": "require 'bundler/inline'\ngemfile do\n  source 'https://rubygems.org'\n  gem 'httparty'\nend\nputs 1\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    [
+     "gemfile do",
+     "source 'https://rubygems.org'",
+     "gem 'httparty'",
+     "end"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a gem added to a nested Ruby bundler/inline block before",
+   "path": "scripts/report.rb",
+   "content": "require 'bundler/inline'\ngemfile(true) do\n  source 'https://rubygems.org'\n  group :reports do\n    gem 'csv'\n  end\nend\nputs 1\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    [
+     "gemfile(true) do",
+     "source 'https://rubygems.org'",
+     "group :reports do",
+     "gem 'csv'",
+     "end",
+     "end"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a gem added to a nested Ruby bundler/inline block after",
+   "path": "scripts/report.rb",
+   "content": "require 'bundler/inline'\ngemfile(true) do\n  source 'https://rubygems.org'\n  group :reports do\n    gem 'csv'\n    gem 'prawn'\n  end\nend\nputs 1\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    [
+     "gemfile(true) do",
+     "source 'https://rubygems.org'",
+     "group :reports do",
+     "gem 'csv'",
+     "gem 'prawn'",
+     "end",
+     "end"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an entry of a Unity Packages/manifest.json before",
+   "path": "Packages/manifest.json",
+   "content": "{\n  \"dependencies\": {\n    \"com.unity.ugui\": \"2.0.0\"\n  }\n}\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "an entry of a Unity Packages/manifest.json after",
+   "path": "Packages/manifest.json",
+   "content": "{\n  \"dependencies\": {\n    \"com.unity.ugui\": \"2.0.0\",\n    \"com.cysharp.unitask\": \"https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask\"\n  }\n}\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a renv lockfile change without its project before",
+   "path": "renv.lock",
+   "content": "{\n  \"Packages\": {}\n}\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a renv lockfile change without its project after",
+   "path": "renv.lock",
+   "content": "{\n  \"Packages\": {\n    \"httr2\": { \"Package\": \"httr2\", \"Version\": \"1.0.0\" }\n  }\n}\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a Unity package lockfile change without its manifest before",
+   "path": "Packages/packages-lock.json",
+   "content": "{\n  \"dependencies\": {}\n}\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a Unity package lockfile change without its manifest after",
+   "path": "Packages/packages-lock.json",
+   "content": "{\n  \"dependencies\": {\n    \"com.cysharp.unitask\": { \"version\": \"2.5.5\" }\n  }\n}\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a PackageReference in a targets file a project imports before",
+   "path": "build/Common.targets",
+   "content": "<Project>\n</Project>\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a PackageReference in a targets file a project imports after",
+   "path": "build/Common.targets",
+   "content": "<Project>\n  <ItemGroup><PackageReference Include=\"Serilog\" Version=\"4.0.0\" /></ItemGroup>\n</Project>\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a .NET local tool before",
+   "path": ".config/dotnet-tools.json",
+   "content": "{\n  \"version\": 1,\n  \"tools\": {}\n}\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a .NET local tool after",
+   "path": ".config/dotnet-tools.json",
+   "content": "{\n  \"version\": 1,\n  \"tools\": {\n    \"dotnet-ef\": { \"version\": \"8.0.7\", \"commands\": [\"dotnet-ef\"] }\n  }\n}\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "ruby outside the block",
+   "path": "scripts/report.rb",
+   "content": "require 'bundler/inline'\ngemfile do\n  gem 'csv'\nend\nputs 2\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    [
+     "gemfile do",
+     "gem 'csv'",
+     "end"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "ruby plain",
+   "path": "scripts/report.rb",
+   "content": "require 'csv'\nrequire 'json'\nputs 1\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    [],
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "ruby braces and comments",
+   "path": "a.RAKE",
+   "content": "gemfile(true) { # open\n  gem 'a' # \"#{x}\"\n  gem \"#{b}\"\n}\ngemfile do |g|\n  if x\n    gem 'c'\n  end\n#comment\nend\nputs\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    [
+     "gemfile(true) {",
+     "gem 'a'",
+     "gem \"#{b}\"",
+     "}",
+     "gemfile do |g|",
+     "if x",
+     "gem 'c'",
+     "end",
+     "end"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "ruby unclosed block",
+   "path": "a.rb",
+   "content": "gemfile do\n  gem 'a'\n  begin\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    [
+     "gemfile do",
+     "gem 'a'",
+     "begin"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "python blocks",
+   "path": "a.PYW",
+   "content": "# /// script\r\n# a = 1\r\n#\r\n# /// \r\nx\n# /// script\n#bad\n# ///\n# /// script\n# b\n# /// tail\n# /// script\n# c\n# /// x\n# ///",
+   "forms": [
+    null,
+    null,
+    null,
+    [
+     "# a = 1",
+     "# b",
+     "# c",
+     "# /// x"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "python unclosed",
+   "path": "a.py",
+   "content": "# /// script\n# a\n",
+   "forms": [
+    null,
+    null,
+    null,
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "scala directives",
+   "path": "A.SC",
+   "content": "//> using dep \"a::b:1\"  \n  //> USING lib x\r//> using scala 3\n//> using repository m2Local\n//> using dep\nimport $ivy.`a::b:1`\nimport $dep.`c` //> using plugin p\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [
+     "//> using dep \"a::b:1\"",
+     "//> USING lib x",
+     "//> using repository m2Local",
+     "//> using plugin p",
+     "import $ivy.`a::b:1`",
+     "import $dep.`c`"
+    ],
+    null,
+    null
+   ]
+  },
+  {
+   "name": "markup tags",
+   "path": "a.HTML",
+   "content": "<SCRIPT src='//cdn/a.js'></script><link href=`https://x/y.css`><script\nsrc={ \"https://x/z.js\" }></script><link src=\"https://no\"><script href=\"https://no\"><script src=https://bare.js></script><script src=\"\"></script><script type=importmap>{\"imports\":{\"a\":\"npm:a\",\"b\":'jsr:b',\"c\":\"./c\"}}</SCRIPT>",
+   "forms": [
+    [],
+    [
+     "//cdn/a.js",
+     "https://x/y.css",
+     "https://x/z.js",
+     "https://bare.js",
+     "npm:a",
+     "jsr:b"
+    ],
+    [],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "stylesheets",
+   "path": "a.scss",
+   "content": "@import \"https://a.css\";\n@import url(https://b.css);\n@import url( '//c.css' );\n@import \"local.css\";\n@import url(\"x\n",
+   "forms": [
+    null,
+    null,
+    [
+     "https://a.css",
+     "https://b.css",
+     "//c.css"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "javascript specifiers",
+   "path": "a.MJS",
+   "content": "import x from\"npm:a\"\nexport * from 'jsr:@b/c'\nconst w = new SharedWorker(`https://w.js`)\nimport.meta.resolve(\"//r.js\")\nrequire ( \"https://q\" )\nimport y from \"node:fs\"\n/// <reference path=\"https://t.d.ts\" />\n/** @jsxImportSource https://esm.sh/preact */\nfrom \"npm:a\"\n",
+   "forms": [
+    [
+     "npm:a",
+     "jsr:@b/c",
+     "https://w.js",
+     "//r.js",
+     "https://q",
+     "npm:a",
+     "https://t.d.ts",
+     "https://esm.sh/preact"
+    ],
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "kotlin and groovy",
+   "path": "a.kts",
+   "content": "@file:DependsOn(\"a:b:1\")\n@file : Repository ( \"https://r\" )\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    [
+     "@file:DependsOn(\"a:b:1\")",
+     "@file : Repository ( \"https://r\" )"
+    ],
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "groovy grapes",
+   "path": "a.gvy",
+   "content": "@Grab(group='a', module='b')\n@GrabResolver(name='r', root='https://r')\n@GrabConfig(systemClassLoader=true)\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [
+     "@Grab(group='a', module='b')",
+     "@GrabResolver(name='r', root='https://r')",
+     "@GrabConfig(systemClassLoader=true)"
+    ],
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "notebook",
+   "path": "a.IPYNB",
+   "content": "\"!pip install pandas\\n\", \"%conda install -y x\", \"! uv  pip  install a b\", \"%npm add left-pad\"",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [
+     "!pip install pandas",
+     "%conda install -y x",
+     "! uv  pip  install a b",
+     "%npm add left-pad"
+    ],
+    null
+   ]
+  },
+  {
+   "name": "go generate",
+   "path": "gen.go",
+   "content": "//go:generate go run golang.org/x/tools/cmd/stringer@latest -type=A\n//go:generate go run ./local\n",
+   "forms": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [
+     "golang.org/x/tools/cmd/stringer@latest"
+    ]
+   ]
+  }
+ ],
+ "brings": [
+  {
+   "name": "an npm: import",
+   "file": {
+    "path": "src/orders.ts",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+import chalk from \"npm:chalk@5.3.0\"",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "export const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "import chalk from \"npm:chalk@5.3.0\"\nexport const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a URL import",
+   "file": {
+    "path": "src/orders.ts",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+import { slug } from \"https://deno.land/x/slug@v1.1.0/mod.ts\"",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "export const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "import { slug } from \"https://deno.land/x/slug@v1.1.0/mod.ts\"\nexport const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a jsr: import",
+   "file": {
+    "path": "src/orders.ts",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+import { z } from \"jsr:@zod/zod@4\"",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "export const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "import { z } from \"jsr:@zod/zod@4\"\nexport const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a jsr: re-export",
+   "file": {
+    "path": "src/orders.ts",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+export * from \"jsr:@std/path@1\"",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "export const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "export * from \"jsr:@std/path@1\"\nexport const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a URL import over several lines",
+   "file": {
+    "path": "src/orders.ts",
+    "previousPath": null,
+    "additions": 4,
+    "deletions": 0,
+    "patch": "+import {\n+  slug,\n+  kebab,\n+} from \"https://esm.sh/slugify@1\"",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "export const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "import {\n  slug,\n  kebab,\n} from \"https://esm.sh/slugify@1\"\nexport const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a dynamic URL import",
+   "file": {
+    "path": "src/lazy.js",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+const lodash = await import('https://esm.sh/lodash@4')",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/lazy.js",
+      "content": "export {}\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/lazy.js",
+      "content": "const lodash = await import('https://esm.sh/lodash@4')\nexport {}\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "an npm: require",
+   "file": {
+    "path": "src/legacy.cjs",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+const pad = require(\"npm:left-pad@1\")",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/legacy.cjs",
+      "content": "module.exports = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/legacy.cjs",
+      "content": "const pad = require(\"npm:left-pad@1\")\nmodule.exports = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a worker script URL",
+   "file": {
+    "path": "src/worker.js",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+importScripts('https://cdn.example.test/worker-lib.js')",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/worker.js",
+      "content": "self.x = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/worker.js",
+      "content": "importScripts('https://cdn.example.test/worker-lib.js')\nself.x = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a triple-slash URL reference",
+   "file": {
+    "path": "src/types.d.ts",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+/// <reference types=\"https://esm.sh/v135/@types/react@18/index.d.ts\" />",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/types.d.ts",
+      "content": "export {}\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/types.d.ts",
+      "content": "/// <reference types=\"https://esm.sh/v135/@types/react@18/index.d.ts\" />\nexport {}\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a URL import in a component",
+   "file": {
+    "path": "src/App.vue",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+import { ref } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js'",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/App.vue",
+      "content": "<script setup>\nconst a = 1\n</script>\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/App.vue",
+      "content": "<script setup>\nimport { ref } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js'\nconst a = 1\n</script>\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a CDN script tag",
+   "file": {
+    "path": "public/index.html",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+<script src=\"https://cdn.jsdelivr.net/npm/chart.js@4\"></script>",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "public/index.html",
+      "content": "<html>\n</html>\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "public/index.html",
+      "content": "<html>\n<script src=\"https://cdn.jsdelivr.net/npm/chart.js@4\"></script>\n</html>\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a protocol-relative script tag over several lines",
+   "file": {
+    "path": "public/index.html",
+    "previousPath": null,
+    "additions": 4,
+    "deletions": 0,
+    "patch": "+<script\n+  defer\n+  src=\"//cdn.example.test/analytics.js\"\n+></script>",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "public/index.html",
+      "content": "<html>\n</html>\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "public/index.html",
+      "content": "<html>\n<script\n  defer\n  src=\"//cdn.example.test/analytics.js\"\n></script>\n</html>\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a CDN stylesheet link",
+   "file": {
+    "path": "public/index.html",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+<link rel=\"stylesheet\" href=\"https://cdn.example.test/theme.css\">",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "public/index.html",
+      "content": "<html>\n</html>\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "public/index.html",
+      "content": "<html>\n<link rel=\"stylesheet\" href=\"https://cdn.example.test/theme.css\">\n</html>\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "an import map entry",
+   "file": {
+    "path": "public/index.html",
+    "previousPath": null,
+    "additions": 3,
+    "deletions": 0,
+    "patch": "+<script type=\"importmap\">\n+{ \"imports\": { \"vue\": \"https://unpkg.com/vue@3\" } }\n+</script>",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "public/index.html",
+      "content": "<html>\n</html>\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "public/index.html",
+      "content": "<html>\n<script type=\"importmap\">\n{ \"imports\": { \"vue\": \"https://unpkg.com/vue@3\" } }\n</script>\n</html>\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a JSX script tag",
+   "file": {
+    "path": "src/app/layout.tsx",
+    "previousPath": null,
+    "additions": 2,
+    "deletions": 1,
+    "patch": "-  return null\n+import Script from \"next/script\"\n+  return <Script src=\"https://www.googletagmanager.com/gtag/js\" />",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/app/layout.tsx",
+      "content": "export default function L() {\n  return null\n}\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/app/layout.tsx",
+      "content": "import Script from \"next/script\"\nexport default function L() {\n  return <Script src=\"https://www.googletagmanager.com/gtag/js\" />\n}\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a stylesheet URL import",
+   "file": {
+    "path": "src/styles.css",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+@import url(\"https://fonts.googleapis.com/css2?family=Inter\");",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/styles.css",
+      "content": "body { margin: 0; }\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/styles.css",
+      "content": "@import url(\"https://fonts.googleapis.com/css2?family=Inter\");\nbody { margin: 0; }\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "an inline script metadata block",
+   "file": {
+    "path": "scripts/report.py",
+    "previousPath": null,
+    "additions": 5,
+    "deletions": 0,
+    "patch": "+# /// script\n+# dependencies = [\n+#   \"requests<3\",\n+# ]\n+# ///",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "scripts/report.py",
+      "content": "print(1)\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "scripts/report.py",
+      "content": "# /// script\n# dependencies = [\n#   \"requests<3\",\n# ]\n# ///\nprint(1)\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a dependency added to inline script metadata",
+   "file": {
+    "path": "scripts/report.py",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+#   \"httpx\",",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "scripts/report.py",
+      "content": "# /// script\n# dependencies = [\n#   \"rich\",\n# ]\n# ///\nprint(1)\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "scripts/report.py",
+      "content": "# /// script\n# dependencies = [\n#   \"rich\",\n#   \"httpx\",\n# ]\n# ///\nprint(1)\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a Kotlin script dependency",
+   "file": {
+    "path": "scripts/fetch.main.kts",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+@file:DependsOn(\"com.squareup.okhttp3:okhttp:4.12.0\")",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "scripts/fetch.main.kts",
+      "content": "println(1)\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "scripts/fetch.main.kts",
+      "content": "@file:DependsOn(\"com.squareup.okhttp3:okhttp:4.12.0\")\nprintln(1)\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a Groovy Grape",
+   "file": {
+    "path": "scripts/Tool.groovy",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+@Grab('org.apache.commons:commons-lang3:3.14.0')",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "scripts/Tool.groovy",
+      "content": "println 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "scripts/Tool.groovy",
+      "content": "@Grab('org.apache.commons:commons-lang3:3.14.0')\nprintln 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a Scala CLI dependency directive",
+   "file": {
+    "path": "scripts/tool.scala",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+//> using dep com.lihaoyi::os-lib:0.10.0",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "scripts/tool.scala",
+      "content": "@main def run() = ()\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "scripts/tool.scala",
+      "content": "//> using dep com.lihaoyi::os-lib:0.10.0\n@main def run() = ()\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a notebook package install",
+   "file": {
+    "path": "notebooks/explore.ipynb",
+    "previousPath": null,
+    "additions": 4,
+    "deletions": 1,
+    "patch": "-{ \"cells\": [] }\n+{ \"cells\": [{ \"source\": [\n+  \"%pip install polars\\n\",\n+  \"import polars\"\n+] }] }",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "notebooks/explore.ipynb",
+      "content": "{ \"cells\": [] }\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "notebooks/explore.ipynb",
+      "content": "{ \"cells\": [{ \"source\": [\n  \"%pip install polars\\n\",\n  \"import polars\"\n] }] }\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a versioned go:generate run",
+   "file": {
+    "path": "tools/gen.go",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+//go:generate go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.26.0 generate",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "tools/gen.go",
+      "content": "package tools\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "tools/gen.go",
+      "content": "//go:generate go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.26.0 generate\npackage tools\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a relative import",
+   "file": {
+    "path": "src/orders.ts",
+    "previousPath": null,
+    "additions": 2,
+    "deletions": 1,
+    "patch": "-export const a = 1\n+import { b } from './list.ts'\n+export const a = b",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "export const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "import { b } from './list.ts'\nexport const a = b\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": false
+  },
+  {
+   "name": "a node: built-in import",
+   "file": {
+    "path": "src/orders.ts",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+import { readFile } from 'node:fs/promises'",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "export const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "import { readFile } from 'node:fs/promises'\nexport const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": false
+  },
+  {
+   "name": "a fetched URL",
+   "file": {
+    "path": "src/orders.ts",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 1,
+    "patch": "-export const a = 1\n+export const a = await fetch('https://api.example.test/orders')",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "export const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "export const a = await fetch('https://api.example.test/orders')\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": false
+  },
+  {
+   "name": "an external import the file already had, moved",
+   "file": {
+    "path": "src/orders.ts",
+    "previousPath": null,
+    "additions": 0,
+    "deletions": 0,
+    "patch": "",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "import chalk from \"npm:chalk@5.3.0\"\nexport const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "export const a = 1\nimport chalk from \"npm:chalk@5.3.0\"\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": false
+  },
+  {
+   "name": "a removed external import",
+   "file": {
+    "path": "src/orders.ts",
+    "previousPath": null,
+    "additions": 0,
+    "deletions": 1,
+    "patch": "-import chalk from \"npm:chalk@5.3.0\"",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "import chalk from \"npm:chalk@5.3.0\"\nexport const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/orders.ts",
+      "content": "export const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": false
+  },
+  {
+   "name": "links and images to other hosts",
+   "file": {
+    "path": "public/index.html",
+    "previousPath": null,
+    "additions": 2,
+    "deletions": 0,
+    "patch": "+<a href=\"https://example.test/help\">help</a>\n+<img src=\"https://example.test/logo.png\">",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "public/index.html",
+      "content": "<html>\n</html>\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "public/index.html",
+      "content": "<html>\n<a href=\"https://example.test/help\">help</a>\n<img src=\"https://example.test/logo.png\">\n</html>\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": false
+  },
+  {
+   "name": "an import in a Markdown code sample",
+   "file": {
+    "path": "docs/usage.md",
+    "previousPath": null,
+    "additions": 3,
+    "deletions": 0,
+    "patch": "+```ts\n+import chalk from \"npm:chalk\"\n+```",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "docs/usage.md",
+      "content": "Usage\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "docs/usage.md",
+      "content": "Usage\n\n```ts\nimport chalk from \"npm:chalk\"\n```\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": false
+  },
+  {
+   "name": "a Python comment",
+   "file": {
+    "path": "scripts/report.py",
+    "previousPath": null,
+    "additions": 2,
+    "deletions": 1,
+    "patch": "-print(1)\n+# a comment\n+print(2)",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "scripts/report.py",
+      "content": "print(1)\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "scripts/report.py",
+      "content": "# a comment\nprint(2)\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": false
+  },
+  {
+   "name": "a new file",
+   "file": {
+    "path": "src/remote.ts",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+export { slug } from \"https://deno.land/x/slug/mod.ts\"",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": []
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/remote.ts",
+      "content": "export { slug } from \"https://deno.land/x/slug/mod.ts\"\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "an unreadable head adding lines",
+   "file": {
+    "path": "src/bundle.js",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+import x from \"https://esm.sh/x\"",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/bundle.js",
+      "content": "export const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/bundle.js",
+      "content": null,
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "an unreadable head deleting lines",
+   "file": {
+    "path": "src/bundle.js",
+    "previousPath": null,
+    "additions": 0,
+    "deletions": 1,
+    "patch": "-export const a = 1",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/bundle.js",
+      "content": "export const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/bundle.js",
+      "content": null,
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": false
+  },
+  {
+   "name": "an unreadable base and an added reference",
+   "file": {
+    "path": "src/bundle.js",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+import x from \"https://esm.sh/x\"",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/bundle.js",
+      "content": null,
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/bundle.js",
+      "content": "import x from \"https://esm.sh/x\"\nexport const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "an unreadable base and a kept reference",
+   "file": {
+    "path": "src/bundle.js",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 1,
+    "patch": "-export const a = 1\n+export const a = 2",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/bundle.js",
+      "content": null,
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/bundle.js",
+      "content": "import x from \"https://esm.sh/x\"\nexport const a = 2\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": false
+  },
+  {
+   "name": "an unreadable base and no diff",
+   "file": {
+    "path": "src/bundle.js",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": null,
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/bundle.js",
+      "content": null,
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/bundle.js",
+      "content": "import x from \"https://esm.sh/x\"\nexport const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a rename keeping its import",
+   "file": {
+    "path": "src/b.ts",
+    "previousPath": "src/a.ts",
+    "additions": 0,
+    "deletions": 0,
+    "patch": "",
+    "kind": "renamed"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/a.ts",
+      "content": "import x from \"https://esm.sh/x\"\nexport const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "src/b.ts",
+      "content": "import x from \"https://esm.sh/x\"\nexport const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": false
+  },
+  {
+   "name": "a binary file",
+   "file": {
+    "path": "a.js",
+    "previousPath": null,
+    "additions": 0,
+    "deletions": 0,
+    "patch": null,
+    "kind": "binary"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": []
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "a.js",
+      "content": "import x from \"https://esm.sh/x\"\nexport const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": false
+  },
+  {
+   "name": "a file of no inline form",
+   "file": {
+    "path": "a.txt",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+x",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": []
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "a.txt",
+      "content": "import x from \"https://esm.sh/x\"\nexport const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": false
+  },
+  {
+   "name": "a deleted file",
+   "file": {
+    "path": "a.js",
+    "previousPath": null,
+    "additions": 0,
+    "deletions": 1,
+    "patch": "-x",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "a.js",
+      "content": "import x from \"https://esm.sh/x\"\nexport const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": []
+   },
+   "brings": false
+  },
+  {
+   "name": "a base64 head",
+   "file": {
+    "path": "a.js",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+x",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "a.js",
+      "content": "",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "a.js",
+      "content": "aW1wb3J0IHggZnJvbSAiaHR0cHM6Ly9lc20uc2gveCIKZXhwb3J0IGNvbnN0IGEgPSAxCg\n",
+      "digest": "d",
+      "encoding": "base64",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "brings": true
+  },
+  {
+   "name": "a symlink head",
+   "file": {
+    "path": "a.js",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 0,
+    "patch": "+x",
+    "kind": "text"
+   },
+   "base": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": []
+   },
+   "head": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "a.js",
+      "content": "import x from \"https://esm.sh/x\"\nexport const a = 1\n",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "symlink",
+      "reason": null
+     }
+    ]
+   },
+   "brings": false
+  }
+ ],
+ "texts": [
+  {
+   "path": "a",
+   "snapshot": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "a",
+      "content": "4pyTIMOg4p+_\n=x",
+      "digest": "d",
+      "encoding": "base64",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "text": "✓ à⟿"
+  },
+  {
+   "path": "a",
+   "snapshot": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "a",
+      "content": "_-8_",
+      "digest": "d",
+      "encoding": "base64",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "text": "��?"
+  },
+  {
+   "path": "a",
+   "snapshot": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "a",
+      "content": "x",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "binary",
+      "reason": null
+     }
+    ]
+   },
+   "text": null
+  },
+  {
+   "path": "b",
+   "snapshot": {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "complete": true,
+    "files": [
+     {
+      "path": "a",
+      "content": "x",
+      "digest": "d",
+      "encoding": "utf8",
+      "kind": "text",
+      "reason": null
+     }
+    ]
+   },
+   "text": null
+  }
+ ],
+ "manifests": [
+  [
+   "packages/app/pubspec.yaml",
+   "name: app\ndependencies:\n  flutter:\n    sdk: flutter\n",
+   "  http: ^1.2.0\n"
+  ],
+  [
+   "deno.json",
+   "{\n  \"imports\": {}\n}\n",
+   "\"std\": \"jsr:@std/path\"\n"
+  ],
+  [
+   "Package.swift",
+   "// swift-tools-version:5.9\nlet package = Package(name: \"App\")\n",
+   ".package(url: \"x\")\n"
+  ],
+  [
+   "build.sbt",
+   "name := \"app\"\n",
+   "libraryDependencies += \"a\" %% \"b\" % \"1\"\n"
+  ],
+  [
+   "mix.exs",
+   "defmodule App.MixProject do\nend\n",
+   "{:jason, \"~> 1.4\"}\n"
+  ],
+  [
+   "app.gemspec",
+   "Gem::Specification.new do |s|\nend\n",
+   "s.add_dependency 'rack'\n"
+  ],
+  [
+   "setup.cfg",
+   "[metadata]\nname = app\n",
+   "install_requires = requests\n"
+  ],
+  [
+   "requirements.in",
+   "flask\n",
+   "requests\n"
+  ],
+  [
+   "environment.yml",
+   "name: app\ndependencies:\n  - python=3.12\n",
+   "  - numpy\n"
+  ],
+  [
+   "vcpkg.json",
+   "{ \"dependencies\": [] }\n",
+   "\"fmt\"\n"
+  ],
+  [
+   "charts/app/Chart.yaml",
+   "apiVersion: v2\nname: app\n",
+   "dependencies:\n  - name: redis\n"
+  ],
+  [
+   "CMakeLists.txt",
+   "project(app)\n",
+   "FetchContent_Declare(fmt GIT_REPOSITORY https://github.com/fmtlib/fmt.git)\n"
+  ],
+  [
+   "meson.build",
+   "project('app', 'c')\n",
+   "zlib = dependency('zlib')\n"
+  ],
+  [
+   "BUILD.bazel",
+   "go_library(name = \"app\")\n",
+   "    deps = [\"@com_github_pkg_errors//:errors\"],\n"
+  ],
+  [
+   "jsr.json",
+   "{ \"name\": \"@app/app\" }\n",
+   "\"imports\": { \"std\": \"jsr:@std/path\" }\n"
+  ],
+  [
+   "App.podspec",
+   "Pod::Spec.new do |s|\nend\n",
+   "s.dependency 'Alamofire'\n"
+  ],
+  [
+   "build.zig.zon",
+   ".{ .name = \"app\" }\n",
+   ".dependencies = .{ .zap = .{ .url = \"https://x\" } },\n"
+  ]
+ ]
+}

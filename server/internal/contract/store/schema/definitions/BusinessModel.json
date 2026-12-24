@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "BusinessModel.json",
+  "description": "Source verdicts are evidence claims. Only the containing ontology's current adoption by an administrator or\na designated domain expert makes the model the project's business meaning; it never grants permissions.",
+  "type": "object",
+  "properties": {
+    "contexts": {
+      "type": "array",
+      "items": {
+        "$ref": "BoundedContext.json"
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "$ref": "BusinessRule.json"
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "BusinessStep.json"
+      }
+    },
+    "handoffs": {
+      "type": "array",
+      "items": {
+        "$ref": "BusinessHandoff.json"
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "handoffs": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "complete",
+                "not_applicable",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "$ref": "Evidence.json"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "evidence",
+            "reason",
+            "status"
+          ]
+        },
+        "contexts": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "complete",
+                "not_applicable",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "$ref": "Evidence.json"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "evidence",
+            "reason",
+            "status"
+          ]
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "complete",
+                "not_applicable",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "$ref": "Evidence.json"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "evidence",
+            "reason",
+            "status"
+          ]
+        },
+        "flows": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "complete",
+                "not_applicable",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "$ref": "Evidence.json"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "evidence",
+            "reason",
+            "status"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "contexts",
+        "flows",
+        "handoffs",
+        "rules"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "contexts",
+    "coverage",
+    "handoffs",
+    "rules",
+    "steps"
+  ]
+}

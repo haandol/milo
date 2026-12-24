@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "UiValue.json",
+  "description": "What a fill step types: a text, or one field of a declared test account by name, which the runner puts in\nonly when it runs the step, so the evaluator never sees the value.",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "const": "text"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "text"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "const": "account"
+        },
+        "account": {
+          "type": "string"
+        },
+        "field": {
+          "enum": [
+            "password",
+            "username"
+          ],
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "account",
+        "field",
+        "from"
+      ]
+    }
+  ]
+}

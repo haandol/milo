@@ -1,0 +1,306 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "WorkRequest.json",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "initiatorId": {
+      "type": "string"
+    },
+    "assigneeId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "logicalKey": {
+      "type": "string"
+    },
+    "predecessorId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "enum": [
+            "cloudwatch",
+            "direct",
+            "github",
+            "jira",
+            "linear"
+          ],
+          "type": "string"
+        },
+        "objectId": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "url": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "objectId",
+        "provider",
+        "revision",
+        "url"
+      ]
+    },
+    "state": {
+      "description": "`split`: the analysis divided the request into child requests and it waits for them; `done`: every child\nmerged or ended without a change.",
+      "enum": [
+        "analyzing",
+        "cancelled",
+        "done",
+        "needs_clarification",
+        "needs_decision",
+        "no_change",
+        "ready",
+        "received",
+        "split"
+      ],
+      "type": "string"
+    },
+    "analysis": {
+      "anyOf": [
+        {
+          "$ref": "Analysis.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "parentId": {
+      "description": "The request this one was split from or discovered in; depth is 1, so such a request has no children.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "origin": {
+      "description": "How Milo created it from its parent: a subtask of the split, or work discovered outside its scope.",
+      "anyOf": [
+        {
+          "enum": [
+            "discovery",
+            "subtask"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "dependsOn": {
+      "description": "Sibling subtasks whose change must merge, or end without one, before this subtask's code work starts.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "decisionIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "sourceBody": {
+      "description": "Source text before recorded answers were appended. Absent when no answer was recorded.",
+      "type": "string"
+    },
+    "answers": {
+      "description": "Answers by the request owner to clarification questions, carried into later source revisions.",
+      "type": "array",
+      "items": {
+        "$ref": "RequestAnswer.json"
+      }
+    },
+    "ticket": {
+      "description": "The original ticket as last read; absent for direct requests and events without ticket metadata.",
+      "anyOf": [
+        {
+          "$ref": "TicketSnapshot.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ticketReviewSection": {
+      "description": "The Milo ticket review section the ticket's body carried when this revision was taken in, its secrets removed.\nIt is read only to recover a verdict Milo has no record of, and only once its seal checks out; it is never the\nrequest's content and grants nothing.",
+      "anyOf": [
+        {
+          "$ref": "TicketReviewSection.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "hold": {
+      "description": "Set while the original ticket is outside the active states, lost a required label, or can no longer be\nread (deleted, or no longer visible to the connection): no new run starts, running work receives stop\nintent, and branch, pull request and usage are kept for the resumption. `reason` says which.\n\n`review`: a person took Milo's confirmed ticket review label off the ticket, so the content is reviewed again.\nThe revisions the earlier review admitted wait under it — no run, publication, merge or target integration,\ntheir running work stopped — while the newest revision is reviewed; only a pass releases it. The ticket's\nstate never releases it.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "enum": [
+                "inactive",
+                "missing",
+                "review",
+                "unroutable"
+              ],
+              "type": "string"
+            },
+            "since": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "reason",
+            "since"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unapplied": {
+      "description": "An edit taken in while the ticket carried Milo's confirmed ticket review label for its reviewed revision:\nrecorded as an input revision, but no work input. It replaces no revision, is not analysed and starts\nnothing, so work keeps the reviewed content, until a person takes the label off, which reviews it.",
+      "type": "boolean"
+    },
+    "workspaceDiscard": {
+      "description": "The removal of the request's cached workspace once it ended: attempts so far, when last tried, whether\nit was removed (null while unconfirmed) and the `before_remove` hook's result, redacted and truncated.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "attempts": {
+              "type": "number"
+            },
+            "at": {
+              "type": "number"
+            },
+            "discarded": {
+              "type": [
+                "null",
+                "boolean"
+              ]
+            },
+            "hook": {
+              "anyOf": [
+                {
+                  "$ref": "HookResult.json"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "at",
+            "attempts",
+            "discarded"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "canary": {
+      "description": "Set only on the factory canary's request, which Milo makes once a UTC day in the installation's canary project:\nthe day (`YYYY-MM-DD`) it is the canary of, when its bound ends (milliseconds since the epoch), its judgment —\n`running` until it is judged once, `passed` or `failed` then — when it was judged, and when its cleanup (its\nwork ended, its pull requests closed unmerged and their branches deleted where the provider allows) completed.",
+      "type": "object",
+      "properties": {
+        "day": {
+          "type": "string"
+        },
+        "deadline": {
+          "type": "number"
+        },
+        "outcome": {
+          "enum": [
+            "failed",
+            "passed",
+            "running"
+          ],
+          "type": "string"
+        },
+        "judgedAt": {
+          "type": [
+            "null",
+            "number"
+          ]
+        },
+        "cleanedAt": {
+          "type": [
+            "null",
+            "number"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "cleanedAt",
+        "day",
+        "deadline",
+        "judgedAt",
+        "outcome"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "analysis",
+    "assigneeId",
+    "body",
+    "createdAt",
+    "decisionIds",
+    "id",
+    "initiatorId",
+    "logicalKey",
+    "predecessorId",
+    "projectId",
+    "revision",
+    "source",
+    "state",
+    "title",
+    "updatedAt"
+  ]
+}

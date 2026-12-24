@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TicketStatusRecord.json",
+  "description": "The ticket status record with what reconciliation needs to tell Milo's own transitions from a person's:\nthe provider state Milo's last confirmed transition wrote, and a transition being sent right now.",
+  "additionalProperties": false,
+  "type": "object",
+  "properties": {
+    "connectionId": {
+      "type": "string"
+    },
+    "objectId": {
+      "type": "string"
+    },
+    "logicalKey": {
+      "type": "string"
+    },
+    "requestId": {
+      "type": "string"
+    },
+    "commentId": {
+      "description": "The one Milo status comment on the ticket.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "digest": {
+      "description": "Digest of the comment body Milo last confirmed.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "stage": {
+      "description": "The stage Milo last transitioned the ticket to; Milo never writes the same stage twice.",
+      "anyOf": [
+        {
+          "enum": [
+            "done",
+            "review",
+            "started",
+            "ticketReviewed"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "transitions": {
+      "type": "object",
+      "properties": {
+        "review": {
+          "type": "number"
+        },
+        "started": {
+          "type": "number"
+        },
+        "ticketReviewed": {
+          "type": "number"
+        },
+        "done": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "description": "When Milo transitioned to each stage, so its own closing is never read as the source closing."
+    },
+    "ticketReview": {
+      "description": "The ticket review marks Milo last confirmed on the ticket: the reviewed content's digest and verdict, the\ndigest of the ticket review section it wrote into the body, and whether it put the ticket review label on.\nMilo writes a mark only when what it shows changes, so it never puts back a section a person removed, and\nputs its label on once per passed review (see `TicketReview.labelConfirmedAt`): a label a person took off\ncomes back only with the pass of the review that taking it off started.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "digest": {
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "failed",
+                "passed"
+              ],
+              "type": "string"
+            },
+            "section": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "labeled": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "labeled",
+            "section",
+            "status"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "lastError": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "attemptedAt": {
+      "type": "number"
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    },
+    "writtenState": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "writing": {
+      "description": "Recorded before a stage's first attempt is sent; a retry keeps its time. `targets` are the provider states\nthe attempts were sent towards, as the connector named each right before sending. Cleared by a confirmed\nwrite of that stage or by a refusal of a first attempt; a write without a stage leaves it. A refresh waits\nfor it a bounded while from its time.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "stage": {
+              "$ref": "TicketStage.json"
+            },
+            "at": {
+              "type": "number"
+            },
+            "targets": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "at",
+            "stage"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "writer": {
+      "description": "The write-back that holds the ticket while it writes it, taken by a conditional write before anything is sent\nand cleared when that write records its outcome: one writer per ticket at a time, across processes.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "at": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "at",
+            "id"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "attemptedAt",
+    "commentId",
+    "connectionId",
+    "createdAt",
+    "digest",
+    "id",
+    "lastError",
+    "logicalKey",
+    "objectId",
+    "projectId",
+    "requestId",
+    "revision",
+    "stage",
+    "transitions",
+    "updatedAt"
+  ]
+}

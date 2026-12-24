@@ -1,0 +1,10 @@
+{
+  "app": "pnpm exec tsx src/app.ts",
+  "lookups": false,
+  "versionReporting": false,
+  "context": {
+    "@aws-cdk/aws-iam:minimizePolicies": true,
+    "@aws-cdk/core:checkSecretUsage": true,
+    "@aws-cdk/core:enablePartitionLiterals": true
+  }
+}

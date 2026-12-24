@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "OntologyConcept.json",
+  "description": "A business term of one bounded context. Its identity is its id together with its context, so a\nsame-named term of another context is a different concept. A `correspondsTo` relation may link terms of\ndifferent contexts only, and each keeps its own meaning.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "contextId": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "meaning": {
+      "type": "string"
+    },
+    "importance": {
+      "$ref": "Importance.json"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    },
+    "sourceVerdict": {
+      "enum": [
+        "conflicting",
+        "inferred",
+        "stated",
+        "unconfirmed"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "evidence",
+    "id",
+    "importance",
+    "meaning",
+    "name",
+    "sourceVerdict"
+  ]
+}

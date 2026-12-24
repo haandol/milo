@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ScenarioVerificationKind.json",
+  "description": "How a required scenario is judged in this repository before merge: an existing registered development check, a\nnew test attached at a named repository interface, or a registered required external CI. A scenario that is\nobservable but cannot run in this repository's isolation before merge is `not_checkable` and proceeds with\nits reason recorded. An outcome observable only after deployment is an evaluation metric, never a method here.",
+  "enum": [
+    "new_test",
+    "not_checkable",
+    "registered_check",
+    "required_ci"
+  ],
+  "type": "string"
+}

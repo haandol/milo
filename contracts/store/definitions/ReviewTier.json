@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ReviewTier.json",
+  "description": "A review tier is the amount of human review a Milo pull request needs before it is merged: `low` merges\nwithout a human approval, `medium` needs one reviewer and `high` two. A tier is never itself an approval.",
+  "enum": [
+    "high",
+    "low",
+    "medium"
+  ],
+  "type": "string"
+}

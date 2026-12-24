@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Review.json",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "enum": [
+        "pattern",
+        "session",
+        "workflow"
+      ],
+      "type": "string"
+    },
+    "budget": {
+      "description": "A pattern review's own finite allowance, set by the administrator who started it.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "limits": {
+          "$ref": "Limits.json"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "limits"
+      ]
+    },
+    "iterationId": {
+      "type": "string"
+    },
+    "requestId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "generation": {
+      "type": "number"
+    },
+    "evidence": {
+      "$ref": "ReviewEvidence.json"
+    },
+    "evidenceDigest": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "incomplete",
+        "pending",
+        "queued"
+      ],
+      "type": "string"
+    },
+    "reason": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "runId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "requestedFromRevision": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "assessment": {
+      "anyOf": [
+        {
+          "$ref": "ReviewAssessment.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "previousRevision": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "assessment",
+    "createdAt",
+    "evidence",
+    "evidenceDigest",
+    "generation",
+    "id",
+    "iterationId",
+    "kind",
+    "previousRevision",
+    "projectId",
+    "reason",
+    "requestId",
+    "requestedFromRevision",
+    "revision",
+    "runId",
+    "status",
+    "updatedAt"
+  ]
+}

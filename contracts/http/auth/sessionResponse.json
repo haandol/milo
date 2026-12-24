@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sessionResponse.json",
+  "description": "The body of POST /api/session (the user signed in) and GET /api/session (the user of the request's session).",
+  "type": "object",
+  "properties": {
+    "user": {
+      "$ref": "../../store/definitions/User.json"
+    }
+  },
+  "required": ["user"],
+  "additionalProperties": false
+}

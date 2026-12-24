@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "plannedScenario.json",
+  "type": "object",
+  "properties": {
+    "scenarioId": {
+      "$ref": "id.json"
+    },
+    "interface": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000
+    },
+    "testMethod": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000
+    }
+  },
+  "required": [
+    "scenarioId",
+    "interface",
+    "testMethod"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Evidence.json",
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string"
+    },
+    "digest": {
+      "type": "string"
+    },
+    "quote": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "digest",
+    "path",
+    "quote"
+  ]
+}

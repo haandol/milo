@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "DecisionAdoptionPrerequisite.json",
+  "description": "The controller fingerprints a same-project candidate. Decision review never adopts that candidate.",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "enum": [
+        "ontology",
+        "profile"
+      ],
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "digest": {
+      "type": "string"
+    },
+    "impact": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "digest",
+    "id",
+    "impact",
+    "kind",
+    "revision"
+  ]
+}

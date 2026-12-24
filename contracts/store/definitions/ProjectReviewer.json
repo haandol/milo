@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ProjectReviewer.json",
+  "description": "A provider identity an administrator linked to one project member, regardless of the member's role.\nOnly approvals from an active link can count toward a review tier; the link grants nothing inside Milo.\nThe document id is derived from the project and member so each member has at most one provider user.",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string"
+    },
+    "provider": {
+      "$ref": "Provider.json"
+    },
+    "identity": {
+      "description": "Stable provider key approvals are matched against: a GitHub numeric user id, or the canonical\nARN of a same-account IAM user or IAM Identity Center session. Unique across active reviewers.",
+      "type": "string"
+    },
+    "displayName": {
+      "description": "Provider account name for display only: the GitHub login or the IAM ARN at registration time.",
+      "type": "string"
+    },
+    "commitEmails": {
+      "description": "Lowercase commit author emails that attribute human commits to this reviewer. Administrators only.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "enum": [
+        "active",
+        "removed"
+      ],
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "commitEmails",
+    "createdAt",
+    "displayName",
+    "id",
+    "identity",
+    "projectId",
+    "provider",
+    "revision",
+    "status",
+    "updatedAt",
+    "userId"
+  ]
+}

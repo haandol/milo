@@ -1,0 +1,523 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "runtimeInput.json",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "perform"
+        },
+        "work": {
+          "$ref": "runtimeWorkInput.json"
+        }
+      },
+      "required": [
+        "kind",
+        "work"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "assess"
+        },
+        "snapshot": {
+          "$ref": "runtimeSnapshot.json"
+        },
+        "pull": {
+          "type": "object",
+          "properties": {
+            "remoteId": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            },
+            "branch": {
+              "type": "string"
+            },
+            "baseBranch": {
+              "type": "string"
+            },
+            "headSha": {
+              "type": "string",
+              "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+            },
+            "baseSha": {
+              "type": "string",
+              "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "open",
+                "closed",
+                "merged"
+              ]
+            },
+            "draft": {
+              "type": "boolean"
+            },
+            "title": {
+              "type": "string"
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "$ref": "path.json"
+                  },
+                  "previousPath": {
+                    "anyOf": [
+                      {
+                        "$ref": "path.json"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "additions": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "deletions": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "patch": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "text",
+                      "binary",
+                      "renamed",
+                      "generated",
+                      "unknown"
+                    ]
+                  }
+                },
+                "required": [
+                  "path",
+                  "previousPath",
+                  "additions",
+                  "deletions",
+                  "patch",
+                  "kind"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "complete": {
+              "type": "boolean"
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "headSha": {
+                    "type": "string",
+                    "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+                  },
+                  "baseSha": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "passed",
+                      "failed",
+                      "pending",
+                      "unknown"
+                    ]
+                  },
+                  "trusted": {
+                    "type": "boolean"
+                  },
+                  "enforced": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "headSha",
+                  "baseSha",
+                  "status",
+                  "trusted",
+                  "enforced"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "approvalsSatisfied": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "protectionSatisfied": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "conflict": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "upToDate": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "mergeCommitSha": {
+              "type": "string",
+              "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+            },
+            "mergeQueued": {
+              "type": "boolean"
+            },
+            "comments": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "author": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "review",
+                      "comment"
+                    ]
+                  },
+                  "state": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "id",
+                  "author",
+                  "kind",
+                  "state",
+                  "body",
+                  "at"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "remoteId",
+            "url",
+            "branch",
+            "baseBranch",
+            "headSha",
+            "baseSha",
+            "state",
+            "draft",
+            "title",
+            "files",
+            "complete",
+            "labels",
+            "checks",
+            "approvalsSatisfied",
+            "protectionSatisfied",
+            "conflict",
+            "mergeQueued"
+          ],
+          "additionalProperties": false
+        },
+        "rubric": {
+          "anyOf": [
+            {
+              "$ref": "tierRubric.json"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ontology": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "concepts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "$ref": "id.json"
+                      },
+                      "contextId": {
+                        "$ref": "id.json"
+                      },
+                      "name": {
+                        "$ref": "text.json"
+                      },
+                      "meaning": {
+                        "$ref": "text.json"
+                      },
+                      "importance": {
+                        "type": "string",
+                        "enum": [
+                          "low",
+                          "medium",
+                          "high",
+                          "unknown"
+                        ]
+                      },
+                      "evidence": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "evidence.json"
+                        }
+                      },
+                      "sourceVerdict": {
+                        "type": "string",
+                        "enum": [
+                          "stated",
+                          "inferred",
+                          "conflicting",
+                          "unconfirmed"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "meaning",
+                      "importance",
+                      "evidence",
+                      "sourceVerdict"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "relations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "$ref": "id.json"
+                      },
+                      "to": {
+                        "$ref": "id.json"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "hasPart",
+                          "refersTo",
+                          "correspondsTo"
+                        ]
+                      },
+                      "meaning": {
+                        "$ref": "text.json"
+                      },
+                      "evidence": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "evidence.json"
+                        }
+                      },
+                      "sourceVerdict": {
+                        "type": "string",
+                        "enum": [
+                          "stated",
+                          "inferred",
+                          "conflicting",
+                          "unconfirmed"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to",
+                      "kind",
+                      "meaning",
+                      "evidence",
+                      "sourceVerdict"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "businessModel": {
+                  "$ref": "businessModel.json"
+                },
+                "turtle": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "concepts",
+                "relations"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "request": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "body": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "body"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "behaviors": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "scenarioId": {
+                "$ref": "id.json"
+              },
+              "criterion": {
+                "type": "string"
+              },
+              "expectedOutcome": {
+                "type": "string"
+              },
+              "unexecuted": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "scenarioId",
+              "criterion",
+              "expectedOutcome"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "remainingMs": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 28800000
+        }
+      },
+      "required": [
+        "kind",
+        "snapshot",
+        "pull",
+        "rubric",
+        "ontology",
+        "request",
+        "behaviors",
+        "remainingMs"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "check"
+        },
+        "snapshot": {
+          "$ref": "runtimeSnapshot.json"
+        },
+        "checks": {
+          "minItems": 1,
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "$ref": "check.json"
+          }
+        },
+        "tools": {
+          "$ref": "factoryTools.json"
+        },
+        "toolsTimeoutMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 600000
+        },
+        "remainingMs": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 28800000
+        }
+      },
+      "required": [
+        "kind",
+        "snapshot",
+        "checks",
+        "remainingMs"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

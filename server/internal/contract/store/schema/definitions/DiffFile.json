@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "DiffFile.json",
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string"
+    },
+    "previousPath": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "additions": {
+      "type": "number"
+    },
+    "deletions": {
+      "type": "number"
+    },
+    "patch": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "kind": {
+      "enum": [
+        "binary",
+        "generated",
+        "renamed",
+        "text",
+        "unknown"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "additions",
+    "deletions",
+    "kind",
+    "patch",
+    "path",
+    "previousPath"
+  ]
+}

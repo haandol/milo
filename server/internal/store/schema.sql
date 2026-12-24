@@ -1,0 +1,17 @@
+CREATE TABLE IF NOT EXISTS installation_fence (id INTEGER PRIMARY KEY, epoch BIGINT NOT NULL);
+INSERT INTO installation_fence(id,epoch) VALUES(1,0) ON CONFLICT (id) DO NOTHING;
+CREATE TABLE IF NOT EXISTS documents (
+  kind TEXT NOT NULL, id TEXT NOT NULL, project_id TEXT NOT NULL,
+  revision BIGINT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(kind,id)
+);
+CREATE TABLE IF NOT EXISTS revisions (
+  kind TEXT NOT NULL, id TEXT NOT NULL, revision BIGINT NOT NULL,
+  project_id TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(kind,id,revision)
+);
+CREATE TABLE IF NOT EXISTS audit (
+  sequence BIGINT PRIMARY KEY, project_id TEXT NOT NULL, actor_id TEXT NOT NULL,
+  action TEXT NOT NULL, target_id TEXT NOT NULL, at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS secrets (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, sealed TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS tokens (hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at BIGINT);
+CREATE TABLE IF NOT EXISTS leases (name TEXT PRIMARY KEY, owner TEXT NOT NULL, generation BIGINT NOT NULL, expires_at BIGINT NOT NULL);

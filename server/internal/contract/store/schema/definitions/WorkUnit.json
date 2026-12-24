@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "WorkUnit.json",
+  "description": "A proposed unit of work records responsibility and scope, never permission to dispatch it.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "contextId": {
+      "type": "string"
+    },
+    "responsibility": {
+      "type": "string"
+    },
+    "ruleIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "stepIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "handoffIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "allowedPaths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "realizations": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    },
+    "preconditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "Evidence.json"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "condition",
+          "evidence",
+          "stepId"
+        ]
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    },
+    "sourceVerdict": {
+      "$ref": "SourceVerdict.json"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "allowedPaths",
+    "contextId",
+    "evidence",
+    "handoffIds",
+    "id",
+    "preconditions",
+    "realizations",
+    "responsibility",
+    "ruleIds",
+    "sourceVerdict",
+    "stepIds"
+  ]
+}

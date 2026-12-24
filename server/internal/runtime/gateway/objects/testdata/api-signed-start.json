@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "operation": "start",
+  "workId": "expiry-test",
+  "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "input": {
+    "url": "https://milo-fixture.s3.ap-northeast-2.amazonaws.com/jobs/expiry-test/input.json?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=test-only%2F20261205%2Fap-northeast-2%2Fs3%2Faws4_request&X-Amz-Date=20261205T120234Z&X-Amz-Expires=32400&X-Amz-Signature=ea7d66323bb925f1235748b85fbc3b5a2a72733e04c67bedf424ef141eea2124&X-Amz-SignedHeaders=host&versionId=fixed-input-version&x-amz-checksum-mode=ENABLED&x-id=GetObject",
+    "sha256": "cfe724714df5e4423dbc3b0b65aa004a157ffda25280d205f97f1f7aefb0df57",
+    "bytes": 28,
+    "expiresAt": 1796504554000
+  },
+  "output": {
+    "url": "https://milo-fixture.s3.ap-northeast-2.amazonaws.com/",
+    "fields": {
+      "Content-Type": "application/json",
+      "bucket": "milo-fixture",
+      "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+      "X-Amz-Credential": "test-only/20261205/ap-northeast-2/s3/aws4_request",
+      "X-Amz-Date": "20261205T120236Z",
+      "key": "jobs/expiry-test/output.json",
+      "Policy": "eyJleHBpcmF0aW9uIjoiMjAyNi0xMi0wNVQyMTowMjozNloiLCJjb25kaXRpb25zIjpbWyJjb250ZW50LWxlbmd0aC1yYW5nZSIsMSw2NzEwODg2NF0sWyJlcSIsIiRDb250ZW50LVR5cGUiLCJhcHBsaWNhdGlvbi9qc29uIl0seyJDb250ZW50LVR5cGUiOiJhcHBsaWNhdGlvbi9qc29uIn0seyJidWNrZXQiOiJtaWxvLWZpeHR1cmUifSx7IlgtQW16LUFsZ29yaXRobSI6IkFXUzQtSE1BQy1TSEEyNTYifSx7IlgtQW16LUNyZWRlbnRpYWwiOiJ0ZXN0LW9ubHkvMjAyNjEyMDUvYXAtbm9ydGhlYXN0LTIvczMvYXdzNF9yZXF1ZXN0In0seyJYLUFtei1EYXRlIjoiMjAyNjEyMDVUMTIwMjM2WiJ9LHsia2V5Ijoiam9icy9leHBpcnktdGVzdC9vdXRwdXQuanNvbiJ9XX0=",
+      "X-Amz-Signature": "ac4fa4eb1147ac7139755dfaf200788366c5a2d89ee79d425898de71276fffc1"
+    },
+    "expiresAt": 1796504556000,
+    "maxBytes": 67108864
+  }
+}

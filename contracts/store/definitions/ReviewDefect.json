@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ReviewDefect.json",
+  "description": "A suspected defect that needs fixing; it keeps the pull request above low and is shown to reviewers, unless the\ncontrol service confirms the review's claim that it is pre-existing: already at the fixed base commit, and not\nadded, worsened or newly reached by the change. A confirmed pre-existing defect changes no tier; it is shown\napart and becomes discovered work. `title` and `preExisting` are absent on defects recorded before they existed,\nwhich count as the change's own.",
+  "type": "object",
+  "properties": {
+    "summary": {
+      "type": "string"
+    },
+    "path": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    },
+    "title": {
+      "type": "string"
+    },
+    "preExisting": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "evidence",
+    "path",
+    "summary"
+  ]
+}

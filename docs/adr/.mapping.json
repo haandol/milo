@@ -1,0 +1,238 @@
+{
+  "categories": {
+    "projects/connection": {
+      "feature": "Project connection and current permissions",
+      "adrs": [
+        {
+          "path": "docs/adr/projects/connection/0001-connection.md",
+          "status": "Accepted (2026-12-12)",
+          "summary": "Confirms separately the actual repository and branch of GitHub or AWS CodeCommit and the capabilities to read, publish, read CI, request reviewers and confirm approvals, and merge conditionally. CodeCommit is accessed by role delegation, and the builds of a registered CodeBuild project on the exact commit serve as CI. An administrator can register any member as a reviewer. A repository snapshot drops binary content, largest first, to fit within 48 MiB encoded, and fails with the reason if the text alone exceeds it. New GitLab connections are rejected."
+        }
+      ],
+      "dependsOn": []
+    },
+    "execution/operations": {
+      "feature": "Run state, budget, stop and recovery",
+      "adrs": [
+        {
+          "path": "docs/adr/execution/operations/0001-operations.md",
+          "status": "Accepted (2026-12-09)",
+          "summary": "Identifiers of requests, work, approvals, budgets and remote operations are stored persistently. The operator sets the installation's concurrent runs (default 10); when tokens over the last 24 hours reach the installation ceiling (default 400 million), new assignment stops and running work goes to retry wait instead of the next step. There is 1 write per logical change. Only the current conductor recorded for each run starts work and saves results. After a stop, new operations are blocked, and the actual outcome of remote operations already started continues to be confirmed. Work starts in ticket priority order, and infrastructure failures are retried at intervals of 10 seconds×2^(n−1), up to 5 minutes."
+        }
+      ],
+      "dependsOn": ["projects/connection"]
+    },
+    "projects/baseline": {
+      "feature": "Project baseline that preserves existing decisions",
+      "adrs": [
+        {
+          "path": "docs/adr/projects/baseline/0001-baseline.md",
+          "status": "Accepted (2026-12-12)",
+          "summary": "Confirms the installation, version and import capability of adr-writer and creates decision and harness candidates from all tracked files and existing guidance. Only candidates reviewed by a project administrator, at the actual repository version, are adopted as the baseline. When a request is waiting for analysis, a candidate for the current version is written automatically; a candidate without document changes, conflicts or unconfirmed items is updated automatically even when human commits are mixed in, but when the harness, decision documents or factory definition change outside Milo's changes, an administrator adopts it. The factory definition draft is run at the baseline commit in the same isolation as registered checks, and only the checks that passed go into MILO.md of the initialization PR."
+        }
+      ],
+      "dependsOn": ["projects/connection", "execution/operations"]
+    },
+    "projects/ontology": {
+      "feature": "Optional ontology that preserves business boundaries and evidence",
+      "adrs": [
+        {
+          "path": "docs/adr/projects/ontology/0001-ontology.md",
+          "status": "Accepted (2026-12-12)",
+          "summary": "Validates ontology-writer's business boundaries, rules, processes and handoffs and the evidence of the ADRs that realize them. The version adopted by an administrator is pinned to runs, and homonymous concepts, unconfirmed items, the previous model, and moved evidence versus changed meaning are preserved. When the baseline changes, it is re-evaluated before waiting requests, and a result where only locations changed is updated automatically. Business meaning is adopted by an administrator or a designated domain expert."
+        }
+      ],
+      "dependsOn": ["projects/baseline"]
+    },
+    "requests/intake": {
+      "feature": "Intake of authenticated events without duplicates",
+      "adrs": [
+        {
+          "path": "docs/adr/requests/intake/0001-intake.md",
+          "status": "Accepted (2026-12-08)",
+          "summary": "Accepts Jira, GitHub Issue, Linear and CloudWatch Alarm only through authenticated reads (no webhooks) and determines the source revision and duplicates. An ALARM of an alarm that has an unfinished request is joined to that request, and a connection to the installation's own alarm prefix is rejected. Milo's status comment and mapped status transitions are written to tickets whose write permission is confirmed, and changes that Milo wrote are not treated as new revisions. Tickets are selected by active and terminal states and required labels; tickets with work are reread (batched per polling-interval tick), and the work is stopped if the state is terminal and held if it is not active."
+        }
+      ],
+      "dependsOn": ["projects/connection"]
+    },
+    "requests/ticket-review": {
+      "feature": "Ticket review that sends to work only tickets whose success conditions and check methods are confirmed",
+      "adrs": [
+        {
+          "path": "docs/adr/requests/ticket-review/0001-ticket-review.md",
+          "status": "Accepted (2026-12-12)",
+          "summary": "A ticket request is analyzed by a ticket review in which the work model reads the repository. Intent and goals are never made up, and success conditions are organized and completed as scenarios and pre-merge check methods. When completion is needed, it asks only for the blanks the requester can answer; a business model that is not adopted is handled as waiting before the review, and evidence or input that Milo could not confirm as a retry without a verdict. When the ticket passes, it gets a label and is not analyzed again, and while the label is present, an edit is worked on at the reviewed revision without a review. Removing the label holds the request and then reviews it again."
+        }
+      ],
+      "dependsOn": [
+        "requests/intake",
+        "requests/analysis",
+        "requests/decision",
+        "execution/operations",
+        "platform/runtime",
+        "projects/ontology"
+      ]
+    },
+    "requests/analysis": {
+      "feature": "Evidence-based request classification and impact analysis",
+      "adrs": [
+        {
+          "path": "docs/adr/requests/analysis/0001-analysis.md",
+          "status": "Accepted (2026-12-12)",
+          "summary": "From the fixed request, source and adopted model, connects the responsibilities, rules, handoffs and verification scenarios of each business boundary, and sets for each required scenario a pre-merge check method based on repository evidence (missing success conditions are completed from the intent and goal). Ticket requests are analyzed by ticket review. A large request automatically creates up to 8 child requests, and out-of-scope findings up to 3 discovery requests."
+        }
+      ],
+      "dependsOn": ["projects/baseline", "projects/ontology"]
+    },
+    "requests/decision": {
+      "feature": "User confirmation of an exact ADR revision",
+      "adrs": [
+        {
+          "path": "docs/adr/requests/decision/0001-decision.md",
+          "status": "Accepted (2026-11-10)",
+          "summary": "The current requirement owner confirms only an exact revision that preserves the business boundaries, rules, handoffs, required scenarios and owning ADR. The same owning decision is reused or revised, unrelated approvals are kept, and the separate adoption conditions of the model and profile are observed."
+        }
+      ],
+      "dependsOn": ["requests/analysis"]
+    },
+    "execution/change": {
+      "feature": "Isolated Codex changes and actual development checks",
+      "adrs": [
+        {
+          "path": "docs/adr/execution/change/0001-change.md",
+          "status": "Proposed",
+          "summary": "Repeats plan → build → evaluation. The plan sets the interface and test method of each scenario, and an evaluation that does not know the code runs probes on the base commit and the candidate and chooses re-build or re-plan (up to 3 times). Work continues from checkpoints, with defaults of 20 rounds, 240 active minutes and 40 million tokens in total (the model gateway stops even work in progress at the remaining tokens, and reaching the limit ends it as limit exhausted) and 20 turns within a round; 5 minutes without output is a stall. Registered checks run on a network with only their own loopback, each within its time limit (default 15 minutes), and the next turn receives the end of the failed checks' output as data. Declared language tools are obtained with mise. When UI tests are on, the runner runs the UI steps written by the evaluator on the base and candidate apps prepared with after_create and a test account and leaves a report with a capture per step; the report does not change the verdict, PR eligibility or tier."
+        }
+      ],
+      "dependsOn": ["requests/analysis", "requests/decision", "execution/operations", "projects/profile"]
+    },
+    "execution/delivery": {
+      "feature": "Deliver one logical change as a PR without duplicates",
+      "adrs": [
+        {
+          "path": "docs/adr/execution/delivery/0001-delivery.md",
+          "status": "Accepted (2026-12-08)",
+          "summary": "The control service confirms current permissions, remote state and check evidence, delivers the `milo/` work branch and PR of the same logical change, and does not write to any other branch. When a remote response is uncertain, new writes of the same logical change are blocked until a lookup or an administrator's settlement determines the outcome."
+        }
+      ],
+      "dependsOn": ["execution/change", "projects/connection"]
+    },
+    "automation/policy": {
+      "feature": "PR review tier criteria activated with examples and separate verification",
+      "adrs": [
+        {
+          "path": "docs/adr/automation/policy/0001-policy.md",
+          "status": "Accepted (2026-12-02)",
+          "summary": "Proposes draft criteria for low (direct merge), medium (1 reviewer) and high (2 reviewers) from real PRs whose tier people marked. An administrator activates only a revision that has at least 1 case per decidable tier, separate from derivation and with its tier confirmed by a person, and 0 under-tiered or unconfirmed cases. The processing modes are manual review, display only and apply."
+        }
+      ],
+      "dependsOn": ["projects/connection", "projects/baseline"]
+    },
+    "automation/classification": {
+      "feature": "Multi-perspective review and review tier verdict of Milo PRs",
+      "adrs": [
+        {
+          "path": "docs/adr/automation/classification/0001-classification.md",
+          "status": "Accepted (2026-12-02)",
+          "summary": "Reviews a Milo PR from four perspectives, and the control service checks designated locations, new dependencies, new paths and similar implementations and sets the tier to the maximum across perspectives. Unconfirmed items and weakening changes are high, and weakening changes are not merged. low is the direct-merge category and remains only when every required scenario has execution evidence. A pre-existing defect confirmed at the base commit does not change the tier and becomes a discovery request. After a human commit, the PR is reviewed again."
+        }
+      ],
+      "dependsOn": ["automation/policy", "execution/delivery", "projects/ontology", "requests/analysis"]
+    },
+    "automation/merge": {
+      "feature": "Human approval per review tier and conditional merge",
+      "adrs": [
+        {
+          "path": "docs/adr/automation/merge/0001-merge.md",
+          "status": "Accepted (2026-12-04)",
+          "summary": "Counts the approvals each tier requires (low 0, medium 1, high 2, or the protection rule's number if larger) as approvals of the current head. In single-operator mode turned on by an administrator, the approval of a requester who is the only human administrator and reviewer counts as at most 1. In apply mode, a PR that is behind is updated with an integration commit, and required CI that still fails after 1 rerun per head opens a fix round. CI with differing results on the same head is recorded as flaky CI and not fixed. Weakening changes are not merged."
+        }
+      ],
+      "dependsOn": ["automation/classification", "projects/connection", "execution/delivery"]
+    },
+    "projects/profile": {
+      "feature": "Verified project profile and extensions",
+      "adrs": [
+        {
+          "path": "docs/adr/projects/profile/0001-profile.md",
+          "status": "Proposed",
+          "summary": "Bundles responsibilities, required inputs and outputs, handoffs, checks, stops and finite limits (rounds, active time, tokens) into a reviewed profile. The root MILO.md defines the product Milo loop and .milo/factory/MILO.md the factory Milo loop, with the same format and rules. Operating settings apply right away; the rest, the body and the default tension metrics (work completion rate ↔ cost) apply only when an administrator activates them, and a definition that Milo writes fills in every key with its default."
+        }
+      ],
+      "dependsOn": ["projects/connection"]
+    },
+    "platform/runtime": {
+      "feature": "AgentCore operating platform",
+      "adrs": [
+        {
+          "path": "docs/adr/platform/runtime/0001-managed-platform.md",
+          "status": "Accepted (2026-12-08)",
+          "summary": "A harness that can be deployed to any AWS account. It runs the loop without resident processes on Lambda, per-run Step Functions, Scheduler, AgentCore V2, DSQL, S3 and Cognito in one operating region. Shared resources are created when missing, one command installs and updates from a clean commit, and a platform update is rolled back when a key alarm fires. Canonical records are read ignoring unknown fields and written only in the current contract, so they remain readable after a rollback to the immediately previous release; they are backed up daily (35-day retention by default) and restored to a new cluster that is then adopted. Console login uses a password (14 characters or more) and mandatory TOTP in managed login. Control steps judge stalls, and only work sessions call the model."
+        }
+      ],
+      "dependsOn": []
+    },
+    "projects/evolution": {
+      "feature": "Session and workflow reviews and iterative improvement",
+      "adrs": [
+        {
+          "path": "docs/adr/projects/evolution/0001-evolution.md",
+          "status": "Accepted (2026-12-05)",
+          "summary": "Attaches a failure cause type to review findings, and the business model and ADRs are adopted by their owners per request. At each period of the active factory loop definition (.milo/factory/MILO.md), a pattern review bundles causes repeated 2 or more times into one improvement request and, through the same plan → build → evaluation as product requests (rerunning benchmark cases, 0 regressions and no weakening), opens a PR that improves MILO.md, the harness and checks. An administrator merges and activates it, and a revert is proposed if the cause recurs."
+        }
+      ],
+      "dependsOn": ["projects/ontology", "projects/profile", "execution/change"]
+    },
+    "platform/observability": {
+      "feature": "Software Factory dashboard and CloudWatch OpenTelemetry metrics",
+      "adrs": [
+        {
+          "path": "docs/adr/platform/observability/0001-observability.md",
+          "status": "Accepted (2026-12-08)",
+          "summary": "The canvas, run list and activity show the canonical state within 5 seconds. Metrics, spans and agent traces with metadata only are sent over OTLP and viewed in the Omni space, and the top metrics are queried with PromQL. EMF alarms notify through SNS of platform failures, stalls, waits for outcome confirmation, and 80% and 100% of daily tokens. A daily canary checks that a PR that passed checks appears within 6 hours and closes it without merging. At the end of each run, the estimated cost is fixed at the installation's unit prices and a run.cost log is written."
+        }
+      ],
+      "dependsOn": ["platform/runtime", "execution/operations"]
+    },
+    "projects/onboarding": {
+      "feature": "Factory preparation started by an agent from the repository",
+      "adrs": [
+        {
+          "path": "docs/adr/projects/onboarding/0001-onboarding.md",
+          "status": "Accepted (2026-12-08)",
+          "summary": "The Claude Code and Codex plugins of the Milo repository prepare the installation, delegated role, PR CI and factory definition draft in the target repository under the operator's confirmation, authenticate as the installation agent user with Cognito administrator authentication (the password and TOTP of the same secret), and create the project and connections through the existing API. The delegated role denies ref writes outside `milo/` work branches, so the base branch changes only by PR merge. The baseline validates the draft in isolation, and the agent performs only the actions on its allowlist."
+        }
+      ],
+      "dependsOn": [
+        "platform/runtime",
+        "projects/connection",
+        "projects/baseline",
+        "projects/profile",
+        "execution/change",
+        "execution/delivery"
+      ]
+    },
+    "platform/server-language": {
+      "feature": "Servers and installation tools that run on Go",
+      "dependsOn": ["platform/runtime"],
+      "adrs": [
+        {
+          "path": "docs/adr/platform/server-language/0001-server-language.md",
+          "status": "Proposed",
+          "summary": "Server-side code and the installation tool are Go. Lambdas are arm64 zips on the OS-only runtime (control steps that need git are arm64 images containing git), the work runtime is an arm64 image, and the installation tool is a release executable with a pinned checksum. The console, infrastructure and Lambda@Edge stay; while components move one by one, a single language-neutral definition owns the contract, and the full set of checks runs in local Docker."
+        }
+      ]
+    },
+    "platform/console-language": {
+      "feature": "The console in Korean and English",
+      "dependsOn": ["platform/server-language"],
+      "adrs": [
+        {
+          "path": "docs/adr/platform/console-language/0001-console-language.md",
+          "status": "Accepted (2026-12-24)",
+          "summary": "Each member reads the console in Korean or English: the choice is kept in the browser, else the browser's language decides, else English. Fixed console texts and server messages are shown in that language with the same values; records and API answers stay Korean, and text people and agents wrote is never translated. PR and ticket text Milo writes outside the console is unchanged."
+        }
+      ]
+    }
+  }
+}

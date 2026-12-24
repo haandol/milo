@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RunStatus.json",
+  "enum": [
+    "awaiting_external",
+    "awaiting_user",
+    "cancelled",
+    "completed",
+    "failed",
+    "queued",
+    "running",
+    "unknown"
+  ],
+  "type": "string"
+}

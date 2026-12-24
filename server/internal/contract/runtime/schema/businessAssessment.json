@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "businessAssessment.json",
+  "type": "object",
+  "properties": {
+    "sourceSha": {
+      "$ref": "text.json"
+    },
+    "scopeDigest": {
+      "$ref": "text.json"
+    },
+    "changeDigest": {
+      "$ref": "text.json"
+    },
+    "checkDigest": {
+      "$ref": "text.json"
+    },
+    "planRevision": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "probes": {
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+        "$ref": "evaluationProbe.json"
+      }
+    },
+    "receipts": {
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+        "$ref": "probeReceipt.json"
+      }
+    },
+    "verdict": {
+      "$ref": "evaluationVerdict.json"
+    }
+  },
+  "required": [
+    "sourceSha",
+    "scopeDigest",
+    "changeDigest",
+    "checkDigest",
+    "planRevision",
+    "probes",
+    "receipts"
+  ],
+  "additionalProperties": false
+}

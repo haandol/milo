@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "BusinessVerification.json",
+  "description": "Derived from actual file changes and trusted checks against the frozen business scenarios, never a model success flag.",
+  "type": "object",
+  "properties": {
+    "assessment": {
+      "$ref": "BusinessAssessment.json",
+      "description": "An evaluation phase's result. The evaluator never sees the code: it wrote the probes from the plan alone, and\nthe trusted runner ran them on the fixed base and the candidate and binds the receipts to the exact change."
+    },
+    "sourceSha": {
+      "type": "string"
+    },
+    "scopeDigest": {
+      "type": "string"
+    },
+    "changeDigest": {
+      "type": "string"
+    },
+    "checkDigest": {
+      "type": "string"
+    },
+    "profileDigest": {
+      "type": "string"
+    },
+    "verdict": {
+      "enum": [
+        "passed",
+        "unknown",
+        "violated"
+      ],
+      "type": "string"
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "sharedScope": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "contextIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "responsibility": {
+            "type": "string"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ruleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "contextIds",
+          "id",
+          "paths",
+          "responsibility",
+          "ruleIds"
+        ]
+      }
+    },
+    "workUnits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "contextId": {
+            "type": "string"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ruleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handoffIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "contextId",
+          "handoffIds",
+          "id",
+          "paths",
+          "ruleIds"
+        ]
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "criterion": {
+            "type": "string"
+          },
+          "input": {
+            "type": "string"
+          },
+          "expectedOutcome": {
+            "type": "string"
+          },
+          "ruleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handoffIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checkRefs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "enum": [
+              "failed",
+              "passed",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "CheckResult.json"
+            }
+          },
+          "behavior": {
+            "enum": [
+              "changed",
+              "preserved"
+            ],
+            "type": "string"
+          },
+          "evidence": {
+            "description": "Executed when a fixed probe's receipts prove the scenario; unexecuted when the evaluation accepted it\nwithout execution evidence because no plan could execute it, which leaves it unconfirmed for review.",
+            "enum": [
+              "executed",
+              "none",
+              "unexecuted"
+            ],
+            "type": "string"
+          },
+          "probe": {
+            "$ref": "ProbeReceipt.json",
+            "description": "The probe receipt the status rests on, with redacted output."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "checkRefs",
+          "checks",
+          "criterion",
+          "expectedOutcome",
+          "handoffIds",
+          "id",
+          "input",
+          "ruleIds",
+          "status"
+        ]
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "changeDigest",
+    "checkDigest",
+    "profileDigest",
+    "reasons",
+    "scenarios",
+    "scopeDigest",
+    "sharedScope",
+    "sourceSha",
+    "verdict",
+    "workUnits"
+  ]
+}

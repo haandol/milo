@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "UiSideRun.json",
+  "description": "One side's (base or candidate) start of its UI tests. Log and browser are untrusted text, account values masked.",
+  "type": "object",
+  "properties": {
+    "ran": {
+      "type": "boolean"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "browser_failed",
+            "not_ready",
+            "preparation_failed",
+            "seed_failed",
+            "seed_timed_out",
+            "time_exhausted",
+            "timed_out"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "preparation": {
+      "description": "The side workspace's `after_create`, when the profile has one; never one of the round's hooks.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "$ref": "HookResultStatus.json"
+            },
+            "durationMs": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "durationMs",
+            "status"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "log": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "browser": {
+      "type": [
+        "null",
+        "string"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "browser",
+    "log",
+    "preparation",
+    "ran",
+    "reason"
+  ]
+}

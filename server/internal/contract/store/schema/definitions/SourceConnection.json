@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "SourceConnection.json",
+  "type": "object",
+  "properties": {
+    "provider": {
+      "$ref": "Provider.json"
+    },
+    "origin": {
+      "type": "string"
+    },
+    "repository": {
+      "type": "string"
+    },
+    "repositoryId": {
+      "type": "string"
+    },
+    "cloneUrl": {
+      "type": "string"
+    },
+    "branch": {
+      "type": "string"
+    },
+    "credentialId": {
+      "type": "string"
+    },
+    "capabilities": {
+      "$ref": "Capabilities.json"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "branch",
+    "capabilities",
+    "cloneUrl",
+    "credentialId",
+    "origin",
+    "provider",
+    "repository",
+    "repositoryId"
+  ]
+}

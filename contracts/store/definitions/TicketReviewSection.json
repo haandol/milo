@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TicketReviewSection.json",
+  "description": "What a ticket review section says, read back only to recover a review whose record Milo lost: the verdict, the\nseal and the machine-readable record of its items and scenarios, null when the section carries none. The seal\nbinds the reviewed content's digest, the verdict, that record and the ticket under the installation's own key,\nso only a section Milo wrote for this very content, verdict, record and ticket is taken back.",
+  "type": "object",
+  "properties": {
+    "status": {
+      "$ref": "TicketReviewStatus.json"
+    },
+    "seal": {
+      "type": "string"
+    },
+    "payload": {
+      "type": [
+        "null",
+        "string"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "payload",
+    "seal",
+    "status"
+  ]
+}

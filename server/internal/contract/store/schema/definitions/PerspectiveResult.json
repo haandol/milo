@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "PerspectiveResult.json",
+  "type": "object",
+  "properties": {
+    "tier": {
+      "$ref": "PerspectiveTier.json"
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "conditions": {
+      "description": "Conditions of the active rubric and the actual values they were compared with.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "conditions",
+    "evidence",
+    "reasons",
+    "tier"
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Analysis.json",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "$ref": "RequestKind.json"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "affectedPaths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "checkCandidates": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    },
+    "importance": {
+      "$ref": "Importance.json"
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "contractChanges": {
+      "type": "boolean"
+    },
+    "baselineId": {
+      "type": "string"
+    },
+    "sourceSha": {
+      "type": "string"
+    },
+    "ontologyId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "requestRevision": {
+      "type": "number"
+    },
+    "workScope": {
+      "$ref": "WorkScope.json",
+      "description": "Absent on historical records. New candidates without scope remain incomplete."
+    },
+    "discrepancies": {
+      "type": "array",
+      "items": {
+        "$ref": "ContractDiscrepancy.json"
+      }
+    },
+    "otherRepositories": {
+      "description": "Repositories outside the connected project that the request also needs, as the analysis reported them.\nAny entry keeps the request waiting for clarification; it never widens the project's repository access.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "subtasks": {
+      "description": "A proposed split into dependent child requests; the controller validates it and may discard it.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "goal": {
+            "type": "string"
+          },
+          "dependsOn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "dependsOn",
+          "goal",
+          "key",
+          "title"
+        ]
+      }
+    },
+    "discoveries": {
+      "description": "Work found outside the request's scope, which becomes discovered requests.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "summary",
+          "title"
+        ]
+      }
+    },
+    "baselineRevision": {
+      "description": "Canonical revisions are recorded by the controller, never accepted from candidate output.",
+      "type": "number"
+    },
+    "ontologyRevision": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "requestSourceRevision": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "affectedPaths",
+    "baselineId",
+    "checkCandidates",
+    "contractChanges",
+    "evidence",
+    "importance",
+    "kind",
+    "ontologyId",
+    "requestRevision",
+    "sourceSha",
+    "summary",
+    "uncertainties"
+  ]
+}

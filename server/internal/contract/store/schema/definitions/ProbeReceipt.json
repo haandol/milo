@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ProbeReceipt.json",
+  "description": "What the runner observed running one fixed probe, identified by its digest, on the base and the candidate.",
+  "type": "object",
+  "properties": {
+    "scenarioId": {
+      "type": "string"
+    },
+    "digest": {
+      "type": "string"
+    },
+    "base": {
+      "$ref": "ProbeOutcome.json"
+    },
+    "candidate": {
+      "$ref": "ProbeOutcome.json"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "base",
+    "candidate",
+    "digest",
+    "scenarioId"
+  ]
+}

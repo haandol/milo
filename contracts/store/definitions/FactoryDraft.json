@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FactoryDraft.json",
+  "description": "A factory definition an administrator submitted for a project whose branch may have none yet. It is untrusted\ninput and has no effect of its own: only a baseline run verifies it, and only the `MILO.md` an administrator\nmerges through the reviewed initialization pull request becomes a profile candidate.",
+  "type": "object",
+  "properties": {
+    "text": {
+      "description": "The definition text, front matter and body, as submitted.",
+      "type": "string"
+    },
+    "digest": {
+      "description": "sha256 of `text`.",
+      "type": "string"
+    },
+    "submittedBy": {
+      "description": "Who submitted this revision.",
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "createdAt",
+    "digest",
+    "id",
+    "projectId",
+    "revision",
+    "submittedBy",
+    "text",
+    "updatedAt"
+  ]
+}

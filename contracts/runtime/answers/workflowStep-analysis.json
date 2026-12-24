@@ -1,0 +1,1898 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "candidate": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "analysis"
+            },
+            "analysis": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "bug",
+                    "feature",
+                    "contract_change",
+                    "no_change",
+                    "clarification"
+                  ]
+                },
+                "summary": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100000
+                },
+                "affectedPaths": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "checkCandidates": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100000
+                  }
+                },
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2000
+                          },
+                          {
+                            "type": "string",
+                            "const": "milo://request"
+                          }
+                        ]
+                      },
+                      "digest": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100000
+                      },
+                      "quote": {
+                        "type": "string",
+                        "maxLength": 4000
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "digest",
+                      "quote"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "importance": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "unknown"
+                  ]
+                },
+                "uncertainties": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100000
+                  }
+                },
+                "contractChanges": {
+                  "type": "boolean"
+                },
+                "workScope": {
+                  "type": "object",
+                  "properties": {
+                    "contexts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          },
+                          "meaning": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          },
+                          "evidence": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "milo://request"
+                                    }
+                                  ]
+                                },
+                                "digest": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100000
+                                },
+                                "quote": {
+                                  "type": "string",
+                                  "maxLength": 4000
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "digest",
+                                "quote"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "sourceVerdict": {
+                            "type": "string",
+                            "enum": [
+                              "stated",
+                              "inferred",
+                              "conflicting",
+                              "unconfirmed"
+                            ]
+                          },
+                          "responsibility": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "meaning",
+                          "evidence",
+                          "sourceVerdict",
+                          "responsibility"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "rules": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          },
+                          "meaning": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          },
+                          "evidence": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "milo://request"
+                                    }
+                                  ]
+                                },
+                                "digest": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100000
+                                },
+                                "quote": {
+                                  "type": "string",
+                                  "maxLength": 4000
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "digest",
+                                "quote"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "sourceVerdict": {
+                            "type": "string",
+                            "enum": [
+                              "stated",
+                              "inferred",
+                              "conflicting",
+                              "unconfirmed"
+                            ]
+                          },
+                          "contextId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "realizations": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "milo://request"
+                                    }
+                                  ]
+                                },
+                                "digest": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100000
+                                },
+                                "quote": {
+                                  "type": "string",
+                                  "maxLength": 4000
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "digest",
+                                "quote"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "unresolvedReason": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "stepIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "meaning",
+                          "evidence",
+                          "sourceVerdict",
+                          "contextId",
+                          "realizations",
+                          "unresolvedReason",
+                          "stepIds"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          },
+                          "meaning": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          },
+                          "evidence": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "milo://request"
+                                    }
+                                  ]
+                                },
+                                "digest": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100000
+                                },
+                                "quote": {
+                                  "type": "string",
+                                  "maxLength": 4000
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "digest",
+                                "quote"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "sourceVerdict": {
+                            "type": "string",
+                            "enum": [
+                              "stated",
+                              "inferred",
+                              "conflicting",
+                              "unconfirmed"
+                            ]
+                          },
+                          "contextId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "realizations": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "milo://request"
+                                    }
+                                  ]
+                                },
+                                "digest": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100000
+                                },
+                                "quote": {
+                                  "type": "string",
+                                  "maxLength": 4000
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "digest",
+                                "quote"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "unresolvedReason": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "processId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "inputs": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100000
+                            }
+                          },
+                          "outputs": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100000
+                            }
+                          },
+                          "predecessors": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          },
+                          "ruleIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "meaning",
+                          "evidence",
+                          "sourceVerdict",
+                          "contextId",
+                          "realizations",
+                          "unresolvedReason",
+                          "processId",
+                          "inputs",
+                          "outputs",
+                          "predecessors",
+                          "ruleIds"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "handoffs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          },
+                          "meaning": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          },
+                          "evidence": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "milo://request"
+                                    }
+                                  ]
+                                },
+                                "digest": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100000
+                                },
+                                "quote": {
+                                  "type": "string",
+                                  "maxLength": 4000
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "digest",
+                                "quote"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "sourceVerdict": {
+                            "type": "string",
+                            "enum": [
+                              "stated",
+                              "inferred",
+                              "conflicting",
+                              "unconfirmed"
+                            ]
+                          },
+                          "contextId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "realizations": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "milo://request"
+                                    }
+                                  ]
+                                },
+                                "digest": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100000
+                                },
+                                "quote": {
+                                  "type": "string",
+                                  "maxLength": 4000
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "digest",
+                                "quote"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "unresolvedReason": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "fromStepId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "toStepId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "eventId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "policyId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "condition": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "meaning",
+                          "evidence",
+                          "sourceVerdict",
+                          "contextId",
+                          "realizations",
+                          "unresolvedReason",
+                          "fromStepId",
+                          "toStepId",
+                          "eventId",
+                          "policyId",
+                          "condition"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "coverage": {
+                      "type": "object",
+                      "properties": {
+                        "contexts": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "complete",
+                                "not_applicable",
+                                "unknown"
+                              ]
+                            },
+                            "reason": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100000
+                            },
+                            "evidence": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "path": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 2000
+                                      },
+                                      {
+                                        "type": "string",
+                                        "const": "milo://request"
+                                      }
+                                    ]
+                                  },
+                                  "digest": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100000
+                                  },
+                                  "quote": {
+                                    "type": "string",
+                                    "maxLength": 4000
+                                  }
+                                },
+                                "required": [
+                                  "path",
+                                  "digest",
+                                  "quote"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "reason",
+                            "evidence"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "rules": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "complete",
+                                "not_applicable",
+                                "unknown"
+                              ]
+                            },
+                            "reason": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100000
+                            },
+                            "evidence": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "path": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 2000
+                                      },
+                                      {
+                                        "type": "string",
+                                        "const": "milo://request"
+                                      }
+                                    ]
+                                  },
+                                  "digest": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100000
+                                  },
+                                  "quote": {
+                                    "type": "string",
+                                    "maxLength": 4000
+                                  }
+                                },
+                                "required": [
+                                  "path",
+                                  "digest",
+                                  "quote"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "reason",
+                            "evidence"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "flows": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "complete",
+                                "not_applicable",
+                                "unknown"
+                              ]
+                            },
+                            "reason": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100000
+                            },
+                            "evidence": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "path": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 2000
+                                      },
+                                      {
+                                        "type": "string",
+                                        "const": "milo://request"
+                                      }
+                                    ]
+                                  },
+                                  "digest": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100000
+                                  },
+                                  "quote": {
+                                    "type": "string",
+                                    "maxLength": 4000
+                                  }
+                                },
+                                "required": [
+                                  "path",
+                                  "digest",
+                                  "quote"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "reason",
+                            "evidence"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "handoffs": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "complete",
+                                "not_applicable",
+                                "unknown"
+                              ]
+                            },
+                            "reason": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100000
+                            },
+                            "evidence": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "path": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 2000
+                                      },
+                                      {
+                                        "type": "string",
+                                        "const": "milo://request"
+                                      }
+                                    ]
+                                  },
+                                  "digest": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100000
+                                  },
+                                  "quote": {
+                                    "type": "string",
+                                    "maxLength": 4000
+                                  }
+                                },
+                                "required": [
+                                  "path",
+                                  "digest",
+                                  "quote"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "reason",
+                            "evidence"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "contexts",
+                        "rules",
+                        "flows",
+                        "handoffs"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "basis": {
+                      "type": "string",
+                      "enum": [
+                        "ontology",
+                        "source"
+                      ]
+                    },
+                    "concepts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          },
+                          "meaning": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          },
+                          "evidence": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "milo://request"
+                                    }
+                                  ]
+                                },
+                                "digest": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100000
+                                },
+                                "quote": {
+                                  "type": "string",
+                                  "maxLength": 4000
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "digest",
+                                "quote"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "sourceVerdict": {
+                            "type": "string",
+                            "enum": [
+                              "stated",
+                              "inferred",
+                              "conflicting",
+                              "unconfirmed"
+                            ]
+                          },
+                          "contextId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "importance": {
+                            "type": "string",
+                            "enum": [
+                              "low",
+                              "medium",
+                              "high",
+                              "unknown"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "meaning",
+                          "evidence",
+                          "sourceVerdict",
+                          "contextId",
+                          "importance"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "workUnits": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "contextId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "responsibility": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          },
+                          "ruleIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          },
+                          "stepIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          },
+                          "handoffIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          },
+                          "allowedPaths": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2000
+                            }
+                          },
+                          "realizations": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "milo://request"
+                                    }
+                                  ]
+                                },
+                                "digest": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100000
+                                },
+                                "quote": {
+                                  "type": "string",
+                                  "maxLength": 4000
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "digest",
+                                "quote"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "preconditions": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "stepId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "condition": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100000
+                                },
+                                "evidence": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "path": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 2000
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "milo://request"
+                                          }
+                                        ]
+                                      },
+                                      "digest": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100000
+                                      },
+                                      "quote": {
+                                        "type": "string",
+                                        "maxLength": 4000
+                                      }
+                                    },
+                                    "required": [
+                                      "path",
+                                      "digest",
+                                      "quote"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "stepId",
+                                "condition",
+                                "evidence"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "evidence": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "milo://request"
+                                    }
+                                  ]
+                                },
+                                "digest": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100000
+                                },
+                                "quote": {
+                                  "type": "string",
+                                  "maxLength": 4000
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "digest",
+                                "quote"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "sourceVerdict": {
+                            "type": "string",
+                            "enum": [
+                              "stated",
+                              "inferred",
+                              "conflicting",
+                              "unconfirmed"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "contextId",
+                          "responsibility",
+                          "ruleIds",
+                          "stepIds",
+                          "handoffIds",
+                          "allowedPaths",
+                          "realizations",
+                          "preconditions",
+                          "evidence",
+                          "sourceVerdict"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "sharedScope": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "responsibility": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          },
+                          "contextIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          },
+                          "ruleIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          },
+                          "allowedPaths": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2000
+                            }
+                          },
+                          "evidence": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "milo://request"
+                                    }
+                                  ]
+                                },
+                                "digest": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100000
+                                },
+                                "quote": {
+                                  "type": "string",
+                                  "maxLength": 4000
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "digest",
+                                "quote"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "sourceVerdict": {
+                            "type": "string",
+                            "enum": [
+                              "stated",
+                              "inferred",
+                              "conflicting",
+                              "unconfirmed"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "responsibility",
+                          "contextIds",
+                          "ruleIds",
+                          "allowedPaths",
+                          "evidence",
+                          "sourceVerdict"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "scenarios": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "request",
+                              "supplemented"
+                            ]
+                          },
+                          "criterion": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          },
+                          "input": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          },
+                          "expectedOutcome": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          },
+                          "behavior": {
+                            "type": "string",
+                            "enum": [
+                              "changed",
+                              "preserved"
+                            ]
+                          },
+                          "ruleIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          },
+                          "handoffIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          },
+                          "checkRefs": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          },
+                          "evidence": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "milo://request"
+                                    }
+                                  ]
+                                },
+                                "digest": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100000
+                                },
+                                "quote": {
+                                  "type": "string",
+                                  "maxLength": 4000
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "digest",
+                                "quote"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "verification": {
+                            "type": "object",
+                            "properties": {
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "request",
+                                  "supplemented"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "registered_check",
+                                  "new_test",
+                                  "required_ci",
+                                  "not_checkable"
+                                ]
+                              },
+                              "detail": {
+                                "type": "string",
+                                "maxLength": 4000
+                              },
+                              "evidence": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "path": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 2000
+                                        },
+                                        {
+                                          "type": "string",
+                                          "const": "milo://request"
+                                        }
+                                      ]
+                                    },
+                                    "digest": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 100000
+                                    },
+                                    "quote": {
+                                      "type": "string",
+                                      "maxLength": 4000
+                                    }
+                                  },
+                                  "required": [
+                                    "path",
+                                    "digest",
+                                    "quote"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "source",
+                              "kind",
+                              "detail",
+                              "evidence"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "source",
+                          "criterion",
+                          "input",
+                          "expectedOutcome",
+                          "ruleIds",
+                          "handoffIds",
+                          "checkRefs",
+                          "evidence",
+                          "verification"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "importanceEvidence": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000
+                              },
+                              {
+                                "type": "string",
+                                "const": "milo://request"
+                              }
+                            ]
+                          },
+                          "digest": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          },
+                          "quote": {
+                            "type": "string",
+                            "maxLength": 4000
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "digest",
+                          "quote"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "uncertainties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100000
+                      }
+                    }
+                  },
+                  "required": [
+                    "contexts",
+                    "rules",
+                    "steps",
+                    "handoffs",
+                    "coverage",
+                    "basis",
+                    "concepts",
+                    "workUnits",
+                    "sharedScope",
+                    "scenarios",
+                    "importanceEvidence",
+                    "uncertainties"
+                  ],
+                  "additionalProperties": false
+                },
+                "discrepancies": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "scenarioId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "ruleIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      },
+                      "expected": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100000
+                      },
+                      "actual": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100000
+                      },
+                      "contract": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "path": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 2000
+                                },
+                                {
+                                  "type": "string",
+                                  "const": "milo://request"
+                                }
+                              ]
+                            },
+                            "digest": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100000
+                            },
+                            "quote": {
+                              "type": "string",
+                              "maxLength": 4000
+                            }
+                          },
+                          "required": [
+                            "path",
+                            "digest",
+                            "quote"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "evidence": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "path": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 2000
+                                },
+                                {
+                                  "type": "string",
+                                  "const": "milo://request"
+                                }
+                              ]
+                            },
+                            "digest": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100000
+                            },
+                            "quote": {
+                              "type": "string",
+                              "maxLength": 4000
+                            }
+                          },
+                          "required": [
+                            "path",
+                            "digest",
+                            "quote"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "scenarioId",
+                      "ruleIds",
+                      "expected",
+                      "actual",
+                      "contract",
+                      "evidence"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "otherRepositories": {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "subtasks": {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "goal": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000
+                      },
+                      "dependsOn": {
+                        "maxItems": 20,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                        }
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "title",
+                      "goal",
+                      "dependsOn"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "discoveries": {
+                  "maxItems": 10,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "summary": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "summary"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "ticketReview": {
+                  "type": "object",
+                  "properties": {
+                    "intent": {
+                      "type": "object",
+                      "properties": {
+                        "present": {
+                          "type": "boolean"
+                        },
+                        "text": {
+                          "type": "string",
+                          "maxLength": 4000
+                        }
+                      },
+                      "required": [
+                        "present",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "goal": {
+                      "type": "object",
+                      "properties": {
+                        "present": {
+                          "type": "boolean"
+                        },
+                        "text": {
+                          "type": "string",
+                          "maxLength": 4000
+                        }
+                      },
+                      "required": [
+                        "present",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "kpi": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "ticket",
+                            "supplemented",
+                            "none"
+                          ]
+                        },
+                        "text": {
+                          "type": "string",
+                          "maxLength": 4000
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "tension": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "ticket",
+                            "supplemented",
+                            "none"
+                          ]
+                        },
+                        "text": {
+                          "type": "string",
+                          "maxLength": 4000
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "intent",
+                    "goal",
+                    "kpi",
+                    "tension"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "kind",
+                "summary",
+                "affectedPaths",
+                "checkCandidates",
+                "evidence",
+                "importance",
+                "uncertainties",
+                "contractChanges"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "analysis"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000
+          }
+        },
+        "required": [
+          "id",
+          "summary"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "candidate",
+    "artifacts"
+  ],
+  "additionalProperties": false
+}

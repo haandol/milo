@@ -1,0 +1,1646 @@
+{
+  "now": 1900000000000,
+  "budgets": [
+    {
+      "name": "own budget",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false,
+        "budget": {
+          "id": "b",
+          "limits": {
+            "activeMs": 1,
+            "rounds": 1
+          }
+        }
+      },
+      "budget": {
+        "id": "b",
+        "limits": {
+          "activeMs": 1,
+          "rounds": 1
+        }
+      }
+    },
+    {
+      "name": "request",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "budget": {
+        "id": "request:q",
+        "limits": {
+          "activeMs": 600000,
+          "rounds": 3
+        }
+      }
+    },
+    {
+      "name": "no request",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": null,
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "budget": {
+        "id": "source:p:change:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "activeMs": 600000,
+          "rounds": 3
+        }
+      }
+    },
+    {
+      "name": "empty request",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "budget": {
+        "id": "source:p:change:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "activeMs": 600000,
+          "rounds": 3
+        }
+      }
+    },
+    {
+      "name": "absent request",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "budget": {
+        "id": "source:p:change:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "activeMs": 600000,
+          "rounds": 3
+        }
+      }
+    },
+    {
+      "name": "analysis without request",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "analysis",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": null,
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "budget": {
+        "id": "source:p:analysis:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "activeMs": 600000,
+          "rounds": 3
+        }
+      }
+    }
+  ],
+  "usages": [
+    {
+      "name": "nothing used",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "runs": [
+        {
+          "id": "r",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 0,
+          "activeSince": null,
+          "rounds": 0,
+          "phase": "building",
+          "cancelRequested": false
+        }
+      ],
+      "usage": {
+        "value": {
+          "activeMs": 0,
+          "rounds": 0
+        }
+      },
+      "usedUp": {
+        "value": false
+      }
+    },
+    {
+      "name": "sums the members of the allowance with live time",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 1000,
+        "activeSince": null,
+        "rounds": 1,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "runs": [
+        {
+          "id": "a",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 1000,
+          "activeSince": null,
+          "rounds": 1,
+          "phase": "building",
+          "cancelRequested": false
+        },
+        {
+          "id": "b",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 2000,
+          "activeSince": 1899999995000,
+          "rounds": 2,
+          "phase": "building",
+          "cancelRequested": false
+        },
+        {
+          "id": "c",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 7,
+          "activeSince": 1900000005000,
+          "rounds": 1,
+          "phase": "building",
+          "cancelRequested": false
+        }
+      ],
+      "usage": {
+        "value": {
+          "activeMs": 8007,
+          "rounds": 4
+        }
+      },
+      "usedUp": {
+        "value": true
+      }
+    },
+    {
+      "name": "leaves out other allowances and projects",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "runs": [
+        {
+          "id": "a",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 100,
+          "activeSince": null,
+          "rounds": 1,
+          "phase": "building",
+          "cancelRequested": false
+        },
+        {
+          "id": "b",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "other",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 200,
+          "activeSince": null,
+          "rounds": 1,
+          "phase": "building",
+          "cancelRequested": false
+        },
+        {
+          "id": "c",
+          "projectId": "other",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 300,
+          "activeSince": null,
+          "rounds": 1,
+          "phase": "building",
+          "cancelRequested": false
+        },
+        {
+          "id": "d",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 400,
+          "activeSince": null,
+          "rounds": 1,
+          "phase": "building",
+          "cancelRequested": false,
+          "budget": {
+            "id": "request:q",
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          }
+        },
+        {
+          "id": "e",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 500,
+          "activeSince": null,
+          "rounds": 1,
+          "phase": "building",
+          "cancelRequested": false,
+          "budget": {
+            "id": "b",
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          }
+        }
+      ],
+      "usage": {
+        "value": {
+          "activeMs": 500,
+          "rounds": 2
+        }
+      },
+      "usedUp": {
+        "value": false
+      }
+    },
+    {
+      "name": "the source allowance of runs without a request",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": null,
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "runs": [
+        {
+          "id": "a",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": null,
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 100,
+          "activeSince": null,
+          "rounds": 1,
+          "phase": "building",
+          "cancelRequested": false
+        },
+        {
+          "id": "b",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 200,
+          "activeSince": null,
+          "rounds": 1,
+          "phase": "building",
+          "cancelRequested": false
+        },
+        {
+          "id": "c",
+          "projectId": "p",
+          "kind": "analysis",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": null,
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 300,
+          "activeSince": null,
+          "rounds": 1,
+          "phase": "building",
+          "cancelRequested": false
+        },
+        {
+          "id": "d",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "requestId": null,
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 400,
+          "activeSince": null,
+          "rounds": 1,
+          "phase": "building",
+          "cancelRequested": false
+        }
+      ],
+      "usage": {
+        "value": {
+          "activeMs": 300,
+          "rounds": 2
+        }
+      },
+      "usedUp": {
+        "value": false
+      }
+    },
+    {
+      "name": "negative active time",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "runs": [
+        {
+          "id": "r",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": -1,
+          "activeSince": null,
+          "rounds": 0,
+          "phase": "building",
+          "cancelRequested": false
+        }
+      ],
+      "usage": {
+        "error": "budget_exhausted"
+      },
+      "usedUp": {
+        "error": "budget_exhausted"
+      }
+    },
+    {
+      "name": "fractional rounds",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "runs": [
+        {
+          "id": "r",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 0,
+          "activeSince": null,
+          "rounds": 1.5,
+          "phase": "building",
+          "cancelRequested": false
+        }
+      ],
+      "usage": {
+        "error": "budget_exhausted"
+      },
+      "usedUp": {
+        "error": "budget_exhausted"
+      }
+    },
+    {
+      "name": "negative rounds",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "runs": [
+        {
+          "id": "r",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 0,
+          "activeSince": null,
+          "rounds": -1,
+          "phase": "building",
+          "cancelRequested": false
+        }
+      ],
+      "usage": {
+        "error": "budget_exhausted"
+      },
+      "usedUp": {
+        "error": "budget_exhausted"
+      }
+    },
+    {
+      "name": "unreadable member of another allowance",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "runs": [
+        {
+          "id": "r",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "x",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 0,
+          "activeSince": null,
+          "rounds": -1,
+          "phase": "building",
+          "cancelRequested": false
+        }
+      ],
+      "usage": {
+        "value": {
+          "activeMs": 0,
+          "rounds": 0
+        }
+      },
+      "usedUp": {
+        "value": false
+      }
+    },
+    {
+      "name": "active time used up",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "runs": [
+        {
+          "id": "r",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 600000,
+          "activeSince": null,
+          "rounds": 0,
+          "phase": "building",
+          "cancelRequested": false
+        }
+      ],
+      "usage": {
+        "value": {
+          "activeMs": 600000,
+          "rounds": 0
+        }
+      },
+      "usedUp": {
+        "value": true
+      }
+    },
+    {
+      "name": "live time uses the allowance up",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "runs": [
+        {
+          "id": "r",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 590000,
+          "activeSince": 1899999990000,
+          "rounds": 0,
+          "phase": "building",
+          "cancelRequested": false
+        }
+      ],
+      "usage": {
+        "value": {
+          "activeMs": 600000,
+          "rounds": 0
+        }
+      },
+      "usedUp": {
+        "value": true
+      }
+    },
+    {
+      "name": "rounds used up",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "runs": [
+        {
+          "id": "r",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 0,
+          "activeSince": null,
+          "rounds": 3,
+          "phase": "building",
+          "cancelRequested": false
+        }
+      ],
+      "usage": {
+        "value": {
+          "activeMs": 0,
+          "rounds": 3
+        }
+      },
+      "usedUp": {
+        "value": true
+      }
+    },
+    {
+      "name": "rounds used up while evaluating",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "evaluating",
+        "cancelRequested": false
+      },
+      "runs": [
+        {
+          "id": "r",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 0,
+          "activeSince": null,
+          "rounds": 3,
+          "phase": "building",
+          "cancelRequested": false
+        }
+      ],
+      "usage": {
+        "value": {
+          "activeMs": 0,
+          "rounds": 3
+        }
+      },
+      "usedUp": {
+        "value": false
+      }
+    },
+    {
+      "name": "rounds used up without a phase",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "cancelRequested": false
+      },
+      "runs": [
+        {
+          "id": "r",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 0,
+          "activeSince": null,
+          "rounds": 3,
+          "phase": "building",
+          "cancelRequested": false
+        }
+      ],
+      "usage": {
+        "value": {
+          "activeMs": 0,
+          "rounds": 3
+        }
+      },
+      "usedUp": {
+        "value": true
+      }
+    },
+    {
+      "name": "rounds used up by analysis",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "analysis",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "runs": [
+        {
+          "id": "r",
+          "projectId": "p",
+          "kind": "analysis",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 0,
+          "activeSince": null,
+          "rounds": 3,
+          "phase": "building",
+          "cancelRequested": false
+        }
+      ],
+      "usage": {
+        "value": {
+          "activeMs": 0,
+          "rounds": 3
+        }
+      },
+      "usedUp": {
+        "value": false
+      }
+    },
+    {
+      "name": "rounds left",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "runs": [
+        {
+          "id": "r",
+          "projectId": "p",
+          "kind": "change",
+          "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "requestId": "q",
+          "profile": {
+            "limits": {
+              "activeMs": 600000,
+              "rounds": 3
+            }
+          },
+          "activeMs": 599999,
+          "activeSince": null,
+          "rounds": 2,
+          "phase": "building",
+          "cancelRequested": false
+        }
+      ],
+      "usage": {
+        "value": {
+          "activeMs": 599999,
+          "rounds": 2
+        }
+      },
+      "usedUp": {
+        "value": false
+      }
+    }
+  ],
+  "ended": [
+    {
+      "name": "inactive",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 1000,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "ended": {
+        "activeMs": 1000,
+        "activeSince": null
+      },
+      "record": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 1000,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      }
+    },
+    {
+      "name": "active",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 1000,
+        "activeSince": 1899999997500,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "ended": {
+        "activeMs": 3500,
+        "activeSince": null
+      },
+      "record": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 3500,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      }
+    },
+    {
+      "name": "active from a later time",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 1000,
+        "activeSince": 1900000002500,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "ended": {
+        "activeMs": 1000,
+        "activeSince": null
+      },
+      "record": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 1000,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      }
+    }
+  ],
+  "cancellations": [
+    {
+      "name": "first request",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false
+      },
+      "plain": {
+        "cancelRequested": true,
+        "cancelRequestedAt": 1900000000000,
+        "stoppedByHold": false
+      },
+      "hold": {
+        "cancelRequested": true,
+        "cancelRequestedAt": 1900000000000,
+        "stoppedByHold": true
+      },
+      "record": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": true,
+        "cancelRequestedAt": 1900000000000,
+        "stoppedByHold": true
+      }
+    },
+    {
+      "name": "repeated request keeps its time",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": true,
+        "cancelRequestedAt": 1899999970000
+      },
+      "plain": {
+        "cancelRequested": true,
+        "cancelRequestedAt": 1899999970000,
+        "stoppedByHold": false
+      },
+      "hold": {
+        "cancelRequested": true,
+        "cancelRequestedAt": 1899999970000,
+        "stoppedByHold": false
+      },
+      "record": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": true,
+        "cancelRequestedAt": 1899999970000,
+        "stoppedByHold": false
+      }
+    },
+    {
+      "name": "repeated request without its time",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": true,
+        "cancelRequestedAt": null
+      },
+      "plain": {
+        "cancelRequested": true,
+        "cancelRequestedAt": 1900000000000,
+        "stoppedByHold": false
+      },
+      "hold": {
+        "cancelRequested": true,
+        "cancelRequestedAt": 1900000000000,
+        "stoppedByHold": false
+      },
+      "record": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": true,
+        "cancelRequestedAt": 1900000000000,
+        "stoppedByHold": false
+      }
+    },
+    {
+      "name": "repeated request with an absent time",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": true
+      },
+      "plain": {
+        "cancelRequested": true,
+        "cancelRequestedAt": 1900000000000,
+        "stoppedByHold": false
+      },
+      "hold": {
+        "cancelRequested": true,
+        "cancelRequestedAt": 1900000000000,
+        "stoppedByHold": false
+      },
+      "record": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": true,
+        "cancelRequestedAt": 1900000000000,
+        "stoppedByHold": false
+      }
+    },
+    {
+      "name": "an earlier time of no request",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": false,
+        "cancelRequestedAt": 1899999970000
+      },
+      "plain": {
+        "cancelRequested": true,
+        "cancelRequestedAt": 1900000000000,
+        "stoppedByHold": false
+      },
+      "hold": {
+        "cancelRequested": true,
+        "cancelRequestedAt": 1900000000000,
+        "stoppedByHold": true
+      },
+      "record": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": true,
+        "cancelRequestedAt": 1900000000000,
+        "stoppedByHold": true
+      }
+    },
+    {
+      "name": "after a hold",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": true,
+        "cancelRequestedAt": 1899999999999,
+        "stoppedByHold": true
+      },
+      "plain": {
+        "cancelRequested": true,
+        "cancelRequestedAt": 1899999999999,
+        "stoppedByHold": false
+      },
+      "hold": {
+        "cancelRequested": true,
+        "cancelRequestedAt": 1899999999999,
+        "stoppedByHold": true
+      },
+      "record": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": true,
+        "cancelRequestedAt": 1899999999999,
+        "stoppedByHold": true
+      }
+    },
+    {
+      "name": "after another stop",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": true,
+        "cancelRequestedAt": 1899999999999,
+        "stoppedByHold": false
+      },
+      "plain": {
+        "cancelRequested": true,
+        "cancelRequestedAt": 1899999999999,
+        "stoppedByHold": false
+      },
+      "hold": {
+        "cancelRequested": true,
+        "cancelRequestedAt": 1899999999999,
+        "stoppedByHold": false
+      },
+      "record": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": true,
+        "cancelRequestedAt": 1899999999999,
+        "stoppedByHold": false
+      }
+    },
+    {
+      "name": "after a stop of no recorded cause",
+      "run": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": true,
+        "cancelRequestedAt": 1899999999999
+      },
+      "plain": {
+        "cancelRequested": true,
+        "cancelRequestedAt": 1899999999999,
+        "stoppedByHold": false
+      },
+      "hold": {
+        "cancelRequested": true,
+        "cancelRequestedAt": 1899999999999,
+        "stoppedByHold": false
+      },
+      "record": {
+        "id": "r",
+        "projectId": "p",
+        "kind": "change",
+        "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "q",
+        "profile": {
+          "limits": {
+            "activeMs": 600000,
+            "rounds": 3
+          }
+        },
+        "activeMs": 0,
+        "activeSince": null,
+        "rounds": 0,
+        "phase": "building",
+        "cancelRequested": true,
+        "cancelRequestedAt": 1899999999999,
+        "stoppedByHold": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "probeReceipt.json",
+  "type": "object",
+  "properties": {
+    "scenarioId": {
+      "$ref": "id.json"
+    },
+    "digest": {
+      "$ref": "text.json"
+    },
+    "base": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "passed",
+            "failed",
+            "unknown"
+          ]
+        },
+        "exitCode": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "output": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "status",
+        "exitCode",
+        "output"
+      ],
+      "additionalProperties": false
+    },
+    "candidate": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "passed",
+            "failed",
+            "unknown"
+          ]
+        },
+        "exitCode": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "output": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "status",
+        "exitCode",
+        "output"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "scenarioId",
+    "digest",
+    "base",
+    "candidate"
+  ],
+  "additionalProperties": false
+}

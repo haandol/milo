@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TicketSnapshot.json",
+  "description": "A request's original ticket as last read; kept for selection, ordering and reconciliation.",
+  "type": "object",
+  "properties": {
+    "identifier": {
+      "description": "The human-readable key such as `ABC-123`.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "state": {
+      "description": "The provider's state name, spelled as the provider spells it.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "labels": {
+      "description": "Normalized: trimmed, lowercase, without blanks or duplicates.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "priority": {
+      "description": "Lower is more urgent; 1 to 4 sort first.",
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "createdAt": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "observedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "createdAt",
+    "identifier",
+    "labels",
+    "observedAt",
+    "priority",
+    "state"
+  ]
+}

@@ -1,0 +1,74 @@
+// Running the AWS CLI, the CDK CLI and local tools for the installation command, without a shell.
+import { spawn } from 'node:child_process'
+import { ROOT } from '../common.mjs'
+
+/**
+ * Run a program; resolves with its standard output, rejects when it fails or outlives `timeout`. With `errors`,
+ * its standard error is kept on the rejection as `errors` instead of being shown.
+ */
+export function command(program, args, { env, capture = true, errors = false, timeout = 1_800_000 } = {}) {
+  return new Promise((done, fail) => {
+    const child = spawn(program, args, {
+      cwd: ROOT,
+      env: { ...process.env, ...env },
+      stdio: capture ? ['ignore', 'pipe', errors ? 'pipe' : 'inherit'] : 'inherit',
+    })
+    let output = ''
+    let errorOutput = ''
+    child.stdout?.setEncoding('utf8').on('data', (chunk) => (output += chunk))
+    child.stderr?.setEncoding('utf8').on('data', (chunk) => (errorOutput += chunk))
+    const timer = setTimeout(() => child.kill('SIGTERM'), timeout)
+    child.on('error', (error) => {
+      clearTimeout(timer)
+      fail(error)
+    })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      if (code === 0) done(output)
+      else
+        fail(
+          Object.assign(new Error(`${program} ${args.slice(0, 3).join(' ')} failed`), { errors: errorOutput })
+        )
+    })
+  })
+}
+
+export const pause = (ms) => new Promise((done) => setTimeout(done, ms))
+
+/** What the AWS CLI reports when the named resource does not exist. */
+export const NOT_FOUND = /NotFound|NoSuch|DoesNotExist|\(404\)|does not exist/
+
+/** The AWS and CDK calls of one run: against AWS, or against a local emulator's endpoint. */
+export function clients(emulator) {
+  const env = emulator
+    ? { AWS_ENDPOINT_URL: emulator, AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test', AWS_PAGER: '' }
+    : { AWS_PAGER: '' }
+  return {
+    env,
+    aws: async (...parts) =>
+      JSON.parse((await command('aws', [...parts, '--output', 'json'], { env })) || 'null'),
+    // A read that must answer quickly, such as a service a Region may lack: short timeouts and one retry.
+    probe: async (...parts) =>
+      JSON.parse(
+        (await command(
+          'aws',
+          [...parts, '--output', 'json', '--cli-connect-timeout', '5', '--cli-read-timeout', '20'],
+          { env: { ...env, AWS_MAX_ATTEMPTS: '2' }, timeout: 120_000 }
+        )) || 'null'
+      ),
+    // A read of something that may be gone: null when AWS answers that it does not exist.
+    find: async (...parts) => {
+      try {
+        return JSON.parse(
+          (await command('aws', [...parts, '--output', 'json'], { env, errors: true })) || 'null'
+        )
+      } catch (error) {
+        if (NOT_FOUND.test(error.errors ?? '')) return null
+        process.stderr.write(error.errors ?? '')
+        throw error
+      }
+    },
+    cdk: (...parts) =>
+      command('pnpm', ['--filter', '@milo/infra', 'exec', 'cdk', ...parts], { env, capture: false }),
+  }
+}

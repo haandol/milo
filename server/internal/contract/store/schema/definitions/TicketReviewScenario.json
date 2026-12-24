@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TicketReviewScenario.json",
+  "description": "One required scenario of a review: a success condition of the ticket with its pre-merge check method, as the\nanalysis that reviewed the ticket accepted it. `source` says whether the ticket states it or the review\nsupplemented it from the intent and goal.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "criterion": {
+      "type": "string"
+    },
+    "input": {
+      "type": "string"
+    },
+    "expectedOutcome": {
+      "type": "string"
+    },
+    "behavior": {
+      "anyOf": [
+        {
+          "enum": [
+            "changed",
+            "preserved"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source": {
+      "enum": [
+        "request",
+        "supplemented"
+      ],
+      "type": "string"
+    },
+    "verification": {
+      "description": "The pre-merge check method, and whether the ticket states it or the review supplemented it.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "enum": [
+            "request",
+            "supplemented"
+          ],
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "ScenarioVerificationKind.json"
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "detail",
+        "kind",
+        "source"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "behavior",
+    "criterion",
+    "expectedOutcome",
+    "id",
+    "input",
+    "source",
+    "verification"
+  ]
+}

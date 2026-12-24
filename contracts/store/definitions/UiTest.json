@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "UiTest.json",
+  "description": "The UI test an evaluator wrote for one scenario, from the plan alone. With an account the runner first signs in\nas it through the administrator's declared login. Review evidence only: it never decides a scenario.",
+  "type": "object",
+  "properties": {
+    "scenarioId": {
+      "type": "string"
+    },
+    "account": {
+      "type": "string"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "UiStep.json"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "scenarioId",
+    "steps"
+  ]
+}

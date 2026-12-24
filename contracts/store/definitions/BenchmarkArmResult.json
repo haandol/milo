@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "BenchmarkArmResult.json",
+  "type": "object",
+  "properties": {
+    "status": {
+      "enum": [
+        "failed",
+        "passed",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "runId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "rounds": {
+      "type": "number"
+    },
+    "activeMs": {
+      "type": "number"
+    },
+    "tokens": {
+      "type": [
+        "null",
+        "number"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "activeMs",
+    "rounds",
+    "runId",
+    "status",
+    "tokens"
+  ]
+}

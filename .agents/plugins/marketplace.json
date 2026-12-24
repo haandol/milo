@@ -1,0 +1,20 @@
+{
+  "name": "milo",
+  "interface": {
+    "displayName": "Milo"
+  },
+  "plugins": [
+    {
+      "name": "milo",
+      "source": {
+        "source": "local",
+        "path": "./plugins/milo"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

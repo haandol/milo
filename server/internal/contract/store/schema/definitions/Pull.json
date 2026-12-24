@@ -1,0 +1,546 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Pull.json",
+  "type": "object",
+  "properties": {
+    "mergeOperationKey": {
+      "type": "string"
+    },
+    "runId": {
+      "type": "string"
+    },
+    "logicalKey": {
+      "type": "string"
+    },
+    "remote": {
+      "$ref": "RemotePull.json"
+    },
+    "testedHeadSha": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "publishedHeadSha": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "developmentPassed": {
+      "type": "boolean"
+    },
+    "tierJudgment": {
+      "description": "The review tier of the current remote state; null or absent while none is established.",
+      "anyOf": [
+        {
+          "$ref": "PullTierJudgment.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tierBasis": {
+      "description": "Inputs of the current judgment, so a floor change is synthesized again without a new review.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "review": {
+              "anyOf": [
+                {
+                  "$ref": "ReviewRevision.json"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "assessment": {
+              "description": "Validated review output; null when the review produced none.",
+              "anyOf": [
+                {
+                  "$ref": "PullReview.json"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "stopped": {
+              "description": "Why the review or the re-check could not start or finish (exhausted, cancelled, stopped).",
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "rubric": {
+              "anyOf": [
+                {
+                  "$ref": "ActiveRubric.json"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "facts": {
+              "$ref": "TierFacts.json"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "assessment",
+            "facts",
+            "review",
+            "rubric",
+            "stopped"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tierFloor": {
+      "description": "A human raise that stays the minimum tier while the pull request is open.",
+      "anyOf": [
+        {
+          "$ref": "TierFloor.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tierLabel": {
+      "description": "The Milo tier label Milo confirmed on the provider; null or absent when none.",
+      "anyOf": [
+        {
+          "enum": [
+            "high",
+            "low",
+            "medium"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tierComment": {
+      "description": "The one Milo tier comment and the digest of the body Milo confirmed there; `shows` is true while that\nbody shows a tier and false once it says no tier applies.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            },
+            "shows": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "id"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "publishedHeads": {
+      "description": "Every head Milo itself published on this branch. A commit of the head outside this list is a human\ncommit: it needs a re-check and re-review, and its author's approval does not count.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "provedHeadSha": {
+      "description": "The head whose change the delivered run's own scenario results prove: the head its publication produced.\nA head Milo integrated or repaired afterwards is a different change with no scenario results until\nprobes run on it, like a person's commit.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "reviewRequest": {
+      "description": "The reviewer request Milo confirmed on the provider for one head and tier.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "headSha": {
+              "type": "string"
+            },
+            "tier": {
+              "$ref": "ReviewTier.json"
+            },
+            "identities": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "digest": {
+              "type": "string"
+            },
+            "ruleOnly": {
+              "description": "True for a CodeCommit hold that set only the approval rule and named nobody in a comment; a judgment's\nrequest of the same rule still names its reviewers.",
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "headSha",
+            "identities",
+            "tier"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "providerReview": {
+      "description": "What Milo's confirmed reviewer requests leave on the provider, across heads since a push keeps them: the\nidentities Milo asked for and has not withdrawn, and on CodeCommit the count of Milo's approval rule,\nwhose pool is exactly those identities (null on GitHub). Null or absent while Milo has none there.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "identities": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "required": {
+              "type": [
+                "null",
+                "number"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "identities",
+            "required"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ruleFreeHeadSha": {
+      "description": "CodeCommit only: the head whose judged tier needed no approval, so Milo left it without an approval rule\nof its own; a later request of Milo's replaces it. Like a request of the head, it is the judged rule the\nhead keeps while that judgment stands or its review stopped; once an input change voids the judgment, the\nhead is held until it is judged again.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "voidedRuleHeadSha": {
+      "description": "CodeCommit only: the head whose judgment a rubric revision's activation, pause or archive voided, so the\nrule Milo set or left out for it (see `ruleFreeHeadSha`, `reviewRequest`), even one of the high tier's\ncount, is no longer the rule it keeps: until Milo's next rule of the head is recorded, it is held like a\nhead that is not judged. A judgment any other input change voids drops its judged rule the same way\nwithout a mark, while a hold of the high tier's count stays (see `Automation.unheld`).",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "approvals": {
+      "description": "Qualified approvals Milo counted for the current head when it last decided about merging.",
+      "anyOf": [
+        {
+          "$ref": "ApprovalCount.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "integratedBase": {
+      "description": "The target commit Milo last integrated into the branch; absent means the delivered run's base.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "ciReruns": {
+      "description": "Heads whose failed required CI Milo already re-ran once.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ciRerun": {
+      "description": "The one CI re-run Milo sent for the latest re-run head: the failed required checks it asked for, the\nexecution each one replaced, and the checks the provider re-ran, as it answered or a read-back showed;\n`rerun` stays null while that is unclear.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "headSha": {
+              "type": "string"
+            },
+            "names": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replaced": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              }
+            },
+            "rerun": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "headSha",
+            "names",
+            "replaced",
+            "rerun"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ciFlaky": {
+      "description": "Required CI whose results disagreed on one head (the latest 20 kept): a check Milo re-ran after it failed\n(`first`) that a later read of the same head showed passed in another execution (`rerun`). One record per\nhead and check; a new head starts without any, and no CI repair round opens for a check flaky on the\ncurrent head.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "headSha": {
+            "type": "string"
+          },
+          "first": {
+            "enum": [
+              "failed",
+              "passed",
+              "pending",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "rerun": {
+            "enum": [
+              "failed",
+              "passed",
+              "pending",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "at": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "at",
+          "first",
+          "headSha",
+          "name",
+          "rerun"
+        ]
+      }
+    },
+    "ciRepairs": {
+      "description": "Heads for which Milo already opened a CI repair round, one per head and failure.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ciRepair": {
+      "description": "Why Milo leaves the current head's failing required CI to people.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "headSha": {
+              "type": "string"
+            },
+            "state": {
+              "description": "`outcome_unknown` while a Milo commit on the pull request waits for its outcome to be read back;\n`paused` while its request does not stand behind the change, such as while it is held.",
+              "enum": [
+                "exhausted",
+                "human_commits",
+                "outcome_unknown",
+                "paused",
+                "unresolved"
+              ],
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "headSha",
+            "reason",
+            "state"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "mergedBy": {
+      "description": "Who merged the pull request as Milo observed it: Milo through its own merge admission, or a person on the\nprovider. `required` is the approvals the merged head's current judgment required and `approved` the\nqualified approvals Milo counted for that head; null when there was no judgment or no readable count.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "by": {
+              "enum": [
+                "milo",
+                "person"
+              ],
+              "type": "string"
+            },
+            "required": {
+              "type": [
+                "null",
+                "number"
+              ]
+            },
+            "approved": {
+              "type": [
+                "null",
+                "number"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "approved",
+            "by",
+            "required"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "landing": {
+      "description": "Why Milo could not integrate the target into this pull request, for the current head.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "headSha": {
+              "type": "string"
+            },
+            "state": {
+              "description": "`outcome_unknown` while a Milo commit on the pull request waits for its outcome to be read back;\n`paused` while its request does not stand behind the change, such as while it is held.",
+              "enum": [
+                "exhausted",
+                "human_commits",
+                "outcome_unknown",
+                "paused",
+                "unresolved"
+              ],
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "headSha",
+            "reason",
+            "state"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "mergeState": {
+      "enum": [
+        "blocked",
+        "ci_waiting",
+        "integration_needed",
+        "merged",
+        "not_requested",
+        "queued",
+        "review_waiting",
+        "reviewer_shortage",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "mergeReasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "createdAt",
+    "developmentPassed",
+    "id",
+    "logicalKey",
+    "mergeReasons",
+    "mergeState",
+    "projectId",
+    "publishedHeadSha",
+    "remote",
+    "revision",
+    "runId",
+    "testedHeadSha",
+    "updatedAt"
+  ]
+}

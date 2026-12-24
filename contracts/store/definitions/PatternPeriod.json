@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "PatternPeriod.json",
+  "description": "One period of a project's pattern review, recorded whether or not a model ran. `evaluating`: the reviews of\nthe period's ended requests are running; the period ends once they all have, also while an earlier\nimprovement is still in progress. `nothing`: no request ended and no earlier finding carries over, so no\nmodel was called. `collected`: requests ended or earlier findings carry over, but no cause recurred in\nenough different requests with findings not yet reviewed; they carry over. `started`: one pattern review\nof every recurring cause began. `waiting`: an earlier improvement was still in progress, so the period's\nfindings were collected and no pattern review started.",
+  "type": "object",
+  "properties": {
+    "trigger": {
+      "description": "`schedule`: a slot of the schedule. `administrator`: an administrator started it apart from the schedule.",
+      "enum": [
+        "administrator",
+        "schedule"
+      ],
+      "type": "string"
+    },
+    "from": {
+      "description": "The previous period's end, or null for the first one.",
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "to": {
+      "type": "number"
+    },
+    "requestIds": {
+      "description": "Requests whose work ended within the period.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "outcome": {
+      "enum": [
+        "collected",
+        "evaluating",
+        "nothing",
+        "started",
+        "waiting"
+      ],
+      "type": "string"
+    },
+    "evaluated": {
+      "description": "The reviews of ended requests this period ran, so every ended request is evaluated.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unevaluated": {
+      "description": "Reviews of ended requests their allowance or admission did not let run; they stay unjudged.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unevaluatedReasons": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Why each of those reviews could not run."
+    },
+    "excluded": {
+      "description": "Findings of the period's ended requests that the pattern left out, and why: a cause whose remedy is not\nthe execution method, or a finding an improvement in progress or activated already held.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "reviewId": {
+            "type": "string"
+          },
+          "findingId": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "cause": {
+            "enum": [
+              "environment_gap",
+              "evaluation_inaccurate",
+              "incidental",
+              "instruction_ignored",
+              "knowledge_gap",
+              "requirement_unclear",
+              "workflow_inefficient"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "cause",
+          "findingId",
+          "reason",
+          "requestId",
+          "reviewId"
+        ]
+      }
+    },
+    "evaluatedRevisions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      },
+      "description": "The revision of each review this period asked for; a review revised since is evaluated again."
+    },
+    "reviewId": {
+      "description": "The pattern review the period started.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "recurrences": {
+      "description": "How each activated improvement batch has done since its activation.",
+      "type": "array",
+      "items": {
+        "$ref": "ImprovementRecurrence.json"
+      }
+    },
+    "evaluationReviews": {
+      "description": "Evaluation-inaccurate findings the period sent to the administrator's evaluation-case review, each with\nthe kept evaluation cases of its request it concerns. The administrator decides whether to archive them.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "reviewId": {
+            "type": "string"
+          },
+          "findingId": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "scenarioIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "caseIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "caseIds",
+          "findingId",
+          "requestId",
+          "reviewId",
+          "scenarioIds",
+          "summary"
+        ]
+      }
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "createdAt",
+    "evaluated",
+    "from",
+    "id",
+    "outcome",
+    "projectId",
+    "requestIds",
+    "reviewId",
+    "revision",
+    "to",
+    "trigger",
+    "unevaluated",
+    "updatedAt"
+  ]
+}

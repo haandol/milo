@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "PullTierJudgment.json",
+  "description": "A tier judgment fixed for one exact remote state and its review inputs; any change makes it stale.",
+  "type": "object",
+  "properties": {
+    "fingerprint": {
+      "type": "string"
+    },
+    "headSha": {
+      "type": "string"
+    },
+    "at": {
+      "type": "number"
+    },
+    "status": {
+      "enum": [
+        "judged",
+        "stopped"
+      ],
+      "type": "string"
+    },
+    "judged": {
+      "$ref": "ReviewTier.json",
+      "description": "The synthesized tier before a human floor."
+    },
+    "tier": {
+      "$ref": "ReviewTier.json",
+      "description": "The tier in force: the judged tier raised to the human floor."
+    },
+    "requiredApprovals": {
+      "enum": [
+        0,
+        1,
+        2
+      ],
+      "type": "number"
+    },
+    "perspectives": {
+      "type": "object",
+      "properties": {
+        "verification": {
+          "$ref": "PerspectiveResult.json"
+        },
+        "business": {
+          "$ref": "PerspectiveResult.json"
+        },
+        "complexity": {
+          "$ref": "PerspectiveResult.json"
+        },
+        "novelty": {
+          "$ref": "PerspectiveResult.json"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "business",
+        "complexity",
+        "novelty",
+        "verification"
+      ]
+    },
+    "fixed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "$ref": "FixedCategory.json"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "category",
+          "paths",
+          "reasons"
+        ]
+      }
+    },
+    "extraHigh": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "paths"
+        ]
+      }
+    },
+    "weakening": {
+      "description": "A weakening change is high and never merged by Milo; a person merges it manually.",
+      "type": "object",
+      "properties": {
+        "weakens": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "reasons",
+        "weakens"
+      ]
+    },
+    "defects": {
+      "type": "array",
+      "items": {
+        "$ref": "ReviewDefect.json"
+      }
+    },
+    "fastLane": {
+      "description": "The fast lane whose every condition holds, when the pull request is low.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "unknownOnly": {
+      "description": "High only because a perspective is unknown.",
+      "type": "boolean"
+    },
+    "floor": {
+      "anyOf": [
+        {
+          "$ref": "TierFloor.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rubric": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "revision"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "review": {
+      "anyOf": [
+        {
+          "$ref": "ReviewRevision.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "verificationStrength": {
+      "$ref": "VerificationStrength.json",
+      "description": "The facts' verification strength, shown to reviewers with why it kept the verification perspective above low,\nif it did. Absent when the facts have none."
+    },
+    "preExistingDefects": {
+      "description": "The review's pre-existing defects whose every quote the control service found in the head's file and in the\nbase commit's file of the same path. They change no tier, are shown apart from `defects` and become\ndiscovered work. Absent when there are none.",
+      "type": "array",
+      "items": {
+        "$ref": "ReviewDefect.json"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "at",
+    "defects",
+    "extraHigh",
+    "fastLane",
+    "fingerprint",
+    "fixed",
+    "floor",
+    "headSha",
+    "judged",
+    "perspectives",
+    "reasons",
+    "requiredApprovals",
+    "review",
+    "rubric",
+    "status",
+    "tier",
+    "unknownOnly",
+    "weakening"
+  ]
+}

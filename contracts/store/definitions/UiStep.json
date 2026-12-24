@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "UiStep.json",
+  "description": "One declared UI test step; the runner drives the browser by the step, and a page never runs the step's code.",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "goto"
+        },
+        "route": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "route"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "click"
+        },
+        "target": {
+          "$ref": "UiTarget.json"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "target"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "fill"
+        },
+        "target": {
+          "$ref": "UiTarget.json"
+        },
+        "value": {
+          "$ref": "UiValue.json"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "target",
+        "value"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "press"
+        },
+        "key": {
+          "$ref": "UiKey.json"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "key"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "waitFor"
+        },
+        "target": {
+          "$ref": "UiTarget.json"
+        },
+        "state": {
+          "enum": [
+            "hidden",
+            "visible"
+          ],
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "state",
+        "target"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "expect"
+        },
+        "assert": {
+          "$ref": "UiAssert.json"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "assert"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "screenshot"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "label"
+      ]
+    }
+  ]
+}

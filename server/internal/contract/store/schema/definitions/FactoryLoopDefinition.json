@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FactoryLoopDefinition.json",
+  "description": "A factory loop definition a project's `.milo/factory/MILO.md` yielded, active once an administrator chose it.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "source": {
+      "$ref": "FactorySource.json"
+    },
+    "parentId": {
+      "description": "The definition active when this one was built: the one it inherits omitted keys from.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    },
+    "schedule": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "unit": {
+              "enum": [
+                "day",
+                "month",
+                "week"
+              ],
+              "type": "string"
+            },
+            "time": {
+              "description": "Local time of day, `HH:MM`.",
+              "type": "string"
+            },
+            "timezone": {
+              "type": "string"
+            },
+            "weekday": {
+              "description": "For `week`: 0 is Sunday, 6 is Saturday.",
+              "type": "number"
+            },
+            "monthDay": {
+              "description": "For `month`: 1 to 28, so every month has the day.",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "time",
+            "timezone",
+            "unit"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "limits": {
+      "$ref": "Limits.json"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "DevelopmentCheck.json"
+      }
+    },
+    "agent": {
+      "type": "object",
+      "properties": {
+        "maxTurns": {
+          "description": "Turns one round may take on the same Codex thread.",
+          "type": "number"
+        },
+        "retryBackoffMaxMs": {
+          "description": "The cap of the exponential wait before an infrastructure retry.",
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "hooks": {
+      "type": "object",
+      "properties": {
+        "afterCreate": {
+          "type": "string"
+        },
+        "beforeRun": {
+          "type": "string"
+        },
+        "afterRun": {
+          "type": "string"
+        },
+        "beforeRemove": {
+          "type": "string"
+        },
+        "timeoutMs": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "properties": {
+        "goal": {
+          "enum": [
+            "ci_first_pass",
+            "completion_rate"
+          ],
+          "type": "string"
+        },
+        "tension": {
+          "enum": [
+            "cost",
+            "rounds"
+          ],
+          "type": "string"
+        },
+        "windowDays": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "goal",
+        "tension",
+        "windowDays"
+      ],
+      "description": "The loop's tension pair; absent means `DEFAULT_METRICS`."
+    },
+    "instructions": {
+      "description": "The body: a strict template over the improvement request (`issue`) and `attempt`; empty for the default.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "checks",
+    "createdAt",
+    "id",
+    "instructions",
+    "limits",
+    "name",
+    "parentId",
+    "projectId",
+    "revision",
+    "schedule",
+    "source",
+    "updatedAt"
+  ]
+}

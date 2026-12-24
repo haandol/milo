@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scenarioVerification.json",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string",
+      "enum": [
+        "request",
+        "supplemented"
+      ]
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "registered_check",
+        "new_test",
+        "required_ci",
+        "not_checkable"
+      ]
+    },
+    "detail": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "evidence.json"
+      }
+    }
+  },
+  "required": [
+    "source",
+    "kind",
+    "detail",
+    "evidence"
+  ],
+  "additionalProperties": false
+}

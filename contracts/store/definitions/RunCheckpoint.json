@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RunCheckpoint.json",
+  "description": "The accepted progress a change run carries between rounds: the base commit plus `changes`. Only a round\nthe control service accepted within the approved scope, with its termination confirmed, becomes one; an\ninfrastructure failure leaves it as it was.",
+  "type": "object",
+  "properties": {
+    "round": {
+      "description": "The round whose result this is.",
+      "type": "number"
+    },
+    "digest": {
+      "type": "string"
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "FileChange.json"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "changes",
+    "digest",
+    "round"
+  ]
+}

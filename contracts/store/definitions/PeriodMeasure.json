@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "PeriodMeasure.json",
+  "description": "Measures of the requests merged within one window; null where they cannot be established.",
+  "type": "object",
+  "properties": {
+    "mergedRequests": {
+      "type": "number"
+    },
+    "roundsPerMerged": {
+      "description": "Rounds a merged request took on average.",
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "ciFirstPass": {
+      "description": "The share of merged requests whose required external CI passed on the first head Milo published,\nwithout a Milo re-run or repair, among those where that can be established; null when none can.",
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "ciUnknown": {
+      "description": "Merged requests whose first CI result cannot be established; they are left out of the share.",
+      "type": "number"
+    },
+    "tension": {
+      "$ref": "TensionMeasure.json",
+      "description": "The factory loop's tension pair over the same window, its own work counted into the cost."
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "ciFirstPass",
+    "mergedRequests",
+    "roundsPerMerged",
+    "tension"
+  ]
+}

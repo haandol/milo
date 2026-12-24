@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "SharedWorkScope.json",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "responsibility": {
+      "type": "string"
+    },
+    "contextIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ruleIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "allowedPaths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    },
+    "sourceVerdict": {
+      "$ref": "SourceVerdict.json"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "allowedPaths",
+    "contextIds",
+    "evidence",
+    "id",
+    "responsibility",
+    "ruleIds",
+    "sourceVerdict"
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "BusinessHandoff.json",
+  "type": "object",
+  "properties": {
+    "fromStepId": {
+      "type": "string"
+    },
+    "toStepId": {
+      "type": "string"
+    },
+    "eventId": {
+      "type": "string"
+    },
+    "policyId": {
+      "type": "string"
+    },
+    "condition": {
+      "type": "string"
+    },
+    "contextId": {
+      "type": "string"
+    },
+    "realizations": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    },
+    "unresolvedReason": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "meaning": {
+      "type": "string"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    },
+    "sourceVerdict": {
+      "$ref": "SourceVerdict.json"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "condition",
+    "contextId",
+    "eventId",
+    "evidence",
+    "fromStepId",
+    "id",
+    "meaning",
+    "name",
+    "policyId",
+    "realizations",
+    "sourceVerdict",
+    "toStepId",
+    "unresolvedReason"
+  ]
+}

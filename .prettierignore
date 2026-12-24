@@ -1,0 +1,27 @@
+pnpm-lock.yaml
+docs/prd/
+docs/adr/concepts.md
+docs/adr/authoring-rules.md
+docs/adr/structure.md
+docs/adr/README.md
+docs/adr/decision-log.template.md
+node_modules/
+dist/
+.milo/
+.local/
+test-results/
+playwright-report/
+.adr-review/
+**/cdk.out/
+**/cdk.out.ci/
+# CDK writes its context file itself (cdk acknowledge, lookups) in its own layout.
+**/cdk.context.json
+plugins/milo/scripts/definitions/parser.mjs
+contracts/
+server/internal/contract/runtime/schema/
+server/internal/contract/store/schema/
+server/internal/contract/runtime/answers/
+server/internal/contract/httpauth/schema/
+server/**/testdata/*.json
+server/internal/tz/zones.json
+server/internal/api/features/runs/handler/candidate_shape.json

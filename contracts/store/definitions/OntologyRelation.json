@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "OntologyRelation.json",
+  "description": "A relation between two concepts, identified by both concept ids and its kind; a model states each identity once.",
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "string"
+    },
+    "to": {
+      "type": "string"
+    },
+    "meaning": {
+      "type": "string"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    },
+    "kind": {
+      "enum": [
+        "correspondsTo",
+        "hasPart",
+        "refersTo"
+      ],
+      "type": "string"
+    },
+    "sourceVerdict": {
+      "enum": [
+        "conflicting",
+        "inferred",
+        "stated",
+        "unconfirmed"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "evidence",
+    "from",
+    "kind",
+    "meaning",
+    "sourceVerdict",
+    "to"
+  ]
+}

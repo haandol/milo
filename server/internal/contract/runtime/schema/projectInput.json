@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "projectInput.json",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "origin": {
+          "type": "string",
+          "format": "uri"
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "checks": {
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "$ref": "check.json"
+          }
+        },
+        "requiredCi": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "ontologyEnabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "provider": {
+          "type": "string",
+          "const": "github"
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "token": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        }
+      },
+      "required": [
+        "name",
+        "origin",
+        "branch",
+        "checks",
+        "requiredCi",
+        "provider",
+        "repository",
+        "token"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "origin": {
+          "type": "string",
+          "pattern": "^https:\\/\\/codecommit\\.([a-z]{2}(?:-[a-z]+)+-\\d)\\.amazonaws\\.com$"
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "checks": {
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "$ref": "check.json"
+          }
+        },
+        "requiredCi": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "ontologyEnabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "provider": {
+          "type": "string",
+          "const": "codecommit"
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[\\w.-]+$"
+        },
+        "roleArn": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^arn:aws(?:-[a-z]+)*:iam::\\d{12}:role\\/[\\w+=,.@/-]{1,512}$"
+        },
+        "externalId": {
+          "type": "string",
+          "pattern": "^[\\w+=,.@:/-]{8,1224}$"
+        }
+      },
+      "required": [
+        "name",
+        "origin",
+        "branch",
+        "checks",
+        "requiredCi",
+        "provider",
+        "repository",
+        "roleArn"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

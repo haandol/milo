@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ImprovementRecurrence.json",
+  "description": "An activated batch since its activation: for each of its points, the different requests in which that\npoint's cause was found again; the measures of the same-length windows before and after activation, the\none after ending when the batch's definition stopped being the active profile; and, while it still is and\nonce some point's cause recurred in at least two different requests, the profile the batch replaced as the\nrollback an administrator may activate.",
+  "type": "object",
+  "properties": {
+    "evolutionId": {
+      "type": "string"
+    },
+    "state": {
+      "description": "`adopted` while the batch's definition is the active profile; `rolled_back` once the profile it\nreplaced was activated again; `superseded` once another profile was activated in its place.",
+      "enum": [
+        "adopted",
+        "rolled_back",
+        "superseded"
+      ],
+      "type": "string"
+    },
+    "deactivatedAt": {
+      "description": "When the batch's definition stopped being the active profile, which ends the window after activation.",
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "points": {
+      "description": "Each point of the batch with the different requests in which its own cause recurred.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "pointId": {
+            "type": "string"
+          },
+          "cause": {
+            "enum": [
+              "environment_gap",
+              "evaluation_inaccurate",
+              "incidental",
+              "instruction_ignored",
+              "knowledge_gap",
+              "requirement_unclear",
+              "workflow_inefficient"
+            ],
+            "type": "string"
+          },
+          "requestIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "cause",
+          "pointId",
+          "requestIds"
+        ]
+      }
+    },
+    "rollbackProfileId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "before": {
+      "$ref": "PeriodMeasure.json"
+    },
+    "after": {
+      "$ref": "PeriodMeasure.json"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "after",
+    "before",
+    "deactivatedAt",
+    "evolutionId",
+    "points",
+    "rollbackProfileId",
+    "state"
+  ]
+}

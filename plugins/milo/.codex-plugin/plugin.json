@@ -1,0 +1,27 @@
+{
+  "name": "milo",
+  "version": "0.1.0",
+  "description": "Set a repository up as a Milo software factory from the repository itself: install or update Milo in your AWS account, prepare source access and pull request CI, draft MILO.md from repository evidence, and connect the project as Milo's installation agent.",
+  "author": {
+    "name": "haandol",
+    "url": "https://github.com/haandol"
+  },
+  "homepage": "https://github.com/haandol/milo/tree/main/plugins/milo",
+  "repository": "https://github.com/haandol/milo",
+  "keywords": ["milo", "software-factory", "aws", "onboarding", "codex"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Milo",
+    "shortDescription": "Set this repository up as a Milo factory",
+    "longDescription": "Install or update Milo from this plugin's commit in your AWS account, prepare CodeCommit delegation and pull request CI or GitHub required checks, draft MILO.md from repository evidence, connect the project and tracker as Milo's installation agent, and hand the verified definition over as a reviewed initialization pull request that a person merges.",
+    "developerName": "haandol",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "websiteURL": "https://github.com/haandol/milo/tree/main/plugins/milo",
+    "defaultPrompt": [
+      "Set this repository up as a Milo factory.",
+      "Finish the Milo setup now that the initialization PR is merged."
+    ],
+    "screenshots": []
+  }
+}

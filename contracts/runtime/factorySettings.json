@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "factorySettings.json",
+  "type": "object",
+  "properties": {
+    "tracker": {
+      "type": "object",
+      "properties": {
+        "writeBack": {
+          "type": "boolean"
+        },
+        "states": {
+          "type": "object",
+          "properties": {
+            "ticketReviewed": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "started": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "review": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "done": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "additionalProperties": false
+        },
+        "activeStates": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "terminalStates": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "requiredLabels": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "not": {
+            "contains": {
+              "pattern": "^\\s*[Mm][Ii][Ll][Oo]\\-[Tt][Ii][Cc][Kk\\u212A][Ee][Tt]\\-[Rr][Ee][Vv][Ii][Ee][Ww][Ee][Dd]\\s*$"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "landing": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "ciRetries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "preview": {
+      "type": "object",
+      "properties": {
+        "command": {
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 65535
+        },
+        "routes": {
+          "minItems": 1,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^\\/[A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*$"
+          }
+        },
+        "readySeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        }
+      },
+      "required": [
+        "command",
+        "port",
+        "routes"
+      ],
+      "additionalProperties": false
+    },
+    "uiTest": {
+      "type": "object",
+      "properties": {
+        "seed": {
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "seedSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "accounts": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(?!constructor$)[a-z][a-z0-9-]{0,31}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "username": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+              },
+              "password": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+              }
+            },
+            "required": [
+              "username",
+              "password"
+            ],
+            "additionalProperties": false
+          },
+          "maxProperties": 5
+        },
+        "login": {
+          "type": "object",
+          "properties": {
+            "route": {
+              "type": "string",
+              "maxLength": 500,
+              "pattern": "^\\/[A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*$"
+            },
+            "username": {
+              "$ref": "uiTarget.json"
+            },
+            "password": {
+              "$ref": "uiTarget.json"
+            },
+            "submit": {
+              "$ref": "uiTarget.json"
+            },
+            "success": {
+              "$ref": "uiAssert.json"
+            }
+          },
+          "required": [
+            "route",
+            "username",
+            "password",
+            "submit"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "agent": {
+      "type": "object",
+      "properties": {
+        "maxTurns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "retryBackoffMaxMs": {
+          "type": "integer",
+          "minimum": 10000,
+          "maximum": 3600000
+        }
+      },
+      "additionalProperties": false
+    },
+    "hooks": {
+      "$ref": "factoryHooks.json"
+    },
+    "tools": {
+      "$ref": "factoryTools.json"
+    },
+    "metrics": {
+      "$ref": "factoryMetrics.json"
+    }
+  },
+  "additionalProperties": false
+}

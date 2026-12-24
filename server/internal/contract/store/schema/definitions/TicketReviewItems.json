@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TicketReviewItems.json",
+  "type": "object",
+  "properties": {
+    "intent": {
+      "anyOf": [
+        {
+          "$ref": "TicketReviewItem.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "goal": {
+      "anyOf": [
+        {
+          "$ref": "TicketReviewItem.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "kpi": {
+      "anyOf": [
+        {
+          "$ref": "TicketReviewItem.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tension": {
+      "anyOf": [
+        {
+          "$ref": "TicketReviewItem.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "goal",
+    "intent",
+    "kpi",
+    "tension"
+  ]
+}

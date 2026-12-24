@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ScenarioVerification.json",
+  "description": "The pre-merge judgment the analysis claims for a scenario. `detail` names the check, interface or CI, or for\n`not_checkable` the reason it cannot run before merge. `evidence` is the repository basis that the method is\npossible: every checkable kind cites it; `not_checkable` may cite none. The control service checks that the\nclaim is complete and cited literally, never that the method succeeds. `source` says whether the request states\nthis check method or the analysis supplemented it, apart from whether the request states the scenario itself:\na stated success condition often comes without a way to check it.",
+  "type": "object",
+  "properties": {
+    "source": {
+      "enum": [
+        "request",
+        "supplemented"
+      ],
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "ScenarioVerificationKind.json"
+    },
+    "detail": {
+      "type": "string"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "detail",
+    "evidence",
+    "kind",
+    "source"
+  ]
+}

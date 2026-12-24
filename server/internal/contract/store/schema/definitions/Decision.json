@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Decision.json",
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "verification": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "basis": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "approved",
+        "changes_requested",
+        "proposed",
+        "rejected"
+      ],
+      "type": "string"
+    },
+    "approvedBy": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "approvedPrerequisites": {
+      "type": "array",
+      "items": {
+        "$ref": "FrozenDecision.json"
+      }
+    },
+    "scope": {
+      "$ref": "DecisionScope.json",
+      "description": "Absent on historical records; missing validated scope cannot authorize new execution."
+    },
+    "originalRequest": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "enum": [
+                "cloudwatch",
+                "direct",
+                "github",
+                "jira",
+                "linear"
+              ],
+              "type": "string"
+            },
+            "objectId": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "string"
+            },
+            "url": {
+              "type": [
+                "null",
+                "string"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "objectId",
+            "provider",
+            "revision",
+            "url"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "source",
+        "title"
+      ]
+    },
+    "requiredScenarios": {
+      "type": "array",
+      "items": {
+        "$ref": "BusinessScenario.json"
+      }
+    },
+    "owningContracts": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    },
+    "adoptionPrerequisites": {
+      "type": "array",
+      "items": {
+        "$ref": "DecisionAdoptionPrerequisite.json"
+      }
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "approvedBy",
+    "approvedPrerequisites",
+    "basis",
+    "body",
+    "createdAt",
+    "id",
+    "prerequisites",
+    "projectId",
+    "requestId",
+    "revision",
+    "status",
+    "title",
+    "updatedAt",
+    "verification"
+  ]
+}

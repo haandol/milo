@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RequestAnswer.json",
+  "description": "An answer is fixed request input for later analysis. It grants no authority.",
+  "type": "object",
+  "properties": {
+    "actorId": {
+      "type": "string"
+    },
+    "at": {
+      "type": "number"
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "body": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "actorId",
+    "at",
+    "body",
+    "questions"
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Screen.json",
+  "description": "One captured preview screen of a run's round; review evidence that never lowers review.",
+  "type": "object",
+  "properties": {
+    "runId": {
+      "type": "string"
+    },
+    "round": {
+      "type": "number"
+    },
+    "route": {
+      "type": "string"
+    },
+    "side": {
+      "enum": [
+        "base",
+        "candidate"
+      ],
+      "type": "string"
+    },
+    "digest": {
+      "type": "string"
+    },
+    "png": {
+      "description": "PNG bytes, base64.",
+      "type": "string"
+    },
+    "uiReportId": {
+      "description": "Set on a UI test capture: the `uiTestReports` record whose step it shows.",
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "createdAt",
+    "digest",
+    "id",
+    "png",
+    "projectId",
+    "revision",
+    "round",
+    "route",
+    "runId",
+    "side",
+    "updatedAt"
+  ]
+}

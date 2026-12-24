@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reviewAssessment.json",
+  "type": "object",
+  "properties": {
+    "summary": {
+      "$ref": "text.json"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "id.json"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "met",
+              "violated",
+              "unknown"
+            ]
+          },
+          "summary": {
+            "$ref": "text.json"
+          },
+          "cause": {
+            "type": "string",
+            "enum": [
+              "requirement_unclear",
+              "knowledge_gap",
+              "instruction_ignored",
+              "environment_gap",
+              "evaluation_inaccurate",
+              "workflow_inefficient",
+              "incidental"
+            ]
+          },
+          "causeReason": {
+            "$ref": "text.json"
+          },
+          "contextIds": {
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          },
+          "ruleIds": {
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          },
+          "handoffIds": {
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          },
+          "scenarioIds": {
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          },
+          "evidenceIds": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "verdict",
+          "summary",
+          "contextIds",
+          "ruleIds",
+          "handoffIds",
+          "scenarioIds",
+          "evidenceIds"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "impacts": {
+      "type": "object",
+      "properties": {
+        "ontology": {
+          "$ref": "reviewImpact.json"
+        },
+        "workflow": {
+          "$ref": "reviewImpact.json"
+        }
+      },
+      "required": [
+        "ontology",
+        "workflow"
+      ],
+      "additionalProperties": false
+    },
+    "proposals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "id.json"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "ontology",
+              "profile",
+              "decision",
+              "baseline"
+            ]
+          },
+          "findingIds": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          },
+          "contextIds": {
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          },
+          "ruleIds": {
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          },
+          "adrPaths": {
+            "type": "array",
+            "items": {
+              "$ref": "path.json"
+            }
+          },
+          "scenarioIds": {
+            "type": "array",
+            "items": {
+              "$ref": "id.json"
+            }
+          },
+          "before": {
+            "$ref": "text.json"
+          },
+          "after": {
+            "$ref": "text.json"
+          },
+          "reason": {
+            "$ref": "text.json"
+          },
+          "workflowJson": {
+            "anyOf": [
+              {
+                "$ref": "text.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "registeredCheck": {
+            "anyOf": [
+              {
+                "$ref": "text.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "noCheckReason": {
+            "anyOf": [
+              {
+                "$ref": "text.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verification": {
+            "type": "array",
+            "items": {
+              "$ref": "text.json"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "target",
+          "findingIds",
+          "contextIds",
+          "ruleIds",
+          "adrPaths",
+          "scenarioIds",
+          "before",
+          "after",
+          "reason",
+          "workflowJson",
+          "registeredCheck",
+          "noCheckReason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "$ref": "text.json"
+      }
+    }
+  },
+  "required": [
+    "summary",
+    "findings",
+    "impacts",
+    "proposals",
+    "uncertainties"
+  ],
+  "additionalProperties": false
+}

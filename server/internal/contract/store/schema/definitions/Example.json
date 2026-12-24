@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Example.json",
+  "type": "object",
+  "properties": {
+    "remote": {
+      "$ref": "RemotePull.json"
+    },
+    "tier": {
+      "description": "The tier a person judged for this pull request; absent on examples marked before review tiers.",
+      "enum": [
+        "high",
+        "low",
+        "medium"
+      ],
+      "type": "string"
+    },
+    "purpose": {
+      "enum": [
+        "training",
+        "validation"
+      ],
+      "type": "string"
+    },
+    "markedBy": {
+      "type": "string"
+    },
+    "explanation": {
+      "type": "string"
+    },
+    "counterexample": {
+      "description": "Operating feedback that contradicts a Milo pull request's judged tier: a reviewer's tier objection, or a\nrevert or defect after its merge, linked to the judgment it contradicts. It is a validation case for a\nnew rubric revision; by itself it changes no rubric and no processing mode.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "defect",
+                "objection",
+                "revert"
+              ],
+              "type": "string"
+            },
+            "pullId": {
+              "type": "string"
+            },
+            "judgment": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "number"
+                },
+                "review": {
+                  "anyOf": [
+                    {
+                      "$ref": "ReviewRevision.json"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "tier": {
+                  "$ref": "ReviewTier.json",
+                  "description": "The tier in force: the judged tier raised to the human floor."
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "judged": {
+                  "$ref": "ReviewTier.json",
+                  "description": "The synthesized tier before a human floor."
+                },
+                "requiredApprovals": {
+                  "enum": [
+                    0,
+                    1,
+                    2
+                  ],
+                  "type": "number"
+                },
+                "fingerprint": {
+                  "type": "string"
+                },
+                "headSha": {
+                  "type": "string"
+                },
+                "rubric": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "number"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "revision"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "at",
+                "fingerprint",
+                "headSha",
+                "judged",
+                "reasons",
+                "requiredApprovals",
+                "review",
+                "rubric",
+                "tier"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "judgment",
+            "kind",
+            "pullId"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "createdAt",
+    "explanation",
+    "id",
+    "markedBy",
+    "projectId",
+    "purpose",
+    "remote",
+    "revision",
+    "updatedAt"
+  ]
+}

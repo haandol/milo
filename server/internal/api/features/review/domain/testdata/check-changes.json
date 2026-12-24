@@ -1,0 +1,909 @@
+{
+ "assertions": [
+  {
+   "patch": "--- a/x.test.ts\n+++ b/x.test.ts\n-expect(a).toBe(1)\n+expect(a).toBe(2)",
+   "added": 1,
+   "deleted": 1,
+   "deletedLines": 1
+  },
+  {
+   "patch": "-  assert.equal(total, 42)\n-  t.Fatalf(\"x\")\n+  // nothing",
+   "added": 0,
+   "deleted": 2,
+   "deletedLines": 2
+  },
+  {
+   "patch": "+XCTAssertEqual(a, b)\n+#expect(a == b)\n-#require(a)\n-  EXPECT_EQ(a, b);",
+   "added": 2,
+   "deleted": 2,
+   "deletedLines": 2
+  },
+  {
+   "patch": "-require.NoError(t, err)\n-require.noError\n- shouldBe 1\n-refute x\n- latest",
+   "added": 0,
+   "deleted": 3,
+   "deletedLines": 5
+  },
+  {
+   "patch": "---\n+++\n-\n- plain line\n+ expected",
+   "added": 1,
+   "deleted": 0,
+   "deletedLines": 2
+  }
+ ],
+ "scripts": [
+  {
+   "content": null,
+   "text": "null",
+   "names": []
+  },
+  {
+   "content": "null",
+   "text": null,
+   "names": null
+  },
+  {
+   "content": "5",
+   "text": "null",
+   "names": []
+  },
+  {
+   "content": "\"x\"",
+   "text": "null",
+   "names": []
+  },
+  {
+   "content": "[1]",
+   "text": "null",
+   "names": []
+  },
+  {
+   "content": "{}",
+   "text": "null",
+   "names": []
+  },
+  {
+   "content": "{\"scripts\":null}",
+   "text": "null",
+   "names": []
+  },
+  {
+   "content": "{\"scripts\":\"build\"}",
+   "text": "\"build\"",
+   "names": []
+  },
+  {
+   "content": "{\"scripts\":{\"b\":\"1\",\"a\":\"2\",\"1\":\"x\"}}",
+   "text": "{\"1\":\"x\",\"b\":\"1\",\"a\":\"2\"}",
+   "names": [
+    "1",
+    "b",
+    "a"
+   ]
+  },
+  {
+   "content": "{\"scripts\":[1,2]}",
+   "text": "[1,2]",
+   "names": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "content": "{\"scripts\":{}}",
+   "text": "{}",
+   "names": []
+  },
+  {
+   "content": "not json",
+   "text": null,
+   "names": null
+  },
+  {
+   "content": "{\"name\":\"a\",\"scripts\":{\"test\":\"vitest\",\"lint\":\"eslint .\"}}",
+   "text": "{\"test\":\"vitest\",\"lint\":\"eslint .\"}",
+   "names": [
+    "test",
+    "lint"
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "path": ".github/workflows/ci.yml",
+   "content": "on: push\njobs:\n  test:\n    name: Unit tests\n    runs-on: ubuntu-latest\n  lint:\n    runs-on: ubuntu-latest\n",
+   "jobs": [
+    "test",
+    "Unit tests",
+    "lint"
+   ]
+  },
+  {
+   "path": ".github/workflows/ci.yaml",
+   "content": "jobs:\n  build:\n    name: \"Build ${{ matrix.os }}\"\n",
+   "jobs": null
+  },
+  {
+   "path": ".github/workflows/ci.yml",
+   "content": "jobs: []\n",
+   "jobs": null
+  },
+  {
+   "path": ".github/workflows/ci.yml",
+   "content": "- a\n- b\n",
+   "jobs": null
+  },
+  {
+   "path": ".github/workflows/ci.yml",
+   "content": "jobs:\n  test: {\n",
+   "jobs": null
+  },
+  {
+   "path": ".github/workflows/nested/ci.yml",
+   "content": "jobs:\n  test: {}\n",
+   "jobs": null
+  },
+  {
+   "path": ".gitlab-ci.yml",
+   "content": "stages: [test]\nvariables:\n  A: 1\n.hidden:\n  script: x\ntest:\n  script: npm test\nlint: plain\nbuild:\n  name: compile\n",
+   "jobs": [
+    "test",
+    "build",
+    "compile"
+   ]
+  },
+  {
+   "path": "services/api/.gitlab-ci.yml",
+   "content": "deploy:\n  script: x\n",
+   "jobs": [
+    "deploy"
+   ]
+  },
+  {
+   "path": ".circleci/config.yml",
+   "content": "jobs:\n  test:\n    docker: []\nworkflows:\n  main:\n    jobs:\n      - test\n      - build:\n          name: build-linux\n      - deploy\n  nightly: x\n",
+   "jobs": [
+    "test",
+    "build",
+    "build-linux",
+    "deploy"
+   ]
+  },
+  {
+   "path": ".circleci/config.yml",
+   "content": "version: 2.1\n",
+   "jobs": null
+  },
+  {
+   "path": "Jenkinsfile",
+   "content": "pipeline {}\n",
+   "jobs": null
+  }
+ ],
+ "named": [
+  {
+   "value": "run test now",
+   "name": "test",
+   "names": true
+  },
+  {
+   "value": "latest",
+   "name": "test",
+   "names": false
+  },
+  {
+   "value": "test-free",
+   "name": "test",
+   "names": false
+  },
+  {
+   "value": "test",
+   "name": "test",
+   "names": true
+  },
+  {
+   "value": "(test)",
+   "name": "test",
+   "names": true
+  },
+  {
+   "value": "unit_test",
+   "name": "test",
+   "names": false
+  },
+  {
+   "value": "ci / test (ubuntu)",
+   "name": "ci / test (ubuntu)",
+   "names": true
+  },
+  {
+   "value": "a.b",
+   "name": "a.b",
+   "names": true
+  },
+  {
+   "value": "axb",
+   "name": "a.b",
+   "names": false
+  },
+  {
+   "value": "한글test한글",
+   "name": "test",
+   "names": true
+  }
+ ],
+ "declared": [
+  {
+   "jobs": [
+    "test"
+   ],
+   "name": "test (ubuntu-latest, 20)",
+   "declares": true
+  },
+  {
+   "jobs": [
+    "test"
+   ],
+   "name": "CI / test",
+   "declares": true
+  },
+  {
+   "jobs": [
+    "lint"
+   ],
+   "name": "build: lint",
+   "declares": true
+  },
+  {
+   "jobs": [
+    "Unit tests"
+   ],
+   "name": "Unit tests",
+   "declares": true
+  },
+  {
+   "jobs": [
+    "test"
+   ],
+   "name": "tests",
+   "declares": false
+  },
+  {
+   "jobs": [
+    "a (b)"
+   ],
+   "name": "a (b)",
+   "declares": true
+  },
+  {
+   "jobs": [
+    "x"
+   ],
+   "name": "CI / x (1) (2)",
+   "declares": false
+  }
+ ],
+ "removed": [
+  {
+   "file": {
+    "path": ".github/workflows/ci.yml",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 1,
+    "patch": "-  test:",
+    "kind": "text"
+   },
+   "before": "jobs:\n  test:\n    runs-on: x\n  lint:\n    runs-on: x\n",
+   "after": "jobs:\n  lint:\n    runs-on: x\n# test\n",
+   "required": [
+    "test",
+    "lint"
+   ],
+   "removed": [
+    ".github/workflows/ci.yml test"
+   ]
+  },
+  {
+   "file": {
+    "path": ".github/workflows/ci.yml",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 1,
+    "patch": null,
+    "kind": "text"
+   },
+   "before": "jobs:\n  test:\n    runs-on: x\n  lint:\n    runs-on: x\n",
+   "after": "jobs:\n  test:\n    runs-on: x\n  lint:\n    runs-on: x\n",
+   "required": [
+    "test"
+   ],
+   "removed": []
+  },
+  {
+   "file": {
+    "path": ".github/workflows/ci.yml",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 1,
+    "patch": "-x",
+    "kind": "text"
+   },
+   "before": "jobs:\n  test:\n    runs-on: x\n  lint:\n    runs-on: x\n",
+   "after": "jobs: [\n",
+   "required": [
+    "test"
+   ],
+   "removed": [
+    ".github/workflows/ci.yml test"
+   ]
+  },
+  {
+   "file": {
+    "path": ".github/workflows/ci.yml",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 1,
+    "patch": "-x",
+    "kind": "text"
+   },
+   "before": "jobs:\n  test:\n    runs-on: x\n  lint:\n    runs-on: x\n",
+   "after": null,
+   "required": [
+    "test"
+   ],
+   "removed": [
+    ".github/workflows/ci.yml test (작업 단위로 판정하지 못함)"
+   ]
+  },
+  {
+   "file": {
+    "path": "Jenkinsfile",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 1,
+    "patch": "-stage(\"test\")",
+    "kind": "text"
+   },
+   "before": "stage(\"test\")\n",
+   "after": "stage(\"test\")\nstage(\"lint\")\n",
+   "required": [
+    "test"
+   ],
+   "removed": [
+    "Jenkinsfile test (작업 단위로 판정하지 못함)"
+   ]
+  },
+  {
+   "file": {
+    "path": "Jenkinsfile",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 1,
+    "patch": "-x",
+    "kind": "text"
+   },
+   "before": "stage(\"test\")\n",
+   "after": "stage(\"test\")\n",
+   "required": [
+    "test"
+   ],
+   "removed": []
+  },
+  {
+   "file": {
+    "path": "Jenkinsfile",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 1,
+    "patch": null,
+    "kind": "text"
+   },
+   "before": "stage(\"test\")\n",
+   "after": "stage(\"test\")\n",
+   "required": [
+    "test"
+   ],
+   "removed": [
+    "Jenkinsfile test (작업 단위로 판정하지 못함)"
+   ]
+  },
+  {
+   "file": {
+    "path": "Jenkinsfile",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 1,
+    "patch": "-x",
+    "kind": "text"
+   },
+   "before": "stage(\"test\")\n",
+   "after": "stage(\"build\")\n",
+   "required": [
+    "test",
+    "deploy"
+   ],
+   "removed": [
+    "Jenkinsfile test"
+   ]
+  },
+  {
+   "file": {
+    "path": "Makefile",
+    "previousPath": null,
+    "additions": 1,
+    "deletions": 1,
+    "patch": "-x",
+    "kind": "text"
+   },
+   "before": null,
+   "after": "test:\n",
+   "required": [
+    "test"
+   ],
+   "removed": []
+  }
+ ],
+ "gates": [
+  {
+   "text": "---\nrequiredCi: [build, test]\nchecks:\n  - name: unit\n    command: [npm, test]\n---\nBody\n",
+   "gates": [
+    "requiredCi build",
+    "requiredCi test",
+    "checks unit"
+   ]
+  },
+  {
+   "text": "---\nrequiredCi: [build]\n---\n",
+   "gates": [
+    "requiredCi build"
+   ]
+  },
+  {
+   "text": "---\nchecks: []\n---\n",
+   "gates": []
+  },
+  {
+   "text": "---\nrequiredCi: null\nchecks: null\n---\n",
+   "gates": []
+  },
+  {
+   "text": "Only a body\n",
+   "gates": []
+  },
+  {
+   "text": "---\nlimits: [\n---\n",
+   "gates": null
+  },
+  {
+   "text": "---\nunknownKey: 1\n---\n",
+   "gates": []
+  }
+ ],
+ "definitionRemovals": [
+  {
+   "before": "---\nrequiredCi: [build, test]\nchecks:\n  - name: unit\n    command: [npm, test]\n---\nBody\n",
+   "after": "---\nrequiredCi: [build]\n---\n",
+   "kept": true,
+   "removed": [
+    "MILO.md requiredCi test",
+    "MILO.md checks unit"
+   ]
+  },
+  {
+   "before": "---\nrequiredCi: [build, test]\nchecks:\n  - name: unit\n    command: [npm, test]\n---\nBody\n",
+   "after": "---\nrequiredCi: [build, test]\nchecks:\n  - name: unit\n    command: [npm, test]\n---\nBody\n",
+   "kept": true,
+   "removed": []
+  },
+  {
+   "before": "---\nrequiredCi: [build, test]\nchecks:\n  - name: unit\n    command: [npm, test]\n---\nBody\n",
+   "after": null,
+   "kept": false,
+   "removed": [
+    "MILO.md requiredCi build",
+    "MILO.md requiredCi test",
+    "MILO.md checks unit"
+   ]
+  },
+  {
+   "before": "---\nrequiredCi: [build, test]\nchecks:\n  - name: unit\n    command: [npm, test]\n---\nBody\n",
+   "after": null,
+   "kept": true,
+   "removed": [
+    "MILO.md (정의를 읽지 못함)"
+   ]
+  },
+  {
+   "before": "---\nrequiredCi: [build, test]\nchecks:\n  - name: unit\n    command: [npm, test]\n---\nBody\n",
+   "after": "---\nlimits: [\n---\n",
+   "kept": true,
+   "removed": [
+    "MILO.md (정의를 읽지 못함)"
+   ]
+  },
+  {
+   "before": "---\nchecks: []\n---\n",
+   "after": "---\nlimits: [\n---\n",
+   "kept": true,
+   "removed": []
+  },
+  {
+   "before": "Only a body\n",
+   "after": "---\nlimits: [\n---\n",
+   "kept": true,
+   "removed": []
+  },
+  {
+   "before": "---\nlimits: [\n---\n",
+   "after": "---\nrequiredCi: [build, test]\nchecks:\n  - name: unit\n    command: [npm, test]\n---\nBody\n",
+   "kept": true,
+   "removed": []
+  },
+  {
+   "before": null,
+   "after": "---\nrequiredCi: [build, test]\nchecks:\n  - name: unit\n    command: [npm, test]\n---\nBody\n",
+   "kept": true,
+   "removed": []
+  },
+  {
+   "before": "---\nrequiredCi: [build, test]\nchecks:\n  - name: unit\n    command: [npm, test]\n---\nBody\n",
+   "after": "---\nrequiredCi: null\nchecks: null\n---\n",
+   "kept": true,
+   "removed": [
+    "MILO.md requiredCi build",
+    "MILO.md requiredCi test",
+    "MILO.md checks unit"
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "ontology": {
+    "concepts": [
+     {
+      "id": "c1",
+      "name": "Order",
+      "contextId": "orders",
+      "evidence": [
+       {
+        "path": "src/orders/model.ts",
+        "digest": "d",
+        "quote": "q"
+       }
+      ]
+     },
+     {
+      "id": "c2",
+      "name": "Note",
+      "evidence": [
+       {
+        "path": "src/notes.ts",
+        "digest": "d",
+        "quote": "q"
+       }
+      ]
+     }
+    ],
+    "businessModel": {
+     "contexts": [
+      {
+       "id": "billing",
+       "evidence": [
+        {
+         "path": "src/billing/index.ts",
+         "digest": "d",
+         "quote": "q"
+        },
+        {
+         "path": "src/shared.ts",
+         "digest": "d",
+         "quote": "q"
+        }
+       ]
+      },
+      {
+       "id": "orders",
+       "evidence": [
+        {
+         "path": "src/shared.ts",
+         "digest": "d",
+         "quote": "q"
+        }
+       ]
+      }
+     ],
+     "rules": [
+      {
+       "id": "refund",
+       "contextId": "payments",
+       "evidence": [
+        {
+         "path": "src/payments/refund.ts",
+         "digest": "d",
+         "quote": "q"
+        }
+       ],
+       "realizations": [
+        {
+         "path": "src/payments/refund-impl.ts",
+         "digest": "d",
+         "quote": "q"
+        }
+       ]
+      }
+     ],
+     "steps": [
+      {
+       "id": "s",
+       "contextId": "shipping",
+       "evidence": [],
+       "realizations": [
+        {
+         "path": "src/shipping/step.ts",
+         "digest": "d",
+         "quote": "q"
+        }
+       ]
+      }
+     ],
+     "handoffs": [
+      {
+       "id": "h",
+       "contextId": "billing",
+       "evidence": [
+        {
+         "path": "src/handoff.ts",
+         "digest": "d",
+         "quote": "q"
+        }
+       ],
+       "realizations": []
+      }
+     ]
+    }
+   },
+   "paths": [
+    "src/shared.ts",
+    "src/orders/model.ts",
+    "src/notes.ts",
+    "src/payments/refund-impl.ts",
+    "src/shipping/step.ts",
+    "src/handoff.ts",
+    "src/unmapped.ts",
+    "src/shared.ts"
+   ],
+   "contexts": [
+    "billing",
+    "orders",
+    "payments",
+    "shipping"
+   ],
+   "unmapped": [
+    "src/notes.ts",
+    "src/unmapped.ts"
+   ]
+  },
+  {
+   "ontology": null,
+   "paths": [
+    "src/shared.ts",
+    "src/orders/model.ts",
+    "src/notes.ts"
+   ],
+   "contexts": [],
+   "unmapped": [
+    "src/shared.ts",
+    "src/orders/model.ts",
+    "src/notes.ts"
+   ]
+  }
+ ],
+ "yaml": {
+  "on: push\njobs:\n  test:\n    name: Unit tests\n    runs-on: ubuntu-latest\n  lint:\n    runs-on: ubuntu-latest\n": {
+   "ok": true,
+   "value": {
+    "on": "push",
+    "jobs": {
+     "test": {
+      "name": "Unit tests",
+      "runs-on": "ubuntu-latest"
+     },
+     "lint": {
+      "runs-on": "ubuntu-latest"
+     }
+    }
+   }
+  },
+  "jobs:\n  build:\n    name: \"Build ${{ matrix.os }}\"\n": {
+   "ok": true,
+   "value": {
+    "jobs": {
+     "build": {
+      "name": "Build ${{ matrix.os }}"
+     }
+    }
+   }
+  },
+  "jobs: []\n": {
+   "ok": true,
+   "value": {
+    "jobs": []
+   }
+  },
+  "- a\n- b\n": {
+   "ok": true,
+   "value": [
+    "a",
+    "b"
+   ]
+  },
+  "jobs:\n  test: {\n": {
+   "ok": false
+  },
+  "jobs:\n  test: {}\n": {
+   "ok": true,
+   "value": {
+    "jobs": {
+     "test": {}
+    }
+   }
+  },
+  "stages: [test]\nvariables:\n  A: 1\n.hidden:\n  script: x\ntest:\n  script: npm test\nlint: plain\nbuild:\n  name: compile\n": {
+   "ok": true,
+   "value": {
+    "stages": [
+     "test"
+    ],
+    "variables": {
+     "A": 1
+    },
+    ".hidden": {
+     "script": "x"
+    },
+    "test": {
+     "script": "npm test"
+    },
+    "lint": "plain",
+    "build": {
+     "name": "compile"
+    }
+   }
+  },
+  "deploy:\n  script: x\n": {
+   "ok": true,
+   "value": {
+    "deploy": {
+     "script": "x"
+    }
+   }
+  },
+  "jobs:\n  test:\n    docker: []\nworkflows:\n  main:\n    jobs:\n      - test\n      - build:\n          name: build-linux\n      - deploy\n  nightly: x\n": {
+   "ok": true,
+   "value": {
+    "jobs": {
+     "test": {
+      "docker": []
+     }
+    },
+    "workflows": {
+     "main": {
+      "jobs": [
+       "test",
+       {
+        "build": {
+         "name": "build-linux"
+        }
+       },
+       "deploy"
+      ]
+     },
+     "nightly": "x"
+    }
+   }
+  },
+  "version: 2.1\n": {
+   "ok": true,
+   "value": {
+    "version": 2.1
+   }
+  },
+  "pipeline {}\n": {
+   "ok": true,
+   "value": "pipeline {}"
+  },
+  "jobs:\n  test:\n    runs-on: x\n  lint:\n    runs-on: x\n": {
+   "ok": true,
+   "value": {
+    "jobs": {
+     "test": {
+      "runs-on": "x"
+     },
+     "lint": {
+      "runs-on": "x"
+     }
+    }
+   }
+  },
+  "jobs:\n  lint:\n    runs-on: x\n# test\n": {
+   "ok": true,
+   "value": {
+    "jobs": {
+     "lint": {
+      "runs-on": "x"
+     }
+    }
+   }
+  },
+  "jobs: [\n": {
+   "ok": false
+  },
+  "stage(\"test\")\n": {
+   "ok": true,
+   "value": "stage(\"test\")"
+  },
+  "stage(\"test\")\nstage(\"lint\")\n": {
+   "ok": true,
+   "value": "stage(\"test\") stage(\"lint\")"
+  },
+  "stage(\"build\")\n": {
+   "ok": true,
+   "value": "stage(\"build\")"
+  },
+  "test:\n": {
+   "ok": true,
+   "value": {
+    "test": null
+   }
+  }
+ },
+ "definitions": {
+  "---\nrequiredCi: [build, test]\nchecks:\n  - name: unit\n    command: [npm, test]\n---\nBody\n": {
+   "definition": {
+    "checks": [
+     {
+      "name": "unit",
+      "command": [
+       "npm",
+       "test"
+      ]
+     }
+    ],
+    "requiredCi": [
+     "build",
+     "test"
+    ]
+   },
+   "body": "Body"
+  },
+  "---\nrequiredCi: [build]\n---\n": {
+   "definition": {
+    "requiredCi": [
+     "build"
+    ]
+   },
+   "body": ""
+  },
+  "---\nchecks: []\n---\n": {
+   "definition": {
+    "checks": null
+   },
+   "body": ""
+  },
+  "---\nrequiredCi: null\nchecks: null\n---\n": {
+   "definition": {
+    "checks": null,
+    "requiredCi": null
+   },
+   "body": ""
+  },
+  "Only a body\n": {
+   "definition": {},
+   "body": "Only a body"
+  },
+  "---\nlimits: [\n---\n": null,
+  "---\nunknownKey: 1\n---\n": {
+   "definition": {},
+   "body": ""
+  }
+ }
+}

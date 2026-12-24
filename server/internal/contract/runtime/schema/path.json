@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "path.json",
+  "type": "string",
+  "minLength": 1,
+  "maxLength": 2000,
+  "allOf": [
+    {
+      "pattern": "^(?![\\s\\S]*\\\\)(?!\\/)(?![\\s\\S]*\\/\\/)(?![\\s\\S]*\\/$)(?!(?:[\\s\\S]*\\/)?\\.\\.?(?:\\/|$))[^\\x00-\\x1f]+$"
+    }
+  ]
+}

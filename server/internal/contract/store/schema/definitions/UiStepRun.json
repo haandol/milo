@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "UiStepRun.json",
+  "description": "One step's result; a login step is the administrator's declared login before the evaluator's steps.",
+  "type": "object",
+  "properties": {
+    "phase": {
+      "enum": [
+        "login",
+        "test"
+      ],
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "failed",
+        "passed",
+        "skipped"
+      ],
+      "type": "string"
+    },
+    "durationMs": {
+      "type": "number"
+    },
+    "failure": {
+      "anyOf": [
+        {
+          "enum": [
+            "ambiguous",
+            "mismatch",
+            "navigation",
+            "not_found",
+            "timeout",
+            "unavailable"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observed": {
+      "description": "What the page showed instead; untrusted page text, account values masked.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "screen": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "captured",
+                "failed",
+                "omitted"
+              ],
+              "type": "string"
+            },
+            "screenId": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "path": {
+              "type": [
+                "null",
+                "string"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "screenId",
+            "status"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "durationMs",
+    "failure",
+    "observed",
+    "phase",
+    "screen",
+    "status"
+  ]
+}

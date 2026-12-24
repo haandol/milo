@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TicketReviewRequiredItem.json",
+  "description": "The items only the requester can give: a review never invents them, and a ticket without them does not pass.",
+  "enum": [
+    "goal",
+    "intent"
+  ],
+  "type": "string"
+}

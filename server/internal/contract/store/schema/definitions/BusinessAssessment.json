@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "BusinessAssessment.json",
+  "description": "An evaluation phase's result. The evaluator never sees the code: it wrote the probes from the plan alone, and\nthe trusted runner ran them on the fixed base and the candidate and binds the receipts to the exact change.",
+  "type": "object",
+  "properties": {
+    "sourceSha": {
+      "type": "string"
+    },
+    "scopeDigest": {
+      "type": "string"
+    },
+    "changeDigest": {
+      "type": "string"
+    },
+    "checkDigest": {
+      "type": "string"
+    },
+    "planRevision": {
+      "description": "The plan revision the probes were written from.",
+      "type": "number"
+    },
+    "probes": {
+      "description": "The probes this evaluation ran: written by the first evaluation of the plan revision, then fixed.",
+      "type": "array",
+      "items": {
+        "$ref": "EvaluationProbe.json"
+      }
+    },
+    "receipts": {
+      "description": "The runner's own receipts of running each probe on the fixed base and on the candidate.",
+      "type": "array",
+      "items": {
+        "$ref": "ProbeReceipt.json"
+      }
+    },
+    "verdict": {
+      "$ref": "EvaluationVerdict.json",
+      "description": "The evaluator's choice once the receipts did not prove every scenario; absent otherwise."
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "changeDigest",
+    "checkDigest",
+    "planRevision",
+    "probes",
+    "receipts",
+    "scopeDigest",
+    "sourceSha"
+  ]
+}

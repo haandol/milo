@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "factoryVerificationInput.json",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "repository"
+      ]
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "checks": {
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "$ref": "check.json"
+      }
+    },
+    "afterCreate": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20000
+    },
+    "hookTimeoutMs": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 600000
+    },
+    "tools": {
+      "$ref": "factoryTools.json"
+    }
+  },
+  "required": [
+    "source",
+    "digest",
+    "checks"
+  ],
+  "additionalProperties": false
+}

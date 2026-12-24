@@ -1,0 +1,265 @@
+{
+  "hashes": [
+    {
+      "json": null,
+      "text": "",
+      "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "json": null,
+      "text": "plain text",
+      "digest": "c9ecf5e54c7b3f2640ecca21f96d4c3625a2b7935104f41c5ede29935a9e52c9"
+    },
+    {
+      "json": null,
+      "text": "한글 ✓ 😀",
+      "digest": "96414222a321ecb00f2ef6b3e7b126d004297c244a9598b3bd80223eade8922c"
+    },
+    {
+      "json": null,
+      "text": "\ud800 lone",
+      "digest": "b98e34b15c5918c3829e8641e1403bbd39d6421677d125e060d45e86957bb93d"
+    },
+    {
+      "json": null,
+      "text": "{\"a\":1}",
+      "digest": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862"
+    },
+    {
+      "json": "null",
+      "text": null,
+      "digest": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "json": "true",
+      "text": null,
+      "digest": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    {
+      "json": "0",
+      "text": null,
+      "digest": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "json": "0",
+      "text": null,
+      "digest": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "json": "0.30000000000000004",
+      "text": null,
+      "digest": "06bad31060c1212ae832de4c031f7b31e3b48aed57858294478cb19450cf34ca"
+    },
+    {
+      "json": "1e+21",
+      "text": null,
+      "digest": "241c4643fa70b1dcde1205b71be4e3bebb17e9f880c8e1a33d0ead6c27271d3c"
+    },
+    {
+      "json": "1e-7",
+      "text": null,
+      "digest": "5b33e02f2c5103a05d32f6ba9cb058294452bfbf393967f68bb30c1bdcbbab22"
+    },
+    {
+      "json": "123456789012345680000",
+      "text": null,
+      "digest": "725abf175290195635e55a971cf88e02a46d6d56e964ec2d8bc47614b9559062"
+    },
+    {
+      "json": "[]",
+      "text": null,
+      "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "json": "[1,\"two\",null,[3]]",
+      "text": null,
+      "digest": "621f2884f778e3f57e3a35ec8913d287f2f321aea5f892fb088263b3a08572b3"
+    },
+    {
+      "json": "{\"2\":\"two\",\"10\":\"ten\",\"b\":1,\"a\":2}",
+      "text": null,
+      "digest": "da261f9be75f97c5ddbdd43b8a880b6a39a3b06b033cfd501417357ef5a54907"
+    },
+    {
+      "json": "{\"nested\":{\"list\":[{\"z\":1,\"y\":\"  \"}],\"empty\":{}},\"text\":\"\\\"quoted\\\"\\\\\\n\\t\\u0001\"}",
+      "text": null,
+      "digest": "5f2b3fb031d23d984d938ca004c05f3422f94bdf4b8c045354c69f7b9ce471fc"
+    },
+    {
+      "json": "{\"lone\":\"\\udc00\",\"pair\":\"😀\"}",
+      "text": null,
+      "digest": "9f6e81fe1d03b05061ab67d2f408c03036ea8f69f08f127b9ee4b05831ff328c"
+    }
+  ],
+  "secrets": [
+    "sk-live-123",
+    "비밀값"
+  ],
+  "prose": [
+    "body",
+    "10"
+  ],
+  "person": [
+    {
+      "value": "clean",
+      "assert": "ok",
+      "redacted": {
+        "json": "\"clean\""
+      }
+    },
+    {
+      "value": "has sk-live-123 inside",
+      "assert": "invalid_input",
+      "redacted": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "value": [
+        "a",
+        [
+          "b",
+          "c sk-live-123"
+        ]
+      ],
+      "assert": "invalid_input",
+      "redacted": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "value": {
+        "1": "one",
+        "2": "two",
+        "name": "ok",
+        "nested": {
+          "deep": [
+            "x"
+          ]
+        }
+      },
+      "assert": "ok",
+      "redacted": {
+        "json": "{\"1\":\"one\",\"2\":\"two\",\"name\":\"ok\",\"nested\":{\"deep\":[\"x\"]}}"
+      }
+    },
+    {
+      "value": {
+        "sk-live-123": "key holds it"
+      },
+      "assert": "invalid_input",
+      "redacted": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "value": {
+        "body": "free prose 비밀값 here",
+        "title": "Title"
+      },
+      "assert": "invalid_input",
+      "redacted": {
+        "json": "{\"body\":\"free prose [REDACTED] here\",\"title\":\"Title\"}"
+      }
+    },
+    {
+      "value": {
+        "body": [
+          "one sk-live-123",
+          "two"
+        ],
+        "tags": [
+          "t"
+        ]
+      },
+      "assert": "invalid_input",
+      "redacted": {
+        "json": "{\"body\":[\"one [REDACTED]\",\"two\"],\"tags\":[\"t\"]}"
+      }
+    },
+    {
+      "value": {
+        "title": "sk-live-123 title"
+      },
+      "assert": "invalid_input",
+      "redacted": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "value": {
+        "body": {
+          "inner": "sk-live-123"
+        }
+      },
+      "assert": "invalid_input",
+      "redacted": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "value": {
+        "body": {
+          "body": "nested 비밀값 prose"
+        }
+      },
+      "assert": "invalid_input",
+      "redacted": {
+        "json": "{\"body\":{\"body\":\"nested [REDACTED] prose\"}}"
+      }
+    },
+    {
+      "value": {
+        "list": [
+          {
+            "body": "item sk-live-123"
+          },
+          {
+            "body": "clean"
+          }
+        ],
+        "count": 3,
+        "flag": true,
+        "none": null
+      },
+      "assert": "invalid_input",
+      "redacted": {
+        "json": "{\"list\":[{\"body\":\"item [REDACTED]\"},{\"body\":\"clean\"}],\"count\":3,\"flag\":true,\"none\":null}"
+      }
+    },
+    {
+      "value": {
+        "body": "sk-live-123",
+        "비밀값": "x"
+      },
+      "assert": "invalid_input",
+      "redacted": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "value": {
+        "10": "sk-live-123",
+        "b": "fine"
+      },
+      "assert": "invalid_input",
+      "redacted": {
+        "json": "{\"10\":\"[REDACTED]\",\"b\":\"fine\"}"
+      }
+    },
+    {
+      "value": 42,
+      "assert": "ok",
+      "redacted": {
+        "json": "42"
+      }
+    },
+    {
+      "value": null,
+      "assert": "ok",
+      "redacted": {
+        "json": "null"
+      }
+    }
+  ]
+}

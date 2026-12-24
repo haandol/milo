@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "BusinessRule.json",
+  "type": "object",
+  "properties": {
+    "stepIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "contextId": {
+      "type": "string"
+    },
+    "realizations": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    },
+    "unresolvedReason": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "meaning": {
+      "type": "string"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    },
+    "sourceVerdict": {
+      "$ref": "SourceVerdict.json"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "contextId",
+    "evidence",
+    "id",
+    "meaning",
+    "name",
+    "realizations",
+    "sourceVerdict",
+    "stepIds",
+    "unresolvedReason"
+  ]
+}

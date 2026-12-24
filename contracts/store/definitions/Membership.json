@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Membership.json",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string"
+    },
+    "role": {
+      "$ref": "Role.json"
+    },
+    "domainExpert": {
+      "description": "An administrator-designated domain expert confirms business-model meaning. It adds no other authority.",
+      "type": "boolean"
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "createdAt",
+    "id",
+    "projectId",
+    "revision",
+    "role",
+    "updatedAt",
+    "userId"
+  ]
+}

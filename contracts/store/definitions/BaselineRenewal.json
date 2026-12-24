@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "BaselineRenewal.json",
+  "description": "Automatic renewal provenance: the administrator-adopted baseline inherited and the merged Milo PRs it adds.\nA renewal over other commits names no PRs and lists every path that differs from the inherited version.",
+  "type": "object",
+  "properties": {
+    "previousBaselineId": {
+      "type": "string"
+    },
+    "pullIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "changedPaths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "previousBaselineId",
+    "pullIds"
+  ]
+}

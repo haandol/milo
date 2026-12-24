@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RemotePull.json",
+  "type": "object",
+  "properties": {
+    "remoteId": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    },
+    "branch": {
+      "type": "string"
+    },
+    "baseBranch": {
+      "type": "string"
+    },
+    "headSha": {
+      "type": "string"
+    },
+    "baseSha": {
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "closed",
+        "merged",
+        "open"
+      ],
+      "type": "string"
+    },
+    "mergeCommitSha": {
+      "description": "The commit the provider's merge put on the target branch, read only from a merged pull request;\nabsent while open or when the provider does not say.",
+      "type": "string"
+    },
+    "draft": {
+      "type": "boolean"
+    },
+    "title": {
+      "type": "string"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "DiffFile.json"
+      }
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "labels": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "CiCheck.json"
+      }
+    },
+    "approvalsSatisfied": {
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "requiredApprovals": {
+      "description": "Approvals the repository's own protection requires of every pull request, as the provider reports it:\nabsent when the provider has no such count, null when it cannot state it (an unreadable protection or\napproval rule). Milo requires at least as many qualified approvals and never merges while it is null.",
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "protectionSatisfied": {
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "conflict": {
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "upToDate": {
+      "description": "Whether the head already contains the current target tip; absent or null when the provider cannot say.",
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "mergeQueued": {
+      "type": "boolean"
+    },
+    "comments": {
+      "description": "Human PR review and conversation comments; untrusted feedback evidence, never approval.",
+      "type": "array",
+      "items": {
+        "$ref": "PullComment.json"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "approvalsSatisfied",
+    "baseBranch",
+    "baseSha",
+    "branch",
+    "checks",
+    "complete",
+    "conflict",
+    "draft",
+    "files",
+    "headSha",
+    "labels",
+    "mergeQueued",
+    "protectionSatisfied",
+    "remoteId",
+    "state",
+    "title",
+    "url"
+  ]
+}

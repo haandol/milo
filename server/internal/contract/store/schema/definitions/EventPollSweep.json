@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "EventPollSweep.json",
+  "description": "A window of changes ([`from`, `to`), ISO times) holding more changes than a page holds at the time the tracker's\nchange filter cannot tell apart from the cursor, read in the order of a key of the tracker's own: `after` is the\nkey of the last change taken in (null before the first page). The window had ended before the sweep began, so\nno change can land in it meanwhile; once every change in it is taken in, the cursor moves to `to`.",
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "string"
+    },
+    "to": {
+      "type": "string"
+    },
+    "after": {
+      "type": [
+        "null",
+        "string"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "after",
+    "from",
+    "to"
+  ]
+}

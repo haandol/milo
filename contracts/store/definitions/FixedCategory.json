@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FixedCategory.json",
+  "enum": [
+    "ci",
+    "contracts",
+    "infrastructure",
+    "instructions",
+    "permissions",
+    "policy",
+    "storage"
+  ],
+  "type": "string"
+}

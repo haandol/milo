@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ContractDiscrepancy.json",
+  "description": "The observed discrepancy must cite actual source behavior and the implemented contract for its scenario's rules.",
+  "type": "object",
+  "properties": {
+    "scenarioId": {
+      "type": "string"
+    },
+    "ruleIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "expected": {
+      "type": "string"
+    },
+    "actual": {
+      "type": "string"
+    },
+    "contract": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "Evidence.json"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "actual",
+    "contract",
+    "evidence",
+    "expected",
+    "ruleIds",
+    "scenarioId"
+  ]
+}

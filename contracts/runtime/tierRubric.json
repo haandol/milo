@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tierRubric.json",
+  "type": "object",
+  "properties": {
+    "business": {
+      "type": "object",
+      "properties": {
+        "coreContexts": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "$ref": "id.json"
+          }
+        },
+        "coreRules": {
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "$ref": "id.json"
+          }
+        }
+      },
+      "required": [
+        "coreContexts",
+        "coreRules"
+      ],
+      "additionalProperties": false
+    },
+    "complexity": {
+      "type": "object",
+      "properties": {
+        "low": {
+          "type": "object",
+          "properties": {
+            "maxLines": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "maxFiles": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "maxContexts": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "maxLines",
+            "maxFiles",
+            "maxContexts"
+          ],
+          "additionalProperties": false
+        },
+        "medium": {
+          "type": "object",
+          "properties": {
+            "maxLines": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "maxFiles": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "maxContexts": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "maxLines",
+            "maxFiles",
+            "maxContexts"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "low",
+        "medium"
+      ],
+      "additionalProperties": false
+    },
+    "fixedPaths": {
+      "type": "object",
+      "properties": {
+        "permissions": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "instructions": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "ci": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "policy": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "contracts": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "infrastructure": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "storage": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      },
+      "required": [
+        "permissions",
+        "instructions",
+        "ci",
+        "policy",
+        "contracts",
+        "infrastructure",
+        "storage"
+      ],
+      "additionalProperties": false
+    },
+    "extraHigh": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "paths": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            }
+          }
+        },
+        "required": [
+          "name",
+          "paths"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "fastLanes": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "$ref": "fastLane.json"
+      }
+    }
+  },
+  "required": [
+    "business",
+    "complexity",
+    "fixedPaths",
+    "extraHigh",
+    "fastLanes"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "WorkspaceCacheUse.json",
+  "description": "How a modifying round got its workspace. `off`: no session storage, a new workspace. `reused`: the\nrequest's cached workspace matched the fixed start point. `created`: the request's first cached\nworkspace. `rebuilt`: the cache was missing (`missing`, the platform removed it), did not match\n(`mismatch`) or belonged to another base commit (`base_changed`), and was made again from the start\npoint. `unavailable`: session storage failed, so the round used a new workspace outside it.",
+  "type": "object",
+  "properties": {
+    "state": {
+      "enum": [
+        "created",
+        "off",
+        "rebuilt",
+        "reused"
+      ],
+      "type": "string"
+    },
+    "reason": {
+      "enum": [
+        "base_changed",
+        "mismatch",
+        "missing",
+        "unavailable"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "state"
+  ]
+}

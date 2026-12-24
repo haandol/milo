@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workUnit.json",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "id.json"
+    },
+    "contextId": {
+      "$ref": "id.json"
+    },
+    "responsibility": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100000,
+      "allOf": [
+        {
+          "pattern": "\\S"
+        }
+      ],
+      "$ref": "text.json"
+    },
+    "ruleIds": {
+      "type": "array",
+      "items": {
+        "$ref": "id.json"
+      }
+    },
+    "stepIds": {
+      "type": "array",
+      "items": {
+        "$ref": "id.json"
+      }
+    },
+    "handoffIds": {
+      "type": "array",
+      "items": {
+        "$ref": "id.json"
+      }
+    },
+    "allowedPaths": {
+      "type": "array",
+      "items": {
+        "$ref": "path.json"
+      }
+    },
+    "realizations": {
+      "type": "array",
+      "items": {
+        "$ref": "evidence.json"
+      }
+    },
+    "preconditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "$ref": "id.json"
+          },
+          "condition": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "allOf": [
+              {
+                "pattern": "\\S"
+              }
+            ],
+            "$ref": "text.json"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "evidence.json"
+            }
+          }
+        },
+        "required": [
+          "stepId",
+          "condition",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "evidence.json"
+      }
+    },
+    "sourceVerdict": {
+      "type": "string",
+      "enum": [
+        "stated",
+        "inferred",
+        "conflicting",
+        "unconfirmed"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "contextId",
+    "responsibility",
+    "ruleIds",
+    "stepIds",
+    "handoffIds",
+    "allowedPaths",
+    "realizations",
+    "preconditions",
+    "evidence",
+    "sourceVerdict"
+  ],
+  "additionalProperties": false
+}

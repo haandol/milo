@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "AuthFlow.json",
+  "description": "One-use login state. PKCE verifier and nonce are stored in the separate credential store.",
+  "type": "object",
+  "properties": {
+    "expiresAt": {
+      "type": "number"
+    },
+    "consumed": {
+      "type": "boolean"
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "consumed",
+    "createdAt",
+    "expiresAt",
+    "id",
+    "projectId",
+    "revision",
+    "updatedAt"
+  ]
+}

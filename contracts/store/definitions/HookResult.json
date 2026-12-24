@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "HookResult.json",
+  "description": "One workspace preparation step inside the task session's isolation: a workspace hook, or `installTools`, the\nrunner's own installation of the declared language tools before them, whose output ends with the bin\ndirectories of the versions it installed.",
+  "type": "object",
+  "properties": {
+    "hook": {
+      "enum": [
+        "afterCreate",
+        "afterRun",
+        "beforeRemove",
+        "beforeRun",
+        "installTools"
+      ],
+      "type": "string"
+    },
+    "status": {
+      "$ref": "HookResultStatus.json"
+    },
+    "durationMs": {
+      "type": "number"
+    },
+    "output": {
+      "description": "Combined output, truncated; secrets are never in the hook environment.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "durationMs",
+    "hook",
+    "output",
+    "status"
+  ]
+}

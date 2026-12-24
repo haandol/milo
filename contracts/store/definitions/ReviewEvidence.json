@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ReviewEvidence.json",
+  "type": "object",
+  "properties": {
+    "reviewId": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "pattern",
+        "session",
+        "workflow"
+      ],
+      "type": "string"
+    },
+    "pattern": {
+      "description": "A pattern review's recurring causes and the findings of different requests it groups, each with its\ncause. One review groups every cause that recurred by the time it started.",
+      "type": "object",
+      "properties": {
+        "causes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "environment_gap",
+              "evaluation_inaccurate",
+              "incidental",
+              "instruction_ignored",
+              "knowledge_gap",
+              "requirement_unclear",
+              "workflow_inefficient"
+            ],
+            "type": "string"
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "PatternEvidenceFinding.json"
+          }
+        },
+        "checkRequiredCauses": {
+          "description": "The grouped causes an activated batch fixed only by a guidance sentence and that then recurred in at least\ntwo different logical requests: a proposal for one of them adds a registered or harness check, or says why\nthe rule cannot be checked mechanically and waits for the administrator outside the batch. Absent when\nthere is none.",
+          "type": "array",
+          "items": {
+            "enum": [
+              "environment_gap",
+              "evaluation_inaccurate",
+              "incidental",
+              "instruction_ignored",
+              "knowledge_gap",
+              "requirement_unclear",
+              "workflow_inefficient"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "causes",
+        "findings"
+      ]
+    },
+    "iterationId": {
+      "type": "string"
+    },
+    "requestId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "ontologyEnabled": {
+      "type": "boolean"
+    },
+    "sessions": {
+      "type": "array",
+      "items": {
+        "$ref": "ReviewSession.json"
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "$ref": "ReviewObservation.json"
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "$ref": "BusinessScenario.json"
+      }
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "signalDigest": {
+      "description": "Present only when user feedback or a terminal PR outcome is attached; absent keeps historical digests stable.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "iterationId",
+    "kind",
+    "missing",
+    "observations",
+    "ontologyEnabled",
+    "requestId",
+    "reviewId",
+    "scenarios",
+    "sessions"
+  ]
+}

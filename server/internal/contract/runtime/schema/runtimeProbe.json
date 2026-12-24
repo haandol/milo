@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "runtimeProbe.json",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "model": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "readiness": {
+      "type": "object",
+      "properties": {
+        "runtime": {
+          "type": "boolean"
+        },
+        "codex": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "adrWriter": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ontologyWriter": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "modelConfigured": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "runtime",
+        "codex",
+        "adrWriter",
+        "ontologyWriter",
+        "modelConfigured"
+      ],
+      "additionalProperties": false
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "runtimeError.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "failure": {
+      "anyOf": [
+        {
+          "$ref": "probeFailure.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "version",
+    "revision",
+    "model",
+    "readiness",
+    "error"
+  ],
+  "additionalProperties": false
+}

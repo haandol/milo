@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "HookResultStatus.json",
+  "description": "How a workspace preparation step ended: a hook, the tool installation, or a UI test side's `after_create`.",
+  "enum": [
+    "failed",
+    "passed",
+    "timed_out"
+  ],
+  "type": "string"
+}

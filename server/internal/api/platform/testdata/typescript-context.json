@@ -1,0 +1,2111 @@
+{
+  "now": 1796472156640,
+  "records": {
+    "users": [
+      {
+        "id": "user-1",
+        "projectId": "installation",
+        "revision": 0,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "name": "사람",
+        "operator": false,
+        "enabled": true
+      }
+    ],
+    "memberships": [
+      {
+        "id": "3dd41a146cec47b3c528a7a34e7ca8c4286c3ff8889fea846c63f87f836a53cc",
+        "projectId": "p-1",
+        "revision": 0,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "userId": "user-1",
+        "role": "viewer"
+      }
+    ],
+    "profiles": [
+      {
+        "id": "profile-1",
+        "projectId": "p-1",
+        "revision": 0,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "name": "default",
+        "parentId": null,
+        "checks": [],
+        "compatible": true,
+        "extensions": [],
+        "harnessInstructions": "",
+        "limits": {
+          "rounds": 20,
+          "activeMs": 14400000
+        },
+        "requiredCi": [
+          "test",
+          "lint"
+        ],
+        "stages": [],
+        "validated": true
+      }
+    ],
+    "baselines": [
+      {
+        "id": "b-1",
+        "projectId": "p-1",
+        "revision": 2,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "status": "adopted",
+        "sourceSha": "sha-old",
+        "adoptedSha": "sha-old",
+        "ontologyId": "o-1",
+        "summary": "요약"
+      }
+    ]
+  },
+  "basis": [
+    {
+      "name": "no baseline",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "active",
+        "profileId": "profile-1",
+        "baselineId": null,
+        "ontologyEnabled": false,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "baseline": {
+        "id": "b-1",
+        "projectId": "p-1",
+        "revision": 2,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "status": "adopted",
+        "sourceSha": "sha-old",
+        "adoptedSha": "sha-old",
+        "ontologyId": "o-1",
+        "summary": "요약"
+      },
+      "ontology": {
+        "id": "o-1",
+        "projectId": "p-1",
+        "revision": 1,
+        "baselineId": "b-1",
+        "status": "adopted",
+        "concepts": [
+          {
+            "name": "주문 😀",
+            "id": "c-1",
+            "contextId": "orders"
+          }
+        ],
+        "uncertainties": []
+      },
+      "request": null,
+      "relevant": null,
+      "calls": [],
+      "digest": "bb76cdd3271d4bfa5333a7e0beb86c956d11c0b36eca1a1b2e224646455314cf"
+    },
+    {
+      "name": "baseline, ontology off",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "active",
+        "profileId": "profile-1",
+        "baselineId": "b-1",
+        "ontologyEnabled": false,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "baseline": {
+        "id": "b-1",
+        "projectId": "p-1",
+        "revision": 2,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "status": "adopted",
+        "sourceSha": "sha-old",
+        "adoptedSha": "sha-old",
+        "ontologyId": "o-1",
+        "summary": "요약"
+      },
+      "ontology": {
+        "id": "o-1",
+        "projectId": "p-1",
+        "revision": 1,
+        "baselineId": "b-1",
+        "status": "adopted",
+        "concepts": [
+          {
+            "name": "주문 😀",
+            "id": "c-1",
+            "contextId": "orders"
+          }
+        ],
+        "uncertainties": []
+      },
+      "request": null,
+      "relevant": null,
+      "calls": [],
+      "digest": "99287461057c35e1fb04cd1948371dcb8c28ff7371bcffa74e1504080a0d2657"
+    },
+    {
+      "name": "baseline, ontology on",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "active",
+        "profileId": "profile-1",
+        "baselineId": "b-1",
+        "ontologyEnabled": true,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "baseline": {
+        "id": "b-1",
+        "projectId": "p-1",
+        "revision": 2,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "status": "adopted",
+        "sourceSha": "sha-old",
+        "adoptedSha": "sha-old",
+        "ontologyId": "o-1",
+        "summary": "요약"
+      },
+      "ontology": {
+        "id": "o-1",
+        "projectId": "p-1",
+        "revision": 1,
+        "baselineId": "b-1",
+        "status": "adopted",
+        "concepts": [
+          {
+            "name": "주문 😀",
+            "id": "c-1",
+            "contextId": "orders"
+          }
+        ],
+        "uncertainties": []
+      },
+      "request": null,
+      "relevant": null,
+      "calls": [],
+      "digest": "6c8fd910ebe4add9600eae2499219959b9b34ab5f3a7c8e875d0740c2d623c9a"
+    },
+    {
+      "name": "missing baseline, ontology on",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "active",
+        "profileId": "profile-1",
+        "baselineId": "b-missing",
+        "ontologyEnabled": true,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "baseline": {
+        "id": "b-1",
+        "projectId": "p-1",
+        "revision": 2,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "status": "adopted",
+        "sourceSha": "sha-old",
+        "adoptedSha": "sha-old",
+        "ontologyId": "o-1",
+        "summary": "요약"
+      },
+      "ontology": {
+        "id": "o-1",
+        "projectId": "p-1",
+        "revision": 1,
+        "baselineId": "b-1",
+        "status": "adopted",
+        "concepts": [
+          {
+            "name": "주문 😀",
+            "id": "c-1",
+            "contextId": "orders"
+          }
+        ],
+        "uncertainties": []
+      },
+      "request": null,
+      "relevant": null,
+      "calls": [],
+      "digest": "c53f8bbd7099c6bfc265f4a9af37d3bc27204d3b17adbf60909b4d9adff6cf2c"
+    },
+    {
+      "name": "baseline without ontology or version",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "active",
+        "profileId": "profile-1",
+        "baselineId": "b-1",
+        "ontologyEnabled": true,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "baseline": {
+        "id": "b-1",
+        "projectId": "p-1",
+        "revision": 2,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "status": "adopted",
+        "sourceSha": "sha-old",
+        "adoptedSha": null,
+        "ontologyId": null,
+        "summary": "요약"
+      },
+      "ontology": {
+        "id": "o-1",
+        "projectId": "p-1",
+        "revision": 1,
+        "baselineId": "b-1",
+        "status": "adopted",
+        "concepts": [
+          {
+            "name": "주문 😀",
+            "id": "c-1",
+            "contextId": "orders"
+          }
+        ],
+        "uncertainties": []
+      },
+      "request": null,
+      "relevant": null,
+      "calls": [],
+      "digest": "bc34be1d0ea8e20204194cd3abb27562fcdfdac07a5b760f2f6a534ce5ede596"
+    },
+    {
+      "name": "request without analysis",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "active",
+        "profileId": "profile-1",
+        "baselineId": "b-1",
+        "ontologyEnabled": true,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "baseline": {
+        "id": "b-1",
+        "projectId": "p-1",
+        "revision": 2,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "status": "adopted",
+        "sourceSha": "sha-old",
+        "adoptedSha": "sha-old",
+        "ontologyId": "o-1",
+        "summary": "요약"
+      },
+      "ontology": {
+        "id": "o-1",
+        "projectId": "p-1",
+        "revision": 1,
+        "baselineId": "b-1",
+        "status": "adopted",
+        "concepts": [
+          {
+            "name": "주문 😀",
+            "id": "c-1",
+            "contextId": "orders"
+          }
+        ],
+        "uncertainties": []
+      },
+      "request": {
+        "id": "r-1",
+        "projectId": "p-1",
+        "title": "Fix the guide",
+        "body": "Body 😀",
+        "source": {
+          "kind": "manual",
+          "revision": "rev-1"
+        },
+        "analysis": null
+      },
+      "relevant": null,
+      "calls": [
+        {
+          "request": {
+            "id": "r-1",
+            "projectId": "p-1",
+            "title": "Fix the guide",
+            "body": "Body 😀",
+            "source": {
+              "kind": "manual",
+              "revision": "rev-1"
+            },
+            "analysis": null
+          },
+          "ontology": {
+            "id": "o-1",
+            "projectId": "p-1",
+            "revision": 1,
+            "baselineId": "b-1",
+            "status": "adopted",
+            "concepts": [
+              {
+                "name": "주문 😀",
+                "id": "c-1",
+                "contextId": "orders"
+              }
+            ],
+            "uncertainties": []
+          }
+        }
+      ],
+      "digest": "eb5afbe3ee5b069df7aac86d120addaab158f031a5a3a7cf155b3bd7519df47a"
+    },
+    {
+      "name": "unverified analysis",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "active",
+        "profileId": "profile-1",
+        "baselineId": "b-1",
+        "ontologyEnabled": true,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "baseline": {
+        "id": "b-1",
+        "projectId": "p-1",
+        "revision": 2,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "status": "adopted",
+        "sourceSha": "sha-old",
+        "adoptedSha": "sha-old",
+        "ontologyId": "o-1",
+        "summary": "요약"
+      },
+      "ontology": {
+        "id": "o-1",
+        "projectId": "p-1",
+        "revision": 1,
+        "baselineId": "b-1",
+        "status": "adopted",
+        "concepts": [
+          {
+            "name": "주문 😀",
+            "id": "c-1",
+            "contextId": "orders"
+          }
+        ],
+        "uncertainties": []
+      },
+      "request": {
+        "id": "r-1",
+        "projectId": "p-1",
+        "title": "Fix the guide",
+        "body": "Body 😀",
+        "source": {
+          "kind": "manual",
+          "revision": "rev-1"
+        },
+        "analysis": {
+          "kind": "feature",
+          "importance": "high",
+          "z": [
+            3,
+            1
+          ],
+          "a": {
+            "y": 1,
+            "x": "한글"
+          }
+        }
+      },
+      "relevant": null,
+      "calls": [
+        {
+          "request": {
+            "id": "r-1",
+            "projectId": "p-1",
+            "title": "Fix the guide",
+            "body": "Body 😀",
+            "source": {
+              "kind": "manual",
+              "revision": "rev-1"
+            },
+            "analysis": {
+              "kind": "feature",
+              "importance": "high",
+              "z": [
+                3,
+                1
+              ],
+              "a": {
+                "y": 1,
+                "x": "한글"
+              }
+            }
+          },
+          "ontology": {
+            "id": "o-1",
+            "projectId": "p-1",
+            "revision": 1,
+            "baselineId": "b-1",
+            "status": "adopted",
+            "concepts": [
+              {
+                "name": "주문 😀",
+                "id": "c-1",
+                "contextId": "orders"
+              }
+            ],
+            "uncertainties": []
+          }
+        }
+      ],
+      "digest": "79f16ecc7c2e370b759a4cc23ce6e35ba3ea04ccf9b5852116dc06d67a2ba597"
+    },
+    {
+      "name": "unverified analysis, ontology off",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "active",
+        "profileId": "profile-1",
+        "baselineId": "b-1",
+        "ontologyEnabled": false,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "baseline": {
+        "id": "b-1",
+        "projectId": "p-1",
+        "revision": 2,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "status": "adopted",
+        "sourceSha": "sha-old",
+        "adoptedSha": "sha-old",
+        "ontologyId": "o-1",
+        "summary": "요약"
+      },
+      "ontology": {
+        "id": "o-1",
+        "projectId": "p-1",
+        "revision": 1,
+        "baselineId": "b-1",
+        "status": "adopted",
+        "concepts": [
+          {
+            "name": "주문 😀",
+            "id": "c-1",
+            "contextId": "orders"
+          }
+        ],
+        "uncertainties": []
+      },
+      "request": {
+        "id": "r-1",
+        "projectId": "p-1",
+        "title": "Fix the guide",
+        "body": "Body 😀",
+        "source": {
+          "kind": "manual",
+          "revision": "rev-1"
+        },
+        "analysis": {
+          "kind": "feature",
+          "importance": "high",
+          "z": [
+            3,
+            1
+          ],
+          "a": {
+            "y": 1,
+            "x": "한글"
+          }
+        }
+      },
+      "relevant": null,
+      "calls": [
+        {
+          "request": {
+            "id": "r-1",
+            "projectId": "p-1",
+            "title": "Fix the guide",
+            "body": "Body 😀",
+            "source": {
+              "kind": "manual",
+              "revision": "rev-1"
+            },
+            "analysis": {
+              "kind": "feature",
+              "importance": "high",
+              "z": [
+                3,
+                1
+              ],
+              "a": {
+                "y": 1,
+                "x": "한글"
+              }
+            }
+          },
+          "ontology": null
+        }
+      ],
+      "digest": "2959c712f3f9ff461c50ffed3346ec720cd6fa5e340099096a046614b141db75"
+    },
+    {
+      "name": "relevant scope",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "active",
+        "profileId": "profile-1",
+        "baselineId": "b-1",
+        "ontologyEnabled": true,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "baseline": {
+        "id": "b-1",
+        "projectId": "p-1",
+        "revision": 2,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "status": "adopted",
+        "sourceSha": "sha-old",
+        "adoptedSha": "sha-old",
+        "ontologyId": "o-1",
+        "summary": "요약"
+      },
+      "ontology": {
+        "id": "o-1",
+        "projectId": "p-1",
+        "revision": 1,
+        "baselineId": "b-1",
+        "status": "adopted",
+        "concepts": [
+          {
+            "name": "주문 😀",
+            "id": "c-1",
+            "contextId": "orders"
+          }
+        ],
+        "uncertainties": []
+      },
+      "request": {
+        "id": "r-1",
+        "projectId": "p-1",
+        "title": "Fix the guide",
+        "body": "Body 😀",
+        "source": {
+          "kind": "manual",
+          "revision": "rev-1"
+        },
+        "analysis": {
+          "kind": "feature",
+          "importance": "high",
+          "z": [
+            3,
+            1
+          ],
+          "a": {
+            "y": 1,
+            "x": "한글"
+          }
+        }
+      },
+      "relevant": {
+        "analysis": {
+          "kind": "feature"
+        },
+        "ontology": {
+          "concepts": [
+            "c-1"
+          ]
+        }
+      },
+      "calls": [
+        {
+          "request": {
+            "id": "r-1",
+            "projectId": "p-1",
+            "title": "Fix the guide",
+            "body": "Body 😀",
+            "source": {
+              "kind": "manual",
+              "revision": "rev-1"
+            },
+            "analysis": {
+              "kind": "feature",
+              "importance": "high",
+              "z": [
+                3,
+                1
+              ],
+              "a": {
+                "y": 1,
+                "x": "한글"
+              }
+            }
+          },
+          "ontology": {
+            "id": "o-1",
+            "projectId": "p-1",
+            "revision": 1,
+            "baselineId": "b-1",
+            "status": "adopted",
+            "concepts": [
+              {
+                "name": "주문 😀",
+                "id": "c-1",
+                "contextId": "orders"
+              }
+            ],
+            "uncertainties": []
+          }
+        }
+      ],
+      "digest": "61224392ea26b0d5e86514119b52199b2948e58dc4f3e40fe75eacf796ecab64"
+    },
+    {
+      "name": "relevant scope, ontology off",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "active",
+        "profileId": "profile-1",
+        "baselineId": "b-1",
+        "ontologyEnabled": false,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "baseline": {
+        "id": "b-1",
+        "projectId": "p-1",
+        "revision": 2,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "status": "adopted",
+        "sourceSha": "sha-old",
+        "adoptedSha": "sha-old",
+        "ontologyId": "o-1",
+        "summary": "요약"
+      },
+      "ontology": {
+        "id": "o-1",
+        "projectId": "p-1",
+        "revision": 1,
+        "baselineId": "b-1",
+        "status": "adopted",
+        "concepts": [
+          {
+            "name": "주문 😀",
+            "id": "c-1",
+            "contextId": "orders"
+          }
+        ],
+        "uncertainties": []
+      },
+      "request": {
+        "id": "r-1",
+        "projectId": "p-1",
+        "title": "Fix the guide",
+        "body": "Body 😀",
+        "source": {
+          "kind": "manual",
+          "revision": "rev-1"
+        },
+        "analysis": {
+          "kind": "feature",
+          "importance": "high",
+          "z": [
+            3,
+            1
+          ],
+          "a": {
+            "y": 1,
+            "x": "한글"
+          }
+        }
+      },
+      "relevant": {
+        "analysis": {
+          "kind": "feature"
+        },
+        "ontology": null
+      },
+      "calls": [
+        {
+          "request": {
+            "id": "r-1",
+            "projectId": "p-1",
+            "title": "Fix the guide",
+            "body": "Body 😀",
+            "source": {
+              "kind": "manual",
+              "revision": "rev-1"
+            },
+            "analysis": {
+              "kind": "feature",
+              "importance": "high",
+              "z": [
+                3,
+                1
+              ],
+              "a": {
+                "y": 1,
+                "x": "한글"
+              }
+            }
+          },
+          "ontology": null
+        }
+      ],
+      "digest": "37e6978f5e16136c8ea2247b5d385e7d11fbc398482d8de6fc26376bc9a4d690"
+    },
+    {
+      "name": "request without source",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "active",
+        "profileId": "profile-1",
+        "baselineId": "b-1",
+        "ontologyEnabled": true,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "baseline": {
+        "id": "b-1",
+        "projectId": "p-1",
+        "revision": 2,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "status": "adopted",
+        "sourceSha": "sha-old",
+        "adoptedSha": "sha-old",
+        "ontologyId": "o-1",
+        "summary": "요약"
+      },
+      "ontology": {
+        "id": "o-1",
+        "projectId": "p-1",
+        "revision": 1,
+        "baselineId": "b-1",
+        "status": "adopted",
+        "concepts": [
+          {
+            "name": "주문 😀",
+            "id": "c-1",
+            "contextId": "orders"
+          }
+        ],
+        "uncertainties": []
+      },
+      "request": {
+        "id": "r-1",
+        "projectId": "p-1",
+        "title": "Fix the guide",
+        "body": "Body 😀",
+        "analysis": {
+          "kind": "feature",
+          "importance": "high",
+          "z": [
+            3,
+            1
+          ],
+          "a": {
+            "y": 1,
+            "x": "한글"
+          }
+        }
+      },
+      "relevant": null,
+      "calls": [
+        {
+          "request": {
+            "id": "r-1",
+            "projectId": "p-1",
+            "title": "Fix the guide",
+            "body": "Body 😀",
+            "analysis": {
+              "kind": "feature",
+              "importance": "high",
+              "z": [
+                3,
+                1
+              ],
+              "a": {
+                "y": 1,
+                "x": "한글"
+              }
+            }
+          },
+          "ontology": {
+            "id": "o-1",
+            "projectId": "p-1",
+            "revision": 1,
+            "baselineId": "b-1",
+            "status": "adopted",
+            "concepts": [
+              {
+                "name": "주문 😀",
+                "id": "c-1",
+                "contextId": "orders"
+              }
+            ],
+            "uncertainties": []
+          }
+        }
+      ],
+      "digest": "113e4076d847b6a8dca40da67540aa04ed85d5e2e4745976508b559b81a79a5a"
+    }
+  ],
+  "logCases": [
+    {
+      "event": "run.dispatched",
+      "keys": {
+        "projectId": "p-1",
+        "requestId": "r-1",
+        "ticket": "ABC-123",
+        "runId": "run_1"
+      }
+    },
+    {
+      "event": "run.retry_scheduled",
+      "keys": {
+        "runId": "run-1",
+        "code": "provider_unavailable",
+        "failures": 1,
+        "dueAt": 1796472166640
+      }
+    },
+    {
+      "event": "run.ended",
+      "keys": {
+        "sessionId": "milo-work-execution-1",
+        "code": "completed",
+        "ticket": "#7",
+        "failures": 0
+      }
+    },
+    {
+      "event": "ticket.refresh_failed",
+      "keys": {
+        "connectionId": "conn:1.a",
+        "requestId": "Fix the spelling",
+        "ticket": "not a key",
+        "code": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "projectId": "-leading",
+        "failures": null,
+        "dueAt": null
+      }
+    },
+    {
+      "event": "ticket.received",
+      "keys": {
+        "ticket": null,
+        "runId": "",
+        "sessionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requestId": "한글"
+      }
+    },
+    {
+      "event": "bare",
+      "keys": {}
+    }
+  ],
+  "logs": [
+    {
+      "event": "run.dispatched",
+      "at": 1796472156640,
+      "projectId": "p-1",
+      "requestId": "r-1",
+      "runId": "run_1",
+      "ticket": "ABC-123"
+    },
+    {
+      "event": "run.retry_scheduled",
+      "at": 1796472156640,
+      "runId": "run-1",
+      "code": "provider_unavailable",
+      "failures": 1,
+      "dueAt": 1796472166640
+    },
+    {
+      "event": "run.ended",
+      "at": 1796472156640,
+      "sessionId": "milo-work-execution-1",
+      "code": "completed",
+      "ticket": "#7",
+      "failures": 0
+    },
+    {
+      "event": "ticket.refresh_failed",
+      "at": 1796472156640,
+      "connectionId": "conn:1.a"
+    },
+    {
+      "event": "ticket.received",
+      "at": 1796472156640,
+      "sessionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "event": "bare",
+      "at": 1796472156640
+    }
+  ],
+  "currentSource": [
+    {
+      "name": "denied",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "active",
+        "profileId": "profile-1",
+        "baselineId": "b-1",
+        "ontologyEnabled": true,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "probe": null,
+      "failure": "provider_denied",
+      "probes": [
+        {
+          "connection": {
+            "provider": "github",
+            "origin": "https://github.com",
+            "repository": "team/orders",
+            "repositoryId": "R_1",
+            "branch": "main",
+            "cloneUrl": "https://github.com/team/orders.git",
+            "credentialId": "cred-1",
+            "capabilities": {
+              "read": true,
+              "publish": true,
+              "checks": true,
+              "review": true,
+              "merge": true,
+              "mergeStrategy": "protected-head",
+              "reasons": []
+            },
+            "requiredCi": [
+              "test",
+              "lint"
+            ]
+          },
+          "credential": {
+            "token": "token-1"
+          }
+        }
+      ],
+      "code": "provider_denied",
+      "puts": [
+        {
+          "kind": "projects",
+          "value": "{\"id\":\"p-1\",\"projectId\":\"p-1\",\"revision\":3,\"createdAt\":1,\"updatedAt\":1796472156640,\"name\":\"Orders\",\"status\":\"needs_attention\",\"profileId\":\"profile-1\",\"baselineId\":\"b-1\",\"ontologyEnabled\":true,\"authorityEpoch\":5,\"connection\":{\"provider\":\"github\",\"origin\":\"https://github.com\",\"repository\":\"team/orders\",\"repositoryId\":\"R_1\",\"branch\":\"main\",\"cloneUrl\":\"https://github.com/team/orders.git\",\"credentialId\":\"cred-1\",\"capabilities\":{\"read\":false,\"publish\":null,\"checks\":null,\"review\":null,\"merge\":null,\"mergeStrategy\":null,\"reasons\":[\"현재 소스 접근 권한이 거부되었습니다.\"]}}}"
+        }
+      ]
+    },
+    {
+      "name": "unavailable",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "active",
+        "profileId": "profile-1",
+        "baselineId": "b-1",
+        "ontologyEnabled": true,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "probe": null,
+      "failure": "provider_unavailable",
+      "probes": [
+        {
+          "connection": {
+            "provider": "github",
+            "origin": "https://github.com",
+            "repository": "team/orders",
+            "repositoryId": "R_1",
+            "branch": "main",
+            "cloneUrl": "https://github.com/team/orders.git",
+            "credentialId": "cred-1",
+            "capabilities": {
+              "read": true,
+              "publish": true,
+              "checks": true,
+              "review": true,
+              "merge": true,
+              "mergeStrategy": "protected-head",
+              "reasons": []
+            },
+            "requiredCi": [
+              "test",
+              "lint"
+            ]
+          },
+          "credential": {
+            "token": "token-1"
+          }
+        }
+      ],
+      "code": "provider_unavailable",
+      "puts": [
+        {
+          "kind": "projects",
+          "value": "{\"id\":\"p-1\",\"projectId\":\"p-1\",\"revision\":3,\"createdAt\":1,\"updatedAt\":1796472156640,\"name\":\"Orders\",\"status\":\"needs_attention\",\"profileId\":\"profile-1\",\"baselineId\":\"b-1\",\"ontologyEnabled\":true,\"authorityEpoch\":5,\"connection\":{\"provider\":\"github\",\"origin\":\"https://github.com\",\"repository\":\"team/orders\",\"repositoryId\":\"R_1\",\"branch\":\"main\",\"cloneUrl\":\"https://github.com/team/orders.git\",\"credentialId\":\"cred-1\",\"capabilities\":{\"read\":null,\"publish\":null,\"checks\":null,\"review\":null,\"merge\":null,\"mergeStrategy\":null,\"reasons\":[\"현재 소스 접근 능력을 확인하지 못했습니다.\"]}}}"
+        }
+      ]
+    },
+    {
+      "name": "moved",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "active",
+        "profileId": "profile-1",
+        "baselineId": "b-1",
+        "ontologyEnabled": true,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "probe": {
+        "repositoryId": "R_1",
+        "branchSha": "sha-new",
+        "capabilities": {
+          "read": true,
+          "publish": false,
+          "checks": true,
+          "review": null,
+          "merge": true,
+          "mergeStrategy": "merge-train",
+          "reasons": [
+            "쓰기 권한이 없습니다."
+          ]
+        }
+      },
+      "failure": null,
+      "probes": [
+        {
+          "connection": {
+            "provider": "github",
+            "origin": "https://github.com",
+            "repository": "team/orders",
+            "repositoryId": "R_1",
+            "branch": "main",
+            "cloneUrl": "https://github.com/team/orders.git",
+            "credentialId": "cred-1",
+            "capabilities": {
+              "read": true,
+              "publish": true,
+              "checks": true,
+              "review": true,
+              "merge": true,
+              "mergeStrategy": "protected-head",
+              "reasons": []
+            },
+            "requiredCi": [
+              "test",
+              "lint"
+            ]
+          },
+          "credential": {
+            "token": "token-1"
+          }
+        }
+      ],
+      "code": null,
+      "puts": [
+        {
+          "kind": "projects",
+          "value": "{\"id\":\"p-1\",\"projectId\":\"p-1\",\"revision\":3,\"createdAt\":1,\"updatedAt\":1796472156640,\"name\":\"Orders\",\"status\":\"active\",\"profileId\":\"profile-1\",\"baselineId\":\"b-1\",\"ontologyEnabled\":true,\"authorityEpoch\":5,\"connection\":{\"provider\":\"github\",\"origin\":\"https://github.com\",\"repository\":\"team/orders\",\"repositoryId\":\"R_1\",\"branch\":\"main\",\"cloneUrl\":\"https://github.com/team/orders.git\",\"credentialId\":\"cred-1\",\"capabilities\":{\"read\":true,\"publish\":false,\"checks\":true,\"review\":null,\"merge\":true,\"mergeStrategy\":\"merge-train\",\"reasons\":[\"쓰기 권한이 없습니다.\"]}}}"
+        },
+        {
+          "kind": "baselines",
+          "value": "{\"id\":\"b-1\",\"projectId\":\"p-1\",\"revision\":2,\"createdAt\":1,\"updatedAt\":1796472156640,\"status\":\"stale\",\"sourceSha\":\"sha-old\",\"adoptedSha\":\"sha-old\",\"ontologyId\":\"o-1\",\"summary\":\"요약\"}"
+        }
+      ]
+    },
+    {
+      "name": "unchanged",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "active",
+        "profileId": "profile-1",
+        "baselineId": "b-1",
+        "ontologyEnabled": true,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "probe": {
+        "repositoryId": "R_1",
+        "branchSha": "sha-old",
+        "capabilities": {
+          "read": true,
+          "publish": true,
+          "checks": true,
+          "review": true,
+          "merge": true,
+          "mergeStrategy": "protected-head",
+          "reasons": []
+        }
+      },
+      "failure": null,
+      "probes": [
+        {
+          "connection": {
+            "provider": "github",
+            "origin": "https://github.com",
+            "repository": "team/orders",
+            "repositoryId": "R_1",
+            "branch": "main",
+            "cloneUrl": "https://github.com/team/orders.git",
+            "credentialId": "cred-1",
+            "capabilities": {
+              "read": true,
+              "publish": true,
+              "checks": true,
+              "review": true,
+              "merge": true,
+              "mergeStrategy": "protected-head",
+              "reasons": []
+            },
+            "requiredCi": [
+              "test",
+              "lint"
+            ]
+          },
+          "credential": {
+            "token": "token-1"
+          }
+        }
+      ],
+      "code": null,
+      "puts": []
+    },
+    {
+      "name": "another repository",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "active",
+        "profileId": "profile-1",
+        "baselineId": "b-1",
+        "ontologyEnabled": true,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "probe": {
+        "repositoryId": "R_2",
+        "branchSha": "sha-new",
+        "capabilities": {
+          "read": true,
+          "publish": false,
+          "checks": true,
+          "review": null,
+          "merge": true,
+          "mergeStrategy": "merge-train",
+          "reasons": [
+            "쓰기 권한이 없습니다."
+          ]
+        }
+      },
+      "failure": null,
+      "probes": [
+        {
+          "connection": {
+            "provider": "github",
+            "origin": "https://github.com",
+            "repository": "team/orders",
+            "repositoryId": "R_1",
+            "branch": "main",
+            "cloneUrl": "https://github.com/team/orders.git",
+            "credentialId": "cred-1",
+            "capabilities": {
+              "read": true,
+              "publish": true,
+              "checks": true,
+              "review": true,
+              "merge": true,
+              "mergeStrategy": "protected-head",
+              "reasons": []
+            },
+            "requiredCi": [
+              "test",
+              "lint"
+            ]
+          },
+          "credential": {
+            "token": "token-1"
+          }
+        }
+      ],
+      "code": "conflict",
+      "puts": []
+    },
+    {
+      "name": "paused, unreadable",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "paused",
+        "profileId": "profile-1",
+        "baselineId": "b-1",
+        "ontologyEnabled": true,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "probe": {
+        "repositoryId": "R_1",
+        "branchSha": "sha-new",
+        "capabilities": {
+          "read": false,
+          "publish": false,
+          "checks": true,
+          "review": null,
+          "merge": true,
+          "mergeStrategy": "merge-train",
+          "reasons": [
+            "쓰기 권한이 없습니다."
+          ]
+        }
+      },
+      "failure": null,
+      "probes": [
+        {
+          "connection": {
+            "provider": "github",
+            "origin": "https://github.com",
+            "repository": "team/orders",
+            "repositoryId": "R_1",
+            "branch": "main",
+            "cloneUrl": "https://github.com/team/orders.git",
+            "credentialId": "cred-1",
+            "capabilities": {
+              "read": true,
+              "publish": true,
+              "checks": true,
+              "review": true,
+              "merge": true,
+              "mergeStrategy": "protected-head",
+              "reasons": []
+            },
+            "requiredCi": [
+              "test",
+              "lint"
+            ]
+          },
+          "credential": {
+            "token": "token-1"
+          }
+        }
+      ],
+      "code": null,
+      "puts": [
+        {
+          "kind": "projects",
+          "value": "{\"id\":\"p-1\",\"projectId\":\"p-1\",\"revision\":3,\"createdAt\":1,\"updatedAt\":1796472156640,\"name\":\"Orders\",\"status\":\"paused\",\"profileId\":\"profile-1\",\"baselineId\":\"b-1\",\"ontologyEnabled\":true,\"authorityEpoch\":5,\"connection\":{\"provider\":\"github\",\"origin\":\"https://github.com\",\"repository\":\"team/orders\",\"repositoryId\":\"R_1\",\"branch\":\"main\",\"cloneUrl\":\"https://github.com/team/orders.git\",\"credentialId\":\"cred-1\",\"capabilities\":{\"read\":false,\"publish\":false,\"checks\":true,\"review\":null,\"merge\":true,\"mergeStrategy\":\"merge-train\",\"reasons\":[\"쓰기 권한이 없습니다.\"]}}}"
+        },
+        {
+          "kind": "baselines",
+          "value": "{\"id\":\"b-1\",\"projectId\":\"p-1\",\"revision\":2,\"createdAt\":1,\"updatedAt\":1796472156640,\"status\":\"stale\",\"sourceSha\":\"sha-old\",\"adoptedSha\":\"sha-old\",\"ontologyId\":\"o-1\",\"summary\":\"요약\"}"
+        }
+      ]
+    },
+    {
+      "name": "needs attention, readable",
+      "project": {
+        "id": "p-1",
+        "projectId": "p-1",
+        "revision": 3,
+        "createdAt": 1,
+        "updatedAt": 2,
+        "name": "Orders",
+        "status": "needs_attention",
+        "profileId": "profile-1",
+        "baselineId": null,
+        "ontologyEnabled": true,
+        "authorityEpoch": 4,
+        "connection": {
+          "provider": "github",
+          "origin": "https://github.com",
+          "repository": "team/orders",
+          "repositoryId": "R_1",
+          "branch": "main",
+          "cloneUrl": "https://github.com/team/orders.git",
+          "credentialId": "cred-1",
+          "capabilities": {
+            "read": true,
+            "publish": true,
+            "checks": true,
+            "review": true,
+            "merge": true,
+            "mergeStrategy": "protected-head",
+            "reasons": []
+          }
+        }
+      },
+      "probe": {
+        "repositoryId": "R_1",
+        "branchSha": "sha-new",
+        "capabilities": {
+          "read": true,
+          "publish": true,
+          "checks": true,
+          "review": true,
+          "merge": true,
+          "mergeStrategy": "protected-head",
+          "reasons": []
+        }
+      },
+      "failure": null,
+      "probes": [
+        {
+          "connection": {
+            "provider": "github",
+            "origin": "https://github.com",
+            "repository": "team/orders",
+            "repositoryId": "R_1",
+            "branch": "main",
+            "cloneUrl": "https://github.com/team/orders.git",
+            "credentialId": "cred-1",
+            "capabilities": {
+              "read": true,
+              "publish": true,
+              "checks": true,
+              "review": true,
+              "merge": true,
+              "mergeStrategy": "protected-head",
+              "reasons": []
+            },
+            "requiredCi": [
+              "test",
+              "lint"
+            ]
+          },
+          "credential": {
+            "token": "token-1"
+          }
+        }
+      ],
+      "code": null,
+      "puts": [
+        {
+          "kind": "projects",
+          "value": "{\"id\":\"p-1\",\"projectId\":\"p-1\",\"revision\":3,\"createdAt\":1,\"updatedAt\":1796472156640,\"name\":\"Orders\",\"status\":\"active\",\"profileId\":\"profile-1\",\"baselineId\":null,\"ontologyEnabled\":true,\"authorityEpoch\":5,\"connection\":{\"provider\":\"github\",\"origin\":\"https://github.com\",\"repository\":\"team/orders\",\"repositoryId\":\"R_1\",\"branch\":\"main\",\"cloneUrl\":\"https://github.com/team/orders.git\",\"credentialId\":\"cred-1\",\"capabilities\":{\"read\":true,\"publish\":true,\"checks\":true,\"review\":true,\"merge\":true,\"mergeStrategy\":\"protected-head\",\"reasons\":[]}}}"
+        }
+      ]
+    }
+  ],
+  "snapshots": [
+    {
+      "name": "clean",
+      "snapshot": {
+        "sha": "abc",
+        "complete": true,
+        "files": [
+          {
+            "path": "a.ts",
+            "kind": "text",
+            "encoding": "utf8",
+            "digest": "d-a.ts",
+            "content": "const a = 1",
+            "reason": null
+          }
+        ]
+      },
+      "result": {
+        "sha": "abc",
+        "complete": true,
+        "files": [
+          {
+            "path": "a.ts",
+            "kind": "text",
+            "encoding": "utf8",
+            "digest": "d-a.ts",
+            "content": "const a = 1",
+            "reason": null
+          }
+        ]
+      },
+      "code": null
+    },
+    {
+      "name": "secret content",
+      "snapshot": {
+        "sha": "abc",
+        "complete": true,
+        "files": [
+          {
+            "path": "a.ts",
+            "kind": "text",
+            "encoding": "utf8",
+            "digest": "d-a.ts",
+            "content": "token sk-live-123",
+            "reason": null
+          },
+          {
+            "path": "b.bin",
+            "kind": "binary",
+            "encoding": "base64",
+            "digest": "d-b.bin",
+            "content": "YmluIHNrLWxpdmUtMTIz",
+            "reason": null
+          },
+          {
+            "path": "c.bin",
+            "kind": "binary",
+            "encoding": "base64",
+            "digest": "d-c.bin",
+            "content": "//5B",
+            "reason": null
+          },
+          {
+            "path": "d.txt",
+            "kind": "text",
+            "encoding": "utf8",
+            "digest": "d-d.txt",
+            "content": null,
+            "reason": "too large: sk-live-123"
+          }
+        ]
+      },
+      "result": {
+        "sha": "abc",
+        "complete": true,
+        "files": [
+          {
+            "path": "a.ts",
+            "kind": "text",
+            "encoding": "utf8",
+            "digest": "d-a.ts",
+            "content": null,
+            "reason": "자격 증명과 일치하는 내용은 분석에서 제외합니다."
+          },
+          {
+            "path": "b.bin",
+            "kind": "binary",
+            "encoding": "base64",
+            "digest": "d-b.bin",
+            "content": null,
+            "reason": "자격 증명과 일치하는 내용은 분석에서 제외합니다."
+          },
+          {
+            "path": "c.bin",
+            "kind": "binary",
+            "encoding": "base64",
+            "digest": "d-c.bin",
+            "content": "//5B",
+            "reason": null
+          },
+          {
+            "path": "d.txt",
+            "kind": "text",
+            "encoding": "utf8",
+            "digest": "d-d.txt",
+            "content": null,
+            "reason": "too large: [REDACTED]"
+          }
+        ]
+      },
+      "code": null
+    },
+    {
+      "name": "secret path",
+      "snapshot": {
+        "sha": "abc",
+        "complete": true,
+        "files": [
+          {
+            "path": "sk-live-123.ts",
+            "kind": "text",
+            "encoding": "utf8",
+            "digest": "d-sk-live-123.ts",
+            "content": "x",
+            "reason": null
+          }
+        ]
+      },
+      "result": null,
+      "code": "provider_unavailable"
+    },
+    {
+      "name": "secret sha",
+      "snapshot": {
+        "sha": "sk-live-123",
+        "complete": true,
+        "files": []
+      },
+      "result": null,
+      "code": "provider_unavailable"
+    }
+  ],
+  "remotes": [
+    {
+      "name": "clean",
+      "remote": {
+        "remoteId": "7",
+        "url": "https://github.com/team/orders/pull/7",
+        "state": "open",
+        "draft": false,
+        "title": "Fix",
+        "branch": "milo/fix",
+        "baseBranch": "main",
+        "baseSha": "base",
+        "headSha": "head",
+        "labels": [
+          "milo"
+        ],
+        "checks": [],
+        "files": [],
+        "approvalsSatisfied": null,
+        "protectionSatisfied": null,
+        "conflict": null,
+        "mergeQueued": false,
+        "complete": true
+      },
+      "result": {
+        "remoteId": "7",
+        "url": "https://github.com/team/orders/pull/7",
+        "state": "open",
+        "draft": false,
+        "title": "Fix",
+        "branch": "milo/fix",
+        "baseBranch": "main",
+        "baseSha": "base",
+        "headSha": "head",
+        "labels": [
+          "milo"
+        ],
+        "checks": [],
+        "files": [],
+        "approvalsSatisfied": null,
+        "protectionSatisfied": null,
+        "conflict": null,
+        "mergeQueued": false,
+        "complete": true
+      },
+      "code": null
+    },
+    {
+      "name": "secret title",
+      "remote": {
+        "remoteId": "7",
+        "url": "https://github.com/team/orders/pull/7",
+        "state": "open",
+        "draft": false,
+        "title": "uses sk-live-123",
+        "branch": "milo/fix",
+        "baseBranch": "main",
+        "baseSha": "base",
+        "headSha": "head",
+        "labels": [
+          "sk-live-123"
+        ],
+        "checks": [],
+        "files": [],
+        "approvalsSatisfied": null,
+        "protectionSatisfied": null,
+        "conflict": null,
+        "mergeQueued": false,
+        "complete": true
+      },
+      "result": {
+        "remoteId": "7",
+        "url": "https://github.com/team/orders/pull/7",
+        "state": "open",
+        "draft": false,
+        "title": "uses [REDACTED]",
+        "branch": "milo/fix",
+        "baseBranch": "main",
+        "baseSha": "base",
+        "headSha": "head",
+        "labels": [
+          "[REDACTED]"
+        ],
+        "checks": [],
+        "files": [],
+        "approvalsSatisfied": null,
+        "protectionSatisfied": null,
+        "conflict": null,
+        "mergeQueued": false,
+        "complete": false
+      },
+      "code": null
+    },
+    {
+      "name": "http",
+      "remote": {
+        "remoteId": "7",
+        "url": "http://github.com/team/orders/pull/7",
+        "state": "open",
+        "draft": false,
+        "title": "Fix",
+        "branch": "milo/fix",
+        "baseBranch": "main",
+        "baseSha": "base",
+        "headSha": "head",
+        "labels": [
+          "milo"
+        ],
+        "checks": [],
+        "files": [],
+        "approvalsSatisfied": null,
+        "protectionSatisfied": null,
+        "conflict": null,
+        "mergeQueued": false,
+        "complete": true
+      },
+      "result": null,
+      "code": "provider_unavailable"
+    },
+    {
+      "name": "credentials",
+      "remote": {
+        "remoteId": "7",
+        "url": "https://user:pass@github.com/team/orders/pull/7",
+        "state": "open",
+        "draft": false,
+        "title": "Fix",
+        "branch": "milo/fix",
+        "baseBranch": "main",
+        "baseSha": "base",
+        "headSha": "head",
+        "labels": [
+          "milo"
+        ],
+        "checks": [],
+        "files": [],
+        "approvalsSatisfied": null,
+        "protectionSatisfied": null,
+        "conflict": null,
+        "mergeQueued": false,
+        "complete": true
+      },
+      "result": null,
+      "code": "provider_unavailable"
+    },
+    {
+      "name": "user only",
+      "remote": {
+        "remoteId": "7",
+        "url": "https://user@github.com/team/orders/pull/7",
+        "state": "open",
+        "draft": false,
+        "title": "Fix",
+        "branch": "milo/fix",
+        "baseBranch": "main",
+        "baseSha": "base",
+        "headSha": "head",
+        "labels": [
+          "milo"
+        ],
+        "checks": [],
+        "files": [],
+        "approvalsSatisfied": null,
+        "protectionSatisfied": null,
+        "conflict": null,
+        "mergeQueued": false,
+        "complete": true
+      },
+      "result": null,
+      "code": "provider_unavailable"
+    },
+    {
+      "name": "not a url",
+      "remote": {
+        "remoteId": "7",
+        "url": "github.com/pull/7",
+        "state": "open",
+        "draft": false,
+        "title": "Fix",
+        "branch": "milo/fix",
+        "baseBranch": "main",
+        "baseSha": "base",
+        "headSha": "head",
+        "labels": [
+          "milo"
+        ],
+        "checks": [],
+        "files": [],
+        "approvalsSatisfied": null,
+        "protectionSatisfied": null,
+        "conflict": null,
+        "mergeQueued": false,
+        "complete": true
+      },
+      "result": null,
+      "code": "ERR_INVALID_URL"
+    }
+  ]
+}

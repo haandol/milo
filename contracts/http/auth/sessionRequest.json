@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sessionRequest.json",
+  "description": "The body of POST /api/session, the sign-in with a token where the installation has no browser login.",
+  "type": "object",
+  "properties": {
+    "token": {
+      "description": "The person's token. Its minLength and maxLength count UTF-16 code units, as JavaScript's String length does (the rule utf16Length).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8192,
+      "x-milo-rules": ["utf16Length"]
+    }
+  },
+  "required": ["token"],
+  "additionalProperties": false
+}

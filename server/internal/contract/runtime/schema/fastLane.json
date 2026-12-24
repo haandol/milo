@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fastLane.json",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "maxLines": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "maxFiles": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "allowedPaths": {
+      "minItems": 1,
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000
+      }
+    },
+    "excludedPaths": {
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000
+      }
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "maxImportance": {
+      "type": "string",
+      "const": "low"
+    },
+    "requiresOntology": {
+      "type": "boolean"
+    },
+    "changeType": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "allowedEffects": {
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "documentation",
+          "interface",
+          "runtime"
+        ]
+      }
+    }
+  },
+  "required": [
+    "name",
+    "maxLines",
+    "maxFiles",
+    "allowedPaths",
+    "excludedPaths",
+    "purpose",
+    "maxImportance",
+    "requiresOntology",
+    "changeType",
+    "allowedEffects"
+  ],
+  "additionalProperties": false
+}

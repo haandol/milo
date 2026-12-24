@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TicketReviewItem.json",
+  "description": "One item of a review: what the ticket states (`ticket`), or what the review supplemented from the stated intent\nand goal (`supplemented`). The intent and goal are only ever the ticket's own.",
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string"
+    },
+    "source": {
+      "enum": [
+        "supplemented",
+        "ticket"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "source",
+    "text"
+  ]
+}

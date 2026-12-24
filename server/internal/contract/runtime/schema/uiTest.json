@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "uiTest.json",
+  "type": "object",
+  "properties": {
+    "scenarioId": {
+      "$ref": "id.json"
+    },
+    "account": {
+      "type": "string",
+      "pattern": "^(?!constructor$)[a-z][a-z0-9-]{0,31}$"
+    },
+    "steps": {
+      "minItems": 1,
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "$ref": "uiStep.json"
+      }
+    }
+  },
+  "required": [
+    "scenarioId",
+    "steps"
+  ],
+  "additionalProperties": false
+}

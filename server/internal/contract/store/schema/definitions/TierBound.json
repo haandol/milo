@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TierBound.json",
+  "type": "object",
+  "properties": {
+    "maxLines": {
+      "type": "number"
+    },
+    "maxFiles": {
+      "type": "number"
+    },
+    "maxContexts": {
+      "description": "Distinct business boundaries the change touches.",
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "maxContexts",
+    "maxFiles",
+    "maxLines"
+  ]
+}

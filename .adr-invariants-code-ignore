@@ -1,0 +1,5 @@
+# Formatter exclusions name the seeded rule guides, not implementation decisions.
+.prettierignore
+# Milo processes customer ADRs; these fixtures carry a synthetic orders ADR as input data.
+server/internal/api/browserfixture/values.go
+server/internal/api/browserfixture/candidates.go

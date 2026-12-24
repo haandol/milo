@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "probeFailure.json",
+  "type": "object",
+  "properties": {
+    "stage": {
+      "type": "string",
+      "enum": [
+        "workspace",
+        "sandbox",
+        "cli_version",
+        "cli_sandbox",
+        "app_server_start",
+        "app_server_initialize",
+        "app_server_thread",
+        "tools",
+        "library",
+        "model"
+      ]
+    },
+    "exitCode": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": -1,
+          "maximum": 255
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "timedOut": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "stage",
+    "exitCode",
+    "timedOut"
+  ],
+  "additionalProperties": false
+}

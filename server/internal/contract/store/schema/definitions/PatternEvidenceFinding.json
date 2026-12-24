@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "PatternEvidenceFinding.json",
+  "description": "One request review finding a pattern review groups, with the request it came from.",
+  "type": "object",
+  "properties": {
+    "reviewId": {
+      "type": "string"
+    },
+    "findingId": {
+      "type": "string"
+    },
+    "requestId": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "cause": {
+      "enum": [
+        "environment_gap",
+        "evaluation_inaccurate",
+        "incidental",
+        "instruction_ignored",
+        "knowledge_gap",
+        "requirement_unclear",
+        "workflow_inefficient"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "cause",
+    "findingId",
+    "requestId",
+    "reviewId",
+    "summary"
+  ]
+}

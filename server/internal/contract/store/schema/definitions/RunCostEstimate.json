@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RunCostEstimate.json",
+  "description": "A run's estimated cost in USD, frozen with the prices of the end that computed it: (input − cached input),\ncached input and output tokens at their prices per million, plus active hours at the hour price. An\nestimate, never a bill, and never a condition of any work.",
+  "type": "object",
+  "properties": {
+    "usd": {
+      "type": "number"
+    },
+    "prices": {
+      "$ref": "CostPrices.json"
+    },
+    "at": {
+      "description": "When the end that froze it was written.",
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "at",
+    "prices",
+    "usd"
+  ]
+}

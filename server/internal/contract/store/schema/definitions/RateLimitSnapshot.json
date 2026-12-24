@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RateLimitSnapshot.json",
+  "description": "The latest rate-limit windows Codex reported; observability only, never a scheduling input.",
+  "type": "object",
+  "properties": {
+    "observedAt": {
+      "type": "number"
+    },
+    "windows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "usedPercent": {
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "windowMinutes": {
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "resetsAt": {
+            "type": [
+              "null",
+              "number"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "resetsAt",
+          "usedPercent",
+          "windowMinutes"
+        ]
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "observedAt",
+    "windows"
+  ]
+}

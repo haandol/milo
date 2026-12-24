@@ -1,0 +1,42 @@
+{
+  "failureCauses": [
+    "requirement_unclear",
+    "knowledge_gap",
+    "instruction_ignored",
+    "environment_gap",
+    "evaluation_inaccurate",
+    "workflow_inefficient",
+    "incidental"
+  ],
+  "causeTargets": {
+    "requirement_unclear": [
+      "decision"
+    ],
+    "knowledge_gap": [
+      "ontology",
+      "decision",
+      "baseline"
+    ],
+    "instruction_ignored": [
+      "profile"
+    ],
+    "environment_gap": [
+      "profile"
+    ],
+    "evaluation_inaccurate": [],
+    "workflow_inefficient": [
+      "profile"
+    ],
+    "incidental": []
+  },
+  "patternCauses": [
+    "instruction_ignored",
+    "environment_gap",
+    "workflow_inefficient"
+  ],
+  "patternMinRequests": 2,
+  "meaningCauses": [
+    "requirement_unclear",
+    "knowledge_gap"
+  ]
+}

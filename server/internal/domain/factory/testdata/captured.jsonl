@@ -1,0 +1,277 @@
+{"text":"---\n# 팩토리 마일로 루프 정의: 반복된 리뷰 지적으로 이 프로젝트의 팩토리(MILO.md·하네스 지침·검사)를 고칩니다.\n# 모든 키가 기본값으로 채워져 있습니다. 바꾼 내용은 관리자가 활성화해야 적용됩니다.\n# 패턴 리뷰 주기. 꺼짐이 기본이고, 예: { unit: week, weekday: 1, time: \"09:00\", timezone: Asia/Seoul }\nschedule: null\n# 패턴 리뷰와 개선 요청 하나의 한도\nlimits:\n  rounds: 20\n  activeMinutes: 240\n# 개선 빌드가 프로덕트 마일로 루프의 등록 검사에 더해 실행할 검사\nchecks: []\n# 기본 긴장 지표: 작업 완료율(끝난 요청 가운데 병합된 비율) ↔ 비용(완료한 요청당 토큰·활성 시간)\nmetrics:\n  goal: completion_rate\n  tension: cost\n  window_days: 7\nagent:\n  max_turns: 20\n  max_retry_backoff_ms: 300000\ncodex:\n  stall_timeout_ms: 300000\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\nhooks:\n  timeout_ms: 60000\n---\nImprove this project's software factory for the improvement request below.\nChange only the factory definition (`MILO.md`), the harness instructions (`AGENTS.md` and the development guide)\nand the mechanical checks its registered checks run. Never change product code, tests, check configuration, CI\ndefinitions or `.milo/factory/MILO.md`. When agents ignored a rule a check can verify, add or extend that check\nrather than only adding guidance. Keep every change small and tied to its improvement point.\n\n{{ issue.title }}\n\n{{ issue.description }}\n","goal":"factory"}
+{"text":"---\nhooks:\n  before_run: npm ci\n---\nRun the registered checks before returning.\n","goal":"product"}
+{"text":"","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm ci\n---\nRule v1.\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm ci\n---\nRun the registered checks before returning.\n팩토리 개선 요청 · 개선점 2개\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm install\n---\nRun the registered checks before returning.\n","goal":"product"}
+{"text":"---\nlimits:\n  rounds: 30\n  activeMinutes: 300\n---\nWork carefully.\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: make setup\n---\nFollow the repository guide.\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm ci\n---\nRule v2.\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm ci\n---\nRule v3.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\n  - name: order\n    command: [node, src/order.ts]\n---\nRun the registered checks before returning.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\n  - name: guide\n    command: [node, scripts/guide-check.mjs]\n---\nRun the registered checks before returning.\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: make setup && make seed\n---\nFollow the repository guide.\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 45000\n---\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm ci\npolling:\n  interval_ms: 45000\n---\nRun the registered checks before returning.\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 600000\nworkspace:\n  root: /tmp/workspaces\nhooks:\n  before_run: npm ci\n---\nRun the registered checks before returning.\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm ci\n---\nRun the registered checks before returning.\nRule instruction_ignored.\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm ci\n---\nUse token ghp_abcdefghijklmnopqrstuvwxyz0123456789 to clone.\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm ci\n---\nRun the registered checks before returning.\nRule instruction_ignored.\nRule environment_gap.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --version]\n---\nRun the registered checks before returning.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\nrequiredCi: [test]\n---\nWork carefully.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\n  - name: lint\n    command: [node, scripts/lint.js]\nrequiredCi: [test]\nhooks:\n  before_run: npm ci\n---\nRun the registered checks before returning.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\nrequiredCi: []\n---\nWork carefully.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\nrequiredCi: [test]\nlimits:\n  rounds: 3\n  activeMinutes: 30\n---\nWork carefully.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\nrequiredCi: [test]\nagent:\n  max_concurrent_agents: 1\n---\nWork carefully.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\nrequiredCi: [test]\nagent:\n  max_turns: 50\n---\nWork carefully.\n","goal":"product"}
+{"text":"---\nagent:\n  max_turns: 0\n---\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\n  - name: order\n    command: [node, src/order.ts]\n  - name: scripts\n    command: [node, --check, package.json]\n  - name: guide\n    command: [node, scripts/guide-check.mjs]\nrequiredCi: [test]\n---\nWork carefully.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\n  - name: unit\n    command: [npx, vitest, --config, vitest.config.ts]\nrequiredCi: [test]\n---\nWork carefully.\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm ci\n---\nCandidate. Work on {{ issue.identifier }}: {{ issue.title }}. {{ issue.description }}{% if attempt %} Attempt {{ attempt }}.{% endif %} Labels [{{ issue.labels.first }}|{{ issue.labels[0] }}]{% if issue.blocked_by.first %} Blocked.{% endif %} Go.\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm ci\n---\nCandidate. Work on {{ issue.identifier }} in {{ issue.state }} [{{ issue.labels.first }}], updated {{ issue.updated_at }}.\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm ci\n---\n{% for i in (1..50000000) %}{% endfor %}Work on {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: lint\n    command: [node, --check, index.js]\n---\nRun the registered checks before returning.\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm ci\n---\nFix {{ issue.branch_name.unknown_field }}\n","goal":"product"}
+{"text":"---\nhooks: [unclosed\n---\nBody.\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 10000\n---\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 25000\n---\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm ci\n---\nRun the registered checks before returning.\nRule environment_gap.\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm ci\n---\nRun the registered checks before returning.\nRule environment_gap.\nRule instruction_ignored.\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 600000\n---\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 30000\n---\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\nrequiredCi: [test]\nlanding:\n  enabled: false\ntracker:\n  writeBack: true\n  required_labels: [agent]\ntools:\n  node: \"24\"\nmetrics:\n  goal: completion_rate\n---\nWork carefully.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\n  - name: loop\n    command: [node, scripts/check-loop.mjs, .milo/factory/MILO.md]\nrequiredCi: [test]\nlanding:\n  enabled: false\ntracker:\n  writeBack: true\n  required_labels: [agent]\ntools:\n  node: \"24\"\nmetrics:\n  goal: completion_rate\n---\nWork carefully.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\nrequiredCi: [test]\nlanding:\n  enabled: true\ntracker:\n  writeBack: true\n  required_labels: [agent]\ntools:\n  node: \"24\"\nmetrics:\n  goal: completion_rate\n---\nWork carefully.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\nrequiredCi: [test]\nlanding:\n  enabled: false\ntracker:\n  writeBack: true\n  required_labels: []\ntools:\n  node: \"24\"\nmetrics:\n  goal: completion_rate\n---\nWork carefully.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\nrequiredCi: [test]\nlanding:\n  enabled: false\ntracker:\n  writeBack: false\n  required_labels: [agent]\ntools:\n  node: \"24\"\nmetrics:\n  goal: completion_rate\n---\nWork carefully.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\nrequiredCi: [test]\nlanding:\n  enabled: false\ntracker:\n  writeBack: true\n  required_labels: [agent]\ntools:\n  node: \"22\"\nmetrics:\n  goal: completion_rate\n---\nWork carefully.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\nrequiredCi: [test]\nlanding:\n  enabled: false\ntracker:\n  writeBack: true\n  required_labels: [agent]\ntools:\n  node: \"24\"\nmetrics:\n  goal: ci_first_pass\n---\nWork carefully.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\n  - name: lint\n    command: [node, scripts/lint.mjs]\nrequiredCi: [test]\nlanding:\n  enabled: false\ntracker:\n  writeBack: true\n  required_labels: [agent]\ntools:\n  node: \"24\"\nmetrics:\n  goal: completion_rate\nhooks:\n  before_run: npm ci\n---\nRun the registered checks before returning.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: loop\n    command: [node, scripts/check-loop.mjs, .milo/factory/MILO.md]\n---\nRun the registered checks before returning.\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm ci\n---\nWork carefully.\n","goal":"product"}
+{"text":"---\nhooks:\n  after_create: pnpm install --frozen-lockfile\n  before_run: git status\ntools:\n  node: '24.13.0'\ncodex:\n  stall_timeout_ms: 200000\n---\n","goal":"product"}
+{"text":"---\nhooks:\n  after_create: npm ci\ntools:\n  python: '3.13'\nchecks:\n  - name: test\n    command: ['true']\n  - name: guide-lint\n    command: [node, lint.mjs]\ncodex:\n  stall_timeout_ms: 120000\n---\n","goal":"factory"}
+{"text":"---\nhooks:\n  before_run: \"echo ghp_abcdefghijklmnopqrstuvwxyz0123456789\"\n---\n","goal":"factory"}
+{"text":"---\nlimits:\n  rounds: 6\n---\nImprove for {{ issue.title }}.\n","goal":"factory"}
+{"text":"---\nagent:\n  max_turns: 500\n---\n","goal":"factory"}
+{"text":"---\nmetrics:\n  tension: rounds\n  window_days: 14\n---\n","goal":"product"}
+{"text":"---\nmetrics:\n  goal: ci_first_pass\n  tension: rounds\n  window_days: 30\n---\n","goal":"factory"}
+{"text":"---\n# Milo 설치 스킬이 저장소 근거로 만든 팩토리 정의 초안입니다. 줄 끝 주석이 각 항목의 근거입니다.\ntools:\n  node: \"24.13.0\" # 근거: .nvmrc\nhooks:\n  after_create: \"pnpm install --frozen-lockfile\" # 근거: pnpm-lock.yaml\n  timeout_ms: 60000 # 기본값\nchecks:\n  - name: \"test\" # 근거: package.json scripts.test\n    command: [\"pnpm\", \"test\"]\n  - name: \"lint\" # 근거: package.json scripts.lint\n    command: [\"pnpm\", \"run\", \"lint\"]\ntracker:\n  writeBack: true # 기본값\n  active_states: [\"open\"] # 근거: github team/agent 상태 open(open)\n  terminal_states: [\"closed\"] # 근거: github team/agent 상태 closed(closed)\n  required_labels: [\"milo\"] # 근거: github team/agent 라벨 milo\n# 아래는 Milo의 기본값입니다. 관리자가 고친 정의를 활성화하면 그 값이 적용됩니다.\nlimits:\n  rounds: 20\n  activeMinutes: 240\npolling:\n  interval_ms: 30000\nlanding:\n  enabled: true\n  ciRetries: 1\n# agent.max_concurrent_agents를 생략하면 설치의 동시 실행 상한을 씁니다.\nagent:\n  max_turns: 20\n  max_retry_backoff_ms: 300000\ncodex:\n  stall_timeout_ms: 300000\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\n# 기본 긴장 지표: 작업 완료율(끝난 요청 가운데 병합된 비율) ↔ 비용(완료한 요청당 토큰·활성 시간)\nmetrics:\n  goal: completion_rate\n  tension: cost\n  window_days: 7\n# 아래 본문은 작업 프롬프트 템플릿({{ issue.title }} 같은 티켓 변수와 {{ attempt }})입니다.\n# 비워 두면 프로젝트가 지금 쓰는 지침을 그대로 씁니다.\n---\n","goal":"product"}
+{"text":"---\n# Milo 설치 스킬이 저장소 근거로 만든 팩토리 정의 초안입니다. 줄 끝 주석이 각 항목의 근거입니다.\ntools:\n  node: \"24.13.0\" # 근거: .nvmrc\nhooks:\n  after_create: \"pnpm install --frozen-lockfile\" # 근거: pnpm-lock.yaml\n  timeout_ms: 60000 # 기본값\n# Milo가 기준선 커밋의 격리 환경에서 확인해 통과한 검사만 등록했습니다.\n# 제외한 검사:\n# - lint: 네트워크·외부 서비스 필요\nchecks:\n  - name: test\n    command: [ pnpm, test ]\ntracker:\n  writeBack: true # 기본값\n  active_states: [ \"open\" ] # 근거: github team/agent 상태 open(open)\n  terminal_states: [ \"closed\" ] # 근거: github team/agent 상태 closed(closed)\n  required_labels: [ \"milo\" ] # 근거: github team/agent 라벨 milo\n# 아래는 Milo의 기본값입니다. 관리자가 고친 정의를 활성화하면 그 값이 적용됩니다.\nlimits:\n  rounds: 20\n  activeMinutes: 240\npolling:\n  interval_ms: 30000\nlanding:\n  enabled: true\n  ciRetries: 1\n# agent.max_concurrent_agents를 생략하면 설치의 동시 실행 상한을 씁니다.\nagent:\n  max_turns: 20\n  max_retry_backoff_ms: 300000\ncodex:\n  stall_timeout_ms: 300000\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\n# 기본 긴장 지표: 작업 완료율(끝난 요청 가운데 병합된 비율) ↔ 비용(완료한 요청당 토큰·활성 시간)\nmetrics:\n  goal: completion_rate\n  tension: cost\n  window_days: 7\n\n# 아래 본문은 작업 프롬프트 템플릿({{ issue.title }} 같은 티켓 변수와 {{ attempt }})입니다.\n# 비워 두면 프로젝트가 지금 쓰는 지침을 그대로 씁니다.\n---\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 120000\n---\n","goal":"product"}
+{"text":"---\nname: Weekly improvement\nschedule:\n  unit: week\n  weekday: 1\n  time: '09:00'\n  timezone: Asia/Seoul\nlimits:\n  rounds: 6\n  activeMinutes: 90\nchecks:\n  - name: guide-lint\n    command: [node, scripts/lint-guide.mjs]\ncodex:\n  stall_timeout_ms: 120000\npolling:\n  interval_ms: 60000\ntracker:\n  active_states: [Todo]\n---\nImprove the factory for {{ issue.title }}.\n","goal":"factory"}
+{"text":"---\nname: Weekly improvement\nschedule:\n  unit: week\n  weekday: 1\n  time: '09:00'\n  timezone: Asia/Seoul\nlimits:\n  rounds: 6\n  activeMinutes: 90\nchecks:\n  - name: guide-lint\n    command: [node, scripts/lint-guide.mjs]\ncodex:\n  stall_timeout_ms: 120000\npolling:\n  interval_ms: 60000\ntracker:\n  active_states: [Todo]\n---\nImprove the factory for {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nschedule:\n  unit: week\n  time: 9am\n---\n","goal":"factory"}
+{"text":"---\npolling:\n  interval_ms: 60000\n---\n","goal":"product"}
+{"text":"---\nschedule: null\nchecks: []\ncodex:\n  stall_timeout_ms: 180000\n---\n","goal":"factory"}
+{"text":"---\nlimits:\n  rounds: 1000\n---\n","goal":"factory"}
+{"text":"---\npolling: {}\n","goal":"product"}
+{"text":"---\nlimits: [1\n---\n","goal":"product"}
+{"text":"---\n- one\n---\n","goal":"product"}
+{"text":"---\nlimits:\n  rounds: many\n---\n","goal":"product"}
+{"text":"Work on {{ secret_thing }}.\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 5\nunknown_key: 1\nchecks:\n  - name: unit\n    command: [node, --test]\n---\nWork on {{ issue.title }}.\n","goal":"product"}
+{"text":"Use the key ghp_0123456789abcdefghij.\n","goal":"product"}
+{"text":"---\nagent:\n  max_concurrent_agents_by_state:\n    Risk-Review: 2\n---\n","goal":"product"}
+{"text":"---\nrequiredCi: [task-build]\n---\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: task-lint\n    command: [node, --test]\n---\n","goal":"product"}
+{"text":"---\npolling: {}\n","goal":"factory"}
+{"text":"---\nlimits: [1\n---\n","goal":"factory"}
+{"text":"---\n- one\n---\n","goal":"factory"}
+{"text":"---\nlimits:\n  rounds: many\n---\n","goal":"factory"}
+{"text":"Work on {{ secret_thing }}.\n","goal":"factory"}
+{"text":"---\npolling:\n  interval_ms: 5\nunknown_key: 1\nchecks:\n  - name: unit\n    command: [node, --test]\n---\nWork on {{ issue.title }}.\n","goal":"factory"}
+{"text":"Use the key ghp_0123456789abcdefghij.\n","goal":"factory"}
+{"text":"---\nagent:\n  max_concurrent_agents_by_state:\n    Risk-Review: 2\n---\n","goal":"factory"}
+{"text":"---\nrequiredCi: [task-build]\n---\n","goal":"factory"}
+{"text":"---\nchecks:\n  - name: task-lint\n    command: [node, --test]\n---\n","goal":"factory"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\ntracker:\n  active_states: [Todo]\n---\nWork on {{ issue.title }} within the approved contracts.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [ node, --test ]\ntracker:\n  active_states: [ Todo ]\n---\nWork on {{ issue.title }} within the approved contracts.\n","goal":"product"}
+{"text":"---\nlimits:\n  rounds: 6\n---\n","goal":"factory"}
+{"text":"A new guide.","goal":"product"}
+{"text":"---\nrequiredCi: [build]\n---\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 20000\nagent:\n  max_concurrent_agents: 2\ncodex:\n  stall_timeout_ms: 120000\n---\n","goal":"product"}
+{"text":"---\ntracker:\n  kind: linear\n  project_slug: orders\ncodex:\n  command: codex app-server\n---\n","goal":"product"}
+{"text":"---\ntracker:\n  active_states: [Ready]\n---\n","goal":"product"}
+{"text":"---\ntracker:\n  states:\n    review: QA\n---\n","goal":"product"}
+{"text":"---\nlanding:\n  ciRetries: 1\n---\n","goal":"product"}
+{"text":"---\npreview:\n  port: 5000\n---\n","goal":"product"}
+{"text":"---\nagent:\n  max_turns: 12\n---\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: npm ci\n---\n","goal":"product"}
+{"text":"---\nlimits:\n  rounds: 8\n---\n","goal":"product"}
+{"text":"Work on {{ issue.title }}","goal":"product"}
+{"text":"---\nhooks: {}\n---\n","goal":"product"}
+{"text":"---\nhooks: ~\n---\n","goal":"product"}
+{"text":"---\nhooks:\n  after_create: null\n---\n","goal":"product"}
+{"text":"---\ntracker:\n  required_labels: []\n---\n","goal":"product"}
+{"text":"---\ntracker:\n  writeBack: null\n---\n","goal":"product"}
+{"text":"---\ntracker:\n  states: {}\n---\n","goal":"product"}
+{"text":"---\ntracker: {}\n---\n","goal":"product"}
+{"text":"---\nlanding: null\n---\n","goal":"product"}
+{"text":"---\npreview: {}\n---\n","goal":"product"}
+{"text":"---\nagent:\n  max_turns: null\n---\n","goal":"product"}
+{"text":"---\nagent: {}\n---\n","goal":"product"}
+{"text":"---\nchecks: []\nrequiredCi: ~\n---\n","goal":"product"}
+{"text":"---\nlimits: ~\n---\n","goal":"product"}
+{"text":"---\nlimits:\n  rounds: null\n---\n","goal":"product"}
+{"text":"---\ntracker:\n  writeBack: false\n  active_states: [Todo]\n  states:\n    review: In Review\nlanding:\n  ciRetries: 0\nagent:\n  max_turns: 7\nhooks:\n  after_create: pnpm install --frozen-lockfile\n---\nGuide A\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 20000\ntracker:\n  writeBack: false\n  active_states: [Todo]\n  states:\n    review: In Review\nlanding:\n  ciRetries: 0\nagent:\n  max_turns: 7\nhooks:\n  after_create: pnpm install --frozen-lockfile\n---\nGuide A\n","goal":"product"}
+{"text":"Guide B\n","goal":"product"}
+{"text":"---\nhooks: {}\n---\nGuide A\n","goal":"product"}
+{"text":"Guide A\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [\"node\",\"--test\"]\n  - name: lint\n    command: [\"node\",\"--test\",\"lint.test.js\"]\n---\nGuide A\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: echo H1\n---\nGuide A\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: echo H2\n---\nGuide C\n","goal":"product"}
+{"text":"---\ntracker:\n  kind: linear\n  endpoint: https://api.linear.app/graphql\n  api_key: $LINEAR_API_KEY\n  project_slug: orders\n  active_states: Todo, In Progress\n  terminal_states: [Done, Cancelled]\npolling:\n  interval_ms: \"15000\"\nworkspace:\n  root: ~/symphony_workspaces\nhooks:\n  after_create: |\n    git clone git@github.com:team/orders.git .\nagent:\n  max_concurrent_agents: 10\n  max_turns: 20\ncodex:\n  command: codex app-server\n---\nYou are working on {{ issue.identifier }}: {{ issue.title }}\n","goal":"product"}
+{"text":"---\ntracker:\n  active_states: \" , \"\n---\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: \"15s\"\n---\n","goal":"product"}
+{"text":"---\nname: Orders factory\nchecks:\n  - name: unit\n    command: [node, --test]\nrequiredCi: [build]\nlimits:\n  rounds: 8\n  activeMinutes: 90\ntracker:\n  states:\n    review: In Review\nlanding:\n  ciRetries: 1\npreview:\n  command: [node, preview.mjs]\n  port: 4173\n  routes: [/, /orders]\n---\nKeep the order lookup authorization contract.\n","goal":"product"}
+{"text":"Only guidance.","goal":"product"}
+{"text":"---\ntracker:\n  kind: \"linear\"\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nchecks: [\n---\n","goal":"product"}
+{"text":"---\ntracker:\n  provider: {\"project_slug\":\"orders\",\"api_key\":\"$LINEAR_API_KEY\"}\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\n- a\n---\n","goal":"product"}
+{"text":"---\ntracker:\n  required_labels: [\"milo\"]\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\ntracker:\n  active_states: [\"Todo\",\"In Progress\"]\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nlimits:\n  rounds: 1000\n  activeMinutes: 10\n---\n","goal":"product"}
+{"text":"---\ntracker:\n  terminal_states: [\"Done\",\"Cancelled\"]\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 15000\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nworkspace:\n  root: \"~/symphony_workspaces\"\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nhooks:\n  after_create: \"git clone git@github.com:team/orders.git .\"\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nhooks:\n  before_run: \"npm ci\"\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nlimits:\n  rounds: 3\n  activeMinutes: 9999\n---\n","goal":"product"}
+{"text":"---\nhooks:\n  after_run: \"echo done\"\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nhooks:\n  before_remove: \"echo bye\"\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\na: &x [1]\nname: *x\n---\n","goal":"product"}
+{"text":"---\nhooks:\n  timeout_ms: 60000\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nagent:\n  max_concurrent_agents: 4\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nname: x\n","goal":"product"}
+{"text":"---\nagent:\n  max_turns: 10\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\npreview:\n  command: [x]\n  port: 4000\n  routes: [orders]\n---\n","goal":"product"}
+{"text":"---\nagent:\n  max_retry_backoff_ms: 300000\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nagent:\n  max_concurrent_agents_by_state: {\"todo\":2}\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\ncodex:\n  command: \"codex app-server\"\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\ntools:\n  'asdf:python': '3.13'\n---\n","goal":"product"}
+{"text":"---\ncodex:\n  approval_policy: \"never\"\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\ncodex:\n  thread_sandbox: \"workspace-write\"\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\ncodex:\n  turn_sandbox_policy: {\"type\":\"workspaceWrite\"}\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\ncodex:\n  turn_timeout_ms: 3600000\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\ncodex:\n  read_timeout_ms: 5000\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\ncodex:\n  stall_timeout_ms: 300000\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\ntracker:\n  kind: \"linear\"\n  provider: {\"project_slug\":\"orders\",\"api_key\":\"$LINEAR_API_KEY\"}\n  required_labels: [\"milo\"]\n  active_states: [\"Todo\",\"In Progress\"]\n  terminal_states: [\"Done\",\"Cancelled\"]\npolling:\n  interval_ms: 15000\nworkspace:\n  root: \"~/symphony_workspaces\"\nhooks:\n  after_create: \"git clone git@github.com:team/orders.git .\"\n  before_run: \"npm ci\"\n  after_run: \"echo done\"\n  before_remove: \"echo bye\"\n  timeout_ms: 60000\nagent:\n  max_concurrent_agents: 4\n  max_turns: 10\n  max_retry_backoff_ms: 300000\n  max_concurrent_agents_by_state: {\"todo\":2}\ncodex:\n  command: \"codex app-server\"\n  approval_policy: \"never\"\n  thread_sandbox: \"workspace-write\"\n  turn_sandbox_policy: {\"type\":\"workspaceWrite\"}\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\n  stall_timeout_ms: 300000\n---\nWork on {{ issue.identifier }}: {{ issue.title }}.\n","goal":"product"}
+{"text":"---\ntools:\n  'ubi:cli/cli': '2.0'\n---\n","goal":"product"}
+{"text":"---\ntools:\n  'https://example.com/plugin.git': '1.0'\n---\n","goal":"product"}
+{"text":"---\ntools:\n  './tools/python': '3.13'\n---\n","goal":"product"}
+{"text":"---\ntools:\n  python: latest\n---\n","goal":"product"}
+{"text":"---\ntools:\n  python: ''\n---\n","goal":"product"}
+{"text":"---\ntools:\n  python: 'path:/opt/python'\n---\n","goal":"product"}
+{"text":"---\ntools:\n  python: 3.10\n---\n","goal":"product"}
+{"text":"---\ntools:\n  tool0: '1.0'\n  tool1: '1.0'\n  tool2: '1.0'\n  tool3: '1.0'\n  tool4: '1.0'\n  tool5: '1.0'\n  tool6: '1.0'\n  tool7: '1.0'\n  tool8: '1.0'\n  tool9: '1.0'\n  tool10: '1.0'\n---\n","goal":"product"}
+{"text":"---\ntools:\n  python: '3.13'\n  java: temurin-21\n---\n","goal":"product"}
+{"text":"---\ntools: {}\n---\n","goal":"product"}
+{"text":"Guide 0\n","goal":"product"}
+{"text":"Guide 1\n","goal":"product"}
+{"text":"Guide 2\n","goal":"product"}
+{"text":"Guide 3\n","goal":"product"}
+{"text":"Guide 4\n","goal":"product"}
+{"text":"Guide 5\n","goal":"product"}
+{"text":"Guide 6\n","goal":"product"}
+{"text":"Guide 7\n","goal":"product"}
+{"text":"Guide 8\n","goal":"product"}
+{"text":"Guide 9\n","goal":"product"}
+{"text":"Guide 10\n","goal":"product"}
+{"text":"Guide 11\n","goal":"product"}
+{"text":"Guide 12\n","goal":"product"}
+{"text":"Guide 13\n","goal":"product"}
+{"text":"Guide 14\n","goal":"product"}
+{"text":"---\ntools:\n  python: '3.13'\n---\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 60000\n---\nGuide 14\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 20000\n---\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 30000\npreview:\n  port: 5000\n---\n","goal":"product"}
+{"text":"---\nlimits:\n  rounds: 1000\n---\n","goal":"product"}
+{"text":"---\nname: leaky\n---\nUse token ghp_abcdefghijklmnopqrstuvwxyz0123456789 here.\n","goal":"product"}
+{"text":"---\nname: strict\n---\nFix {{ issue.branch_name.unknown_field }}\n","goal":"product"}
+{"text":"---\nname: strict\n---\nFix {{ issue.title }}.{% assign hits = issue.labels | where_exp: \"l\", \"secret.token\" %}\n","goal":"product"}
+{"text":"---\nname: strict\n---\nFix {{ issue.title }}.{% for l in issue.labels %}{% cycle \"x\" | shout %}{% endfor %}\n","goal":"product"}
+{"text":"---\nname: strict\n---\nFix {{ issue.title }}.{% if attempt %}{{ issue.labels | find_exp: \"l\", \"l, l | nope\" }}{% endif %}\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 60000\n---\nNew guide\n","goal":"product"}
+{"text":"---\ntracker:\n  kind: linear\n  endpoint: https://api.linear.app/graphql\n  api_key: $LINEAR_API_KEY\n  project_slug: orders\n  active_states: [Todo, In Progress]\n  terminal_states: [Done, Cancelled]\n  required_labels: [Agent]\npolling:\n  interval_ms: 15000\nworkspace:\n  root: ~/work\nagent:\n  max_concurrent_agents: 4\n  max_concurrent_agents_by_state: { \"In Progress\": 2 }\n  max_turns: 12\n  max_retry_backoff_ms: 120000\ncodex:\n  command: codex app-server\n  approval_policy: never\n  stall_timeout_ms: 600000\n  turn_timeout_ms: 900000\n  read_timeout_ms: 8000\nhooks:\n  after_create: pnpm install --frozen-lockfile\n  before_run: git status\n  timeout_ms: 120000\nserver:\n  port: 4000\n---\nWork on {{ issue.identifier }}: {{ issue.title }}{% if attempt %} (attempt {{ attempt }}){% endif %}\n","goal":"product"}
+{"text":"---\nhooks:\n  timeout_ms: -1\n---\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 0\n---\n","goal":"product"}
+{"text":"---\nagent:\n  max_concurrent_agents: 0\n---\n","goal":"product"}
+{"text":"---\nagent:\n  max_turns: 2.5\n---\n","goal":"product"}
+{"text":"---\ncodex:\n  stall_timeout_ms: 90000.5\n---\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: soon\n---\n","goal":"product"}
+{"text":"---\nagent:\n  max_concurrent_agents_by_state: 3\n---\n","goal":"product"}
+{"text":"---\nrequiredCi: [c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31, c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47, c48, c49, c50, c51, c52, c53, c54, c55, c56, c57, c58, c59, c60, c61, c62, c63, c64, c65, c66, c67, c68, c69, c70, c71, c72, c73, c74, c75, c76, c77, c78, c79, c80, c81, c82, c83, c84, c85, c86, c87, c88, c89, c90, c91, c92, c93, c94, c95, c96, c97, c98, c99, c100]\n---\n","goal":"product"}
+{"text":"{{ issue.title | shout }}","goal":"product"}
+{"text":"---\ntracker:\n  writeBack: false\n  active_states: [Todo]\nhooks:\n  before_run: git status\n---\nWork on {{ issue.identifier }}\n","goal":"product"}
+{"text":"{{ issue.unknown_field }}","goal":"product"}
+{"text":"Fix {{ issue.branch_name.unknown_field }}","goal":"product"}
+{"text":"Work{{ attempt.unknown_field }}.","goal":"product"}
+{"text":"{{ issue.labels | find_exp: \"l\", \"secret.token\" }}","goal":"product"}
+{"text":"{{ issue.labels | where_exp: \"l\", \"l | shout\" }}","goal":"product"}
+{"text":"{% include 'secrets' %}","goal":"product"}
+{"text":"{% cycle \"x\" | shout, \"y\" %} Go.","goal":"product"}
+{"text":"{% for l in issue.labels %}{% cycle \"x\" | nope %}{% endfor %}Go.","goal":"product"}
+{"text":"{% if attempt %}{% cycle \"x\" | shout %}{% endif %}Go.","goal":"product"}
+{"text":"{% case issue.title %}{% when \"x\" | shout %}{% endcase %}","goal":"product"}
+{"text":"{% for l in issue.labels step: 2 %}{{ l }}{% endfor %}","goal":"product"}
+{"text":"{{ issue.title, issue.unknown_field }}","goal":"product"}
+{"text":"{{ issue.labels | where_exp: \"l\", \"l, l | nope\" }} Go.","goal":"product"}
+{"text":"{{ issue.labels | where_exp: \"l\", \"l == 'agent', issue.unknown_field\" }} Go.","goal":"product"}
+{"text":"---\nmerge: always\nagent:\n  max_tokens: 5\n  max_turns: 7\nlimits:\n  round: 3\nx_extension:\n  a: 1\n---\n","goal":"product"}
+{"text":"---\nagent:\n  max_tokens: 5\n---\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: unit\n    command: [x]\n    retry: 2\n---\n","goal":"product"}
+{"text":"---\nagent:\n  max_turns: 100000000000000000000\n---\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: '9999999999999999'\n---\n","goal":"product"}
+{"text":"---\nagent:\n  max_concurrent_agents_by_state:\n    Todo: 100000000000000000000\n---\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 1000\nagent:\n  max_concurrent_agents: 500\n  max_turns: '80'\n  max_retry_backoff_ms: 99999999\ncodex:\n  stall_timeout_ms: 1\n  turn_timeout_ms: 99999999\n  read_timeout_ms: 10\nhooks:\n  timeout_ms: 99999999\n---\n","goal":"product"}
+{"text":"---\nagent:\n  max_concurrent_agents_by_state:\n    Todo: 0\n    Review: many\n    \"  \": 2\n    In Progress: 2\n    Merging: 99\n---\n","goal":"product"}
+{"text":"---\nagent:\n  max_concurrent_agents_by_state:\n    Todo: -1\n---\n","goal":"product"}
+{"text":"---\ncodex:\n  stall_timeout_ms: 0\n  turn_timeout_ms: 600000\n---\n","goal":"product"}
+{"text":"---\ncodex:\n  stall_timeout_ms: -1\n  turn_timeout_ms: 600000\n---\n","goal":"product"}
+{"text":"---\ncodex:\n  stall_timeout_ms: '-5'\n  turn_timeout_ms: 600000\n---\n","goal":"product"}
+{"text":"---\ntracker:\n  required_labels: [agent, ' ']\n---\n","goal":"product"}
+{"text":"---\ntracker:\n  required_labels: 'agent, '\n---\n","goal":"product"}
+{"text":"---\ntracker:\n  required_labels: ' , '\n---\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 20000\nname: Orders factory\nchecks:\n  - name: unit\n    command: [node, --test]\nrequiredCi: [build]\nlimits:\n  rounds: 8\n  activeMinutes: 90\ntracker:\n  states:\n    review: In Review\nlanding:\n  ciRetries: 1\npreview:\n  command: [node, preview.mjs]\n  port: 4173\n  routes: [/, /orders]\n---\nKeep the order lookup authorization contract.\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: fast\n---\n","goal":"product"}
+{"text":"---\nobservability:\n  dashboard: true\npolling:\n  interval_ms: 2000\ncodex:\n  stall_timeout_ms: 0\nname: Orders factory\nchecks:\n  - name: unit\n    command: [node, --test]\nrequiredCi: [build]\nlimits:\n  rounds: 8\n  activeMinutes: 90\ntracker:\n  states:\n    review: In Review\nlanding:\n  ciRetries: 1\npreview:\n  command: [node, preview.mjs]\n  port: 4173\n  routes: [/, /orders]\n---\nKeep the order lookup authorization contract.\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 45000\nname: Orders factory\nchecks:\n  - name: unit\n    command: [node, --test]\nrequiredCi: [build]\nlimits:\n  rounds: 8\n  activeMinutes: 90\ntracker:\n  states:\n    review: In Review\nlanding:\n  ciRetries: 1\npreview:\n  command: [node, preview.mjs]\n  port: 4173\n  routes: [/, /orders]\n---\nKeep the order lookup authorization contract.\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 50000\nname: Orders factory\nchecks:\n  - name: unit\n    command: [node, --test]\nrequiredCi: [build]\nlimits:\n  rounds: 8\n  activeMinutes: 90\ntracker:\n  states:\n    review: In Review\nlanding:\n  ciRetries: 1\npreview:\n  command: [node, preview.mjs]\n  port: 4173\n  routes: [/, /orders]\n---\nKeep the order lookup authorization contract.\n","goal":"product"}
+{"text":"---\npolling:\n  interval_ms: 600000\nunknown_key: 1\n---\n","goal":"product"}
+{"text":"---\nname: Orders factory\nchecks:\n  - name: unit\n    command: [node, --test]\nrequiredCi: [build]\nlimits:\n  rounds: 8\n  activeMinutes: 90\ntracker:\n  states:\n    review: In Review\nlanding:\n  ciRetries: 1\npreview:\n  command: [node, preview.mjs]\n  port: 4173\n  routes: [/, /orders]\n---\nKeep B’s order lookup authorization contract.\n","goal":"product"}
+{"text":"---\nname: Orders factory\nchecks:\n  - name: unit\n    command: [node, --test]\nrequiredCi: [build]\nlimits:\n  rounds: 8\n  activeMinutes: 90\ntracker:\n  states:\n    review: In Review\nlanding:\n  ciRetries: 1\npreview:\n  command: [node, preview.mjs]\n  port: 4173\n  routes: [/, /orders]\n---\nKeep A’s order lookup authorization contract.\n","goal":"product"}
+{"text":"---\n# Milo 설치 스킬이 저장소 근거로 만든 팩토리 정의 초안입니다. 줄 끝 주석이 각 항목의 근거입니다.\nhooks:\n  timeout_ms: 60000 # 기본값\ntracker:\n  writeBack: true # 기본값\n# 아래는 Milo의 기본값입니다. 관리자가 고친 정의를 활성화하면 그 값이 적용됩니다.\nlimits:\n  rounds: 20\n  activeMinutes: 240\npolling:\n  interval_ms: 30000\nlanding:\n  enabled: true\n  ciRetries: 1\n# agent.max_concurrent_agents를 생략하면 설치의 동시 실행 상한을 씁니다.\nagent:\n  max_turns: 20\n  max_retry_backoff_ms: 300000\ncodex:\n  stall_timeout_ms: 300000\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\n# 기본 긴장 지표: 작업 완료율(끝난 요청 가운데 병합된 비율) ↔ 비용(완료한 요청당 토큰·활성 시간)\nmetrics:\n  goal: completion_rate\n  tension: cost\n  window_days: 7\n# 아래 본문은 작업 프롬프트 템플릿({{ issue.title }} 같은 티켓 변수와 {{ attempt }})입니다.\n# 비워 두면 프로젝트가 지금 쓰는 지침을 그대로 씁니다.\n---\n","goal":"product"}
+{"text":"---\n# Milo 설치 스킬이 저장소 근거로 만든 팩토리 정의 초안입니다. 줄 끝 주석이 각 항목의 근거입니다.\ntools:\n  node: \"24.13.0\" # 근거: .nvmrc\nhooks:\n  after_create: \"pnpm install --frozen-lockfile\" # 근거: pnpm-lock.yaml\n  timeout_ms: 60000 # 기본값\nchecks:\n  - name: \"test\" # 근거: package.json scripts.test\n    command: [\"pnpm\", \"test\"]\n  - name: \"lint\" # 근거: package.json scripts.lint\n    command: [\"pnpm\", \"run\", \"lint\"]\n  - name: \"typecheck\" # 근거: package.json scripts.typecheck\n    command: [\"pnpm\", \"run\", \"typecheck\"]\n  - name: \"format:check\" # 근거: package.json scripts.format:check\n    command: [\"pnpm\", \"run\", \"format:check\"]\ntracker:\n  writeBack: true # 기본값\n# 아래는 Milo의 기본값입니다. 관리자가 고친 정의를 활성화하면 그 값이 적용됩니다.\nlimits:\n  rounds: 20\n  activeMinutes: 240\npolling:\n  interval_ms: 30000\nlanding:\n  enabled: true\n  ciRetries: 1\n# agent.max_concurrent_agents를 생략하면 설치의 동시 실행 상한을 씁니다.\nagent:\n  max_turns: 20\n  max_retry_backoff_ms: 300000\ncodex:\n  stall_timeout_ms: 300000\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\n# 기본 긴장 지표: 작업 완료율(끝난 요청 가운데 병합된 비율) ↔ 비용(완료한 요청당 토큰·활성 시간)\nmetrics:\n  goal: completion_rate\n  tension: cost\n  window_days: 7\n# 아래 본문은 작업 프롬프트 템플릿({{ issue.title }} 같은 티켓 변수와 {{ attempt }})입니다.\n# 비워 두면 프로젝트가 지금 쓰는 지침을 그대로 씁니다.\n---\n","goal":"product"}
+{"text":"---\n# Milo 설치 스킬이 저장소 근거로 만든 팩토리 정의 초안입니다. 줄 끝 주석이 각 항목의 근거입니다.\ntools:\n  uv: \"0.5.11\" # 근거: .tool-versions\n  python: \"3.12.4\" # 근거: .python-version\nhooks:\n  after_create: \"uv sync --frozen\" # 근거: uv.lock\n  timeout_ms: 60000 # 기본값\nchecks:\n  - name: \"pytest\" # 근거: pyproject.toml [tool.pytest.ini_options]\n    command: [\"uv\", \"run\", \"--frozen\", \"pytest\"]\n  - name: \"ruff\" # 근거: pyproject.toml [tool.ruff]\n    command: [\"uv\", \"run\", \"--frozen\", \"ruff\", \"check\", \".\"]\ntracker:\n  writeBack: true # 기본값\n# 아래는 Milo의 기본값입니다. 관리자가 고친 정의를 활성화하면 그 값이 적용됩니다.\nlimits:\n  rounds: 20\n  activeMinutes: 240\npolling:\n  interval_ms: 30000\nlanding:\n  enabled: true\n  ciRetries: 1\n# agent.max_concurrent_agents를 생략하면 설치의 동시 실행 상한을 씁니다.\nagent:\n  max_turns: 20\n  max_retry_backoff_ms: 300000\ncodex:\n  stall_timeout_ms: 300000\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\n# 기본 긴장 지표: 작업 완료율(끝난 요청 가운데 병합된 비율) ↔ 비용(완료한 요청당 토큰·활성 시간)\nmetrics:\n  goal: completion_rate\n  tension: cost\n  window_days: 7\n# 아래 본문은 작업 프롬프트 템플릿({{ issue.title }} 같은 티켓 변수와 {{ attempt }})입니다.\n# 비워 두면 프로젝트가 지금 쓰는 지침을 그대로 씁니다.\n---\n","goal":"product"}
+{"text":"---\n# Milo 설치 스킬이 저장소 근거로 만든 팩토리 정의 초안입니다. 줄 끝 주석이 각 항목의 근거입니다.\ntools:\n  python: \"3.11\" # 근거: .python-version\nhooks:\n  timeout_ms: 60000 # 기본값\nchecks:\n  - name: \"pytest\" # 근거: pyproject.toml dependency pytest\n    command: [\"poetry\", \"run\", \"pytest\"]\ntracker:\n  writeBack: true # 기본값\n# 아래는 Milo의 기본값입니다. 관리자가 고친 정의를 활성화하면 그 값이 적용됩니다.\nlimits:\n  rounds: 20\n  activeMinutes: 240\npolling:\n  interval_ms: 30000\nlanding:\n  enabled: true\n  ciRetries: 1\n# agent.max_concurrent_agents를 생략하면 설치의 동시 실행 상한을 씁니다.\nagent:\n  max_turns: 20\n  max_retry_backoff_ms: 300000\ncodex:\n  stall_timeout_ms: 300000\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\n# 기본 긴장 지표: 작업 완료율(끝난 요청 가운데 병합된 비율) ↔ 비용(완료한 요청당 토큰·활성 시간)\nmetrics:\n  goal: completion_rate\n  tension: cost\n  window_days: 7\n# 아래 본문은 작업 프롬프트 템플릿({{ issue.title }} 같은 티켓 변수와 {{ attempt }})입니다.\n# 비워 두면 프로젝트가 지금 쓰는 지침을 그대로 씁니다.\n---\n","goal":"product"}
+{"text":"---\n# Milo 설치 스킬이 저장소 근거로 만든 팩토리 정의 초안입니다. 줄 끝 주석이 각 항목의 근거입니다.\ntools:\n  go: \"1.22.5\" # 근거: go.mod toolchain\nhooks:\n  after_create: \"go mod download\" # 근거: go.sum\n  timeout_ms: 60000 # 기본값\nchecks:\n  - name: \"go-test\" # 근거: go.mod\n    command: [\"go\", \"test\", \"./...\"]\n  - name: \"go-vet\" # 근거: go.mod\n    command: [\"go\", \"vet\", \"./...\"]\ntracker:\n  writeBack: true # 기본값\n# 아래는 Milo의 기본값입니다. 관리자가 고친 정의를 활성화하면 그 값이 적용됩니다.\nlimits:\n  rounds: 20\n  activeMinutes: 240\npolling:\n  interval_ms: 30000\nlanding:\n  enabled: true\n  ciRetries: 1\n# agent.max_concurrent_agents를 생략하면 설치의 동시 실행 상한을 씁니다.\nagent:\n  max_turns: 20\n  max_retry_backoff_ms: 300000\ncodex:\n  stall_timeout_ms: 300000\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\n# 기본 긴장 지표: 작업 완료율(끝난 요청 가운데 병합된 비율) ↔ 비용(완료한 요청당 토큰·활성 시간)\nmetrics:\n  goal: completion_rate\n  tension: cost\n  window_days: 7\n# 아래 본문은 작업 프롬프트 템플릿({{ issue.title }} 같은 티켓 변수와 {{ attempt }})입니다.\n# 비워 두면 프로젝트가 지금 쓰는 지침을 그대로 씁니다.\n---\n","goal":"product"}
+{"text":"---\n# Milo 설치 스킬이 저장소 근거로 만든 팩토리 정의 초안입니다. 줄 끝 주석이 각 항목의 근거입니다.\ntools:\n  java: \"21\" # 근거: pom.xml\nhooks:\n  after_create: \"./mvnw -B -q dependency:go-offline\" # 근거: pom.xml, mvnw\n  timeout_ms: 60000 # 기본값\nchecks:\n  - name: \"maven-test\" # 근거: pom.xml, mvnw\n    command: [\"./mvnw\", \"-B\", \"-o\", \"test\"]\ntracker:\n  writeBack: true # 기본값\n# 아래는 Milo의 기본값입니다. 관리자가 고친 정의를 활성화하면 그 값이 적용됩니다.\nlimits:\n  rounds: 20\n  activeMinutes: 240\npolling:\n  interval_ms: 30000\nlanding:\n  enabled: true\n  ciRetries: 1\n# agent.max_concurrent_agents를 생략하면 설치의 동시 실행 상한을 씁니다.\nagent:\n  max_turns: 20\n  max_retry_backoff_ms: 300000\ncodex:\n  stall_timeout_ms: 300000\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\n# 기본 긴장 지표: 작업 완료율(끝난 요청 가운데 병합된 비율) ↔ 비용(완료한 요청당 토큰·활성 시간)\nmetrics:\n  goal: completion_rate\n  tension: cost\n  window_days: 7\n# 아래 본문은 작업 프롬프트 템플릿({{ issue.title }} 같은 티켓 변수와 {{ attempt }})입니다.\n# 비워 두면 프로젝트가 지금 쓰는 지침을 그대로 씁니다.\n---\n","goal":"product"}
+{"text":"---\n# Milo 설치 스킬이 저장소 근거로 만든 팩토리 정의 초안입니다. 줄 끝 주석이 각 항목의 근거입니다.\ntools:\n  java: \"17\" # 근거: build.gradle.kts\nhooks:\n  after_create: \"sh ./gradlew --no-daemon testClasses\" # 근거: build.gradle.kts, gradlew\n  timeout_ms: 60000 # 기본값\nchecks:\n  - name: \"gradle-test\" # 근거: build.gradle.kts, gradlew\n    command: [\"sh\", \"./gradlew\", \"--no-daemon\", \"--offline\", \"test\"]\ntracker:\n  writeBack: true # 기본값\n# 아래는 Milo의 기본값입니다. 관리자가 고친 정의를 활성화하면 그 값이 적용됩니다.\nlimits:\n  rounds: 20\n  activeMinutes: 240\npolling:\n  interval_ms: 30000\nlanding:\n  enabled: true\n  ciRetries: 1\n# agent.max_concurrent_agents를 생략하면 설치의 동시 실행 상한을 씁니다.\nagent:\n  max_turns: 20\n  max_retry_backoff_ms: 300000\ncodex:\n  stall_timeout_ms: 300000\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\n# 기본 긴장 지표: 작업 완료율(끝난 요청 가운데 병합된 비율) ↔ 비용(완료한 요청당 토큰·활성 시간)\nmetrics:\n  goal: completion_rate\n  tension: cost\n  window_days: 7\n# 아래 본문은 작업 프롬프트 템플릿({{ issue.title }} 같은 티켓 변수와 {{ attempt }})입니다.\n# 비워 두면 프로젝트가 지금 쓰는 지침을 그대로 씁니다.\n---\n","goal":"product"}
+{"text":"---\n# Milo 설치 스킬이 저장소 근거로 만든 팩토리 정의 초안입니다. 줄 끝 주석이 각 항목의 근거입니다.\nhooks:\n  timeout_ms: 60000 # 기본값\nchecks:\n  - name: \"maven-test\" # 근거: pom.xml, mvnw\n    command: [\"./mvnw\", \"-B\", \"-o\", \"test\"]\ntracker:\n  writeBack: true # 기본값\n# 아래는 Milo의 기본값입니다. 관리자가 고친 정의를 활성화하면 그 값이 적용됩니다.\nlimits:\n  rounds: 20\n  activeMinutes: 240\npolling:\n  interval_ms: 30000\nlanding:\n  enabled: true\n  ciRetries: 1\n# agent.max_concurrent_agents를 생략하면 설치의 동시 실행 상한을 씁니다.\nagent:\n  max_turns: 20\n  max_retry_backoff_ms: 300000\ncodex:\n  stall_timeout_ms: 300000\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\n# 기본 긴장 지표: 작업 완료율(끝난 요청 가운데 병합된 비율) ↔ 비용(완료한 요청당 토큰·활성 시간)\nmetrics:\n  goal: completion_rate\n  tension: cost\n  window_days: 7\n# 아래 본문은 작업 프롬프트 템플릿({{ issue.title }} 같은 티켓 변수와 {{ attempt }})입니다.\n# 비워 두면 프로젝트가 지금 쓰는 지침을 그대로 씁니다.\n---\n","goal":"product"}
+{"text":"---\n# Milo 설치 스킬이 저장소 근거로 만든 팩토리 정의 초안입니다. 줄 끝 주석이 각 항목의 근거입니다.\ntools:\n  ruby: \"3.3.1\" # 근거: .mise.toml [tools]\nhooks:\n  timeout_ms: 60000 # 기본값\ntracker:\n  writeBack: true # 기본값\n# 아래는 Milo의 기본값입니다. 관리자가 고친 정의를 활성화하면 그 값이 적용됩니다.\nlimits:\n  rounds: 20\n  activeMinutes: 240\npolling:\n  interval_ms: 30000\nlanding:\n  enabled: true\n  ciRetries: 1\n# agent.max_concurrent_agents를 생략하면 설치의 동시 실행 상한을 씁니다.\nagent:\n  max_turns: 20\n  max_retry_backoff_ms: 300000\ncodex:\n  stall_timeout_ms: 300000\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\n# 기본 긴장 지표: 작업 완료율(끝난 요청 가운데 병합된 비율) ↔ 비용(완료한 요청당 토큰·활성 시간)\nmetrics:\n  goal: completion_rate\n  tension: cost\n  window_days: 7\n# 아래 본문은 작업 프롬프트 템플릿({{ issue.title }} 같은 티켓 변수와 {{ attempt }})입니다.\n# 비워 두면 프로젝트가 지금 쓰는 지침을 그대로 씁니다.\n---\n","goal":"product"}
+{"text":"---\n# Milo 설치 스킬이 저장소 근거로 만든 팩토리 정의 초안입니다. 줄 끝 주석이 각 항목의 근거입니다.\nhooks:\n  timeout_ms: 60000 # 기본값\ntracker:\n  writeBack: true # 기본값\n  active_states: [\"Todo\", \"In Progress\", \"In Review\"] # 근거: linear ENG 상태 Todo(unstarted), In Progress(started), In Review(started)\n  terminal_states: [\"Done\", \"Canceled\"] # 근거: linear ENG 상태 Done(completed), Canceled(canceled)\n  required_labels: [\"Milo\"] # 근거: linear ENG 라벨 Milo\n# 아래는 Milo의 기본값입니다. 관리자가 고친 정의를 활성화하면 그 값이 적용됩니다.\nlimits:\n  rounds: 20\n  activeMinutes: 240\npolling:\n  interval_ms: 30000\nlanding:\n  enabled: true\n  ciRetries: 1\n# agent.max_concurrent_agents를 생략하면 설치의 동시 실행 상한을 씁니다.\nagent:\n  max_turns: 20\n  max_retry_backoff_ms: 300000\ncodex:\n  stall_timeout_ms: 300000\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\n# 기본 긴장 지표: 작업 완료율(끝난 요청 가운데 병합된 비율) ↔ 비용(완료한 요청당 토큰·활성 시간)\nmetrics:\n  goal: completion_rate\n  tension: cost\n  window_days: 7\n# 아래 본문은 작업 프롬프트 템플릿({{ issue.title }} 같은 티켓 변수와 {{ attempt }})입니다.\n# 비워 두면 프로젝트가 지금 쓰는 지침을 그대로 씁니다.\n---\n","goal":"product"}
+{"text":"---\n# Milo 설치 스킬이 저장소 근거로 만든 팩토리 정의 초안입니다. 줄 끝 주석이 각 항목의 근거입니다.\nhooks:\n  timeout_ms: 60000 # 기본값\ntracker:\n  writeBack: true # 기본값\n  active_states: [\"To Do\", \"In Progress\"] # 근거: jira ORD 상태 To Do(new), In Progress(indeterminate)\n  terminal_states: [\"Done\"] # 근거: jira ORD 상태 Done(done)\n# 아래는 Milo의 기본값입니다. 관리자가 고친 정의를 활성화하면 그 값이 적용됩니다.\nlimits:\n  rounds: 20\n  activeMinutes: 240\npolling:\n  interval_ms: 30000\nlanding:\n  enabled: true\n  ciRetries: 1\n# agent.max_concurrent_agents를 생략하면 설치의 동시 실행 상한을 씁니다.\nagent:\n  max_turns: 20\n  max_retry_backoff_ms: 300000\ncodex:\n  stall_timeout_ms: 300000\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\n# 기본 긴장 지표: 작업 완료율(끝난 요청 가운데 병합된 비율) ↔ 비용(완료한 요청당 토큰·활성 시간)\nmetrics:\n  goal: completion_rate\n  tension: cost\n  window_days: 7\n# 아래 본문은 작업 프롬프트 템플릿({{ issue.title }} 같은 티켓 변수와 {{ attempt }})입니다.\n# 비워 두면 프로젝트가 지금 쓰는 지침을 그대로 씁니다.\n---\n","goal":"product"}
+{"text":"---\n# Milo 설치 스킬이 저장소 근거로 만든 팩토리 정의 초안입니다. 줄 끝 주석이 각 항목의 근거입니다.\nhooks:\n  timeout_ms: 60000 # 기본값\ntracker:\n  writeBack: true # 기본값\n  active_states: [\"open\"] # 근거: github team/agent 상태 open(open)\n  terminal_states: [\"closed\"] # 근거: github team/agent 상태 closed(closed)\n  required_labels: [\"milo\"] # 근거: github team/agent 라벨 milo\n# 아래는 Milo의 기본값입니다. 관리자가 고친 정의를 활성화하면 그 값이 적용됩니다.\nlimits:\n  rounds: 20\n  activeMinutes: 240\npolling:\n  interval_ms: 30000\nlanding:\n  enabled: true\n  ciRetries: 1\n# agent.max_concurrent_agents를 생략하면 설치의 동시 실행 상한을 씁니다.\nagent:\n  max_turns: 20\n  max_retry_backoff_ms: 300000\ncodex:\n  stall_timeout_ms: 300000\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\n# 기본 긴장 지표: 작업 완료율(끝난 요청 가운데 병합된 비율) ↔ 비용(완료한 요청당 토큰·활성 시간)\nmetrics:\n  goal: completion_rate\n  tension: cost\n  window_days: 7\n# 아래 본문은 작업 프롬프트 템플릿({{ issue.title }} 같은 티켓 변수와 {{ attempt }})입니다.\n# 비워 두면 프로젝트가 지금 쓰는 지침을 그대로 씁니다.\n---\n","goal":"product"}
+{"text":"---\n# Milo 설치 스킬이 저장소 근거로 만든 팩토리 정의 초안입니다. 줄 끝 주석이 각 항목의 근거입니다.\nhooks:\n  after_create: \"npm ci\" # 근거: package-lock.json\n  timeout_ms: 60000 # 기본값\nchecks:\n  - name: \"test\" # 근거: package.json scripts.test\n    command: [\"npm\", \"test\"]\ntracker:\n  writeBack: true # 기본값\n  active_states: [\"open\"] # 근거: github team/agent 상태 open(open)\n  terminal_states: [\"closed\"] # 근거: github team/agent 상태 closed(closed)\n  required_labels: [\"milo\"] # 근거: github team/agent 라벨 milo\n# 아래는 Milo의 기본값입니다. 관리자가 고친 정의를 활성화하면 그 값이 적용됩니다.\nlimits:\n  rounds: 20\n  activeMinutes: 240\npolling:\n  interval_ms: 30000\nlanding:\n  enabled: true\n  ciRetries: 1\n# agent.max_concurrent_agents를 생략하면 설치의 동시 실행 상한을 씁니다.\nagent:\n  max_turns: 20\n  max_retry_backoff_ms: 300000\ncodex:\n  stall_timeout_ms: 300000\n  turn_timeout_ms: 3600000\n  read_timeout_ms: 5000\n# 기본 긴장 지표: 작업 완료율(끝난 요청 가운데 병합된 비율) ↔ 비용(완료한 요청당 토큰·활성 시간)\nmetrics:\n  goal: completion_rate\n  tension: cost\n  window_days: 7\n# 아래 본문은 작업 프롬프트 템플릿({{ issue.title }} 같은 티켓 변수와 {{ attempt }})입니다.\n# 비워 두면 프로젝트가 지금 쓰는 지침을 그대로 씁니다.\n---\n","goal":"product"}
+{"text":"---\ntools:\n  node: \"24\"\nhooks:\n  after_create: npm ci\nchecks:\n  - name: test\n    command: [node, --test]\n  - name: database\n    command: [node, scripts/database-test.mjs]\ntracker:\n  active_states: [Todo]\n  required_labels: [agent]\n---\nWork on {{ issue.title }} within the approved contracts.\n","goal":"product"}
+{"text":"---\nchecks: []\nagent:\n  max_turns: 0\n---\n","goal":"product"}
+{"text":"---\nhooks:\n  after_create: curl -H \"Authorization: ghp_abcdefghijklmnop\" x\n---\n","goal":"product"}
+{"text":"---\nhooks:\n  after_create: echo fixture-source-secret\n---\n","goal":"product"}
+{"text":"---\ntools:\n  node: \"24\"\nhooks:\n  after_create: npm install\nchecks:\n  - name: test\n    command: [node, --test]\n  - name: database\n    command: [node, scripts/database-test.mjs]\ntracker:\n  active_states: [Todo]\n  required_labels: [agent]\n---\nWork on {{ issue.title }} within the approved contracts.\n","goal":"product"}
+{"text":"---\nhooks:\n  timeout_ms: 0\n---\n","goal":"product"}
+{"text":"---\ntools:\n  node: \"24\"\nhooks:\n  after_create: npm ci\n# Milo가 기준선 커밋의 격리 환경에서 확인해 통과한 검사만 등록했습니다.\n# 제외한 검사:\n# - database: 네트워크·외부 서비스 필요\nchecks:\n  - name: test\n    command: [ node, --test ]\ntracker:\n  active_states: [ Todo ]\n  required_labels: [ agent ]\n---\nWork on {{ issue.title }} within the approved contracts.\n","goal":"product"}
+{"text":"---\ntools:\n  node: \"24\"\nhooks:\n  after_create: npm ci\n# Milo가 기준선 커밋의 격리 환경에서 확인해 통과한 검사만 등록했습니다.\n# 통과한 검사가 없어 등록한 검사가 없습니다(검사 없음).\n# 제외한 검사:\n# - test: 도구 없음\n# - database: 네트워크·외부 서비스 필요\nchecks: []\ntracker:\n  active_states: [ Todo ]\n  required_labels: [ agent ]\n---\nWork on {{ issue.title }} within the approved contracts.\n","goal":"product"}
+{"text":"---\ntools:\n  node: \"24\"\nhooks:\n  after_create: npm ci\nchecks:\n  - name: integration\n    command: [node, integration.mjs]\n  - name: test\n    command: [node, --test]\n  - name: database\n    command: [node, scripts/database-test.mjs]\ntracker:\n  active_states: [Todo]\n  required_labels: [agent]\n---\nWork on {{ issue.title }} within the approved contracts.\n","goal":"product"}
+{"text":"---\ntools:\n  node: \"24\"\nhooks:\n  after_create: npm ci\n# Milo가 기준선 커밋의 격리 환경에서 확인해 통과한 검사만 등록했습니다.\n# 제외한 검사:\n# - integration: 시간 초과\n# - database: 네트워크·외부 서비스 필요\nchecks:\n  - name: test\n    command: [ node, --test ]\ntracker:\n  active_states: [ Todo ]\n  required_labels: [ agent ]\n---\nWork on {{ issue.title }} within the approved contracts.\n","goal":"product"}
+{"text":"---\nrequiredCi:\n  - test\n  - lint\nchecks:\n  - name: test\n    command: [npm, test]\n---\nWork carefully on {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nrequiredCi:\n  - test\n  - lint\nchecks:\n  - name: test\n    command: [npm, test]\n---\nWork very carefully on {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nrequiredCi:\n  - test\nchecks:\n  - name: test\n    command: [npm, test]\n---\nWork carefully on {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nrequiredCi:\n  - test\n  - lint\nchecks: []\n---\nWork carefully on {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nname: orders\n---\nWork carefully on {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nrequiredCi: [test\n---\nWork carefully on {{ issue.title }}.\n","goal":"product"}
+{"text":"---\nchecks:\n  - name: test\n    command: [node, --test]\n  - name: lint\n    command: [node, lint.mjs]\n---\n","goal":"product"}
+{"text":"---\ntools:\n  node: \"24\"\nhooks:\n  after_create: npm ci\nchecks:\n  - name: test\n    command: [npm, test]\n  - name: database\n    command: [node, scripts/database-test.mjs]\ntracker:\n  active_states: [Todo]\n  required_labels: [agent]\n---\nWork on {{ issue.title }} within the approved contracts.\n","goal":"product"}
+{"text":"---\ntools:\n  node: \"24\"\nhooks:\n  after_create: npm ci\n# Milo가 기준선 커밋의 격리 환경에서 확인해 통과한 검사만 등록했습니다.\n# 제외한 검사:\n# - database: 네트워크·외부 서비스 필요\nchecks:\n  - name: test\n    command: [ npm, test ]\ntracker:\n  active_states: [ Todo ]\n  required_labels: [ agent ]\n---\nWork on {{ issue.title }} within the approved contracts.\n","goal":"product"}

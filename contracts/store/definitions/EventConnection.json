@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "EventConnection.json",
+  "type": "object",
+  "properties": {
+    "ownerId": {
+      "type": "string"
+    },
+    "provider": {
+      "$ref": "EventProvider.json"
+    },
+    "origin": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "string"
+    },
+    "credentialId": {
+      "type": "string"
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "allowedKinds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "filter": {
+      "type": "string"
+    },
+    "cursor": {
+      "description": "The change time every earlier change of the scope was taken in before, as ISO time: each poll reads the changes\nfrom a second before it, oldest change first, and moves it to the newest change it read once it took that in.",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "lastPolledAt": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "lastError": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "pollSweep": {
+      "description": "The sweep of a window of changes a poll could not page past by change time alone; absent or null when none.",
+      "anyOf": [
+        {
+          "$ref": "EventPollSweep.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "writeBack": {
+      "description": "Ticket write-back; absent means on. CloudWatch alarms are never written.",
+      "type": "boolean"
+    },
+    "writeAccess": {
+      "description": "The provider's answer to whether this credential may comment on and transition tickets.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "confirmed",
+                "denied",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "checkedAt": {
+              "type": "number"
+            },
+            "reason": {
+              "type": [
+                "null",
+                "string"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "checkedAt",
+            "reason",
+            "state"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "writeError": {
+      "description": "The bounded category and time of the last ticket write that failed on this connection, never provider\ntext; the next write that succeeds clears it.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "at": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "at",
+            "code"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "updatedAt": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "allowedKinds",
+    "createdAt",
+    "credentialId",
+    "cursor",
+    "enabled",
+    "filter",
+    "id",
+    "lastError",
+    "lastPolledAt",
+    "origin",
+    "ownerId",
+    "projectId",
+    "provider",
+    "revision",
+    "scope",
+    "updatedAt"
+  ]
+}

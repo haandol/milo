@@ -1,0 +1,155 @@
+{
+ "plan": {
+  "revision": 2,
+  "scenarios": [
+   {
+    "scenarioId": "balance-after",
+    "interface": "The file ledger/balance.txt holds the balance.",
+    "testMethod": "Read ledger/balance.txt."
+   },
+   {
+    "scenarioId": "notes-kept",
+    "interface": "The file ledger/notes.md keeps its text.",
+    "testMethod": "Read ledger/notes.md \u0001."
+   }
+  ],
+  "notes": "PLANNER-NOTES-MARKER: the candidate changed ledger/extra.md.",
+  "replanOf": {
+   "round": 1,
+   "feedback": "REPLAN-FEEDBACK-MARKER"
+  },
+  "createdAt": 1
+ },
+ "approved": [
+  {
+   "id": "notes-kept",
+   "source": "supplemented",
+   "criterion": "The notes stay \"as they are\" <b>&amp;</b>.",
+   "input": "Read the notes     줄 😀.",
+   "expectedOutcome": "Unchanged\\.",
+   "behavior": "preserved",
+   "ruleIds": [
+    "r"
+   ],
+   "handoffIds": [],
+   "checkRefs": [],
+   "evidence": [
+    {
+     "path": "ledger/balance.txt",
+     "digest": "6db7d803e74f1ffa7d8f5adc0bf95b3e15bf4c8373fffadf546227cc6c6742cb",
+     "quote": "before"
+    }
+   ],
+   "verification": {
+    "source": "supplemented",
+    "kind": "new_test",
+    "detail": "A new test.",
+    "evidence": [
+     {
+      "path": "ledger/balance.txt",
+      "digest": "6db7d803e74f1ffa7d8f5adc0bf95b3e15bf4c8373fffadf546227cc6c6742cb",
+      "quote": "before"
+     }
+    ]
+   }
+  },
+  {
+   "id": "balance-after",
+   "source": "request",
+   "criterion": "The ledger balance reads after.",
+   "input": "Read the balance.\n\tTwice.",
+   "expectedOutcome": "The balance is after.",
+   "ruleIds": [],
+   "handoffIds": [],
+   "checkRefs": [
+    "balance"
+   ],
+   "evidence": [
+    {
+     "path": "ledger/balance.txt",
+     "digest": "6db7d803e74f1ffa7d8f5adc0bf95b3e15bf4c8373fffadf546227cc6c6742cb",
+     "quote": "before"
+    }
+   ],
+   "verification": {
+    "source": "supplemented",
+    "kind": "new_test",
+    "detail": "A new test.",
+    "evidence": [
+     {
+      "path": "ledger/balance.txt",
+      "digest": "6db7d803e74f1ffa7d8f5adc0bf95b3e15bf4c8373fffadf546227cc6c6742cb",
+      "quote": "before"
+     }
+    ]
+   }
+  },
+  {
+   "id": "unplanned",
+   "source": "request",
+   "criterion": "Not in the plan.",
+   "input": "None.",
+   "expectedOutcome": "None.",
+   "behavior": "changed",
+   "ruleIds": [],
+   "handoffIds": [],
+   "checkRefs": [],
+   "evidence": [
+    {
+     "path": "ledger/balance.txt",
+     "digest": "6db7d803e74f1ffa7d8f5adc0bf95b3e15bf4c8373fffadf546227cc6c6742cb",
+     "quote": "before"
+    }
+   ],
+   "verification": {
+    "source": "supplemented",
+    "kind": "new_test",
+    "detail": "A new test.",
+    "evidence": [
+     {
+      "path": "ledger/balance.txt",
+      "digest": "6db7d803e74f1ffa7d8f5adc0bf95b3e15bf4c8373fffadf546227cc6c6742cb",
+      "quote": "before"
+     }
+    ]
+   }
+  }
+ ],
+ "document": {
+  "scenarios": [
+   {
+    "scenarioId": "balance-after",
+    "criterion": "The ledger balance reads after.",
+    "input": "Read the balance.\n\tTwice.",
+    "expectedOutcome": "The balance is after.",
+    "behavior": null,
+    "interface": "The file ledger/balance.txt holds the balance.",
+    "testMethod": "Read ledger/balance.txt."
+   },
+   {
+    "scenarioId": "notes-kept",
+    "criterion": "The notes stay \"as they are\" <b>&amp;</b>.",
+    "input": "Read the notes     줄 😀.",
+    "expectedOutcome": "Unchanged\\.",
+    "behavior": "preserved",
+    "interface": "The file ledger/notes.md keeps its text.",
+    "testMethod": "Read ledger/notes.md \u0001."
+   }
+  ]
+ },
+ "snapshot": {
+  "sha": "0000000000000000000000000000000000000000",
+  "complete": true,
+  "files": [
+   {
+    "path": "PLAN.json",
+    "content": "{\n  \"scenarios\": [\n    {\n      \"scenarioId\": \"balance-after\",\n      \"criterion\": \"The ledger balance reads after.\",\n      \"input\": \"Read the balance.\\n\\tTwice.\",\n      \"expectedOutcome\": \"The balance is after.\",\n      \"behavior\": null,\n      \"interface\": \"The file ledger/balance.txt holds the balance.\",\n      \"testMethod\": \"Read ledger/balance.txt.\"\n    },\n    {\n      \"scenarioId\": \"notes-kept\",\n      \"criterion\": \"The notes stay \\\"as they are\\\" <b>&amp;</b>.\",\n      \"input\": \"Read the notes     줄 😀.\",\n      \"expectedOutcome\": \"Unchanged\\\\.\",\n      \"behavior\": \"preserved\",\n      \"interface\": \"The file ledger/notes.md keeps its text.\",\n      \"testMethod\": \"Read ledger/notes.md \\u0001.\"\n    }\n  ]\n}\n",
+    "digest": "0e52c5a24fb7fe8a79b08159e82618c20086a9f55e288b7eba578efd9c6e5c38",
+    "encoding": "utf8",
+    "kind": "text",
+    "reason": null,
+    "mode": "100644"
+   }
+  ]
+ }
+}

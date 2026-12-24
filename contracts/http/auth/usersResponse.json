@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "usersResponse.json",
+  "description": "The body of GET /api/users: the installation's users, for an installation operator.",
+  "type": "object",
+  "properties": {
+    "users": {
+      "type": "array",
+      "items": {
+        "$ref": "../../store/definitions/User.json"
+      }
+    }
+  },
+  "required": ["users"],
+  "additionalProperties": false
+}

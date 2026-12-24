@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TierValidationRow.json",
+  "description": "One validation case: the tier a person confirmed and what the review synthesis judged for it.",
+  "type": "object",
+  "properties": {
+    "exampleId": {
+      "type": "string"
+    },
+    "expected": {
+      "$ref": "ReviewTier.json"
+    },
+    "judged": {
+      "$ref": "ReviewTier.json"
+    },
+    "outcome": {
+      "enum": [
+        "match",
+        "over",
+        "under",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "exampleId",
+    "expected",
+    "judged",
+    "outcome",
+    "reasons"
+  ]
+}
