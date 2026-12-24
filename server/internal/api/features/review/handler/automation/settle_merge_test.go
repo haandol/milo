@@ -6,6 +6,7 @@ import (
 
 	deliveryhandler "github.com/haandol/milo/server/internal/api/features/delivery/handler"
 	"github.com/haandol/milo/server/internal/api/features/delivery/records"
+	"github.com/haandol/milo/server/internal/api/platform/ports"
 	sourceport "github.com/haandol/milo/server/internal/connectors/source"
 	cstore "github.com/haandol/milo/server/internal/contract/store"
 	"github.com/haandol/milo/server/internal/domain"
@@ -98,6 +99,15 @@ func TestAnUnclearMergeIsSettledAsNotAppliedOnlyWhileTheProviderShowsNoMerge(t *
 		}
 	}
 	shows, readFails = "open", false
+	// The merge's request may still land until it was last recorded ports.StoppedAdmissionMS ago.
+	w.now = int64(rpNumber(rpAt(receipt, "updatedAt"))) + ports.StoppedAdmissionMS - 1
+	if err := settle(admin, revision, ""); codeOf(err) != domain.NotReady {
+		t.Errorf("settling a merge that may still land answered %v, want not_ready", err)
+	}
+	if after := rpJSON(w.object("operations", id)); after != before {
+		t.Errorf("settling a merge that may still land changed the receipt to %s", after)
+	}
+	w.now++
 	if merges != 0 {
 		t.Fatalf("%d merges sent while settling", merges)
 	}
@@ -150,6 +160,7 @@ func TestAPersonsMergeAfterASettledMergeIsRecordedAsTheirs(t *testing.T) {
 		if rpText(operation, "kind") != "merge" || rpText(operation, "state") != "unknown" {
 			continue
 		}
+		w.now = max(w.now, int64(rpNumber(rpAt(operation, "updatedAt")))+ports.StoppedAdmissionMS)
 		if _, err := w.delivery.SettleWrite(ctx, admin, projectID, rpText(operation, "id"), deliveryhandler.SettleWriteInput{
 			Revision: rpNumber(rpAt(operation, "revision")), Reason: "공급자에서 병합되지 않았음을 확인했습니다."}); err != nil {
 			t.Fatalf("settling the merge failed: %v", err)

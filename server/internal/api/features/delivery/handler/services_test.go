@@ -21,6 +21,7 @@ import (
 	projectshandler "github.com/haandol/milo/server/internal/api/features/projects/handler"
 	requestshandler "github.com/haandol/milo/server/internal/api/features/requests/handler"
 	"github.com/haandol/milo/server/internal/api/platform"
+	"github.com/haandol/milo/server/internal/api/platform/ports"
 	sourceport "github.com/haandol/milo/server/internal/connectors/source"
 	rt "github.com/haandol/milo/server/internal/contract/runtime"
 	cstore "github.com/haandol/milo/server/internal/contract/store"
@@ -782,6 +783,28 @@ func TestDeliveryServicesAsTypeScript(t *testing.T) {
 	}
 }
 
+// agedForSettlement makes the unknown receipt that the recorded call settled as not applied old enough to be
+// settled: the TypeScript service settled one at once, which the contract no longer allows (2026-12-24,
+// docs/adr/execution/operations/0001-operations.md). Everything else about the call is still compared. Nil for
+// any other call.
+func agedForSettlement(item *jsjson.Object) func(kind string, record *jsjson.Object) {
+	if text(item, "call") != "settleWrite" || at(item, "failure") != nil {
+		return nil
+	}
+	if outcome := text(item, "args", "input", "outcome"); outcome != "" && outcome != "not_applied" {
+		return nil
+	}
+	now, _ := item.Number("now")
+	return func(kind string, record *jsjson.Object) {
+		if kind != "operations" || text(record, "id") != text(item, "args", "operationId") || text(record, "state") != "unknown" {
+			return
+		}
+		if updated, _ := record.Number("updatedAt"); now-updated < ports.StoppedAdmissionMS {
+			record.Set("updatedAt", now-ports.StoppedAdmissionMS)
+		}
+	}
+}
+
 func replayCase(t *testing.T, item *jsjson.Object) {
 	// A TypeScript test may store a record the canonical-record contract refuses (a partial fixture value); the
 	// Go store's readers refuse it, so such a call says nothing of the service.
@@ -792,7 +815,7 @@ func replayCase(t *testing.T, item *jsjson.Object) {
 			}
 		}
 	}
-	r := newReplay(t, item)
+	r := newEditedReplay(t, item, agedForSettlement(item))
 	result, err := r.call(t, item)
 	if len(r.source.missed) > 0 {
 		t.Errorf("provider calls the TypeScript service did not make:\n%s", strings.Join(r.source.missed, "\n"))

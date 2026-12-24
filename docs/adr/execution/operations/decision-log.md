@@ -34,6 +34,13 @@ optional for understanding the current decision.
     not start with NNNN-).
   - Replace the example entry below with real content when recording the first major transition. -->
 
+## 2026-12-24 — A write whose response was lost is not confirmed as not applied right away
+
+- **Current ADR**: [operations](./0001-operations.md)
+- **Change type**: bug fix that changes behavior
+- **What**: only a write still being sent waited 16 minutes, and a write whose response was lost could be confirmed as not applied as soon as a lookup showed nothing → both wait until 16 minutes after the write was last recorded. Confirmations of a write that the lookup shows as applied do not wait.
+- **Why**: Model checking of external writes produced a counterexample in which the request took effect after the lookup, so the record said not applied while the change was on the provider. The user decided to fix it.
+
 ## 2026-12-23 — Contention on canonical record writes does not end a run
 
 - **Current ADR**: [operations](./0001-operations.md)

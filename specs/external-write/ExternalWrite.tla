@@ -15,8 +15,9 @@ CONSTANTS
   Lingers,      \* whether a request may still land after its call gave up on it
   Conditional,  \* whether the provider refuses the write once it was applied
                 \* (the expected head of a commit, an existing branch, a merged pull)
-  SettleWaits,  \* FALSE: the code, which settles an unknown receipt at once.
-                \* TRUE: it waits for the call to have ended, as for a sent one
+  SettleWaits,  \* TRUE: the code, which settles an unknown receipt as not applied only
+                \* once nothing can land any more, as a sent one.  FALSE: before the
+                \* fix (README, write-finding-late-landing), which settled it at once
   Mutation      \* "none", or the rule to break
 
 VARIABLES
@@ -126,9 +127,9 @@ Reconcile(c) ==
 End(c) == /\ pc[c] \notin {"idle", "done"} /\ Goto(c, "done")
           /\ UNCHANGED <<rec, my, sentBy, flight, landed, applied, admin>>
 
-\* A sent receipt is settled, or read back, only StoppedAdmissionMS (16 min) after
-\* it was written: past the 15 min limit of every invocation, so its call ended.
-\* An unknown one may be settled at once.
+\* A receipt is settled as not applied only StoppedAdmissionMS (16 min) after it was
+\* last written: past the 15 min limit of every invocation, so its call ended.  That
+\* its request does not land later than that either is an assumption about the provider.
 CallEnded == flight = {} /\ \A c \in Calls : sentBy[c] => pc[c] = "done"
 MaySettle == \/ rec.st = "unknown" /\ (~SettleWaits \/ CallEnded)
              \/ rec.st = "sent" /\ (~rec.ts \/ CallEnded \/ Mutation = "settle_at_once")
@@ -156,8 +157,8 @@ Symmetry == Permutations(Calls)
 AppliedOnce == applied <= 1
 \* Confirmed says what happened.
 ConfirmedIsApplied == rec.st = "confirmed" => applied > 0
-\* Failed without a settlement: nothing was applied and nothing can be any more.
-FailedIsNotApplied == (rec.st = "failed" /\ ~rec.settled) => (applied = 0 /\ flight = {})
+\* Failed, also by a settlement: nothing was applied and nothing can be any more.
+FailedIsNotApplied == rec.st = "failed" => (applied = 0 /\ flight = {})
 \* Reachability: must be violated, or a settled write is never made again.
 NeverSentAgain == ~(\E c, d \in Calls : c # d /\ sentBy[c] /\ sentBy[d] /\ applied = 1)
 =============================================================================

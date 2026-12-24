@@ -29,6 +29,7 @@ import (
 	"github.com/haandol/milo/server/internal/api/application"
 	"github.com/haandol/milo/server/internal/api/httpapp"
 	"github.com/haandol/milo/server/internal/api/platform"
+	"github.com/haandol/milo/server/internal/api/platform/ports"
 	runtimeplatform "github.com/haandol/milo/server/internal/api/platform/runtime"
 	"github.com/haandol/milo/server/internal/api/routes"
 	"github.com/haandol/milo/server/internal/api/services"
@@ -320,14 +321,19 @@ func reset(t *testing.T, f *Fixture, c Case, s *store.Store, pool *pgxpool.Pool)
 	if _, err := pool.Exec(ctx, "TRUNCATE documents, revisions, audit, secrets, tokens"); err != nil {
 		t.Fatal(err)
 	}
+	settles := settledNotApplied(t, c)
 	batch := []string{}
 	arguments := []any{}
 	for kind, items := range f.States[c.Before] {
 		for _, item := range items {
 			r := f.record(t, item)
+			text := r.text
+			if kind == "operations" && r.id == settles {
+				text = agedReceipt(t, text, c.Now)
+			}
 			n := len(arguments)
 			batch = append(batch, fmt.Sprintf("($%d,$%d,$%d,$%d,$%d)", n+1, n+2, n+3, n+4, n+5))
-			arguments = append(arguments, kind, r.id, r.projectID, r.revision, r.text)
+			arguments = append(arguments, kind, r.id, r.projectID, r.revision, text)
 		}
 	}
 	for len(batch) > 0 {
@@ -381,6 +387,32 @@ func reset(t *testing.T, f *Fixture, c Case, s *store.Store, pool *pgxpool.Pool)
 	for _, value := range c.Sensitive {
 		s.RegisterSensitiveValue(value)
 	}
+}
+
+// settledNotApplied is the id of the write the recorded request settled as not applied, or "". The TypeScript
+// application settled one whose answer was lost at once, which the contract no longer allows (2026-12-24,
+// docs/adr/execution/operations/0001-operations.md), so its receipt is replayed old enough to be settled (see
+// agedReceipt). Everything else about the request is still compared.
+func settledNotApplied(t *testing.T, c Case) string {
+	if c.Route != "POST /api/projects/:projectId/operations/:id/settle" || c.Response.Status != 200 || c.Request.Payload == nil {
+		return ""
+	}
+	if outcome, stated := Object(t, []byte(*c.Request.Payload)).String("outcome"); stated && outcome != "not_applied" {
+		return ""
+	}
+	return strings.Split(c.Request.URL, "/")[5]
+}
+
+// agedReceipt is the receipt of a write whose answer was lost, last recorded no later than the wait before a
+// settlement as not applied requires at now; any other receipt is as it was.
+func agedReceipt(t *testing.T, text string, now float64) string {
+	receipt := Object(t, []byte(text))
+	state, _ := receipt.String("state")
+	updated, _ := receipt.Number("updatedAt")
+	if state != "unknown" || now-updated >= ports.StoppedAdmissionMS {
+		return text
+	}
+	return string(jsjson.MustStringify(receipt.Set("updatedAt", now-ports.StoppedAdmissionMS)))
 }
 
 // rebased numbers the placeholders of value tuples from $1 again.

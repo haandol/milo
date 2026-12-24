@@ -98,15 +98,16 @@ type SettleWriteInput struct {
 // (provider_unavailable), and so does one that shows what the settlement denies (conflict); either changes
 // nothing.
 //
-// not_applied (the default) needs a read that shows nothing of the write: the receipt becomes failed with who,
-// when and why, so the logical change's next write is admitted again after a fresh authority check, and a
-// publication's run waits visibly to be delivered again. When a person's pull request replaced Milo's on the
-// branch, Milo's own is recorded as the provider showed it, no longer open, so that next write gets a branch of
-// its own. rewritten settles a publication that made its branch's first pull request, which a person then
-// rewrote so that no commit of it holds the write's tree (see settlePublication). unidentified settles any of
-// these writes whose tree the read shows in a commit no read can single out as the write's own, or whose
-// commits the read cannot all reach because the provider lists them only in part (see settlePublication and
-// settleCommitWrite). The audit records each.
+// not_applied (the default) needs a read that shows nothing of the write, made once the write was last recorded
+// ports.StoppedAdmissionMS ago (not_ready before): a request whose answer was lost may still land after an
+// earlier read. The receipt becomes failed with who, when and why, so the logical change's next write is
+// admitted again after a fresh authority check, and a publication's run waits visibly to be delivered again.
+// When a person's pull request replaced Milo's on the branch, Milo's own is recorded as the provider showed it,
+// no longer open, so that next write gets a branch of its own. rewritten settles a publication that made its
+// branch's first pull request, which a person then rewrote so that no commit of it holds the write's tree (see
+// settlePublication). unidentified settles any of these writes whose tree the read shows in a commit no read can
+// single out as the write's own, or whose commits the read cannot all reach because the provider lists them only
+// in part (see settlePublication and settleCommitWrite). The audit records each.
 //
 // A merge Milo sent whose outcome is unclear (see SettleableMerge) is settled the same way, only as not
 // applied: the read right before must show its pull request neither merged nor in the provider's merge queue,
@@ -140,8 +141,8 @@ func (d *Delivery) SettleWrite(ctx context.Context, actor *cstore.User, projectI
 	if err := check(!merge || outcome == cstore.NotApplied, domain.InvalidInput); err != nil {
 		return nil, err
 	}
-	sending := receipt.Value.State == cstore.OperationStateSent && receipt.Value.TransmissionStarted &&
-		float64(d.now())-receipt.Value.UpdatedAt < ports.StoppedAdmissionMS
+	recent := float64(d.now())-receipt.Value.UpdatedAt < ports.StoppedAdmissionMS
+	sending := recent && receipt.Value.State == cstore.OperationStateSent && receipt.Value.TransmissionStarted
 	if err := check(!(receipt.Value.Kind == cstore.Publish && d.Publishing(receipt.Value.TargetID)) && !sending, domain.NotReady); err != nil {
 		return nil, err
 	}
@@ -154,6 +155,11 @@ func (d *Delivery) SettleWrite(ctx context.Context, actor *cstore.User, projectI
 		want = ShowsNothing
 	}
 	if err := check(read.Shows == want, domain.Conflict); err != nil {
+		return nil, err
+	}
+	// The read shows nothing yet, but the request of an unknown write may still land.
+	mayLand := recent && receipt.Value.State == cstore.OperationStateUnknown
+	if err := check(outcome != cstore.NotApplied || !mayLand, domain.NotReady); err != nil {
 		return nil, err
 	}
 	reason, err := c.Store.Redact(ctx, projectID, input.Reason)
