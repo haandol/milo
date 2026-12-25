@@ -60,6 +60,7 @@ func wantCode(t *testing.T, err error, code domain.Code) {
 }
 
 func TestFingerprintsMatchTypeScript(t *testing.T) {
+	t.Parallel()
 	vectors := loadTypescriptCodec(t)
 	c := mustCodec(t, testKey)
 	for _, vector := range vectors.Fingerprints {
@@ -74,6 +75,7 @@ func TestFingerprintsMatchTypeScript(t *testing.T) {
 }
 
 func TestRedactionMatchesTypeScript(t *testing.T) {
+	t.Parallel()
 	vectors := loadTypescriptCodec(t)
 	c := mustCodec(t, testKey)
 	for _, value := range []string{"registered-sensitive", "short", "재료-비밀-값-여덟"} {
@@ -85,6 +87,7 @@ func TestRedactionMatchesTypeScript(t *testing.T) {
 }
 
 func TestOpensACredentialSealedByTypeScript(t *testing.T) {
+	t.Parallel()
 	vectors := loadTypescriptCodec(t)
 	c := mustCodec(t, testKey)
 	got, err := c.open(vectors.Sealed.ProjectID, vectors.Sealed.ID, vectors.Sealed.Sealed)
@@ -105,6 +108,7 @@ func TestOpensACredentialSealedByTypeScript(t *testing.T) {
 }
 
 func TestSealsInTheTypeScriptFormat(t *testing.T) {
+	t.Parallel()
 	c := mustCodec(t, testKey)
 	username := "user"
 	sealed, err := c.seal("project", "credential", Credential{Token: "go-sealed-token", Username: &username})
@@ -134,6 +138,7 @@ func TestSealsInTheTypeScriptFormat(t *testing.T) {
 }
 
 func TestRefusesAKeyThatIsNotThirtyTwoBytes(t *testing.T) {
+	t.Parallel()
 	for _, key := range []string{"", "11", strings.Repeat("11", 31), strings.Repeat("1g", 32)} {
 		_, err := newCodec(key)
 		wantCode(t, err, domain.NotReady)
@@ -143,6 +148,7 @@ func TestRefusesAKeyThatIsNotThirtyTwoBytes(t *testing.T) {
 // A value is also redacted as encodeURIComponent writes it; one with a lone surrogate, which JavaScript refuses
 // to encode, as a URL carries it: with U+FFFD in its place.
 func TestEncodesURIComponentsAsJavaScript(t *testing.T) {
+	t.Parallel()
 	for value, want := range map[string]string{
 		"A-z_0.9!~*'()":   "A-z_0.9!~*'()",
 		"a b/c?d&e=f#g+h": "a%20b%2Fc%3Fd%26e%3Df%23g%2Bh",
@@ -156,6 +162,7 @@ func TestEncodesURIComponentsAsJavaScript(t *testing.T) {
 }
 
 func TestRegistersOnlyValuesOfEightUTF16Units(t *testing.T) {
+	t.Parallel()
 	c := mustCodec(t, testKey)
 	c.register("seven77")
 	c.register("😀😀😀😀") // four astral characters are eight UTF-16 units

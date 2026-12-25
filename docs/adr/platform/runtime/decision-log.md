@@ -1,5 +1,13 @@
 # Decision log
 
+## 2026-12-25 — The canonical state is a DynamoDB table with point-in-time recovery
+
+- **Current ADR**: [managed-platform](./0001-managed-platform.md)
+- **Change type**: core architecture change
+- **What**: Production canonical state in Aurora DSQL and local in PostgreSQL → one DynamoDB table in both. A schema migration Lambda and an installation step that initializes the schema → no schema step. A daily AWS Backup to a vault dedicated to the installation, retention of at least 1 day → point-in-time recovery of the table, retention from 1 to 35 days (default 35). Restoring to a new cluster and adopting it by identifier → restoring to a new table and adopting it by name, with deletion protection and point-in-time recovery required. A commit larger than one database transaction, which the store left to the engine's limits → an atomic commit of any size through a recorded pending commit. The installation command's emulator option, which completed an installation without the services the emulator lacked → a separate check of the connections between the deployed services before a deployment, which adjusts its own copy of the templates.
+- **Why**: The user decided it. Milo uses the canonical store by key and serializes every write itself, so SQL had no use, and local AWS emulators run DynamoDB but not DSQL. Nothing was deployed yet, so there is no data to move.
+- **What is now void**: the backup vault, plan and role; the schema function and its deployment parameters; the local PostgreSQL service.
+
 ## 2026-12-09 — A stop not judged within the grace period gets 30 seconds from the first judgment
 
 - **Current ADR**: [managed-platform](./0001-managed-platform.md)

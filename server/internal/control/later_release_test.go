@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/haandol/milo/server/internal/jsjson"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 // After a rollback the control steps run on records the next release wrote: a project with fields this release
@@ -22,12 +23,9 @@ func TestTheControlStepsWorkOnRecordsALaterReleaseWrote(t *testing.T) {
 		t.Fatal("the project has no connection")
 	}
 	connection.Set("mirror", jsjson.Obj("url", "https://mirror.example"))
-	pool := tw.database.Pool(1)
-	defer pool.Close()
-	if _, err := pool.Exec(ctx, "UPDATE documents SET body=$1 WHERE kind='projects' AND id=$2",
-		string(jsjson.MustStringify(later)), tw.project); err != nil {
-		t.Fatal(err)
-	}
+	revision, _ := later.Number("revision")
+	tw.database.Write(storetest.Document{Kind: "projects", ID: tw.project, ProjectID: tw.project, Revision: int64(revision),
+		Body: string(jsjson.MustStringify(later))})
 
 	// A project this process never ticked is due at once, so it is due before any instant after now.
 	due, err := DueProjects(ctx, tw.services, float64(tw.clock.Now())+1)
@@ -45,10 +43,7 @@ func TestTheControlStepsWorkOnRecordsALaterReleaseWrote(t *testing.T) {
 	if text := string(jsjson.MustStringify(rewritten)); strings.Contains(text, "archivedBy") || strings.Contains(text, "mirror") {
 		t.Fatalf("the rewrite carried a later release's field: %s", text)
 	}
-	var stored string
-	if err := pool.QueryRow(ctx, "SELECT body FROM documents WHERE kind='projects' AND id=$1", tw.project).Scan(&stored); err != nil {
-		t.Fatal(err)
-	}
+	stored := storetest.Of(tw.database.State().Documents, "projects")[0].Body
 	if strings.Contains(stored, "archivedBy") || strings.Contains(stored, "mirror") || !strings.Contains(stored, `"rolled back"`) {
 		t.Fatalf("stored %s", stored)
 	}

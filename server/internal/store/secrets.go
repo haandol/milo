@@ -19,7 +19,7 @@ import (
 	"github.com/haandol/milo/server/internal/domain"
 	"github.com/haandol/milo/server/internal/js"
 	"github.com/haandol/milo/server/internal/jsjson"
-	"github.com/jackc/pgx/v5"
+	"github.com/haandol/milo/server/internal/store/table"
 )
 
 // Credential is a provider credential kept sealed in the store. WebhookSecret holds a browser login's nonce (see
@@ -246,44 +246,42 @@ func (s *Store) SaveSecret(ctx context.Context, projectID, id string, credential
 	if err != nil {
 		return err
 	}
-	_, err = s.write(ctx, "INSERT INTO secrets(id,project_id,sealed) VALUES($1,$2,$3)", id, projectID, sealed)
-	return err
+	owner, err := s.get(ctx, table.SecretOwnerKey(id))
+	if err != nil {
+		return err
+	}
+	if owner != nil {
+		return fail(domain.Conflict)
+	}
+	if err := s.put(ctx, table.SecretOwnerKey(id), item{table.Project: table.Text(projectID)}); err != nil {
+		return err
+	}
+	return s.put(ctx, table.SecretKey(projectID, id), item{table.Sealed: table.Text(sealed)})
 }
 
 // Secret opens the project's credential; another project's, a missing or an unreadable one fails with
 // not_ready.
 func (s *Store) Secret(ctx context.Context, projectID, id string) (Credential, error) {
-	var sealed []string
-	if err := s.rows(ctx, "SELECT sealed FROM secrets WHERE id=$1 AND project_id=$2", []any{id, projectID},
-		func(rows pgx.Rows) error {
-			var value string
-			err := rows.Scan(&value)
-			sealed = append(sealed, value)
-			return err
-		}); err != nil {
+	stored, err := s.get(ctx, table.SecretKey(projectID, id))
+	if err != nil {
 		return Credential{}, err
 	}
-	if len(sealed) == 0 {
+	if stored == nil {
 		return Credential{}, fail(domain.NotReady)
 	}
-	return s.codec.open(projectID, id, sealed[0])
+	return s.codec.open(projectID, id, stored.Text(table.Sealed))
 }
 
 // SecretOwner returns the project a credential belongs to.
 func (s *Store) SecretOwner(ctx context.Context, id string) (string, error) {
-	var owners []string
-	if err := s.rows(ctx, "SELECT project_id FROM secrets WHERE id=$1", []any{id}, func(rows pgx.Rows) error {
-		var owner string
-		err := rows.Scan(&owner)
-		owners = append(owners, owner)
-		return err
-	}); err != nil {
+	owner, err := s.get(ctx, table.SecretOwnerKey(id))
+	if err != nil {
 		return "", err
 	}
-	if len(owners) == 0 {
+	if owner == nil {
 		return "", fail(domain.NotReady)
 	}
-	return owners[0], nil
+	return owner.Text(table.Project), nil
 }
 
 // Fingerprint is a keyed digest of value for purpose under the installation's data key: only this installation
@@ -293,20 +291,13 @@ func (s *Store) Fingerprint(purpose, value string) string { return s.codec.finge
 // Redactor returns a function that replaces, in a text, the project's credentials and every sensitive value
 // this store knows, each also in its URI-encoded form.
 func (s *Store) Redactor(ctx context.Context, projectID string) (func(string) string, error) {
-	type row struct{ id, sealed string }
-	var rows []row
-	if err := s.rows(ctx, "SELECT id,sealed FROM secrets WHERE project_id=$1 ORDER BY id", []any{projectID},
-		func(r pgx.Rows) error {
-			var value row
-			err := r.Scan(&value.id, &value.sealed)
-			rows = append(rows, value)
-			return err
-		}); err != nil {
+	stored, err := s.query(ctx, selection{partition: table.SecretsPartition(projectID)})
+	if err != nil {
 		return nil, err
 	}
-	credentials := make([]Credential, 0, len(rows))
-	for _, value := range rows {
-		credential, err := s.codec.open(projectID, value.id, value.sealed)
+	credentials := make([]Credential, 0, len(stored))
+	for _, secret := range stored {
+		credential, err := s.codec.open(projectID, secret.Text(table.SortKey), secret.Text(table.Sealed))
 		if err != nil {
 			return nil, err
 		}

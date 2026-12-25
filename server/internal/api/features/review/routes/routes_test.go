@@ -1,11 +1,13 @@
 package reviewroutes_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/haandol/milo/server/internal/api/httpapp"
 	"github.com/haandol/milo/server/internal/api/routes/routetest"
 	"github.com/haandol/milo/server/internal/jsjson"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 func unauthenticated(path string, payload any) *httpapp.Request {
@@ -207,8 +209,9 @@ func TestProjectPathsNeverReachAnotherProjectsObjects(t *testing.T) {
 	f.AddUser("alice")
 	f.Call("/projects/"+a+"/members/alice", "PUT", jsjson.Obj("role", "admin"), "").Expect(200, "")
 	rows := func() string {
-		return f.DB.Rows("SELECT kind,id,revision,body FROM documents WHERE project_id=$1 ORDER BY kind,id", b) +
-			f.DB.Rows("SELECT * FROM audit WHERE project_id=$1 ORDER BY sequence", b)
+		state := f.DB.State()
+		audit := slices.DeleteFunc(state.Audit, func(entry storetest.Audit) bool { return entry.ProjectID != b })
+		return storetest.Text(storetest.In(state.Documents, b)) + storetest.Text(audit)
 	}
 	before := rows()
 	A := "/projects/" + a

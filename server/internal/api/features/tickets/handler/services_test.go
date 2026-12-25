@@ -22,7 +22,7 @@ import (
 	"github.com/haandol/milo/server/internal/domain"
 	"github.com/haandol/milo/server/internal/jsjson"
 	"github.com/haandol/milo/server/internal/store"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 // services is testdata/typescript-tickets.json.gz: the calls the TypeScript tests made on the intake, the ticket
@@ -507,10 +507,8 @@ func TestServicesAsTypeScript(t *testing.T) {
 			// The records a call leaves are compared as the database holds them, members this release does
 			// not know included.
 			recorded := db.Recorded()
-			pool := db.Pool(2)
-			t.Cleanup(pool.Close)
 			for index, c := range groups[name] {
-				t.Run(fmt.Sprintf("%d %s", index, c.Call), func(t *testing.T) { replay(t, f, c, s, recorded, pool) })
+				t.Run(fmt.Sprintf("%d %s", index, c.Call), func(t *testing.T) { replay(t, f, c, s, recorded, db) })
 			}
 		})
 	}
@@ -530,34 +528,21 @@ func stateRecords(t *testing.T, f *services, index int) map[string]map[string]st
 }
 
 // reset empties the store and writes the record set into it as it stands, each record at its revision.
-func reset(t *testing.T, f *services, c serviceCase, s *store.Store, pool *pgxpool.Pool) {
+func reset(t *testing.T, f *services, c serviceCase, s *store.Store, db *apitest.Database) {
 	t.Helper()
 	ctx := t.Context()
-	if _, err := pool.Exec(ctx, "TRUNCATE documents, revisions, audit, secrets"); err != nil {
-		t.Fatal(err)
-	}
+	state := storetest.State{}
 	if c.Before == nil {
+		db.Replace(state)
 		return
 	}
-	batch := []string{}
-	arguments := []any{}
 	for kind, items := range f.States[*c.Before] {
 		for _, item := range items {
 			r := f.record(t, item)
-			n := len(arguments)
-			batch = append(batch, fmt.Sprintf("($%d,$%d,$%d,$%d,$%d)", n+1, n+2, n+3, n+4, n+5))
-			arguments = append(arguments, kind, r.id, r.projectID, r.revision, r.text)
+			state.Documents = append(state.Documents, storetest.Document{Kind: kind, ID: r.id, ProjectID: r.projectID, Revision: r.revision, Body: r.text})
 		}
 	}
-	if len(batch) > 0 {
-		values := strings.Join(batch, ",")
-		if _, err := pool.Exec(ctx, "INSERT INTO documents(kind,id,project_id,revision,body) VALUES "+values, arguments...); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := pool.Exec(ctx, "INSERT INTO revisions(kind,id,project_id,revision,body) VALUES "+values, arguments...); err != nil {
-			t.Fatal(err)
-		}
-	}
+	db.Replace(state)
 	projects := map[string]bool{}
 	for id := range stateRecords(t, f, *c.Before)["projects"] {
 		projects[id] = true
@@ -733,7 +718,7 @@ func replayContext(t *testing.T, c serviceCase, s *store.Store) (*platform.Conte
 }
 
 // replay makes one recorded call on the Go services and compares it with the TypeScript call.
-func replay(t *testing.T, f *services, c serviceCase, s, recorded *store.Store, pool *pgxpool.Pool) {
+func replay(t *testing.T, f *services, c serviceCase, s, recorded *store.Store, db *apitest.Database) {
 	args := jsValue(t, c.Args)
 	if c.Call == "ticketView" {
 		set := f.States[*c.Before]
@@ -761,7 +746,7 @@ func replay(t *testing.T, f *services, c serviceCase, s, recorded *store.Store, 
 		}
 		return
 	}
-	reset(t, f, c, s, pool)
+	reset(t, f, c, s, db)
 	ctx, tracker := replayContext(t, c, s)
 	var hooks []string
 	intake := NewIntake(ctx)

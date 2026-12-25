@@ -116,9 +116,9 @@ export class CiStack extends cdk.Stack {
               // The pnpm release package.json's packageManager names.
               `npm install --global --no-fund --no-audit "$(node -p "require('./package.json').packageManager")" && pnpm --version`,
               [
-                // The local PostgreSQL and object store exactly as compose.yaml defines them, and the browser
+                // The local DynamoDB and object store exactly as compose.yaml defines them, and the browser
                 // image, while the dependencies install.
-                'docker compose up -d --build --wait postgres objects > /tmp/milo-services.log 2>&1 & services=$!',
+                'docker compose up -d --build --wait dynamodb-test objects > /tmp/milo-services.log 2>&1 & services=$!',
                 'docker pull --quiet "$MILO_BROWSER_IMAGE" > /tmp/milo-browser.log 2>&1 & browser=$!',
                 `pnpm install --frozen-lockfile --store-dir ${CACHE}/pnpm-store || exit 1`,
                 // The pinned tools the ontology test and the runtime image read; the runtime's local secret files.
@@ -142,7 +142,7 @@ export class CiStack extends cdk.Stack {
           },
           post_build: {
             commands: [
-              'if [ "$CODEBUILD_BUILD_SUCCEEDING" != 1 ]; then docker compose logs --no-color --tail 100 postgres objects || true; fi',
+              'if [ "$CODEBUILD_BUILD_SUCCEEDING" != 1 ]; then docker compose logs --no-color --tail 100 dynamodb-test objects || true; fi',
               [
                 // A pull request build answers on the pull request; a push build's result is the build's status.
                 'if [ -n "$MILO_PULL_REQUEST_ID" ]; then',

@@ -46,7 +46,8 @@ await createPrivate(
 MILO_PORT=4310
 MILO_HOST=127.0.0.1
 MILO_PUBLIC_URL=http://127.0.0.1:4310
-MILO_DATABASE_URL=postgres://milo:milo-local@127.0.0.1:5436/milo
+MILO_DYNAMODB_ENDPOINT=http://127.0.0.1:8006
+MILO_TABLE=milo-local
 MILO_OBJECT_ENDPOINT=http://127.0.0.1:9006
 MILO_ARTIFACT_BUCKET=milo-local
 MILO_RUNTIME_URL=http://127.0.0.1:8086
@@ -63,6 +64,6 @@ process.stdout.write(
   'Existing configuration, credentials and data preserved.\n' +
     'Private files: .milo/data-key, runtime-token, admin-token, model-secret.json\n' +
     'Set the model name in .env and the model credential in model-secret.json.\n' +
-    'Start local dependencies with pnpm local:up (it also migrates the database), then pnpm dev;\n' +
+    'Start local dependencies with pnpm local:up (it also creates the canonical table and bucket), then pnpm dev;\n' +
     'or run the whole local stack in containers with pnpm local:app.\n'
 )

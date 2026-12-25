@@ -8,17 +8,39 @@ const omni = require('@aws-sdk/client-cloudwatchomni')
 const https = require('node:https')
 const { handler } = require('../assets/shared-observability/index.cjs')
 
+interface Space {
+  spaceId: string
+  name: string
+  spaceArn: string
+  region: string
+  ownerAccountId: string
+  status: string
+}
+/** A space as the provider lists it, of this account and Region unless said otherwise. */
+const space = (spaceId: string, name: string, more: Partial<Space> = {}): Space => ({
+  spaceId,
+  name,
+  spaceArn: `arn:aws:cloudwatch:space/${spaceId}`,
+  region: 'ap-northeast-1',
+  ownerAccountId: '123456789012',
+  status: 'ACTIVE',
+  ...more,
+})
+
 /** One Region's shared resources as the provider reports them, and every write the step sends. */
 interface Region {
   spans: { logGroupName: string; retentionInDays?: number }[]
   destination: { Destination: string; Status: string }
   domains: { domainId: string; region: string; status: string }[]
-  spaces: { spaceId: string; name: string; spaceArn: string; status: string }[]
+  spaces: Space[]
   writes: string[]
+  /** Whether X-Ray creates the spans group when Transaction Search is turned on. */
+  createsSpans: boolean
 }
 let region: Region
 let responses: { Status: string; Data: Record<string, string>; Reason: string }[]
 
+const account = '123456789012'
 const event = (RequestType: string) => ({
   RequestType,
   ResponseURL: 'https://cloudformation-response.example/',
@@ -29,7 +51,7 @@ const event = (RequestType: string) => ({
     spaceName: 'milo',
     domainName: 'milo-ap-northeast-1',
     dataAccessRoleArn: 'arn:aws:iam::123456789012:role/OmniDataAccess',
-    account: '123456789012',
+    account,
     partition: 'aws',
   },
 })
@@ -44,6 +66,7 @@ beforeEach(() => {
     domains: [],
     spaces: [],
     writes: [],
+    createsSpans: true,
   }
   vi.spyOn(https, 'request').mockImplementation((...args: unknown[]) => {
     const done = args.find((arg) => typeof arg === 'function') as (response: unknown) => void
@@ -58,7 +81,6 @@ beforeEach(() => {
   vi.spyOn(logs.CloudWatchLogsClient.prototype, 'send').mockImplementation(async (command: unknown) => {
     if (command instanceof logs.DescribeLogGroupsCommand) return { logGroups: region.spans }
     region.writes.push((command as object).constructor.name)
-    if (command instanceof logs.CreateLogGroupCommand) region.spans.push({ logGroupName: 'aws/spans' })
     if (command instanceof logs.PutRetentionPolicyCommand)
       region.spans[0]!.retentionInDays = (
         command as { input: { retentionInDays: number } }
@@ -68,8 +90,11 @@ beforeEach(() => {
   vi.spyOn(xray.XRayClient.prototype, 'send').mockImplementation(async (command: unknown) => {
     if (command instanceof xray.GetTraceSegmentDestinationCommand) return region.destination
     region.writes.push((command as object).constructor.name)
-    if (command instanceof xray.UpdateTraceSegmentDestinationCommand)
+    if (command instanceof xray.UpdateTraceSegmentDestinationCommand) {
       region.destination = { Destination: 'CloudWatchLogs', Status: 'ACTIVE' }
+      // Names under `aws/` are reserved: only X-Ray creates the spans group, and without an expiry.
+      if (region.createsSpans && region.spans.length === 0) region.spans.push({ logGroupName: 'aws/spans' })
+    }
     return {}
   })
   vi.spyOn(omni.CloudWatchOmniClient.prototype, 'send').mockImplementation(async (command: unknown) => {
@@ -84,19 +109,19 @@ beforeEach(() => {
     if (command instanceof omni.CreateDomainCommand) {
       const domain = { domainId: 'd-milo', region: 'ap-northeast-1', status: 'ACTIVE' }
       region.domains.push(domain)
-      return domain
+      return { domain }
     }
-    const space = {
-      spaceId: 's-milo',
-      name: input.name!,
-      spaceArn: 'arn:aws:cloudwatch:space/s-milo',
-      status: 'ACTIVE',
-    }
-    region.spaces.push(space)
-    return space
+    if (region.spaces.some((item) => item.region === 'ap-northeast-1' && item.ownerAccountId === account))
+      throw Object.assign(new Error('A space already exists'), { name: 'ConflictException' })
+    const created = space('s-milo', input.name!)
+    region.spaces.push(created)
+    return { space: created }
   })
 })
-afterEach(() => vi.unstubAllEnvs())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllEnvs()
+})
 
 describe('the Region-wide observability step', () => {
   it('creates in an empty account Transaction Search, a spans group kept 90 days, a domain and the space', async () => {
@@ -114,13 +139,32 @@ describe('the Region-wide observability step', () => {
     })
   })
 
+  it('reports a spans group that X-Ray does not create in time as missing', async () => {
+    vi.useFakeTimers()
+    region.createsSpans = false
+    const done = handler(event('Create'), context)
+    await vi.advanceTimersByTimeAsync(65_000)
+    await done
+    expect(region.writes).not.toContain('PutRetentionPolicyCommand')
+    expect(responses[0]).toMatchObject({
+      Status: 'SUCCESS',
+      Data: { TransactionSearchEnabled: 'true', SpansRetentionInDays: 'missing', SpaceCreated: 'true' },
+    })
+  })
+
+  it('keeps the retention of a spans group that was there before it turned Transaction Search on', async () => {
+    region.spans = [{ logGroupName: 'aws/spans', retentionInDays: 30 }]
+    await handler(event('Create'), context)
+    expect(region.spans[0]!.retentionInDays).toBe(30)
+    expect(responses[0]!.Data).toMatchObject({ SpansCreated: 'false', TransactionSearchEnabled: 'true' })
+  })
+
   it('uses what another system already set up and writes nothing to it', async () => {
     region.spans = [{ logGroupName: 'aws/spans', retentionInDays: 30 }]
     region.destination = { Destination: 'CloudWatchLogs', Status: 'ACTIVE' }
     region.domains = [{ domainId: 'd-shared', region: 'ap-northeast-1', status: 'ACTIVE' }]
-    region.spaces = [
-      { spaceId: 's-milo', name: 'milo', spaceArn: 'arn:aws:cloudwatch:space/s-milo', status: 'ACTIVE' },
-    ]
+    // An account has one space per Region: another system's is used, whatever its name.
+    region.spaces = [space('s-shared', 'ops')]
     await handler(event('Update'), context)
     expect(region.writes).toEqual([])
     expect(region.spans[0]!.retentionInDays).toBe(30)
@@ -130,19 +174,22 @@ describe('the Region-wide observability step', () => {
         SpansCreated: 'false',
         SpansRetentionInDays: '30',
         DomainId: 'd-shared',
+        SpaceId: 's-shared',
+        SpaceName: 'ops',
         SpaceCreated: 'false',
       },
     })
   })
 
-  it("adds only the installation's space to a domain another system created", async () => {
+  it("adds only the installation's space to a domain that holds spaces of other accounts and Regions", async () => {
     region.domains = [{ domainId: 'd-shared', region: 'ap-northeast-1', status: 'ACTIVE' }]
     region.spaces = [
-      { spaceId: 's-other', name: 'another', spaceArn: 'arn:aws:cloudwatch:space/s-other', status: 'ACTIVE' },
+      space('s-other', 'milo', { ownerAccountId: '210987654321' }),
+      space('s-west', 'milo', { region: 'us-west-2' }),
     ]
     await handler(event('Create'), context)
     expect(region.writes.filter((write) => write.includes('Domain'))).toEqual([])
-    expect(region.spaces.map((space) => space.name)).toEqual(['another', 'milo'])
+    expect(responses[0]!.Data).toMatchObject({ SpaceId: 's-milo', SpaceCreated: 'true' })
   })
 
   it('leaves every shared resource in place when the installation is deleted', async () => {

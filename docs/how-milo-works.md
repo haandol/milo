@@ -77,14 +77,14 @@ Login uses Cognito in production and the token in `.milo/admin-token` locally. C
 
 | Stack (default namespace) | Region           | Contents                                                                                                                                                                                   |
 | ------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `MiloFoundation`          | Operating Region | Retained resources: Aurora DSQL (canonical state), artifact S3, secrets (data encryption key), ECR repositories, roles, the shared observability step (Transaction Search, Omni)           |
+| `MiloFoundation`          | Operating Region | Retained resources: the DynamoDB canonical table, artifact S3, secrets (data encryption key), ECR repositories, roles, the shared observability step (Transaction Search, Omni)            |
 | `MiloEdge`                | `us-east-1`      | The web application firewall attached to CloudFront (WAF web ACL)                                                                                                                          |
 | `MiloPlatform`            | Operating Region | Web S3 and CloudFront, Cognito, the API Lambda and its Function URL, the dispatcher and conductor step Lambdas, the conductor state machine, the one-minute schedule, Code Runtime, alarms |
 
 The command does the following in order ([installation.md](installation.md), [infrastructure guide](../packages/infra/README.md)).
 
 1. Checks that the working tree has no uncommitted changes.
-2. Checks with read calls that Aurora DSQL, AgentCore Runtime and the working model (`MILO_MODEL`, default Bedrock `global.openai.gpt-6.1-sol`) are available in the operating Region. If any one is not, it stops without creating anything.
+2. Checks with read calls that DynamoDB, AgentCore Runtime and the working model (`MILO_MODEL`, default Bedrock `global.openai.gpt-6.1-sol`) are available in the operating Region. If any one is not, it stops without creating anything.
 3. Prepares the CDK environments of the two Regions and deploys Foundation and Edge.
 4. An ARM64 CodeBuild builder in the installation account builds only the changed images and Lambda zips. The operator's machine needs neither Docker nor Go.
 5. Deploys Platform and publishes the console. From the second deployment on, four core alarms are attached as rollback triggers.
@@ -174,13 +174,13 @@ The analysis of a request that came from a ticket is the review of that ticket. 
 
 ### 6. Orchestration: dispatcher passes and conductor steps
 
-Two Lambdas share the orchestration. Both are the same Go code (`server/internal/control`), and only the API and these control steps change the canonical state (Aurora DSQL) ([execution/operations ADR](adr/execution/operations/0001-operations.md), [architecture.md](architecture.md)).
+Two Lambdas share the orchestration. Both are the same Go code (`server/internal/control`), and only the API and these control steps change the canonical state (DynamoDB) ([execution/operations ADR](adr/execution/operations/0001-operations.md), [architecture.md](architecture.md)).
 
 ```mermaid
 sequenceDiagram
   participant S as EventBridge Scheduler
   participant D as Dispatcher Lambda
-  participant DB as Aurora DSQL
+  participant DB as DynamoDB
   participant SF as Step Functions conductor
   participant C as Conductor step Lambda
   participant R as AgentCore Code Runtime
@@ -213,7 +213,7 @@ All work that calls a model (analysis, planning, building, evaluation, review, C
 - Generated code runs inside bubblewrap without network or credentials, and each registered check runs without credentials on a network that has only its own loopback. There is no Docker socket and no path around the isolation.
 - A trusted gateway calls the model on Bedrock with the Runtime role. Generated code never reaches AWS credentials.
 - Only workspace hooks and the installation of `tools` language tools reach public internet addresses, through a filtering proxy. Loopback, link-local and private addresses are blocked. Checks use the files that hooks install, but those files do not go into the PR.
-- Inputs and results are exchanged with S3 permissions signed per task, and the next round continues from the checkpoint the control service accepted. The Runtime has no permission for DSQL, general S3 or source writes.
+- Inputs and results are exchanged with S3 permissions signed per task, and the next round continues from the checkpoint the control service accepted. The Runtime has no permission for the canonical table, general S3 or source writes.
 
 The runtime image has Node.js, pnpm, Git, Chromium, Codex CLI and mise. Declare other languages with `tools` in `MILO.md`.
 
@@ -491,7 +491,7 @@ At first, the processing mode is manual review. Milo creates PRs and shows the t
 ### Updating and removing
 
 - **Update**: run `pnpm cloud:deploy` again with the same `--namespace`. The command does not remember the namespace. Options you do not give keep their deployed values, and only changed images are built. If a core alarm goes off within 10 minutes of the update, Platform returns to the previous deployment.
-- **Remove**: `pnpm cloud:destroy --namespace <name>` deletes only the stacks and leaves retained data such as DSQL, S3, secrets, ECR and the user pool. `--delete-data`, confirmed by typing the namespace again, also deletes the retained data. To install again with the same namespace, first delete the data with `--delete-data`.
+- **Remove**: `pnpm cloud:destroy --namespace <name>` deletes only the stacks and leaves retained data such as the canonical table, S3, secrets, ECR and the user pool. `--delete-data`, confirmed by typing the namespace again, also deletes the retained data. To install again with the same namespace, first delete the data with `--delete-data`.
 - Removal does not delete the connected repositories, PRs and tickets, the delegated role and PR CI in the repository's account, or the Region's shared observability resources ([installation.md](installation.md#removal)).
 
 ## Local development and verification
@@ -502,7 +502,7 @@ To change Milo itself or run it locally, follow these steps. The detailed condit
 pnpm install --frozen-lockfile
 pnpm tools:prepare
 pnpm run setup        # creates .env and .milo/; existing values are not overwritten
-pnpm local:up     # PostgreSQL, the object store, the development Code Runtime, the schema
+pnpm local:up     # DynamoDB Local, the object store, the development Code Runtime
 pnpm dev          # Go API (4310), local Worker, console (4311)
 # or pnpm local:app alone runs every component of the two lines above in containers (docs/local.md)
 pnpm verify       # all formatting, lint, type, contract, Go, infrastructure, browser and isolation checks
@@ -521,10 +521,9 @@ pnpm verify       # all formatting, lint, type, contract, Go, infrastructure, br
 | API (Lambda and local HTTP modes)             | `server/cmd/api`, `server/internal/api` (per feature: `features/<feature>/domain·handler·routes`) |
 | Dispatcher pass and conductor step            | `server/cmd/dispatcher`, `server/cmd/conductor-step`, `server/internal/control`                   |
 | Local Worker                                  | `server/cmd/worker`                                                                               |
-| Schema initialization                         | `server/cmd/schema`, `server/internal/store/schema.sql`                                           |
 | Code Runtime                                  | `server/cmd/runtime*`, `server/internal/runtime`                                                  |
 | Provider connections (source, tracker, event) | `server/internal/connectors`                                                                      |
-| Canonical store (PostgreSQL, Aurora DSQL)     | `server/internal/store`                                                                           |
+| Canonical store (DynamoDB)                    | `server/internal/store`                                                                           |
 | Shared record types and contracts             | `packages/core`, `packages/runner`, `contracts/`                                                  |
 | Console                                       | `packages/web`                                                                                    |
 | AWS installation (CDK)                        | `packages/infra`                                                                                  |

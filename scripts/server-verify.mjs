@@ -1,6 +1,6 @@
 // The Go server's gate: the generated contract files match the schemas that define them, the Go code is
 // formatted as gofmt formats it, go vet passes, no module or standard-library vulnerability the code reaches is
-// known (govulncheck), and go test passes against the local PostgreSQL and object store.
+// known (govulncheck), and go test passes against the local DynamoDB and object store.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { connect } from 'node:net'
@@ -19,9 +19,7 @@ const fail = (message) => {
 /** Whether a TCP connection to the URL's host and port opens within five seconds. */
 function reachable(address) {
   const url = new URL(address)
-  const port = Number(
-    url.port || (url.protocol === 'https:' ? 443 : url.protocol === 'postgres:' ? 5432 : 80)
-  )
+  const port = Number(url.port || (url.protocol === 'https:' ? 443 : 80))
   return new Promise((resolve) => {
     const socket = connect({ host: url.hostname.replace(/^\[|\]$/g, ''), port, timeout: 5000 })
     const end = (value) => {
@@ -43,13 +41,10 @@ try {
 }
 const setting = (name) => process.env[name] ?? local[name]
 if (setting('MILO_ENVIRONMENT') === 'production') fail('The server gate requires local test services.')
-// The store, schema and artifact tests run against the services pnpm local:up starts, or the loopback ones these
+// The store and artifact tests run against the services pnpm local:up starts, or the loopback ones these
 // variables name. With the variables set, a test that cannot reach its service fails instead of skipping.
 const services = {
-  MILO_TEST_DATABASE_URL:
-    process.env.MILO_TEST_DATABASE_URL ??
-    setting('MILO_DATABASE_URL') ??
-    'postgres://milo:milo-local@127.0.0.1:5436/milo',
+  MILO_TEST_DYNAMODB_ENDPOINT: process.env.MILO_TEST_DYNAMODB_ENDPOINT ?? 'http://127.0.0.1:8007',
   MILO_TEST_OBJECT_ENDPOINT:
     process.env.MILO_TEST_OBJECT_ENDPOINT ?? setting('MILO_OBJECT_ENDPOINT') ?? 'http://127.0.0.1:9006',
 }

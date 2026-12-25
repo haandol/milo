@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/haandol/milo/server/internal/api/apitest"
 	"github.com/haandol/milo/server/internal/api/features/projects/handler/replaytest"
 	"github.com/haandol/milo/server/internal/api/platform/ports"
 	cstore "github.com/haandol/milo/server/internal/contract/store"
 	"github.com/haandol/milo/server/internal/domain"
 	"github.com/haandol/milo/server/internal/jsjson"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // Other writers of the installation move the fence between a transaction's snapshot and its write, so a write can
@@ -26,7 +26,7 @@ import (
 // the fence after their snapshot in every attempt, as other processes' commits do. The store queues its
 // transactions, so it sees one at a time.
 type contender struct {
-	pool  *pgxpool.Pool
+	db    *apitest.Database
 	first int
 	lose  int
 
@@ -58,8 +58,8 @@ func (c *contender) guard(ctx context.Context) error {
 		c.seen++
 		c.lost++
 	}
-	_, err := c.pool.Exec(context.WithoutCancel(ctx), "UPDATE installation_fence SET epoch=epoch+1 WHERE id=1")
-	return err
+	c.db.Advance()
+	return nil
 }
 
 func (c *contender) counts() (seen, lost int) {
@@ -151,7 +151,7 @@ func (w *raceWorld) conduct(conductor string) {
 func TestNoContendedWriteOfAStepEndsTheRoundOrStartsItAgain(t *testing.T) {
 	t.Parallel()
 	quiet, published := newContendedChange(t, nil)
-	c := &contender{pool: quiet.w.Pool}
+	c := &contender{db: quiet.w.DB}
 	quiet.w.Store.SetLeaseGuard(c.guard)
 	quiet.conduct("conductor")
 	quiet.w.Store.SetLeaseGuard(nil)
@@ -165,7 +165,7 @@ func TestNoContendedWriteOfAStepEndsTheRoundOrStartsItAgain(t *testing.T) {
 			t.Run(fmt.Sprintf("%d writes from write %d", lose, first), func(t *testing.T) {
 				t.Parallel()
 				w, published := newContendedChange(t, nil)
-				c := &contender{pool: w.w.Pool, first: first, lose: lose}
+				c := &contender{db: w.w.DB, first: first, lose: lose}
 				w.w.Store.SetLeaseGuard(c.guard)
 				w.conduct("conductor")
 				w.w.Store.SetLeaseGuard(nil)
@@ -263,7 +263,7 @@ func TestAFailedChangeWhoseDraftStaysContendedWaitsForItsPublication(t *testing.
 func TestAResidentControllerGoesOnWithContendedWork(t *testing.T) {
 	t.Parallel()
 	w, published := newContendedChange(t, func(run *jsjson.Object) { run.Set("conductor", nil) })
-	c := &contender{pool: w.w.Pool, first: 3, lose: 4}
+	c := &contender{db: w.w.DB, first: 3, lose: 4}
 	w.w.Store.SetLeaseGuard(c.guard)
 	w.runs.Spawn(w.runID, ExecutionStep{})
 	deadline := time.Now().Add(30 * time.Second)

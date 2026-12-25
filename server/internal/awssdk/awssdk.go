@@ -3,6 +3,8 @@
 // its length; a closed SDK body answers that check's WriteTo with io.EOF, which net/http takes as a failed write
 // and closes the connection, cutting off the answer being read (a read then looks like an unavailable provider,
 // a write like an unknown outcome). SendByRead sends each body only through Read, which ends cleanly instead.
+// smithy-go releases from 2026-12-17 on also end the closed body cleanly; the option keeps that independent of the
+// SDK's release.
 package awssdk
 
 import (

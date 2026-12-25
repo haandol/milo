@@ -1,4 +1,4 @@
-// Package replaytest replays, against a real local PostgreSQL store, the calls the TypeScript tests made on the
+// Package replaytest replays, against a real local DynamoDB store, the calls the TypeScript tests made on the
 // projects and factory-loop services, as their recorder wrote them (projects/handler/testdata/record-services.ts):
 // each call starts from the records the TypeScript call started from, with the project secrets and the
 // installation's registered values, the clock it read, and a source provider that answers as the TypeScript one
@@ -30,7 +30,7 @@ import (
 	"github.com/haandol/milo/server/internal/domain/reviewtier"
 	"github.com/haandol/milo/server/internal/jsjson"
 	"github.com/haandol/milo/server/internal/store"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 // Kinds are the kinds the recorder lists before and after each call.
@@ -205,9 +205,9 @@ type World struct {
 	Source *Source
 	// Hooks are the hook calls the replayed call made, as "hook id".
 	Hooks []string
-	// Pool reaches the store's tables directly; Start sets it.
-	Pool *pgxpool.Pool
-	now  *int64
+	// DB is the store's table, seen directly; Start sets it.
+	DB  *apitest.Database
+	now *int64
 }
 
 // Now is the call's clock.
@@ -238,10 +238,8 @@ func Replay(t *testing.T, f *Fixture, keep func(Case) bool, call func(t *testing
 			t.Parallel()
 			db := apitest.NewDatabase(t)
 			s := db.Store()
-			pool := db.Pool(2)
-			t.Cleanup(pool.Close)
 			for index, c := range groups[name] {
-				t.Run(fmt.Sprintf("%d %s", index, c.Call), func(t *testing.T) { replayOne(t, f, c, s, pool, call, configure) })
+				t.Run(fmt.Sprintf("%d %s", index, c.Call), func(t *testing.T) { replayOne(t, f, c, s, db, call, configure) })
 			}
 		})
 	}
@@ -263,34 +261,17 @@ func StateRecords(t testing.TB, f *Fixture, index int) map[string]map[string]str
 
 // reset empties the store and writes the record set into it as it stands, each record at its revision, with the
 // secrets and registered values the call started with.
-func reset(t *testing.T, f *Fixture, c Case, s *store.Store, pool *pgxpool.Pool) {
+func reset(t *testing.T, f *Fixture, c Case, s *store.Store, db *apitest.Database) {
 	t.Helper()
 	ctx := t.Context()
-	if _, err := pool.Exec(ctx, "TRUNCATE documents, revisions, audit, secrets"); err != nil {
-		t.Fatal(err)
-	}
-	batch := []string{}
-	arguments := []any{}
+	state := storetest.State{}
 	for kind, items := range f.States[c.Before] {
 		for _, item := range items {
 			r := f.record(t, item)
-			n := len(arguments)
-			batch = append(batch, fmt.Sprintf("($%d,$%d,$%d,$%d,$%d)", n+1, n+2, n+3, n+4, n+5))
-			arguments = append(arguments, kind, r.id, r.projectID, r.revision, r.text)
+			state.Documents = append(state.Documents, storetest.Document{Kind: kind, ID: r.id, ProjectID: r.projectID, Revision: r.revision, Body: r.text})
 		}
 	}
-	for len(batch) > 0 {
-		size := min(len(batch), 1000)
-		values := strings.Join(rebased(batch[:size]), ",")
-		part := arguments[:size*5]
-		if _, err := pool.Exec(ctx, "INSERT INTO documents(kind,id,project_id,revision,body) VALUES "+values, part...); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := pool.Exec(ctx, "INSERT INTO revisions(kind,id,project_id,revision,body) VALUES "+values, part...); err != nil {
-			t.Fatal(err)
-		}
-		batch, arguments = batch[size:], arguments[size*5:]
-	}
+	db.Replace(state)
 	if err := s.Atomic(ctx, func(ctx context.Context) error {
 		for _, secret := range c.Secrets {
 			if err := s.SaveSecret(ctx, secret.ProjectID, secret.ID, secret.Credential); err != nil {
@@ -306,19 +287,9 @@ func reset(t *testing.T, f *Fixture, c Case, s *store.Store, pool *pgxpool.Pool)
 	}
 }
 
-// rebased numbers the placeholders of value tuples from $1 again.
-func rebased(tuples []string) []string {
-	out := make([]string, len(tuples))
-	for i := range tuples {
-		n := i * 5
-		out[i] = fmt.Sprintf("($%d,$%d,$%d,$%d,$%d)", n+1, n+2, n+3, n+4, n+5)
-	}
-	return out
-}
-
-func replayOne(t *testing.T, f *Fixture, c Case, s *store.Store, pool *pgxpool.Pool, call func(t *testing.T, c Case, w *World) (any, error),
+func replayOne(t *testing.T, f *Fixture, c Case, s *store.Store, db *apitest.Database, call func(t *testing.T, c Case, w *World) (any, error),
 	configure []func(*platform.Dependencies)) {
-	reset(t, f, c, s, pool)
+	reset(t, f, c, s, db)
 	now := int64(c.Now)
 	source := &Source{t: t, calls: c.Source, now: &now}
 	concurrency := c.Concurrency
@@ -405,9 +376,7 @@ func Start(t *testing.T, f *Fixture, c Case, calls []SourceCall, configure ...fu
 	t.Helper()
 	db := apitest.NewDatabase(t)
 	s := db.Store()
-	pool := db.Pool(2)
-	t.Cleanup(pool.Close)
-	reset(t, f, c, s, pool)
+	reset(t, f, c, s, db)
 	now := int64(c.Now)
 	source := &Source{t: t, calls: calls, now: &now}
 	dependencies := platform.Dependencies{Store: s, Source: source, Origins: c.Origins, Concurrency: c.Concurrency,
@@ -419,7 +388,7 @@ func Start(t *testing.T, f *Fixture, c Case, calls []SourceCall, configure ...fu
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &World{Store: s, Ctx: ctx, Source: source, Pool: pool, now: &now}
+	return &World{Store: s, Ctx: ctx, Source: source, DB: db, now: &now}
 }
 
 // Records are every record of the store by kind and id, each as its JSON.

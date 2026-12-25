@@ -4,7 +4,6 @@ import { ROLLBACK_MONITORING_MINUTES } from '../../../packages/infra/src/config.
 import {
   changeSetOutcome,
   dataLosses,
-  deployedSince,
   retainedIds,
   rollbackOptions,
   stackOutcome,
@@ -32,36 +31,12 @@ export function stacks({
     return typeof body === 'string' ? JSON.parse(body) : body
   }
 
-  const resource = async (stack, region, id) =>
-    (
-      await aws(
-        'cloudformation',
-        'describe-stack-resource',
-        '--stack-name',
-        stack,
-        '--logical-resource-id',
-        id,
-        '--region',
-        region
-      )
-    ).StackResourceDetail
-
   /**
    * Create a change set from the synthesized assembly, refuse one that loses data, then execute it and wait.
    * `triggers` (`rollbackTriggers`) are the alarms CloudFormation rolls the update back on, during it and for
-   * the monitoring time after it; absent, the stack's rollback configuration is left as it is. `whenDeployed`
-   * runs once with the physical ID of its `resource` as soon as the operation has deployed that resource, while
-   * the triggers are still watched, or after the stack when the operation did not change it.
+   * the monitoring time after it; absent, the stack's rollback configuration is left as it is.
    */
-  const deploy = async (stack, region, parameters = {}, { triggers, whenDeployed } = {}) => {
-    let settled = !whenDeployed
-    const settle = async (detail) => {
-      if (settled) return
-      settled = true
-      await whenDeployed.run(
-        (detail ?? (await resource(stack, region, whenDeployed.resource))).PhysicalResourceId
-      )
-    }
+  const deploy = async (stack, region, parameters = {}, { triggers } = {}) => {
     const name = `milo-${revision.slice(0, 7)}-${Date.now()}`
     const flags = Object.entries(parameters).flatMap(([key, value]) => ['--parameters', `${key}=${value}`])
     await cdk(
@@ -103,7 +78,6 @@ export function stacks({
     const outcome = changeSetOutcome(changeSet)
     if (outcome === 'none') {
       write(`${stack}: no changes (${changeSet.StatusReason})\n`)
-      await settle()
       return
     }
     requireValue(
@@ -138,11 +112,6 @@ export function stacks({
       ).Stacks[0]
       const outcome = stackOutcome(state.StackStatus)
       if (outcome === 'succeeded') break
-      if (outcome === 'running' && !settled) {
-        // A new stack's resource does not exist until CloudFormation reaches it.
-        const detail = await resource(stack, region, whenDeployed.resource).catch(() => null)
-        if (deployedSince(detail, state)) await settle(detail)
-      }
       if (outcome === 'rolling back') reason ??= state.StackStatusReason
       if (outcome === 'rolled back') throw await rolledBack(stack, region, triggers, reason)
       requireValue(
@@ -151,7 +120,6 @@ export function stacks({
       )
       requireValue(Date.now() < deadline, `${stack} is still ${state.StackStatus} after an hour`)
     }
-    await settle()
     if (triggers?.length)
       write(
         `${stack}: no rollback trigger alarmed during the update or the ${ROLLBACK_MONITORING_MINUTES} minutes after it\n`

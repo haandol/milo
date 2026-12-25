@@ -23,7 +23,7 @@ x-milo-environment: &milo-environment
   # Only the private files mounted below; nothing searches upward for a checkout.
   MILO_DATA_DIR: /run/secrets
   MILO_ENCRYPTION_KEY_FILE: /run/secrets/data-key
-  MILO_DATABASE_URL: postgres://milo:milo-local@postgres:5432/milo
+  MILO_DYNAMODB_ENDPOINT: http://dynamodb:8000
   # The API and the worker read objects and sign the runtime's URLs at the same address the runtime reaches.
   MILO_OBJECT_ENDPOINT: http://objects:9000
   MILO_RUNTIME_OBJECT_ENDPOINT: http://objects:9000
@@ -65,42 +65,38 @@ x-admin-token: &admin-token
   read_only: true
   bind: { create_host_path: false }
 services:
-  postgres:
-    # The Docker official images come from ECR Public's copy, which shared build hosts such as CodeBuild's pull
-    # without Docker Hub's anonymous rate limit.
-    image: public.ecr.aws/docker/library/postgres:17-alpine
-    # A development and test server only (docs/development.md): it skips the flushes that survive a host crash
-    # (PostgreSQL's non-durable settings) and allows the connections parallel Go test processes open.
-    command:
-      - postgres
-      - -c
-      - fsync=off
-      - -c
-      - synchronous_commit=off
-      - -c
-      - full_page_writes=off
-      - -c
-      - checkpoint_timeout=30min
-      - -c
-      - max_wal_size=2GB
-      - -c
-      - max_connections=500
-    environment:
-      POSTGRES_USER: milo
-      POSTGRES_PASSWORD: milo-local
-      POSTGRES_DB: milo
-    ports: ['127.0.0.1:${MILO_PG_PORT:-5436}:5432']
-    volumes:
-      - database:/var/lib/postgresql/data
-      - ./server/internal/store/schema.sql:/docker-entrypoint-initdb.d/001-milo.sql:ro
+  # The canonical table's server: AWS's DynamoDB Local, for development only (docs/development.md). It keeps its
+  # data in the volume and accepts any credentials, so only loopback and the control network reach it.
+  dynamodb: &dynamodb
+    image: milo-table:dynamodb-local-3.3.0
+    build:
+      context: config
+      dockerfile: Table.Dockerfile
+    # One database serves every client, whatever its credentials and Region.
+    command: [-Xmx1g, -jar, DynamoDBLocal.jar, -sharedDb, -dbPath, /data, -disableTelemetry]
+    ports: ['127.0.0.1:${MILO_DYNAMODB_PORT:-8006}:8000']
+    volumes: ['table-data:/data']
+    cap_drop: ['ALL']
+    security_opt: ['no-new-privileges:true']
+    read_only: true
+    # SQLite's native library is unpacked and loaded from here.
+    tmpfs: ['/tmp:exec,mode=1777']
     networks: [control]
+    # An unsigned GET is refused (400), which is an answer all the same: the server is up.
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U milo -d milo']
+      test: [CMD, curl, -s, -o, /dev/null, -m, '2', 'http://127.0.0.1:8000/']
       interval: 2s
-      timeout: 2s
-      retries: 20
+      timeout: 3s
+      retries: 30
     # Every long-lived service comes back with the Docker daemon, so the stack returns whole after a reboot.
     restart: unless-stopped
+  # The test suites' own server, apart from the development data. Each test creates and drops a table, which is
+  # several times slower on disk, so this one keeps everything in memory.
+  dynamodb-test:
+    <<: *dynamodb
+    command: [-Xmx1g, -jar, DynamoDBLocal.jar, -sharedDb, -inMemory, -disableTelemetry]
+    ports: ['127.0.0.1:${MILO_TEST_DYNAMODB_PORT:-8007}:8000']
+    volumes: []
   objects:
     image: milo-objects:versitygw-1.12.0
     build:
@@ -167,23 +163,15 @@ services:
     networks: [execution]
     depends_on: [objects]
     restart: unless-stopped
-  migrate:
+  # Creates the canonical table and the bucket when they are missing.
+  local-setup:
     <<: *milo-control
-    command: ['/opt/milo/bin/schema']
+    command: ['/opt/milo/bin/local-setup']
     environment: *milo-environment
     volumes: [*data-key]
     networks: [control]
     depends_on:
-      postgres: { condition: service_healthy }
-    restart: 'no'
-  objects-init:
-    <<: *milo-control
-    command: ['/opt/milo/bin/local-objects']
-    environment: *milo-environment
-    volumes: [*data-key]
-    networks: [control]
-    depends_on:
-      migrate: { condition: service_completed_successfully }
+      dynamodb: { condition: service_healthy }
       objects: { condition: service_healthy }
     restart: 'no'
   api:
@@ -214,7 +202,7 @@ services:
       start_period: 20s
     depends_on:
       console: { condition: service_started, restart: true }
-      objects-init: { condition: service_completed_successfully }
+      local-setup: { condition: service_completed_successfully }
       runtime: { condition: service_healthy }
     restart: unless-stopped
   console:
@@ -249,7 +237,7 @@ services:
     volumes: [*data-key, *runtime-token]
     networks: [control, execution]
     depends_on:
-      objects-init: { condition: service_completed_successfully }
+      local-setup: { condition: service_completed_successfully }
       runtime: { condition: service_healthy }
     restart: unless-stopped
     # The worker closes within 30 seconds of SIGTERM.
@@ -260,5 +248,5 @@ networks:
   # The Code Runtime's network. Both reach the internet (GitHub, Linear, Bedrock), so neither is internal.
   execution: {}
 volumes:
-  database:
+  table-data:
   object-data:

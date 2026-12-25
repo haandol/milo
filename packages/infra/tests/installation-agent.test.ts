@@ -131,7 +131,7 @@ describe('the installation agent in the platform template', () => {
     expect(api.MILO_AGENT_SUBJECT).toEqual({
       'Fn::If': [CONDITION, { 'Fn::GetAtt': ['InstallationAgentBootstrap', 'Sub'] }, ''],
     })
-    for (const name of ['DispatcherFunction', 'ConductorStepFunction', 'SchemaMigrationFunction'])
+    for (const name of ['DispatcherFunction', 'ConductorStepFunction'])
       expect(serialized(body.Resources[name]!.Properties)).not.toContain('MILO_AGENT_')
   })
 
@@ -205,17 +205,13 @@ describe('the installation agent in the platform template', () => {
         reaches(statement.Resource)
     )
     expect(readers).toEqual([])
-    // The managed policies attached are the Lambda basic execution policy and, on the canonical backup's own
-    // role, AWS Backup's backup and restore service-role policies; none grants a Secrets Manager read.
+    // The managed policy attached is the Lambda basic execution policy, which grants no Secrets Manager read.
     const managed = new Set(
       [...Object.values(body.Resources), ...Object.values(edge.Resources)]
         .filter((resource) => resource.Type === 'AWS::IAM::Role')
         .flatMap((resource) => list(resource.Properties.ManagedPolicyArns).map(serialized))
     )
-    for (const arn of managed)
-      expect(arn).toMatch(
-        /service-role\/(AWSLambdaBasicExecutionRole|AWSBackupServiceRolePolicyForBackup|AWSBackupServiceRolePolicyForRestores)"/
-      )
+    for (const arn of managed) expect(arn).toMatch(/service-role\/AWSLambdaBasicExecutionRole"/)
     const [, policy] = resources('AWS::SecretsManager::ResourcePolicy')[0]!
     expect(policy.Properties.SecretId).toEqual({ Ref: SECRET })
     const [deny] = (policy.Properties.ResourcePolicy as { Statement: Record<string, unknown>[] }).Statement

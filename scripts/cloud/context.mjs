@@ -32,8 +32,6 @@ export function buildInput(path) {
   if (/^server\/go\.(?:mod|sum)$/.test(path)) return true
   // The zone database the server reads every time zone from, so no host's zone files decide a time.
   if (path === 'server/internal/tz/zoneinfo.zip' || path === 'server/internal/tz/zones.json') return true
-  // The canonical database schema the store embeds.
-  if (path === 'server/internal/store/schema.sql') return true
   // The run candidate's shape the Runs service embeds.
   if (path === 'server/internal/api/features/runs/handler/candidate_shape.json') return true
   if (/^server\/(?:cmd|internal)\/(?:[a-z0-9-]+\/)*[a-z0-9_]+\.go$/.test(path) && !/_test\.go$/.test(path))

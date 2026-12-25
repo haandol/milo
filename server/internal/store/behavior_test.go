@@ -11,9 +11,11 @@ import (
 	"time"
 
 	"github.com/haandol/milo/server/internal/domain"
+	"github.com/haandol/milo/server/internal/store/storetest"
+	"github.com/haandol/milo/server/internal/store/table"
 )
 
-// Behavior of the TypeScript PostgresStore the TypeScript tests leave unpinned, kept here so the Go store
+// Behavior of the TypeScript store the TypeScript tests leave unpinned, kept here so the Go store
 // cannot drift from it.
 
 type memoryBlobs struct {
@@ -53,19 +55,24 @@ func ids(t *testing.T, values []json.RawMessage) []string {
 	return result
 }
 
-func TestRequiresAKeyAndAConnection(t *testing.T) {
-	ctx := context.Background()
-	_, err := New(ctx, Options{EncryptionKey: "11", URL: localDatabaseURL})
-	wantCode(t, err, domain.NotReady)
-	_, err = New(ctx, Options{EncryptionKey: testKey})
-	wantCode(t, err, domain.NotReady)
-	_, err = New(ctx, Options{EncryptionKey: testKey, Mode: ModeDSQL, URL: localDatabaseURL})
-	wantCode(t, err, domain.NotReady)
+func TestRequiresAKeyATableAndAClient(t *testing.T) {
+	t.Parallel()
+	client := table.LocalClient("http://127.0.0.1:1", "us-east-1")
+	for label, options := range map[string]Options{
+		"a short key": {EncryptionKey: "11", Table: "t", Client: client},
+		"no table":    {EncryptionKey: testKey, Client: client},
+		"no client":   {EncryptionKey: testKey, Table: "t"},
+	} {
+		if _, err := New(options); domain.Safe(err).Code != domain.NotReady {
+			t.Errorf("%s = %v", label, err)
+		}
+	}
 }
 
 func TestPagesDocumentsInIDOrder(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	s := newDatabase(t, false).store()
+	s := newDatabase(t).store()
 	if err := s.Atomic(ctx, func(ctx context.Context) error {
 		for i := range PageSize + 5 {
 			project := "one"
@@ -107,17 +114,18 @@ func TestPagesDocumentsInIDOrder(t *testing.T) {
 }
 
 func TestStoresTheBodyAsGivenWithItsRevision(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	s := newDatabase(t, false).store()
+	d := newDatabase(t)
+	s := d.store()
 	given := json.RawMessage(`{"id":"r","projectId":"p","title":"<b>& 😀","revision":5,"nested":{"revision":1}}`)
 	stored := must(put(ctx, s, "runs", given, 0))(t)
 	want := `{"id":"r","projectId":"p","title":"<b>& 😀","revision":1,"nested":{"revision":1}}`
 	if string(stored) != want {
 		t.Fatalf("stored = %s", stored)
 	}
-	var raw string
-	if err := s.pool.QueryRow(ctx, "SELECT body FROM documents WHERE id='r'").Scan(&raw); err != nil || raw != want {
-		t.Fatalf("row body = %s, %v", raw, err)
+	if state := d.State(); state.Documents[0].Body != want || state.Revisions[0].Body != want {
+		t.Fatalf("stored state = %+v", state)
 	}
 	if got := must(s.Get(ctx, "runs", "r"))(t); string(got) != want {
 		t.Fatalf("read = %s", got)
@@ -130,19 +138,17 @@ func TestStoresTheBodyAsGivenWithItsRevision(t *testing.T) {
 }
 
 func TestKeepsLargeBodiesInTheCanonicalBlobs(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	d := newDatabase(t, false)
+	d := newDatabase(t)
 	blobs := &memoryBlobs{objects: map[string][]byte{}}
 	s := d.store(func(o *Options) { o.Blobs = blobs })
 	large := json.RawMessage(`{"id":"large","projectId":"p","text":"` + strings.Repeat("x", InlineBodyBytes) + `"}`)
 	stored := must(put(ctx, s, "runs", large, 0))(t)
-	var raw string
-	if err := s.pool.QueryRow(ctx, "SELECT body FROM documents WHERE id='large'").Scan(&raw); err != nil {
-		t.Fatal(err)
-	}
+	raw := d.State().Documents[0].Body
 	digest := sha256Hex(stored)
 	if want := fmt.Sprintf(`milo:blob:{"key":"canonical/%s.json","sha256":"%s","bytes":%d}`, digest, digest, len(stored)); raw != want {
-		t.Fatalf("row body = %s, want %s", raw, want)
+		t.Fatalf("stored body = %s, want %s", raw, want)
 	}
 	if got := must(s.Get(ctx, "runs", "large"))(t); string(got) != string(stored) {
 		t.Fatal("the blob body reads back differently")
@@ -156,25 +162,22 @@ func TestKeepsLargeBodiesInTheCanonicalBlobs(t *testing.T) {
 	wantCode(t, err, domain.NotReady)
 	_, err = d.store().Get(ctx, "runs", "large")
 	wantCode(t, err, domain.NotReady)
-	// Without blobs PostgreSQL keeps a large body inline; DSQL refuses it.
+	// Without blobs a large body is refused, and a small one is kept inline.
 	inline := d.store()
-	other := json.RawMessage(strings.Replace(string(large), `"large"`, `"inline"`, 1))
-	must(put(ctx, inline, "runs", other, 0))(t)
-	if err := s.pool.QueryRow(ctx, "SELECT body FROM documents WHERE id='inline'").Scan(&raw); err != nil || strings.HasPrefix(raw, blobMarker) {
-		t.Fatalf("inline body = %.40s, %v", raw, err)
-	}
-	dsql := d.store(func(o *Options) { o.Mode = ModeDSQL })
-	_, err = put(ctx, dsql, "runs", json.RawMessage(strings.Replace(string(large), `"large"`, `"dsql"`, 1)), 0)
+	_, err = put(ctx, inline, "runs", json.RawMessage(strings.Replace(string(large), `"large"`, `"inline"`, 1)), 0)
 	wantCode(t, err, domain.NotReady)
-	small := must(put(ctx, dsql, "runs", document("small", "p"), 0))(t)
-	if revisionOf(t, small) != 1 {
+	if small := must(put(ctx, inline, "runs", document("small", "p"), 0))(t); revisionOf(t, small) != 1 {
 		t.Fatalf("small = %s", small)
+	}
+	if documents := d.State().Documents; len(documents) != 2 || strings.HasPrefix(documents[1].Body, blobMarker) {
+		t.Fatalf("documents = %+v", documents)
 	}
 }
 
 func TestWritesNeedATransaction(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	s := newDatabase(t, false).store()
+	s := newDatabase(t).store()
 	_, err := s.Put(ctx, "users", user("0"), 0)
 	wantCode(t, err, domain.InternalError)
 	wantCode(t, s.Audit(ctx, "p", "a", "x", "t", 1), domain.InternalError)
@@ -195,8 +198,9 @@ func TestWritesNeedATransaction(t *testing.T) {
 }
 
 func TestNestedTransactionsJoinTheirParent(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	d := newDatabase(t, false)
+	d := newDatabase(t)
 	s, other := d.store(), d.store()
 	injected := errors.New("injected")
 	err := s.Atomic(ctx, func(ctx context.Context) error {
@@ -266,22 +270,21 @@ func TestRetryWaitsBackOffExponentiallyUpToTheirCap(t *testing.T) {
 	}
 }
 
-func TestGivesUpAfterItsSerializationConflictAttempts(t *testing.T) {
+func TestGivesUpAfterItsAttemptsLostToOtherWriters(t *testing.T) {
 	t.Parallel()
 	ctx := testContext(t)
-	d := newDatabase(t, false)
+	d := newDatabase(t)
 	s, other := d.store(), d.store()
 	must(put(ctx, s, "users", user("0"), 0))(t)
 	var r retries
 	r.record(s)
 	attempts := 0
-	// Each attempt, another writer moves the fence after this transaction's snapshot.
-	s.SetLeaseGuard(func(ctx context.Context) error {
-		attempts++
-		_, err := other.AcquireLease(context.Background(), fmt.Sprintf("lease-%d", attempts), "other", 0, 1)
-		return err
-	})
+	// In each attempt another writer moves the fence after this transaction began.
 	err := s.Atomic(ctx, func(ctx context.Context) error {
+		attempts++
+		if _, err := other.AcquireLease(context.Background(), fmt.Sprintf("lease-%d", attempts), "other", 0, 1); err != nil {
+			return err
+		}
 		_, err := s.Put(ctx, "users", user("1"), 1)
 		return err
 	})
@@ -299,7 +302,6 @@ func TestGivesUpAfterItsSerializationConflictAttempts(t *testing.T) {
 			t.Fatalf("wait %d = %v, want %v", i, wait, want[i]-1)
 		}
 	}
-	s.SetLeaseGuard(nil)
 	if name := nameOf(t, must(s.Require(ctx, "users", "owner"))(t)); name != "0" {
 		t.Fatalf("name = %s", name)
 	}
@@ -308,14 +310,13 @@ func TestGivesUpAfterItsSerializationConflictAttempts(t *testing.T) {
 func TestCommitsOnceAfterALostConflict(t *testing.T) {
 	t.Parallel()
 	ctx := testContext(t)
-	d := newDatabase(t, false)
+	d := newDatabase(t)
 	s, other := d.store(), d.store()
 	must(put(ctx, s, "users", user("0"), 0))(t)
 	var r retries
 	r.record(s)
 	checks := 0
-	// Only the first attempt loses: at its first guard check another writer moves the fence after its snapshot.
-	// (A guarded attempt checks before its writes and again before it commits.)
+	// Only the first attempt loses: at its first guard check another writer moves the fence.
 	s.SetLeaseGuard(func(ctx context.Context) error {
 		checks++
 		if checks > 1 {
@@ -324,17 +325,15 @@ func TestCommitsOnceAfterALostConflict(t *testing.T) {
 		_, err := other.AcquireLease(context.Background(), "lease", "other", 0, 1)
 		return err
 	})
-	runs := 0
 	if err := s.Atomic(ctx, func(ctx context.Context) error {
-		runs++
 		_, err := s.Put(ctx, "users", user("1"), 1)
 		return err
 	}); err != nil {
 		t.Fatal(err)
 	}
 	s.SetLeaseGuard(nil)
-	if checks != 3 || runs != 1 || len(r.waits) != 1 {
-		t.Fatalf("guard checks = %d, operation runs = %d, waits = %v", checks, runs, r.waits)
+	if len(r.waits) != 1 {
+		t.Fatalf("waits = %v", r.waits)
 	}
 	stored := must(s.Require(ctx, "users", "owner"))(t)
 	if name, revision := nameOf(t, stored), revisionOf(t, stored); name != "1" || revision != 2 {
@@ -345,7 +344,7 @@ func TestCommitsOnceAfterALostConflict(t *testing.T) {
 func TestDoesNotRetryAFailureOtherThanAConflict(t *testing.T) {
 	t.Parallel()
 	ctx := testContext(t)
-	s := newDatabase(t, false).store()
+	s := newDatabase(t).store()
 	var r retries
 	r.record(s)
 	injected := errors.New("injected")
@@ -368,36 +367,35 @@ func TestDoesNotRetryAFailureOtherThanAConflict(t *testing.T) {
 func TestStopsRetryingWhenItsContextEndsDuringAWait(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithCancel(testContext(t))
-	d := newDatabase(t, false)
+	d := newDatabase(t)
 	s, other := d.store(), d.store()
 	must(put(ctx, s, "users", user("0"), 0))(t)
 	attempts := 0
-	s.SetLeaseGuard(func(ctx context.Context) error {
-		attempts++
-		_, err := other.AcquireLease(context.Background(), fmt.Sprintf("lease-%d", attempts), "other", 0, 1)
-		return err
-	})
 	s.jitter = func(n int64) int64 { return n - 1 }
 	s.wait = func(ctx context.Context, _ time.Duration) error {
 		cancel()
 		return sleep(ctx, time.Hour)
 	}
 	err := s.Atomic(ctx, func(ctx context.Context) error {
+		attempts++
+		if _, err := other.AcquireLease(context.Background(), "lease", "other", 0, 1); err != nil {
+			return err
+		}
 		_, err := s.Put(ctx, "users", user("1"), 1)
 		return err
 	})
 	if !errors.Is(err, context.Canceled) || attempts != 1 {
 		t.Fatalf("err = %v, attempts = %d", err, attempts)
 	}
-	s.SetLeaseGuard(nil)
 	if name := nameOf(t, must(s.Require(context.Background(), "users", "owner"))(t)); name != "0" {
 		t.Fatalf("name = %s", name)
 	}
 }
 
 func TestAuditSequenceAndPages(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	s := newDatabase(t, false).store()
+	s := newDatabase(t).store()
 	for round := range 3 {
 		if err := s.Atomic(ctx, func(ctx context.Context) error {
 			for _, project := range []string{"one", "two"} {
@@ -433,8 +431,10 @@ func TestAuditSequenceAndPages(t *testing.T) {
 }
 
 func TestSessionTokens(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	s := newDatabase(t, false).store()
+	d := newDatabase(t)
+	s := d.store()
 	expires := int64(1000)
 	disabled := with(t, user("off"), map[string]any{"id": "disabled", "enabled": false})
 	if err := s.Atomic(ctx, func(ctx context.Context) error {
@@ -453,9 +453,12 @@ func TestSessionTokens(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	var stored string
-	if err := s.pool.QueryRow(ctx, "SELECT hash FROM tokens WHERE user_id='owner' AND expires_at IS NULL").Scan(&stored); err != nil || stored != sha256Hex([]byte("session-without-end")) {
-		t.Fatalf("stored hash = %s, %v", stored, err)
+	hashes := map[string]bool{}
+	for _, token := range d.State().Tokens {
+		hashes[token.Hash] = true
+	}
+	if len(hashes) != 3 || !hashes[sha256Hex([]byte("session-without-end"))] || strings.Contains(storetest.Text(d.Items()), "session-without-end") {
+		t.Fatalf("stored hashes = %v", hashes)
 	}
 	if got := must(s.Authenticate(ctx, "session-without-end", 1<<40))(t); got == nil || nameOf(t, got) != "Operator" {
 		t.Fatalf("authenticate = %s", got)

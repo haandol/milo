@@ -31,7 +31,7 @@ Use `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm server:veri
 
 Test observable behavior, including rejection, unchanged state after failure, concurrency, restart and uncertain external outcomes. Do not weaken assertions to pass a gate. A test is itself the defect when it contradicts the current contract, pins wording, format or ordering the contract leaves open, or fails nondeterministically; fix or remove it and state why.
 
-Go tests that touch the store get a schema of their own on the local PostgreSQL (`internal/api/apitest`). Run independent tests with `t.Parallel()`. Judge settling and timing from the test's own records and an injected clock, never from process-wide state or wall-clock windows.
+Go tests that touch the store get a table of their own on the local DynamoDB (`internal/api/apitest`). Run independent tests with `t.Parallel()`. Judge settling and timing from the test's own records and an injected clock, never from process-wide state or wall-clock windows.
 
 `testdata/typescript-*` fixtures are the recorded behavior of the deleted TypeScript server, and replay tests require the Go code to match them byte for byte. Never regenerate or edit them to make a test pass.
 

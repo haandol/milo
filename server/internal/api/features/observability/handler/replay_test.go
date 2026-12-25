@@ -16,8 +16,7 @@ import (
 	"testing"
 
 	metrics "github.com/haandol/milo/server/internal/domain/telemetry"
-
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/haandol/milo/server/internal/store/storetest"
 
 	"github.com/haandol/milo/server/internal/api/apitest"
 	observabilitydomain "github.com/haandol/milo/server/internal/api/features/observability/domain"
@@ -358,47 +357,36 @@ const alarmNamespace = "milo"
 // world is one test's store, which each of its calls resets to the records it started from.
 type world struct {
 	store *store.Store
-	pool  *pgxpool.Pool
+	db    *apitest.Database
 }
 
 func newWorld(t *testing.T) *world {
 	db := apitest.NewDatabase(t)
-	s := db.Store()
-	pool := db.Pool(2)
-	t.Cleanup(pool.Close)
-	return &world{store: s, pool: pool}
+	return &world{store: db.Store(), db: db}
 }
 
 // reset empties the store and writes the record set the call started from, each record at its revision, the
 // project audit entries the call read, and the secrets and registered values it started with.
 func (w *world) reset(t *testing.T, f *fixture, c recordedCall) {
 	ctx := t.Context()
-	if _, err := w.pool.Exec(ctx, "TRUNCATE documents, revisions, audit, secrets"); err != nil {
-		t.Fatal(err)
-	}
+	state := storetest.State{}
 	for kind, items := range f.States[*c.Before] {
 		for _, index := range items {
 			object := parse(t, []byte(f.Records[index])).(*jsjson.Object)
 			id, _ := object.String("id")
 			project, _ := object.String("projectId")
 			revision, _ := object.Number("revision")
-			body := stringify(object)
-			for _, table := range []string{"documents", "revisions"} {
-				if _, err := w.pool.Exec(ctx, "INSERT INTO "+table+"(kind,id,project_id,revision,body) VALUES($1,$2,$3,$4,$5)",
-					kind, id, project, int64(revision), body); err != nil {
-					t.Fatal(err)
-				}
-			}
+			state.Documents = append(state.Documents, storetest.Document{Kind: kind, ID: id, ProjectID: project, Revision: int64(revision),
+				Body: stringify(object)})
 		}
 	}
 	for project, entries := range c.Audits {
 		for _, entry := range entries {
-			if _, err := w.pool.Exec(ctx, "INSERT INTO audit(sequence,project_id,actor_id,action,target_id,at) VALUES($1,$2,$3,$4,$5,$6)",
-				entry.Sequence, project, entry.ActorID, entry.Action, entry.TargetID, entry.At); err != nil {
-				t.Fatal(err)
-			}
+			state.Audit = append(state.Audit, storetest.Audit{Sequence: entry.Sequence, ProjectID: project, ActorID: entry.ActorID,
+				Action: entry.Action, TargetID: entry.TargetID, At: entry.At})
 		}
 	}
+	w.db.Replace(state)
 	if err := w.store.Atomic(ctx, func(ctx context.Context) error {
 		for _, secret := range c.Secrets {
 			if err := w.store.SaveSecret(ctx, secret.ProjectID, secret.ID, secret.Credential); err != nil {
@@ -415,22 +403,8 @@ func (w *world) reset(t *testing.T, f *fixture, c recordedCall) {
 }
 
 // documents are every document of the store, to show a call changed none.
-func (w *world) documents(t *testing.T) string {
-	var out []string
-	rows, err := w.pool.Query(t.Context(), "SELECT kind, id, revision, body FROM documents ORDER BY kind, id")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var kind, id, body string
-		var revision int64
-		if err := rows.Scan(&kind, &id, &revision, &body); err != nil {
-			t.Fatal(err)
-		}
-		out = append(out, fmt.Sprintf("%s %s %d %s", kind, id, revision, body))
-	}
-	return strings.Join(out, "\n")
+func (w *world) documents() string {
+	return storetest.Text(w.db.State().Documents)
 }
 
 func decodeArg[T any](t *testing.T, kind string, value any) *T {
@@ -702,7 +676,7 @@ func replay(t *testing.T, f *fixture, c recordedCall, w *world) {
 	if w != nil {
 		w.reset(t, f, c)
 		dependencies.Store = w.store
-		before = w.documents(t)
+		before = w.documents()
 	}
 	ctx, err := platform.NewContext(dependencies)
 	if err != nil {
@@ -863,7 +837,7 @@ func replay(t *testing.T, f *fixture, c recordedCall, w *world) {
 		t.Errorf("tracker capabilities read for %q, TypeScript read %q", providers, wantProviders)
 	}
 	if w != nil {
-		if after := w.documents(t); after != before {
+		if after := w.documents(); after != before {
 			t.Errorf("the call changed records")
 		}
 	}

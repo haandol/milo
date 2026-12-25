@@ -595,7 +595,6 @@ describe.concurrent('installing from the plugin’s commit', () => {
         WorkerSourceCommit: commits.worker!,
         RuntimeSourceCommit: commits.runtime!,
         GoApiSourceCommit: commits['go-api']!,
-        SchemaSourceCommit: commits.schema!,
         ConfigurationSourceCommit: commits.configuration!,
         ...parameters,
       },
@@ -612,7 +611,7 @@ describe.concurrent('installing from the plugin’s commit', () => {
           const head = milo.head
           deployed(
             t,
-            { worker: head, runtime: head, 'go-api': head, schema: head, configuration: head },
+            { worker: head, runtime: head, 'go-api': head, configuration: head },
             { SourceRoleArns: ROLE_ARN }
           )
         }
@@ -683,7 +682,7 @@ describe.concurrent('installing from the plugin’s commit', () => {
     const pnpm: string[][] = []
     const t = testIo({ pnpm: (args) => (pnpm.push(args), { code: 0 }) })
     const old = milo.previous
-    deployed(t, { worker: old, runtime: old, 'go-api': old, schema: old, configuration: old })
+    deployed(t, { worker: old, runtime: old, 'go-api': old, configuration: old })
     const cli = (...argv: string[]) =>
       t.run(...argv, '--repo', repo.dir, '--region', REGION, '--milo-source', milo.dir)
     const plan = await cli('install', '--plan')
@@ -720,7 +719,6 @@ describe.concurrent('installing from the plugin’s commit', () => {
       worker: milo.head,
       runtime: milo.head,
       'go-api': milo.head,
-      schema: milo.head,
       configuration: milo.previous,
     })
     const plan = await t.run(
@@ -746,7 +744,6 @@ describe.concurrent('installing from the plugin’s commit', () => {
       worker: milo.head,
       runtime: milo.head,
       'go-api': milo.head,
-      schema: milo.head,
       configuration: milo.head,
     })
     const options = ['--repo', repo.dir, '--region', REGION, '--milo-source', milo.dir]
@@ -791,7 +788,6 @@ describe.concurrent('installing from the plugin’s commit', () => {
         worker: milo.head,
         runtime: milo.head,
         'go-api': milo.head,
-        schema: milo.head,
         configuration: milo.head,
       },
       { SourceRoleArns: other, ProviderOrigins: 'https://api.github.com,https://example.atlassian.net' }
@@ -988,7 +984,6 @@ describe.concurrent('installing from the plugin’s commit', () => {
       worker: release,
       runtime: release,
       'go-api': release,
-      schema: release,
       configuration: release,
     })
     const cli = (...argv: string[]) =>
@@ -1001,7 +996,7 @@ describe.concurrent('installing from the plugin’s commit', () => {
     // A change to Milo's own Go API is still a release the installation does not run.
     const old = milo.previous
     const t2 = testIo()
-    deployed(t2, { worker: old, runtime: old, 'go-api': old, schema: old, configuration: old })
+    deployed(t2, { worker: old, runtime: old, 'go-api': old, configuration: old })
     const stale = await t2.run(
       'install',
       '--plan',

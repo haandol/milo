@@ -29,7 +29,7 @@ export function assemblyManifest(directory, sourceCommit, configurationRevision,
       const template = JSON.parse(bytes.toString('utf8'))
       const retained = Object.entries(template.Resources ?? {}).filter(([, resource]) =>
         [
-          'AWS::DSQL::Cluster',
+          'AWS::DynamoDB::Table',
           'AWS::S3::Bucket',
           'AWS::SecretsManager::Secret',
           'AWS::ECR::Repository',
@@ -40,10 +40,11 @@ export function assemblyManifest(directory, sourceCommit, configurationRevision,
           RETAINED_ON_DELETE.has(resource.DeletionPolicy) && resource.UpdateReplacePolicy === 'Retain',
           `Missing retention: ${name}/${id}`
         )
-        if (resource.Type === 'AWS::DSQL::Cluster')
+        if (resource.Type === 'AWS::DynamoDB::Table')
           requireValue(
-            resource.Properties.DeletionProtectionEnabled === true,
-            'DSQL deletion protection is required'
+            resource.Properties.DeletionProtectionEnabled === true &&
+              resource.Properties.PointInTimeRecoverySpecification?.PointInTimeRecoveryEnabled === true,
+            'The canonical table requires deletion protection and point-in-time recovery'
           )
       }
       return {

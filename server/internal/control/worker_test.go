@@ -129,8 +129,8 @@ func TestAWorkerThatCannotAssembleFailsWithoutItsCause(t *testing.T) {
 		switch name {
 		case "MILO_ENVIRONMENT":
 			return "development", true
-		case "MILO_DATABASE_URL":
-			return "postgres://private-user:private-secret@127.0.0.1:1/milo", true
+		case "MILO_DYNAMODB_ENDPOINT":
+			return "http://private-user:private-secret@127.0.0.1:1", true
 		case "MILO_ENCRYPTION_KEY":
 			return "11111111111111111111111111111111111111111111111111111111111111111", true
 		}

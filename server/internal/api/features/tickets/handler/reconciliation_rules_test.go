@@ -91,9 +91,7 @@ func scriptedWorld(t *testing.T, f *reconciliationFixture, c reconciliationCase,
 	t.Helper()
 	db := apitest.NewDatabase(t)
 	s := db.Store()
-	pool := db.Pool(2)
-	t.Cleanup(pool.Close)
-	reset(t, &f.services, c.serviceCase, s, pool)
+	reset(t, &f.services, c.serviceCase, s, db)
 	var states platform.StateStore = s
 	if state != nil {
 		states = state(s)

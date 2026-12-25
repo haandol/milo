@@ -7,6 +7,7 @@ import (
 
 	rt "github.com/haandol/milo/server/internal/contract/runtime"
 	"github.com/haandol/milo/server/internal/jsjson"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 // storedRevision is the readiness record's stored revision, 0 when there is none.
@@ -120,18 +121,14 @@ func TestAReadinessRecordWithAnUnknownFieldIsRead(t *testing.T) {
 	body := jsjson.Obj("id", readinessID, "projectId", installation, "revision", 0, "createdAt", 1, "updatedAt", 1,
 		"imageRevision", imageRevision, "runtime", true, "codex", rt.CodexVersion, "adrWriter", nil, "ontologyWriter", nil,
 		"modelConfigured", false, "observedAt", 7, "laterField", "kept")
-	// A later release wrote the record: this release writes strictly, so the stored row is changed directly.
+	// A later release wrote the record: this release writes strictly, so the stored item is changed directly.
 	if err := RecordReadiness(background(), f.store, CheckedReadiness{Readiness: fixtureProbe().Readiness,
 		ImageRevision: imageRevision, ObservedAt: 5}); err != nil {
 		t.Fatal(err)
 	}
 	body.Set("revision", 1)
-	pool := f.db.Pool(1)
-	defer pool.Close()
-	if _, err := pool.Exec(background(), "UPDATE documents SET body=$1 WHERE kind=$2 AND id=$3",
-		string(jsjson.MustStringify(body)), string(readinessKind), readinessID); err != nil {
-		t.Fatal(err)
-	}
+	f.db.Seed(storetest.State{Documents: []storetest.Document{{Kind: string(readinessKind), ID: readinessID, ProjectID: installation, Revision: 1,
+		Body: string(jsjson.MustStringify(body))}}})
 	checked := f.recorded()
 	if checked == nil || checked.ObservedAt != 7 || !checked.Readiness.Runtime || checked.Readiness.ModelConfigured {
 		t.Fatalf("recorded = %+v", checked)

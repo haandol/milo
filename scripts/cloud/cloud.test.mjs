@@ -270,8 +270,11 @@ test('synthesized manifest hashes templates, retains data and never reports AWS 
       JSON.stringify({
         Resources: {
           Store: {
-            Type: 'AWS::DSQL::Cluster',
-            Properties: { DeletionProtectionEnabled: true },
+            Type: 'AWS::DynamoDB::Table',
+            Properties: {
+              DeletionProtectionEnabled: true,
+              PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true },
+            },
             DeletionPolicy: 'Retain',
             UpdateReplacePolicy: 'Retain',
           },
@@ -286,6 +289,19 @@ test('synthesized manifest hashes templates, retains data and never reports AWS 
   changed.Resources.Store.DeletionPolicy = 'Delete'
   put(join(directory, 'MiloFoundation.template.json'), JSON.stringify(changed))
   assert.throws(() => assemblyManifest(directory, revision, configurationRevision), /Missing retention/)
+  // A canonical table without deletion protection or point-in-time recovery is refused as well.
+  changed.Resources.Store.DeletionPolicy = 'Retain'
+  for (const unsafe of [
+    { ...changed.Resources.Store.Properties, DeletionProtectionEnabled: false },
+    { DeletionProtectionEnabled: true },
+  ]) {
+    changed.Resources.Store.Properties = unsafe
+    put(join(directory, 'MiloFoundation.template.json'), JSON.stringify(changed))
+    assert.throws(
+      () => assemblyManifest(directory, revision, configurationRevision),
+      /requires deletion protection and point-in-time recovery/
+    )
+  }
 })
 
 function releaseFixture() {
@@ -331,12 +347,6 @@ function releaseFixture() {
       sourceCommit: revision,
       codeSha256: `${'Z'.repeat(42)}w=`,
     },
-    schema: {
-      aliasArn: `${lambdaArn('milo-schema-migration')}:live`,
-      version: '3',
-      sourceCommit: revision,
-      codeSha256: `${'S'.repeat(42)}w=`,
-    },
     images: Object.fromEntries(
       ['worker', 'runtime'].map((component) => [
         component,
@@ -360,7 +370,7 @@ function releaseFixture() {
         stack: 'MiloFoundation',
         logicalId: 'Store',
         disposition: 'existing-retained',
-        physicalId: 'existing-cluster',
+        physicalId: 'existing-table',
       },
     ],
     observability: { spaceName: 'milo' },
@@ -439,21 +449,6 @@ function releaseFixture() {
         Runtime: 'provided.al2023',
         Architectures: ['arm64'],
         CodeSha256: expected.goApi.codeSha256,
-        Environment: {
-          Variables: { MILO_REVISION: revision, MILO_CONFIGURATION_REVISION: configurationRevision },
-        },
-      },
-    },
-    schemaAlias: { AliasArn: expected.schema.aliasArn, FunctionVersion: '3' },
-    schemaFunction: {
-      Configuration: {
-        Version: '3',
-        State: 'Active',
-        LastUpdateStatus: 'Successful',
-        PackageType: 'Zip',
-        Runtime: 'provided.al2023',
-        Architectures: ['arm64'],
-        CodeSha256: expected.schema.codeSha256,
         Environment: {
           Variables: { MILO_REVISION: revision, MILO_CONFIGURATION_REVISION: configurationRevision },
         },
@@ -560,8 +555,8 @@ function releaseFixture() {
             Statement: [
               {
                 Effect: 'Allow',
-                Action: 'dsql:DbConnect',
-                Resource: `arn:aws:dsql:${region}:${account}:cluster/milo`,
+                Action: ['dynamodb:GetItem', 'dynamodb:Query', 'dynamodb:UpdateItem'],
+                Resource: `arn:aws:dynamodb:${region}:${account}:table/milo-canonical`,
               },
               {
                 Effect: 'Allow',
@@ -626,8 +621,8 @@ function releaseFixture() {
       {
         stack: 'MiloFoundation',
         logicalId: 'Store',
-        before: { physicalId: 'existing-cluster' },
-        after: { physicalId: 'existing-cluster', retention: 'Retain' },
+        before: { physicalId: 'existing-table' },
+        after: { physicalId: 'existing-table', retention: 'Retain' },
       },
     ],
     traceSegmentDestination: { Destination: 'CloudWatchLogs', Status: 'ACTIVE' },
@@ -851,7 +846,7 @@ test('read-only evidence checks bind image digests, aliases, IAM, readiness and 
       value.roles.codeRuntime.inlinePolicies[0].Statement[0].Resource = '*'
     },
     (value) => {
-      value.data[0].after.physicalId = 'replacement-cluster'
+      value.data[0].after.physicalId = 'replacement-table'
     },
     // The Go API's live version must hold exactly the zip its commit built, as an arm64 zip on the OS-only runtime.
     (value) => {
@@ -871,31 +866,6 @@ test('read-only evidence checks bind image digests, aliases, IAM, readiness and 
     },
     (value) => {
       value.goApiFunction.Configuration.Environment.Variables.MILO_REVISION = configurationRevision
-    },
-    // So must the schema initialization's.
-    (value) => {
-      value.schemaFunction.Configuration.CodeSha256 = expected.goApi.codeSha256
-    },
-    (value) => {
-      value.schemaFunction.Configuration.PackageType = 'Image'
-    },
-    (value) => {
-      value.schemaFunction.Configuration.Runtime = 'nodejs26.x'
-    },
-    (value) => {
-      value.schemaFunction.Configuration.Architectures = ['x86_64']
-    },
-    (value) => {
-      value.schemaAlias.FunctionVersion = '2'
-    },
-    (value) => {
-      value.schemaFunction.Configuration.State = 'Pending'
-    },
-    (value) => {
-      value.schemaFunction.Configuration.Environment.Variables.MILO_REVISION = configurationRevision
-    },
-    (value) => {
-      delete value.schemaFunction
     },
     // An `/api` path that reaches another origin, an unsigned or path-prefixed origin, an edge function, a
     // distribution without the web ACL, or an invocation grant to anyone but this distribution is refused.
@@ -946,9 +916,9 @@ test('read-only evidence checks bind image digests, aliases, IAM, readiness and 
     change(changed)
     assert.throws(() => verifyRelease(expected, changed))
   }
-  // A release whose schema zip is not pinned is not accepted, nor one without the control image.
-  const { schema: _schema, ...unpinned } = expected
-  assert.throws(() => verifyRelease(unpinned, evidence), /Schema zip evidence missing/)
+  // A release whose Go API zip is not pinned is not accepted, nor one without the control image.
+  const { goApi: _goApi, ...unpinned } = expected
+  assert.throws(() => verifyRelease(unpinned, evidence), /Go API zip evidence missing/)
   const { worker: _worker, ...images } = expected.images
   assert.throws(
     () => verifyRelease({ ...expected, images }, evidence),
@@ -1182,30 +1152,6 @@ test('operator output contains read-only command arguments, never deploy/publica
       ],
     ]
   )
-  // The schema initialization's alias and the version it names; it has no invocation policy to read.
-  assert.deepEqual(
-    commands
-      .filter((command) => command.file.startsWith('schema'))
-      .map((command) => command.argv.slice(3, 9)),
-    [
-      [
-        'lambda',
-        'get-alias',
-        '--function-name',
-        `arn:aws:lambda:${region}:${account}:function:milo-schema-migration`,
-        '--name',
-        'live',
-      ],
-      [
-        'lambda',
-        'get-function',
-        '--function-name',
-        `arn:aws:lambda:${region}:${account}:function:milo-schema-migration`,
-        '--qualifier',
-        '3',
-      ],
-    ]
-  )
   for (const command of commands) {
     assert.equal(command.argv[0], 'aws')
     assert.match(command.argv[4], /^(get-|describe-|list-|batch-get-image)/)
@@ -1328,11 +1274,10 @@ test('a release rebuilds only components whose inputs changed and leaves the oth
       worker: 'a'.repeat(40),
       runtime: 'a'.repeat(40),
       'go-api': 'a'.repeat(40),
-      schema: 'a'.repeat(40),
       configuration: 'c'.repeat(40),
     }
-  const zips = ['go-api', 'schema']
-  const zipCommits = ['GoApiSourceCommit', 'SchemaSourceCommit']
+  const zips = ['go-api']
+  const zipCommits = ['GoApiSourceCommit']
   const plan = (paths) => releasePlan({ revision, deployed, changed: () => paths })
   // A web-only change updates no image, no zip and no stack parameter.
   assert.deepEqual(plan(['packages/web/src/App.vue']), {
@@ -1343,7 +1288,6 @@ test('a release rebuilds only components whose inputs changed and leaves the oth
       WorkerSourceCommit: deployed.worker,
       RuntimeSourceCommit: deployed.runtime,
       GoApiSourceCommit: deployed['go-api'],
-      SchemaSourceCommit: deployed.schema,
       ConfigurationSourceCommit: deployed.configuration,
     },
     stack: false,
@@ -1367,8 +1311,7 @@ test('a release rebuilds only components whose inputs changed and leaves the oth
     'server/cmd/conductor-step/main.go',
     'server/go.sum',
     'server/internal/contract/store/schema/definitions/Analysis.json',
-    'server/internal/store/schema.sql',
-    'server/cmd/schema/main.go',
+    'server/internal/store/table/table.go',
   ]) {
     const server = plan([path])
     assert.deepEqual([path, server.images, server.zips], [path, ['worker', 'runtime'], zips])
@@ -1411,11 +1354,11 @@ test('a release rebuilds only components whose inputs changed and leaves the oth
   // A deployed commit unknown to this checkout is rebuilt, and so is a component never deployed before.
   const unknown = releasePlan({ revision, deployed, changed: () => null })
   assert.deepEqual([unknown.images, unknown.zips], [['worker', 'runtime'], zips])
-  const { schema: _never, ...before } = deployed
+  const { 'go-api': _never, ...before } = deployed
   const first = releasePlan({ revision, deployed: before, changed: () => ['packages/web/src/App.vue'] })
   assert.deepEqual(
-    [first.images, first.zips, first.parameters.SchemaSourceCommit, first.parameters.GoApiSourceCommit],
-    [[], ['schema'], revision, deployed['go-api']]
+    [first.images, first.zips, first.parameters.GoApiSourceCommit, first.parameters.WorkerSourceCommit],
+    [[], ['go-api'], revision, deployed.worker]
   )
 })
 
@@ -1554,17 +1497,12 @@ test('the installation command refuses a change set that would lose data', async
   const { dataLosses, retainedIds } = await import('./deploy/rules.mjs')
   const deployedRetained = retainedIds({
     Resources: {
-      Store: { Type: 'AWS::DSQL::Cluster', DeletionPolicy: 'Retain', UpdateReplacePolicy: 'Retain' },
+      Store: { Type: 'AWS::DynamoDB::Table', DeletionPolicy: 'Retain', UpdateReplacePolicy: 'Retain' },
       Artifacts: { Type: 'AWS::S3::Bucket', DeletionPolicy: 'Retain' },
-      Vault: {
-        Type: 'AWS::Backup::BackupVault',
-        DeletionPolicy: 'RetainExceptOnCreate',
-        UpdateReplacePolicy: 'Retain',
-      },
       Function: { Type: 'AWS::Lambda::Function' },
     },
   })
-  assert.deepEqual([...deployedRetained].sort(), ['Artifacts', 'Store', 'Vault'])
+  assert.deepEqual([...deployedRetained].sort(), ['Artifacts', 'Store'])
   const change = (Action, LogicalResourceId, ResourceType, Replacement) => ({
     ResourceChange: { Action, LogicalResourceId, ResourceType, Replacement },
   })
@@ -1577,120 +1515,124 @@ test('the installation command refuses a change set that would lose data', async
       change('Modify', 'Function', 'AWS::Lambda::Function', 'False'),
       change('Add', 'Bucket', 'AWS::S3::Bucket'),
       change('Remove', 'Artifacts', 'AWS::S3::Bucket'),
-      change('Modify', 'Store', 'AWS::DSQL::Cluster', 'False'),
+      change('Modify', 'Store', 'AWS::DynamoDB::Table', 'False'),
       // Disabling the installation agent removes its password, a credential the installation recreates.
       change('Remove', 'InstallationAgentPassword', 'AWS::SecretsManager::Secret'),
-      // A retained backup vault removed from the template keeps its recovery points.
-      change('Remove', 'Vault', 'AWS::Backup::BackupVault'),
     ]),
     []
   )
-  assert.deepEqual(losses([change('Modify', 'Vault', 'AWS::Backup::BackupVault', 'True')]), [
-    'Modify Vault (AWS::Backup::BackupVault)',
-  ])
   assert.deepEqual(losses([change('Remove', 'DataSecret', 'AWS::SecretsManager::Secret')]), [
     'Remove DataSecret (AWS::SecretsManager::Secret)',
   ])
   // Replacing a data resource, and deleting one that was not retained, stop the command.
   assert.deepEqual(
     losses([
-      change('Modify', 'Store', 'AWS::DSQL::Cluster', 'True'),
+      change('Modify', 'Store', 'AWS::DynamoDB::Table', 'True'),
       change('Modify', 'Pool', 'AWS::Cognito::UserPool', 'Conditional'),
       change('Remove', 'Scratch', 'AWS::S3::Bucket'),
     ]),
     [
-      'Modify Store (AWS::DSQL::Cluster)',
+      'Modify Store (AWS::DynamoDB::Table)',
       'Modify Pool (AWS::Cognito::UserPool)',
       'Remove Scratch (AWS::S3::Bucket)',
     ]
   )
 })
 
-test('the installation command keeps the canonical backups and an adopted cluster as Foundation parameters', async () => {
+test('the installation command keeps the recovery period and an adopted table as Foundation parameters', async () => {
   const { canonicalReport, foundationParameters, parseArguments, platformParameters } =
     await import('./deploy/rules.mjs')
-  const cluster = 'a1b2c3d4e5f6g7h8i9j0k1l2m3'
-  // Omitted, each keeps the deployed value (or the default of 35 days and the created cluster).
+  const table = 'MiloFoundation-CanonicalStore-1A2B-restored'
+  // Omitted, each keeps the deployed value (or the default of 35 days and the created table).
   assert.deepEqual(foundationParameters(parseArguments([]), null), {})
   assert.deepEqual(foundationParameters(parseArguments(['--space', 'ops']), null), {
     ObservabilitySpace: 'ops',
   })
-  assert.deepEqual(foundationParameters(parseArguments(['--backup-retention-days', '90']), null), {
-    BackupRetentionDays: '90',
+  assert.deepEqual(foundationParameters(parseArguments(['--backup-retention-days', '7']), null), {
+    BackupRetentionDays: '7',
   })
-  assert.deepEqual(
-    foundationParameters(parseArguments([`--canonical-cluster=${cluster}`]), {
-      identifier: cluster,
-      endpoint: `${cluster}.dsql.ap-northeast-1.on.aws`,
-    }),
-    { CanonicalCluster: cluster, CanonicalClusterEndpoint: `${cluster}.dsql.ap-northeast-1.on.aws` }
-  )
-  assert.equal(parseArguments(['--backup-retention-days', '1']).backupRetentionDays, '1')
+  assert.equal(parseArguments([`--canonical-table=${table}`]).canonicalTable, table)
+  assert.deepEqual(foundationParameters(parseArguments([`--canonical-table=${table}`]), table), {
+    CanonicalTable: table,
+  })
+  for (const days of ['1', '35'])
+    assert.equal(parseArguments(['--backup-retention-days', days]).backupRetentionDays, days)
   for (const bad of [
     ['--backup-retention-days', '0'],
     ['--backup-retention-days', '-5'],
     ['--backup-retention-days', '3.5'],
-    ['--backup-retention-days', '035'],
+    // DynamoDB keeps at most 35 days.
+    ['--backup-retention-days', '36'],
     ['--backup-retention-days'],
-    ['--canonical-cluster', 'A1B2C3D4E5F6G7H8I9J0K1L2M3'],
-    ['--canonical-cluster', cluster.slice(1)],
-    ['--canonical-cluster', `${cluster}.dsql.ap-northeast-1.on.aws`],
-    ['--canonical-cluster', ''],
-    ['--emulator', 'http://localhost:4566', '--canonical-cluster', cluster],
-    ['--emulator', 'http://localhost:4566', '--backup-retention-days', '7'],
+    ['--canonical-table', 'ab'],
+    ['--canonical-table', 'a'.repeat(256)],
+    ['--canonical-table', `arn:aws:dynamodb:ap-northeast-1:123456789012:table/${table}`],
+    ['--canonical-table', ''],
   ])
     assert.throws(() => parseArguments(bad), undefined, bad.join(' '))
-  // Platform takes the endpoint in use from Foundation's output, and its change versions the release.
+  // Platform takes the table in use from Foundation's output, and its change versions the release.
   const plan = { parameters: { WorkerSourceCommit: 'a'.repeat(40) } }
   const webAcl = 'arn:aws:wafv2:us-east-1:123456789012:global/webacl/milo-cloudfront/0123abcd'
-  const created = platformParameters({ plan, webAcl, deployed: null, canonicalEndpoint: 'created.example' })
-  assert.equal(created.CanonicalEndpoint, 'created.example')
-  const restored = platformParameters({
-    plan,
-    webAcl,
-    deployed: created,
-    canonicalEndpoint: 'restored.example',
-  })
-  assert.equal(restored.CanonicalEndpoint, 'restored.example')
+  const created = platformParameters({ plan, webAcl, deployed: null, canonicalTable: 'created' })
+  assert.equal(created.CanonicalTable, 'created')
+  const restored = platformParameters({ plan, webAcl, deployed: created, canonicalTable: 'restored' })
+  assert.equal(restored.CanonicalTable, 'restored')
   assert.notEqual(restored.DeploymentDigest, created.DeploymentDigest)
-  assert.deepEqual(canonicalReport({ CanonicalBackupVaultName: 'milo-canonical-1a2b3c4d' }, {}), [
-    'canonical cluster: the one the installation created',
-    'canonical backups: daily into AWS Backup vault milo-canonical-1a2b3c4d, each kept 35 days',
-  ])
-  assert.match(
-    canonicalReport({}, { CanonicalCluster: cluster, BackupRetentionDays: '7' }).join('\n'),
-    new RegExp(`canonical cluster: ${cluster} \\(adopted`)
-  )
+  const report = (parameters) => canonicalReport({ CanonicalTableName: 'created' }, parameters).join('\n')
+  assert.match(report({}), /canonical table: created, .*\n.*last 35 days/)
+  assert.match(report({ BackupRetentionDays: '7' }), /last 7 days/)
+  // The period is the created table's; an adopted table keeps its own.
+  const adopted = report({ CanonicalTable: table, BackupRetentionDays: '7' })
+  assert.match(adopted, new RegExp(`canonical table: ${table} \\(adopted`))
+  assert.doesNotMatch(adopted, /7 days/)
 })
 
-test('the installation command adopts only a usable, deletion-protected cluster of its account and Region', async () => {
-  const { adoptedCluster } = await import('./deploy/rules.mjs')
-  const identifier = 'a1b2c3d4e5f6g7h8i9j0k1l2m3'
-  const at = { identifier, account: '123456789012', region: 'ap-northeast-1' }
-  const described = {
-    identifier,
-    arn: `arn:aws:dsql:ap-northeast-1:123456789012:cluster/${identifier}`,
-    status: 'ACTIVE',
-    deletionProtectionEnabled: true,
-    endpoint: `${identifier}.dsql.ap-northeast-1.on.aws`,
-  }
-  assert.deepEqual(adoptedCluster(described, at), { identifier, endpoint: described.endpoint })
-  assert.equal(adoptedCluster({ ...described, status: 'IDLE' }, at).identifier, identifier)
-  for (const [label, cluster, message] of [
-    ['missing', null, /no Aurora DSQL cluster/],
-    [
-      'another account',
-      { ...described, arn: described.arn.replace('123456789012', '210987654321') },
-      /is not/,
+test('the installation command adopts only an active, protected canonical table of its account and Region', async () => {
+  const { adoptedTable } = await import('./deploy/rules.mjs')
+  const name = 'milo-restored'
+  const at = { name, account: '123456789012', region: 'ap-northeast-1' }
+  const table = {
+    TableName: name,
+    TableArn: `arn:aws:dynamodb:ap-northeast-1:123456789012:table/${name}`,
+    TableStatus: 'ACTIVE',
+    DeletionProtectionEnabled: true,
+    KeySchema: [
+      { AttributeName: 'pk', KeyType: 'HASH' },
+      { AttributeName: 'sk', KeyType: 'RANGE' },
     ],
-    ['another Region', { ...described, arn: described.arn.replace('ap-northeast-1', 'us-east-1') }, /is not/],
-    ['another cluster', { ...described, identifier: 'z'.repeat(26) }, /is not/],
-    ['still restoring', { ...described, status: 'CREATING' }, /CREATING, not ACTIVE/],
-    ['being deleted', { ...described, status: 'DELETING' }, /DELETING/],
-    ['unprotected', { ...described, deletionProtectionEnabled: false }, /deletion protection off/],
-    ['no endpoint', { ...described, endpoint: undefined }, /no endpoint/],
+    AttributeDefinitions: [
+      { AttributeName: 'sk', AttributeType: 'S' },
+      { AttributeName: 'pk', AttributeType: 'S' },
+    ],
+  }
+  const recovery = (status) => ({
+    ContinuousBackupsDescription: {
+      ContinuousBackupsStatus: 'ENABLED',
+      PointInTimeRecoveryDescription: { PointInTimeRecoveryStatus: status },
+    },
+  })
+  const adopt = (changes, backups = recovery('ENABLED')) =>
+    adoptedTable({ described: changes && { Table: { ...table, ...changes } }, backups }, at)
+  assert.equal(adopt({}), name)
+  for (const [label, changes, message, backups] of [
+    ['missing', null, /no DynamoDB table/],
+    ['another account', { TableArn: table.TableArn.replace('123456789012', '210987654321') }, /is not/],
+    ['another Region', { TableArn: table.TableArn.replace('ap-northeast-1', 'us-east-1') }, /is not/],
+    ['another table', { TableName: 'other' }, /is not/],
+    ['still restoring', { TableStatus: 'CREATING' }, /CREATING, not ACTIVE/],
+    ['being deleted', { TableStatus: 'DELETING' }, /DELETING/],
+    ['other keys', { KeySchema: [{ AttributeName: 'id', KeyType: 'HASH' }] }, /keys are not/],
+    ['no sort key', { KeySchema: table.KeySchema.slice(0, 1) }, /keys are not/],
+    [
+      'numeric sort key',
+      { AttributeDefinitions: [table.AttributeDefinitions[1], { AttributeName: 'sk', AttributeType: 'N' }] },
+      /keys are not/,
+    ],
+    ['unprotected', { DeletionProtectionEnabled: false }, /deletion protection off/],
+    ['no recovery', {}, /point-in-time recovery off/, recovery('DISABLED')],
+    ['unknown recovery', {}, /point-in-time recovery off/, null],
   ])
-    assert.throws(() => adoptedCluster(cluster, at), message, label)
+    assert.throws(() => adopt(changes, backups), message, label)
 })
 
 test('the installation command derives every Platform parameter and versions a parameter-only change', async () => {
@@ -1768,31 +1710,27 @@ test('the installation command derives every Platform parameter and versions a p
     platformParameters({ plan, webAcl, operator: 'admin@example.com', deployed }).DeploymentDigest,
     same.DeploymentDigest
   )
-  assert.deepEqual(
-    parseArguments(['--operator', 'admin@example.com', '--emulator', 'http://localhost:4566']),
-    {
-      namespace: 'milo',
-      operator: 'admin@example.com',
-      space: '',
-      emulator: 'http://localhost:4566',
-      alarmEmail: '',
-      backupRetentionDays: '',
-      canonicalCluster: '',
-      sourceRoles: '',
-      providerOrigins: '',
-      concurrency: '',
-      dailyTokenLimit: '',
-      sessionStorage: '',
-      agent: '',
-      canaryProject: undefined,
-      dispatch: '',
-      inputTokenPrice: undefined,
-      cachedInputTokenPrice: undefined,
-      outputTokenPrice: undefined,
-      runtimeHourPrice: undefined,
-      noRollbackTriggers: false,
-    }
-  )
+  assert.deepEqual(parseArguments(['--operator', 'admin@example.com']), {
+    namespace: 'milo',
+    operator: 'admin@example.com',
+    space: '',
+    alarmEmail: '',
+    backupRetentionDays: '',
+    canonicalTable: '',
+    sourceRoles: '',
+    providerOrigins: '',
+    concurrency: '',
+    dailyTokenLimit: '',
+    sessionStorage: '',
+    agent: '',
+    canaryProject: undefined,
+    dispatch: '',
+    inputTokenPrice: undefined,
+    cachedInputTokenPrice: undefined,
+    outputTokenPrice: undefined,
+    runtimeHourPrice: undefined,
+    noRollbackTriggers: false,
+  })
   assert.equal(parseArguments(['--alarm-email', 'ops@example.com']).alarmEmail, 'ops@example.com')
   // The one flag takes no value, wherever it stands, and is not an option that takes one.
   for (const argv of [
@@ -2040,7 +1978,7 @@ test('an update keeps the work model the installation runs unless MILO_MODEL nam
   })
   const fallback = 'global.openai.default'
   const chosen = 'us.openai.chosen'
-  // Only the Code Runtime's own environment names the model; an emulator's Platform has no runtime resource.
+  // Only the Code Runtime's own environment names the model.
   assert.equal(deployedModel(runtime(chosen)), chosen)
   assert.equal(deployedModel({ Resources: { Api: runtime('x').Resources.Api } }), undefined)
   assert.equal(deployedModel(null), undefined)
@@ -2244,19 +2182,8 @@ const described = (name, state = 'OK') => ({
 })
 
 test('Platform rolls back on its core alarms that exist, and an alarm already in ALARM stops the release', async () => {
-  const {
-    noRollbackReport,
-    outputResource,
-    rollbackAlarmNames,
-    rollbackOptions,
-    rollbackReport,
-    rollbackTriggers,
-  } = await import('./deploy/rules.mjs')
-  // The schema runs from the alias the template's output names.
-  const outputs = {
-    Outputs: { SchemaMigrationAliasArn: { Value: { 'Fn::GetAtt': ['SchemaMigrationAlias', 'AliasArn'] } } },
-  }
-  assert.equal(outputResource(outputs, 'SchemaMigrationAliasArn'), 'SchemaMigrationAlias')
+  const { noRollbackReport, rollbackAlarmNames, rollbackOptions, rollbackReport, rollbackTriggers } =
+    await import('./deploy/rules.mjs')
   const names = rollbackAlarmNames(alarmTemplate('team-a'))
   assert.deepEqual(names, [
     'team-a-go-api-errors',
@@ -2331,9 +2258,9 @@ test('Platform rolls back on its core alarms that exist, and an alarm already in
 
 /**
  * A fake AWS CLI and CDK CLI for one stack deployment: `statuses` are the stack statuses the waiter reads in turn,
- * `schemaAlias` what the schema alias resource reads at each of them, `alarms` what CloudWatch describes.
+ * `alarms` what CloudWatch describes.
  */
-function deployment({ statuses, schemaAlias = () => null, alarms = [], stack = 'MiloPlatform' }) {
+function deployment({ statuses, alarms = [], stack = 'MiloPlatform' }) {
   const calls = []
   const written = []
   let read = -1
@@ -2354,11 +2281,6 @@ function deployment({ statuses, schemaAlias = () => null, alarms = [], stack = '
         ],
       }
     }
-    if (action === 'cloudformation describe-stack-resource') {
-      const detail = schemaAlias(state(), started)
-      if (!detail) throw new Error('Resource SchemaMigrationAlias does not exist for stack')
-      return { StackResourceDetail: { PhysicalResourceId: 'arn:alias:schema:live', ...detail } }
-    }
     if (action === 'cloudwatch describe-alarms') return { MetricAlarms: alarms }
     throw new Error(`unexpected aws ${parts.join(' ')}`)
   }
@@ -2367,27 +2289,13 @@ function deployment({ statuses, schemaAlias = () => null, alarms = [], stack = '
   return { aws, cdk, calls, cdkCalls, written, write: (text) => written.push(text) }
 }
 
-test('a Platform update carries its rollback triggers and initializes the schema while they are watched', async () => {
+test('a Platform update carries its rollback triggers and waits for the stack to complete', async () => {
   const { stacks } = await import('./deploy/stacks.mjs')
-  const later = '2026-12-07T00:03:00.000Z'
-  const earlier = '2026-12-01T00:00:00.000Z'
   const fake = deployment({
     statuses: ['UPDATE_IN_PROGRESS', 'UPDATE_IN_PROGRESS', 'UPDATE_IN_PROGRESS', 'UPDATE_COMPLETE'],
-    // Before the update reaches the alias it is the earlier deployment's, which must not run the schema.
-    schemaAlias: (() => {
-      let reads = 0
-      return () =>
-        ++reads === 1
-          ? { ResourceStatus: 'UPDATE_COMPLETE', LastUpdatedTimestamp: earlier }
-          : { ResourceStatus: 'UPDATE_COMPLETE', LastUpdatedTimestamp: later }
-    })(),
   })
-  const order = []
   const deploy = stacks({
-    aws: async (...parts) => {
-      if (parts[1] === 'describe-stacks') order.push('status')
-      return fake.aws(...parts)
-    },
+    aws: fake.aws,
     cdk: fake.cdk,
     revision,
     elapsed: () => '+0s',
@@ -2398,18 +2306,7 @@ test('a Platform update carries its rollback triggers and initializes the schema
     name: alarm.AlarmName,
     arn: alarm.AlarmArn,
   }))
-  await deploy.deploy(
-    'MiloPlatform',
-    'ap-northeast-1',
-    { A: '1' },
-    {
-      triggers,
-      whenDeployed: {
-        resource: 'SchemaMigrationAlias',
-        run: async (alias) => order.push(`schema ${alias}`),
-      },
-    }
-  )
+  await deploy.deploy('MiloPlatform', 'ap-northeast-1', { A: '1' }, { triggers })
   // The change set carries the triggers and the monitoring time.
   const [args] = fake.cdkCalls
   assert.ok(args.includes('--no-execute'))
@@ -2421,8 +2318,8 @@ test('a Platform update carries its rollback triggers and initializes the schema
     '--monitoring-time-minutes',
     '10',
   ])
-  // The schema ran once, as soon as the update had deployed the new alias and before the stack completed.
-  assert.deepEqual(order, ['status', 'status', 'schema arn:alias:schema:live', 'status', 'status'])
+  // The command waited until the stack completed.
+  assert.equal(fake.calls.filter((parts) => parts[1] === 'describe-stacks').length, 4)
   const output = fake.written.join('')
   assert.ok(
     output.includes('MiloPlatform: no rollback trigger alarmed during the update or the 10 minutes after it')
@@ -2449,7 +2346,6 @@ test('a Platform update CloudFormation rolls back is reported as rolled back, na
     wait: async () => {},
     write: fake.write,
   })
-  let ran = false
   await assert.rejects(
     deploy.deploy(
       'MiloPlatform',
@@ -2460,7 +2356,6 @@ test('a Platform update CloudFormation rolls back is reported as rolled back, na
           name: alarm.AlarmName,
           arn: alarm.AlarmArn,
         })),
-        whenDeployed: { resource: 'SchemaMigrationAlias', run: async () => (ran = true) },
       }
     ),
     (error) =>
@@ -2471,55 +2366,25 @@ test('a Platform update CloudFormation rolls back is reported as rolled back, na
   )
   // The waiter read the stack until the rollback had finished, and never reported a deployment.
   assert.equal(fake.calls.filter((parts) => parts[1] === 'describe-stacks').length, 4)
-  assert.equal(ran, false)
   assert.ok(!fake.written.join('').includes('deployed'))
 })
 
-test('a first Platform deployment clears rollback triggers and initializes the schema once it exists', async () => {
+test('a first Platform deployment clears rollback triggers', async () => {
   const { stacks } = await import('./deploy/stacks.mjs')
   const fake = deployment({
     statuses: ['CREATE_IN_PROGRESS', 'CREATE_IN_PROGRESS', 'CREATE_COMPLETE'],
-    // The new stack's alias does not exist until CloudFormation creates it.
-    schemaAlias: (() => {
-      let reads = 0
-      return () =>
-        ++reads === 1
-          ? null
-          : { ResourceStatus: 'CREATE_COMPLETE', LastUpdatedTimestamp: '2026-12-07T00:01:00Z' }
-    })(),
   })
   const deploy = stacks({
-    aws: async (...parts) =>
-      parts[1] === 'describe-stacks'
-        ? {
-            Stacks: [
-              {
-                ...(await fake.aws(...parts)).Stacks[0],
-                LastUpdatedTime: undefined,
-                CreationTime: '2026-12-07T00:00:00Z',
-              },
-            ],
-          }
-        : fake.aws(...parts),
+    aws: fake.aws,
     cdk: fake.cdk,
     revision,
     elapsed: () => '+0s',
     wait: async () => {},
     write: fake.write,
   })
-  const aliases = []
-  await deploy.deploy(
-    'MiloPlatform',
-    'ap-northeast-1',
-    {},
-    {
-      triggers: [],
-      whenDeployed: { resource: 'SchemaMigrationAlias', run: async (alias) => aliases.push(alias) },
-    }
-  )
+  await deploy.deploy('MiloPlatform', 'ap-northeast-1', {}, { triggers: [] })
   assert.deepEqual(fake.cdkCalls[0].slice(-2), ['--rollback-trigger-alarm-arns', 'none'])
   assert.ok(!fake.cdkCalls[0].includes('--monitoring-time-minutes'))
-  assert.deepEqual(aliases, ['arn:alias:schema:live'])
   assert.ok(!fake.written.join('').includes('no rollback trigger alarmed'))
   // Foundation and Edge deploy without rollback options, keeping whatever their stacks have.
   const other = deployment({ statuses: ['UPDATE_COMPLETE'], stack: 'MiloFoundation' })
@@ -2534,14 +2399,7 @@ test("only CloudFormation's no-changes answer passes a change set as no changes;
   const { stacks } = await import('./deploy/stacks.mjs')
   const { changeSetOutcome } = await import('./deploy/rules.mjs')
   const run = async (changeSet) => {
-    const fake = deployment({
-      statuses: ['UPDATE_COMPLETE'],
-      schemaAlias: () => ({
-        ResourceStatus: 'UPDATE_COMPLETE',
-        LastUpdatedTimestamp: '2026-12-01T00:00:00Z',
-      }),
-    })
-    let ran = 0
+    const fake = deployment({ statuses: ['UPDATE_COMPLETE'] })
     const aws = async (...parts) => {
       if (parts[1] !== 'describe-change-set') return fake.aws(...parts)
       fake.calls.push(parts)
@@ -2556,20 +2414,15 @@ test("only CloudFormation's no-changes answer passes a change set as no changes;
       wait: async () => {},
       write: fake.write,
     })
-      .deploy(
-        'MiloPlatform',
-        'ap-northeast-1',
-        {},
-        { whenDeployed: { resource: 'SchemaMigrationAlias', run: async () => (ran += 1) } }
-      )
+      .deploy('MiloPlatform', 'ap-northeast-1')
       .then(
         () => null,
         (error) => error
       )
     const executed = fake.calls.some((parts) => parts[1] === 'execute-change-set')
-    return { error: result, executed, ran, written: fake.written.join('') }
+    return { error: result, executed, written: fake.written.join('') }
   }
-  // Both reasons the CDK CLI takes for no changes: nothing runs but the step the deployment waits for.
+  // Both reasons the CDK CLI takes for no changes: nothing runs.
   for (const reason of [
     "The submitted information didn't contain changes. Submit different information to create a change set.",
     'No updates are to be performed.',
@@ -2577,7 +2430,6 @@ test("only CloudFormation's no-changes answer passes a change set as no changes;
     const none = await run({ Status: 'FAILED', StatusReason: reason })
     assert.equal(none.error, null, reason)
     assert.equal(none.executed, false)
-    assert.equal(none.ran, 1)
     assert.ok(none.written.includes('MiloPlatform: no changes'))
   }
   // A read the credentials refuse, or that throttling still fails, stops the deployment unexecuted.
@@ -2591,7 +2443,6 @@ test("only CloudFormation's no-changes answer passes a change set as no changes;
     assert.match(refused.error?.message ?? '', /could not be read, so it was not executed/)
     assert.equal(refused.error.cause, failure)
     assert.equal(refused.executed, false)
-    assert.equal(refused.ran, 0)
     assert.ok(!refused.written.includes('no changes'))
   }
   // A change set that failed for another reason, or is not ready, is no "no changes" either.
@@ -2604,7 +2455,6 @@ test("only CloudFormation's no-changes answer passes a change set as no changes;
     /is FAILED \(Parameter Concurrency failed .*\), so it was not executed/
   )
   assert.equal(invalid.executed, false)
-  assert.equal(invalid.ran, 0)
   const pending = await run({ Status: 'CREATE_IN_PROGRESS', Changes: [] })
   assert.match(pending.error?.message ?? '', /is CREATE_IN_PROGRESS, so it was not executed/)
   assert.equal(pending.executed, false)
@@ -2626,7 +2476,6 @@ test('a change to the verified image build rebuilds every image, and only the im
     worker: 'a'.repeat(40),
     runtime: 'a'.repeat(40),
     'go-api': 'a'.repeat(40),
-    schema: 'a'.repeat(40),
     configuration: 'c'.repeat(40),
   }
   const plan = (paths) => releasePlan({ revision, deployed, changed: () => paths })
@@ -2658,7 +2507,7 @@ test('the Region preflight names every missing service before anything is create
       return answer
     }
   const ready = {
-    dsql: { clusters: [] },
+    dynamodb: { TableNames: [] },
     'bedrock-agentcore-control': { agentRuntimes: [] },
     bedrock: { status: 'ACTIVE' },
     lambda: { AccountLimit: { ConcurrentExecutions: 1000, UnreservedConcurrentExecutions: 1000 } },
@@ -2668,11 +2517,11 @@ test('the Region preflight names every missing service before anything is create
   assert.ok(calls.some((call) => call.includes('--inference-profile-identifier global.openai.gpt-6.1-sol')))
   await assert.rejects(
     preflightRegion({
-      aws: aws({ ...ready, dsql: new Error('no endpoint'), bedrock: { status: 'INACTIVE' } }),
+      aws: aws({ ...ready, dynamodb: new Error('no endpoint'), bedrock: { status: 'INACTIVE' } }),
       region: 'af-south-1',
       model: 'global.openai.gpt-6.1-sol',
     }),
-    /af-south-1 cannot run this installation.*Aurora DSQL, the inference profile global\.openai\.gpt-6\.1-sol \(INACTIVE\).*nothing was created/
+    /af-south-1 cannot run this installation.*Amazon DynamoDB, the inference profile global\.openai\.gpt-6\.1-sol \(INACTIVE\).*nothing was created/
   )
 })
 
@@ -2683,9 +2532,11 @@ test("a new installation stops before anything is created when Lambda cannot res
     async (...parts) => {
       calls.push(parts.join(' '))
       if (parts[0] !== 'lambda')
-        return { dsql: { clusters: [] }, 'bedrock-agentcore-control': {}, bedrock: { status: 'ACTIVE' } }[
-          parts[0]
-        ]
+        return {
+          dynamodb: { TableNames: [] },
+          'bedrock-agentcore-control': {},
+          bedrock: { status: 'ACTIVE' },
+        }[parts[0]]
       if (lambda instanceof Error) throw lambda
       return lambda
     }
@@ -2735,7 +2586,7 @@ const removalKind = (type) =>
     'AWS::BedrockAgentCore::Runtime': 'runtime',
     'AWS::Lambda::Version': 'lambda',
     'AWS::Cognito::UserPool': 'pool',
-    'AWS::DSQL::Cluster': 'dsql',
+    'AWS::DynamoDB::Table': 'table',
     'AWS::S3::Bucket': 's3',
     'AWS::SecretsManager::Secret': 'secret',
     'AWS::ECR::Repository': 'ecr',
@@ -2796,7 +2647,7 @@ async function removalAccount(
       ImageBuilder: item('AWS::CodeBuild::Project', `${namespace}-image-builder`, undefined, {
         Name: `${namespace}-image-builder`,
       }),
-      CanonicalStore: item('AWS::DSQL::Cluster', `cluster-${namespace}`, 'Retain'),
+      CanonicalStore: item('AWS::DynamoDB::Table', `${namespace}-table`, 'Retain'),
       Artifacts82DD59A1: item('AWS::S3::Bucket', `${namespace}-artifacts`, 'Retain'),
       DataSecret: item(
         'AWS::SecretsManager::Secret',
@@ -2913,13 +2764,16 @@ async function removalAccount(
         return null
       case 'cognito-idp delete-user-pool':
         return gone('pool', value('--user-pool-id'))
-      case 'dsql get-cluster':
-        return { ...exists('dsql', value('--identifier')), status: 'ACTIVE' }
-      case 'dsql update-cluster':
-        exists('dsql', value('--identifier'))
+      case 'dynamodb describe-table':
+        exists('table', value('--table-name'))
+        return { Table: { TableStatus: 'ACTIVE' } }
+      case 'dynamodb update-table':
+        exists('table', value('--table-name'))
         return null
-      case 'dsql delete-cluster':
-        return gone('dsql', value('--identifier'))
+      case 'dynamodb wait':
+        return null
+      case 'dynamodb delete-table':
+        return gone('table', value('--table-name'))
       case 's3api get-bucket-location':
         return { ...exists('s3', value('--bucket')), LocationConstraint: at }
       case 's3api list-object-versions': {
@@ -3028,7 +2882,7 @@ test('the removal command deletes one namespace’s stacks in order and keeps th
   )
   const listed = world.output.filter((line) => line.startsWith('  ')).join('\n')
   for (const name of [
-    'cluster-team-a',
+    'team-a-table',
     'team-a-artifacts',
     'team-a-web',
     'team-a/worker',
@@ -3099,7 +2953,7 @@ test('a confirmed data deletion removes only what the namespace’s stacks recor
   const operations = world.mutations().map((parts) => parts.slice(0, 2).join(' '))
   // Deletion protection is turned off just before each protected store is deleted.
   for (const [guard, removal] of [
-    ['dsql update-cluster', 'dsql delete-cluster'],
+    ['dynamodb update-table', 'dynamodb delete-table'],
     ['cognito-idp update-user-pool', 'cognito-idp delete-user-pool'],
   ])
     assert.equal(operations.indexOf(guard) + 1, operations.indexOf(removal))
@@ -3275,15 +3129,13 @@ test('a data deletion the credentials refuse for one resource still deletes the 
 })
 
 /**
- * A source context of `revision` holding a Go module whose `cmd/api` is `main` and whose `cmd/schema` is a
- * stub of its own, like a commit's.
+ * A source context of `revision` holding a Go module whose `cmd/api` is `main`, like a commit's.
  */
 function goContext(name, main) {
   const workspace = join(root, `${name}-workspace`)
   const files = {
     'server/go.mod': 'module example.com/stub\n\ngo 1.27\n',
     'server/cmd/api/main.go': main,
-    'server/cmd/schema/main.go': STUB_SCHEMA,
     // The images' commands, each a program of its own.
     ...Object.fromEntries(
       ['dispatcher', 'conductor-step', 'runtime', 'runtime-worker'].map((name) => [
@@ -3321,13 +3173,6 @@ func main() {
 }
 `
 
-const STUB_SCHEMA = `package main
-
-import "fmt"
-
-func main() { fmt.Println("Canonical database schema is ready.") }
-`
-
 /** The entries of a zip's central directory: name, method, MS-DOS time and date, Unix mode and stored size. */
 function zipEntries(zip) {
   const end = zip.length - 22
@@ -3356,7 +3201,7 @@ test('a release builds its Go executables once, and two builds of one commit are
   // on a fresh builder host, and the first with every component, the second with a zip alone.
   const cached = process.env.GOCACHE
   const builds = [
-    ['go-a', ['go-api', 'schema', 'worker', 'runtime']],
+    ['go-a', ['go-api', 'worker', 'runtime']],
     ['go-b', ['go-api']],
   ].map(([name, components], index) => {
     const context = goContext(name, STUB_API)
@@ -3373,7 +3218,7 @@ test('a release builds its Go executables once, and two builds of one commit are
   const [all, one] = builds
   assert.deepEqual(
     all.manifest.files.map((file) => file.path),
-    ['api', 'conductor-step', 'dispatcher', 'runtime', 'runtime-worker', 'schema']
+    ['api', 'conductor-step', 'dispatcher', 'runtime', 'runtime-worker']
   )
   assert.deepEqual(
     one.manifest.files.map((file) => file.path),
@@ -3446,7 +3291,7 @@ test('a Lambda zip holds the commit’s linux/arm64 bootstrap from the release e
     const executables = join(root, `${name}-executables`)
     if (index) process.env.GOCACHE = mkdtempSync(join(root, 'go-cache-'))
     try {
-      buildExecutables({ context, revision, components: ['go-api', 'schema'], out: executables })
+      buildExecutables({ context, revision, components: ['go-api'], out: executables })
     } finally {
       if (cached === undefined) delete process.env.GOCACHE
       else process.env.GOCACHE = cached
@@ -3462,32 +3307,6 @@ test('a Lambda zip holds the commit’s linux/arm64 bootstrap from the release e
   assert.deepEqual(first.result, second.result)
   // The zip's bootstrap is the release executable itself.
   assert.equal(first.result.bootstrapSha256, hash(readFileSync(join(first.executables, 'api'))))
-  // The schema initialization's zip is packed the same way from its own command, and is the same bytes from
-  // either context of the commit.
-  const schemas = builds.map(({ context, executables }, index) => {
-    const out = join(root, `schema-${index}.zip`)
-    const result = buildZip({
-      context,
-      executables,
-      component: 'schema',
-      revision,
-      out,
-      proof: join(root, `schema-${index}.json`),
-    })
-    return { result, bytes: readFileSync(out) }
-  })
-  assert.ok(schemas[0].bytes.equals(schemas[1].bytes), 'two schema builds of one commit differ')
-  assert.deepEqual(schemas[0].result, schemas[1].result)
-  assert.deepEqual(
-    [schemas[0].result.component, schemas[0].result.command, schemas[0].result.runtime],
-    ['schema', './cmd/schema', 'provided.al2023']
-  )
-  assert.equal(schemas[0].result.codeSha256, Buffer.from(hash(schemas[0].bytes), 'hex').toString('base64'))
-  assert.notEqual(schemas[0].result.bootstrapSha256, first.result.bootstrapSha256)
-  assert.deepEqual(
-    zipEntries(schemas[0].bytes).map(({ size: _size, ...entry }) => entry),
-    [{ name: 'bootstrap', method: 0, time: 0, date: 33, mode: 0o100755 }]
-  )
   // One stored, executable `bootstrap` with no build time, and the digest Lambda and S3 report for it.
   assert.deepEqual(
     zipEntries(first.bytes).map(({ size: _size, ...entry }) => entry),
@@ -3514,7 +3333,7 @@ test('a Lambda zip holds the commit’s linux/arm64 bootstrap from the release e
     })
   assert.throws(() => pack({ revision: 'c'.repeat(40) }), /does not match the prepared source/)
   assert.throws(() => pack({ out: second.out }), /EEXIST/)
-  assert.throws(() => pack({ component: 'worker' }), /Choose go-api or schema/)
+  assert.throws(() => pack({ component: 'worker' }), /Choose go-api/)
   const other = goContext('zip-c', STUB_API.replace('go %s %s', 'other %s %s'))
   assert.throws(() => pack({ context: other }), /not built from this context/)
   put(join(first.context, 'server/cmd/api/main.go'), 'package main\n\nfunc main() {}\n')
@@ -3560,19 +3379,17 @@ test('a release pins each Lambda zip by the digest S3 checked, and only changed 
   const { platformParameters, templateParameters } = await import('./deploy/rules.mjs')
   const commit = 'd'.repeat(40)
   const digest = `${'Q'.repeat(42)}w=`
-  const schemaCommit = 'e'.repeat(40)
-  const schemaDigest = `${'T'.repeat(42)}w=`
   const plan = {
-    parameters: { WorkerSourceCommit: revision, GoApiSourceCommit: commit, SchemaSourceCommit: schemaCommit },
+    parameters: { WorkerSourceCommit: revision, GoApiSourceCommit: commit },
   }
   const calls = []
   const aws = async (...parts) => {
     calls.push(parts)
-    return { ChecksumSHA256: parts[5].startsWith('lambda/schema/') ? schemaDigest : digest }
+    return { ChecksumSHA256: digest }
   }
   const code = await packageDigests({ aws, bucket: 'builds', region, plan })
   // Each zip by the commit the plan pins it at.
-  assert.deepEqual(code, { GoApiCodeSha256: digest, SchemaCodeSha256: schemaDigest })
+  assert.deepEqual(code, { GoApiCodeSha256: digest })
   const head = (key) => [
     's3api',
     'head-object',
@@ -3585,7 +3402,7 @@ test('a release pins each Lambda zip by the digest S3 checked, and only changed 
     '--region',
     region,
   ]
-  assert.deepEqual(calls, [head(`lambda/go-api/${commit}.zip`), head(`lambda/schema/${schemaCommit}.zip`)])
+  assert.deepEqual(calls, [head(`lambda/go-api/${commit}.zip`)])
   // A missing zip, or one stored without its SHA-256, stops the release.
   for (const answer of [
     () => Promise.reject(new Error('404')),
@@ -3606,7 +3423,6 @@ test('a release pins each Lambda zip by the digest S3 checked, and only changed 
   assert.notEqual(moved.DeploymentDigest, pinned.DeploymentDigest)
   // An unchanged zip keeps its deployed digest.
   assert.equal(platformParameters({ plan, webAcl, deployed: pinned }).GoApiCodeSha256, digest)
-  assert.equal(pinned.SchemaCodeSha256, schemaDigest)
   // A parameter an earlier deployment set that the template no longer declares is not passed: CloudFormation
   // would refuse the change set.
   const declared = templateParameters({
@@ -3623,9 +3439,9 @@ test('a release pins each Lambda zip by the digest S3 checked, and only changed 
     platformParameters({ plan, code, webAcl, deployed: earlier }).RetiredSourceCommit,
     'a'.repeat(40)
   )
-  assert.deepEqual(builderVariables({ revision, images: [], zips: ['go-api', 'schema'] }), [
+  assert.deepEqual(builderVariables({ revision, images: [], zips: ['go-api'] }), [
     `name=MILO_REVISION,value=${revision},type=PLAINTEXT`,
-    'name=MILO_ZIPS,value=go-api schema,type=PLAINTEXT',
+    'name=MILO_ZIPS,value=go-api,type=PLAINTEXT',
   ])
   assert.deepEqual(builderVariables({ revision, images: ['worker', 'runtime'], zips: [] }), [
     `name=MILO_REVISION,value=${revision},type=PLAINTEXT`,

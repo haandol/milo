@@ -1,5 +1,4 @@
 import * as cdk from 'aws-cdk-lib'
-import * as dsql from 'aws-cdk-lib/aws-dsql'
 import * as ecr from 'aws-cdk-lib/aws-ecr'
 import * as iam from 'aws-cdk-lib/aws-iam'
 import * as secrets from 'aws-cdk-lib/aws-secretsmanager'
@@ -9,7 +8,7 @@ import { bedrockStatements } from './bedrock.js'
 import { deployStep } from './deploy-step.js'
 import { imageBuilder } from './image-builder.js'
 import { retainedBucket } from './retained-bucket.js'
-import { canonicalBackup, canonicalCluster } from './canonical-store.js'
+import { canonicalTable } from './canonical-table.js'
 
 export type Foundation = ReturnType<typeof foundation>
 
@@ -29,20 +28,8 @@ export const RELEASE_IMAGES_KEPT = 20
  * Code Runtime calls a model, the work model `modelId`: a ticket's review is its analysis, worked in a runtime
  * session, so neither the API nor the control steps may invoke any model.
  */
-export function foundation(stack: cdk.Stack, namespace: string, modelId: string, emulator = false) {
-  // A local emulator has no CloudFormation type for DSQL; its installation names a store that does not exist.
-  const cluster: Pick<dsql.CfnCluster, 'attrEndpoint' | 'attrResourceArn'> = emulator
-    ? {
-        attrEndpoint: 'dsql.emulator.invalid',
-        attrResourceArn: stack.formatArn({ service: 'dsql', resource: 'cluster', resourceName: 'emulator' }),
-      }
-    : new dsql.CfnCluster(stack, 'CanonicalStore', { deletionProtectionEnabled: true })
-  if (cluster instanceof dsql.CfnCluster) cluster.applyRemovalPolicy(cdk.RemovalPolicy.RETAIN)
-  // The cluster the installation's canonical state is in: the one this stack created, or one an operator
-  // restored from a backup and adopted by its identifier.
-  const canonicalStore = emulator
-    ? { endpoint: cluster.attrEndpoint, arn: cluster.attrResourceArn }
-    : canonicalCluster(stack, cluster)
+export function foundation(stack: cdk.Stack, namespace: string, modelId: string) {
+  const table = canonicalTable(stack)
   const artifacts = retainedBucket(stack, 'Artifacts')
   // Job objects carry a round's input and output, repository content and the candidate change included,
   // unredacted, from the Code Runtime to the control service (the model calls the agent trace is built from are
@@ -140,8 +127,16 @@ export function foundation(stack: cdk.Stack, namespace: string, modelId: string,
     roles: [roles.api, roles.worker],
     statements: [
       new iam.PolicyStatement({
-        actions: ['dsql:DbConnect', 'dsql:DbConnectAdmin'],
-        resources: [canonicalStore.arn],
+        // The writes go through TransactWriteItems, which these item permissions authorize; nothing scans the table.
+        actions: [
+          'dynamodb:GetItem',
+          'dynamodb:Query',
+          'dynamodb:PutItem',
+          'dynamodb:UpdateItem',
+          'dynamodb:DeleteItem',
+          'dynamodb:ConditionCheckItem',
+        ],
+        resources: [table.arn],
       }),
       new iam.PolicyStatement({ actions: ['secretsmanager:GetSecretValue'], resources: [dataSecret.ref] }),
       new iam.PolicyStatement({
@@ -195,23 +190,21 @@ export function foundation(stack: cdk.Stack, namespace: string, modelId: string,
   const runtimePull = imagePull('CodeImagePull', roles.runtime, repositories.runtime)
 
   return {
-    cluster,
-    canonicalStore,
-    backup: emulator ? null : canonicalBackup(stack, namespace, canonicalStore.arn),
+    table,
     artifacts,
     dataSecret,
     repositories,
     roles,
     policies: { canonical, model, runtimePull, telemetry, telemetryRead },
-    observability: emulator ? null : sharedObservability(stack, namespace),
+    observability: sharedObservability(stack, namespace),
     builder: imageBuilder(stack, namespace, repositories),
     model: modelId,
-    emulator,
   }
 }
 
-/** The log group Transaction Search stores spans in; its name is fixed by X-Ray. */
+/** The log groups of Transaction Search, spans in the first; X-Ray fixes their names and creates them. */
 export const SPANS_LOG_GROUP = 'aws/spans'
+const APPLICATION_SIGNALS_LOG_GROUP = '/aws/application-signals/data'
 
 /**
  * The Region's shared observability: Transaction Search with its `aws/spans` log group, and the Omni domain and
@@ -221,7 +214,7 @@ export const SPANS_LOG_GROUP = 'aws/spans'
  * writes no trace.
  */
 function sharedObservability(stack: cdk.Stack, namespace: string) {
-  // The Omni space Milo's telemetry is read in: an existing one by name, or a new one created under that name.
+  // The Omni space Milo's telemetry is read in is the account's only one in the Region; this names a new one.
   const space = new cdk.CfnParameter(stack, 'ObservabilitySpace', {
     type: 'String',
     default: namespace,
@@ -229,7 +222,7 @@ function sharedObservability(stack: cdk.Stack, namespace: string) {
     minLength: 3,
     maxLength: 64,
     description:
-      'CloudWatch Omni space for Milo telemetry in the operating Region. An existing space of this name is used unchanged; otherwise one is created.',
+      'Name of the CloudWatch Omni space to create when the account has none in the operating Region. An account has one space per Region, so an existing one is used unchanged whatever its name.',
   })
   // Omni reads the account's telemetry through this role; the space keeps referring to it after the stack.
   const dataAccess = new iam.Role(stack, OMNI_DATA_ACCESS_ID, {
@@ -280,7 +273,7 @@ function sharedObservability(stack: cdk.Stack, namespace: string) {
       partition: stack.partition,
     },
   })
-  const spans = (name: string) =>
+  const logGroup = (name: string) =>
     stack.formatArn({
       service: 'logs',
       resource: 'log-group',
@@ -289,14 +282,49 @@ function sharedObservability(stack: cdk.Stack, namespace: string) {
     })
   ensure.addToRolePolicy(
     new iam.PolicyStatement({
-      actions: ['logs:DescribeLogGroups', 'logs:PutResourcePolicy'],
+      actions: ['logs:DescribeLogGroups', 'logs:DescribeResourcePolicies', 'logs:PutResourcePolicy'],
       resources: ['*'],
     })
   )
+  // X-Ray creates the two groups of Transaction Search as the caller that turns it on; these statements are the
+  // permissions it documents for that caller.
   ensure.addToRolePolicy(
     new iam.PolicyStatement({
-      actions: ['logs:CreateLogGroup', 'logs:PutRetentionPolicy'],
-      resources: [spans(SPANS_LOG_GROUP), spans(`${SPANS_LOG_GROUP}:*`)],
+      actions: ['logs:CreateLogGroup', 'logs:CreateLogStream', 'logs:PutRetentionPolicy'],
+      resources: [SPANS_LOG_GROUP, APPLICATION_SIGNALS_LOG_GROUP].flatMap((name) => [
+        logGroup(name),
+        logGroup(`${name}:*`),
+      ]),
+    })
+  )
+  const signalsRole = stack.formatArn({
+    service: 'iam',
+    region: '',
+    resource: 'role',
+    resourceName:
+      'aws-service-role/application-signals.cloudwatch.amazonaws.com/AWSServiceRoleForCloudWatchApplicationSignals',
+  })
+  ensure.addToRolePolicy(
+    new iam.PolicyStatement({ actions: ['application-signals:StartDiscovery'], resources: ['*'] })
+  )
+  ensure.addToRolePolicy(
+    new iam.PolicyStatement({
+      actions: ['iam:CreateServiceLinkedRole'],
+      resources: [signalsRole],
+      conditions: { StringLike: { 'iam:AWSServiceName': 'application-signals.cloudwatch.amazonaws.com' } },
+    })
+  )
+  ensure.addToRolePolicy(new iam.PolicyStatement({ actions: ['iam:GetRole'], resources: [signalsRole] }))
+  ensure.addToRolePolicy(
+    new iam.PolicyStatement({
+      actions: ['cloudtrail:CreateServiceLinkedChannel'],
+      resources: [
+        stack.formatArn({
+          service: 'cloudtrail',
+          resource: 'channel',
+          resourceName: 'aws-service-channel/application-signals/*',
+        }),
+      ],
     })
   )
   ensure.addToRolePolicy(
@@ -304,6 +332,7 @@ function sharedObservability(stack: cdk.Stack, namespace: string) {
       actions: [
         'xray:GetTraceSegmentDestination',
         'xray:UpdateTraceSegmentDestination',
+        'xray:GetIndexingRules',
         'xray:UpdateIndexingRule',
       ],
       resources: ['*'],

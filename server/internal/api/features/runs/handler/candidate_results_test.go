@@ -25,7 +25,7 @@ import (
 	"github.com/haandol/milo/server/internal/domain"
 	"github.com/haandol/milo/server/internal/jsjson"
 	"github.com/haandol/milo/server/internal/store"
-	"github.com/jackc/pgx/v5"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 // candidateCalls are the calls the TypeScript tests made on the candidate results service, each with the records it
@@ -77,9 +77,7 @@ func recordedState(index any) map[string][]string {
 // seedRecords writes every record of a set at its recorded revision, as its current revision.
 func seedRecords(t *testing.T, db *apitest.Database, set map[string][]string) {
 	t.Helper()
-	pool := db.Pool(1)
-	defer pool.Close()
-	batch := &pgx.Batch{}
+	state := storetest.State{}
 	for kind, texts := range set {
 		for _, body := range texts {
 			value, err := jsjson.Parse(body)
@@ -90,13 +88,10 @@ func seedRecords(t *testing.T, db *apitest.Database, set map[string][]string) {
 			id, _ := object.String("id")
 			projectID, _ := object.String("projectId")
 			revision, _ := object.Number("revision")
-			batch.Queue("INSERT INTO documents(kind,id,project_id,revision,body) VALUES($1,$2,$3,$4,$5)", kind, id, projectID, int64(revision), body)
-			batch.Queue("INSERT INTO revisions(kind,id,revision,project_id,body) VALUES($1,$2,$3,$4,$5)", kind, id, int64(revision), projectID, body)
+			state.Documents = append(state.Documents, storetest.Document{Kind: kind, ID: id, ProjectID: projectID, Revision: int64(revision), Body: body})
 		}
 	}
-	if err := pool.SendBatch(t.Context(), batch).Close(); err != nil {
-		t.Fatal(err)
-	}
+	db.Seed(state)
 }
 
 // trackerCapabilities answers what each tracker can do as the TypeScript connectors answered it; the service

@@ -11,6 +11,7 @@ import (
 	"github.com/haandol/milo/server/internal/api/routes/routereplay"
 	"github.com/haandol/milo/server/internal/api/routes/routetest"
 	"github.com/haandol/milo/server/internal/jsjson"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 // seeded is the Go application over the records, tokens and secrets the recorded request c started from, with
@@ -19,32 +20,27 @@ func seeded(t *testing.T, f *routereplay.Fixture, c routereplay.Case, longWork b
 	t.Helper()
 	db := apitest.NewDatabase(t)
 	s := db.Store()
-	pool := db.Pool(2)
-	t.Cleanup(pool.Close)
 	ctx := t.Context()
+	state := storetest.State{}
 	for kind, items := range f.States[c.Before] {
 		for _, item := range items {
 			object := routereplay.Object(t, []byte(f.Records[item]))
 			id, _ := object.String("id")
 			project, _ := object.String("projectId")
 			revision, _ := object.Number("revision")
-			for _, table := range []string{"documents", "revisions"} {
-				if _, err := pool.Exec(ctx, "INSERT INTO "+table+"(kind,id,project_id,revision,body) VALUES($1,$2,$3,$4,$5)",
-					kind, id, project, int64(revision), f.Records[item]); err != nil {
-					t.Fatal(err)
-				}
-			}
+			state.Documents = append(state.Documents, storetest.Document{Kind: kind, ID: id, ProjectID: project, Revision: int64(revision),
+				Body: f.Records[item]})
 		}
 	}
 	for _, token := range c.Tokens {
-		var expires any
+		var expires *int64
 		if token.ExpiresAt != nil {
-			expires = int64(*token.ExpiresAt)
+			at := int64(*token.ExpiresAt)
+			expires = &at
 		}
-		if _, err := pool.Exec(ctx, "INSERT INTO tokens(hash,user_id,expires_at) VALUES($1,$2,$3)", token.Hash, token.UserID, expires); err != nil {
-			t.Fatal(err)
-		}
+		state.Tokens = append(state.Tokens, storetest.Token{Hash: token.Hash, UserID: token.UserID, ExpiresAt: expires})
 	}
+	db.Seed(state)
 	if err := s.Atomic(ctx, func(ctx context.Context) error {
 		for _, secret := range c.Secrets {
 			if err := s.SaveSecret(ctx, secret.ProjectID, secret.ID, secret.Credential); err != nil {

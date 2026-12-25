@@ -21,7 +21,7 @@ import (
 )
 
 // Ported from tests/installation-agent.test.ts: the HTTP answers of the agent's requests to the projects routes
-// and its allowlist, on the local PostgreSQL. Steps of those tests that run a baseline, take tickets in or merge
+// and its allowlist, on the local DynamoDB. Steps of those tests that run a baseline, take tickets in or merge
 // a pull request need the runner, tracker and source fakes of the features that own them and stay with them.
 
 const (

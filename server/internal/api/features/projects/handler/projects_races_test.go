@@ -33,11 +33,7 @@ func sameRecords(t *testing.T, got, want map[string]map[string]string) {
 
 func secretCount(t *testing.T, w *replaytest.World) int {
 	t.Helper()
-	var n int
-	if err := w.Pool.QueryRow(t.Context(), "SELECT COUNT(*) FROM secrets").Scan(&n); err != nil {
-		t.Fatal(err)
-	}
-	return n
+	return len(w.DB.State().Secrets)
 }
 
 // tests/project-access.test.ts (rolls back project, credential, and membership writes if the audit insert

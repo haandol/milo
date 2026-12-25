@@ -1,5 +1,5 @@
 // Package routetest gives the route tests the Go application over a canonical store of their own on the local
-// PostgreSQL, as tests/support/fixtures.ts gives the TypeScript tests theirs: an installation operator with the
+// DynamoDB Local, as tests/support/fixtures.ts gives the TypeScript tests theirs: an installation operator with the
 // token test-admin-token, a source provider that answers as the fixture's does, requests sent as the fixture's
 // call sends them, and the fixture's helpers to add users and create projects. It is imported by tests only.
 package routetest

@@ -1,20 +1,10 @@
-// The checks of a deployment: the schema initialization, the Code Runtime's readiness and the operating Region.
+// The checks of a deployment: the Code Runtime's readiness and the operating Region.
 // A local Bedrock-backed installation (`pnpm local:bedrock`) makes the same inference profile check.
 import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { requireValue } from '../common.mjs'
 import { command } from './shell.mjs'
-
-/** Run the schema Lambda's alias (`alias`, its ARN) once; a function error fails the release. */
-export async function initializeSchema({ aws, alias, region, revision }) {
-  const answer = join(tmpdir(), `milo-schema-${revision}.json`)
-  const invoked = await aws('lambda', 'invoke', '--function-name', alias, '--region', region, answer)
-  requireValue(
-    !invoked.FunctionError,
-    `Schema initialization failed: ${readFileSync(answer, 'utf8').slice(0, 200)}`
-  )
-}
 
 /** Probe the Code Runtime at the expected revision; anything but a ready answer fails the release. */
 export async function probeRuntime({ env, platform, region, revision, expectedRevision }) {
@@ -96,15 +86,15 @@ const DISPATCHER_RESERVATION = 1
 const DISPATCHER_UNRESERVED_MINIMUM = 100
 
 /**
- * Before anything is created, confirm that the operating Region serves what the installation needs: Aurora
- * DSQL, AgentCore Runtime and the work model's inference profile, and for a new installation (`installed`
+ * Before anything is created, confirm that the operating Region serves what the installation needs: Amazon
+ * DynamoDB, AgentCore Runtime and the work model's inference profile, and for a new installation (`installed`
  * false) Lambda concurrency for the dispatcher's reservation, which an installed Platform already holds. An
  * installation stopped here leaves nothing behind; one stopped later in an unsupported Region would leave
  * retained resources.
  */
 export async function preflightRegion({ aws, region, model, installed = false }) {
   const needs = [
-    ['Aurora DSQL', ['dsql', 'list-clusters', '--max-items', '1']],
+    ['Amazon DynamoDB', ['dynamodb', 'list-tables', '--max-items', '1']],
     ['AgentCore Runtime', ['bedrock-agentcore-control', 'list-agent-runtimes', '--max-items', '1']],
   ]
   const [answers, profile, concurrency] = await Promise.all([

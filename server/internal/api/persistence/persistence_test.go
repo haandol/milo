@@ -7,11 +7,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 
 	"github.com/haandol/milo/server/internal/domain"
-	"github.com/haandol/milo/server/internal/store"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 const key = "1111111111111111111111111111111111111111111111111111111111111111"
@@ -45,7 +47,7 @@ func notReadyError(t *testing.T, err error) {
 
 func TestRefusesSettingsThatAreNotReady(t *testing.T) {
 	production := map[string]string{
-		"MILO_ENVIRONMENT": "production", "MILO_STORE": "dsql", "MILO_DSQL_ENDPOINT": "abc.dsql.us-west-2.on.aws",
+		"MILO_ENVIRONMENT": "production", "MILO_TABLE": "milo-canonical",
 		"MILO_DATA_SECRET_ARN": "arn:aws:secretsmanager:us-west-2:111122223333:secret:milo-data",
 		// No credentials or shared configuration of this host are read.
 		"AWS_CONFIG_FILE": os.DevNull, "AWS_SHARED_CREDENTIALS_FILE": os.DevNull,
@@ -69,8 +71,8 @@ func TestRefusesSettingsThatAreNotReady(t *testing.T) {
 		secret string
 	}{
 		"an unknown environment":             {values: map[string]string{"MILO_ENVIRONMENT": "staging", "MILO_ENCRYPTION_KEY": key}},
-		"production without the DSQL store":  {values: with(map[string]string{"MILO_STORE": "-"})},
-		"production on PostgreSQL":           {values: with(map[string]string{"MILO_STORE": "postgres"})},
+		"production without a table":         {values: with(map[string]string{"MILO_TABLE": "-"})},
+		"production with an empty table":     {values: with(map[string]string{"MILO_TABLE": " "})},
 		"production without the data secret": {values: with(map[string]string{"MILO_DATA_SECRET_ARN": " "})},
 		"production with a malformed key":    {values: production, secret: "not-a-key"},
 		"production with an uppercase key":   {values: production, secret: strings.ToUpper(strings.Repeat("ab", 32))},
@@ -96,10 +98,10 @@ func TestRefusesSettingsThatAreNotReady(t *testing.T) {
 func TestProductionReadsTheDataKeyFromItsSecretOnly(t *testing.T) {
 	arn := "arn:aws:secretsmanager:us-west-2:111122223333:secret:milo-data"
 	values := map[string]string{
-		"MILO_ENVIRONMENT": "production", "MILO_STORE": "dsql", "MILO_DSQL_ENDPOINT": "abc.dsql.us-west-2.on.aws",
+		"MILO_ENVIRONMENT": "production", "MILO_TABLE": "milo-canonical",
 		"MILO_AWS_REGION": "us-west-2", "AWS_REGION": "eu-west-1", "MILO_DATA_SECRET_ARN": arn,
-		// A local key never reaches production.
-		"MILO_ENCRYPTION_KEY": strings.Repeat("2", 64), "MILO_DATABASE_URL": "postgres://elsewhere/milo",
+		// A local key or endpoint never reaches production.
+		"MILO_ENCRYPTION_KEY": strings.Repeat("2", 64), "MILO_DYNAMODB_ENDPOINT": "http://127.0.0.1:1",
 		"AWS_CONFIG_FILE": os.DevNull, "AWS_SHARED_CREDENTIALS_FILE": os.DevNull,
 	}
 	read := &secrets{value: " " + key + "\n"}
@@ -110,9 +112,11 @@ func TestProductionReadsTheDataKeyFromItsSecretOnly(t *testing.T) {
 	if len(read.reads) != 1 || read.reads[0] != arn {
 		t.Fatalf("secret reads = %v", read.reads)
 	}
-	want := store.Options{Mode: store.ModeDSQL, Endpoint: "abc.dsql.us-west-2.on.aws", Region: "us-west-2", EncryptionKey: key}
-	if !settings.Production || settings.Region != "us-west-2" || settings.Store != want {
+	if !settings.Production || settings.Region != "us-west-2" || settings.Store.Table != "milo-canonical" || settings.Store.EncryptionKey != key {
 		t.Fatalf("settings = %+v", settings)
+	}
+	if client := clientOptions(t, settings); client.Region != "us-west-2" || client.BaseEndpoint != nil {
+		t.Fatalf("client region %q, endpoint %v", client.Region, client.BaseEndpoint)
 	}
 	if settings.AWS.Region != "us-west-2" {
 		t.Fatalf("AWS region = %q", settings.AWS.Region)
@@ -121,7 +125,7 @@ func TestProductionReadsTheDataKeyFromItsSecretOnly(t *testing.T) {
 
 func TestAFailedSecretReadLeavesNoSettings(t *testing.T) {
 	values := map[string]string{
-		"MILO_ENVIRONMENT": "production", "MILO_STORE": "dsql", "MILO_DATA_SECRET_ARN": "arn:secret",
+		"MILO_ENVIRONMENT": "production", "MILO_TABLE": "milo-canonical", "MILO_DATA_SECRET_ARN": "arn:secret",
 		"AWS_CONFIG_FILE": os.DevNull, "AWS_SHARED_CREDENTIALS_FILE": os.DevNull,
 	}
 	settings, err := load(context.Background(), environment(values), func(context.Context, aws.Config, string) (string, error) {
@@ -132,7 +136,16 @@ func TestAFailedSecretReadLeavesNoSettings(t *testing.T) {
 	}
 }
 
-func TestDevelopmentReadsTheLocalDataKeyAndDatabase(t *testing.T) {
+func clientOptions(t *testing.T, settings *Settings) dynamodb.Options {
+	t.Helper()
+	client, ok := settings.Store.Client.(*dynamodb.Client)
+	if !ok {
+		t.Fatalf("client = %T", settings.Store.Client)
+	}
+	return client.Options()
+}
+
+func TestDevelopmentReadsTheLocalDataKeyAndTable(t *testing.T) {
 	directory := t.TempDir()
 	if err := os.WriteFile(filepath.Join(directory, "data-key"), []byte(" "+key+"\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -141,16 +154,17 @@ func TestDevelopmentReadsTheLocalDataKeyAndDatabase(t *testing.T) {
 	cases := map[string]struct {
 		values map[string]string
 		key    string
-		url    string
+		table  string
+		at     string
 	}{
-		"the data directory's file": {values: map[string]string{"MILO_DATA_DIR": directory}, key: key, url: LocalDatabaseURL},
+		"the data directory's file": {values: map[string]string{"MILO_DATA_DIR": directory}, key: key, table: LocalTable, at: LocalEndpoint},
 		"the file the variable names": {values: map[string]string{
 			"MILO_DATA_DIR": t.TempDir(), "MILO_ENCRYPTION_KEY_FILE": write(t, "key", other+"\n"),
-		}, key: other, url: LocalDatabaseURL},
+		}, key: other, table: LocalTable, at: LocalEndpoint},
 		"the variable over its file": {values: map[string]string{
 			"MILO_ENVIRONMENT": "development", "MILO_DATA_DIR": directory, "MILO_ENCRYPTION_KEY": " " + other + " ",
-			"MILO_DATABASE_URL": "postgres://milo@127.0.0.1:1/other",
-		}, key: other, url: "postgres://milo@127.0.0.1:1/other"},
+			"MILO_TABLE": "other", "MILO_DYNAMODB_ENDPOINT": "http://127.0.0.1:1",
+		}, key: other, table: "other", at: "http://127.0.0.1:1"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -159,9 +173,14 @@ func TestDevelopmentReadsTheLocalDataKeyAndDatabase(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := store.Options{Mode: store.ModePostgres, URL: c.url, EncryptionKey: c.key}
-			if settings.Production || settings.Store != want || len(read.reads) != 0 {
+			if settings.Production || settings.Store.Table != c.table || settings.Store.EncryptionKey != c.key || len(read.reads) != 0 {
 				t.Fatalf("settings = %+v, reads %v", settings, read.reads)
+			}
+			// The local DynamoDB takes any credentials; none of the developer's are read for it.
+			client := clientOptions(t, settings)
+			credentials, err := client.Credentials.Retrieve(context.Background())
+			if err != nil || client.BaseEndpoint == nil || *client.BaseEndpoint != c.at || credentials.AccessKeyID != "local" {
+				t.Fatalf("endpoint %v, credentials %+v, %v", client.BaseEndpoint, credentials.AccessKeyID, err)
 			}
 			if settings.Region != "us-east-1" {
 				t.Fatalf("region = %q", settings.Region)
@@ -221,7 +240,7 @@ func TestArtifactsAreReachedWhereTheEnvironmentSays(t *testing.T) {
 		t.Fatalf("named artifacts = %+v", a)
 	}
 	production, err := load(context.Background(), environment(map[string]string{
-		"MILO_ENVIRONMENT": "production", "MILO_STORE": "dsql", "MILO_AWS_REGION": "us-west-2", "MILO_DATA_SECRET_ARN": "arn:secret",
+		"MILO_ENVIRONMENT": "production", "MILO_TABLE": "milo-canonical", "MILO_AWS_REGION": "us-west-2", "MILO_DATA_SECRET_ARN": "arn:secret",
 		"MILO_ARTIFACT_BUCKET": "milo-artifacts", "MILO_OBJECT_ENDPOINT": "http://127.0.0.1:9006",
 		"AWS_CONFIG_FILE": os.DevNull, "AWS_SHARED_CREDENTIALS_FILE": os.DevNull,
 	}), (&secrets{value: key}).read)
@@ -230,5 +249,30 @@ func TestArtifactsAreReachedWhereTheEnvironmentSays(t *testing.T) {
 	}
 	if a := production.Artifacts; a.Bucket != "milo-artifacts" || a.Options.Endpoint != "" || a.Options.GrantEndpoint != "" || a.Options.PathStyle || a.AWS.Region != "us-west-2" {
 		t.Fatalf("production artifacts = %+v", a)
+	}
+}
+
+func TestTheLocalSetupMakesTheTableAndTheBucketAndRefusesProduction(t *testing.T) {
+	t.Parallel()
+	named := storetest.Named(t)
+	settings, err := load(t.Context(), environment(map[string]string{
+		"MILO_ENCRYPTION_KEY": key, "MILO_TABLE": named.Name, "MILO_DYNAMODB_ENDPOINT": storetest.Endpoint(t),
+		// No object store: the table is made before the bucket is reached.
+		"MILO_OBJECT_ENDPOINT": "http://127.0.0.1:1",
+	}), (&secrets{}).read)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stopped, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	if err := InitializeLocal(stopped, settings); err == nil {
+		t.Fatal("the missing object store was not reported")
+	}
+	if len(named.Items()) != 0 {
+		t.Fatal("the setup wrote records")
+	}
+	settings.Production = true
+	if err := InitializeLocal(t.Context(), settings); err == nil {
+		t.Fatal("the setup ran against production")
 	}
 }

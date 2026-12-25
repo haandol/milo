@@ -17,7 +17,7 @@ import (
 
 	"github.com/haandol/milo/server/internal/api/apitest"
 	deliveryhandler "github.com/haandol/milo/server/internal/api/features/delivery/handler"
-	"github.com/haandol/milo/server/internal/api/features/delivery/records"
+	deliveryrecords "github.com/haandol/milo/server/internal/api/features/delivery/records"
 	profiledomain "github.com/haandol/milo/server/internal/api/features/profile/domain"
 	projectshandler "github.com/haandol/milo/server/internal/api/features/projects/handler"
 	requestshandler "github.com/haandol/milo/server/internal/api/features/requests/handler"
@@ -34,7 +34,7 @@ import (
 	"github.com/haandol/milo/server/internal/domain/reviewtier"
 	"github.com/haandol/milo/server/internal/jsjson"
 	"github.com/haandol/milo/server/internal/store"
-	"github.com/jackc/pgx/v5"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 // fixture is what the TypeScript tests' calls on landing and on the pull request tasks' executor recorded: each
@@ -219,9 +219,7 @@ func recordedNormalized(kind, body string) string {
 // seedState writes every record of a set at its recorded revision, as its current revision.
 func seedState(t *testing.T, db *apitest.Database, set map[string][]string) {
 	t.Helper()
-	pool := db.Pool(1)
-	defer pool.Close()
-	batch := &pgx.Batch{}
+	state := storetest.State{}
 	for kind, texts := range set {
 		for _, body := range texts {
 			record, err := recordOf(body)
@@ -232,13 +230,10 @@ func seedState(t *testing.T, db *apitest.Database, set map[string][]string) {
 				t.Fatalf("a recorded %s record is no object: %s", kind, body)
 			}
 			id, projectID, revision := record.id, record.projectID, record.revision
-			batch.Queue("INSERT INTO documents(kind,id,project_id,revision,body) VALUES($1,$2,$3,$4,$5)", kind, id, projectID, int64(revision), body)
-			batch.Queue("INSERT INTO revisions(kind,id,revision,project_id,body) VALUES($1,$2,$3,$4,$5)", kind, id, int64(revision), projectID, body)
+			state.Documents = append(state.Documents, storetest.Document{Kind: kind, ID: id, ProjectID: projectID, Revision: int64(revision), Body: body})
 		}
 	}
-	if err := pool.SendBatch(t.Context(), batch).Close(); err != nil {
-		t.Fatal(err)
-	}
+	db.Seed(state)
 }
 
 // replayed is one recorded port answer.
@@ -514,9 +509,7 @@ func (r reviewInputs) Ontology(_ context.Context, project *cstore.Project, remot
 func (w *world) apply(index any) {
 	set := state(index)
 	current := w.records()
-	pool := w.db.Pool(1)
-	defer pool.Close()
-	batch := &pgx.Batch{}
+	var changed []storetest.Document
 	for kind, texts := range set {
 		for _, body := range texts {
 			value, _ := jsjson.Parse(body)
@@ -532,12 +525,10 @@ func (w *world) apply(index any) {
 			} else if kind == "pulls" || kind == "operations" || kind == "runs" {
 				continue
 			}
-			batch.Queue("INSERT INTO documents(kind,id,project_id,revision,body) VALUES($1,$2,$3,$4,$5) "+
-				"ON CONFLICT (kind,id) DO UPDATE SET body=EXCLUDED.body, revision=EXCLUDED.revision", kind, id, projectID, int64(revision), body)
-			batch.Queue("INSERT INTO revisions(kind,id,revision,project_id,body) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
-				kind, id, int64(revision), projectID, body)
+			changed = append(changed, storetest.Document{Kind: kind, ID: id, ProjectID: projectID, Revision: int64(revision), Body: body})
 		}
 	}
+	w.db.Write(changed...)
 	kept := map[string]bool{}
 	for _, body := range set["memberships"] {
 		value, _ := jsjson.Parse(body)
@@ -545,11 +536,8 @@ func (w *world) apply(index any) {
 	}
 	for id := range current["memberships"] {
 		if !kept[id] {
-			batch.Queue("DELETE FROM documents WHERE kind='memberships' AND id=$1", id)
+			w.db.Remove("memberships", id)
 		}
-	}
-	if err := pool.SendBatch(context.Background(), batch).Close(); err != nil {
-		w.note("applying a recorded state: %v", err)
 	}
 }
 

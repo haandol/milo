@@ -9,7 +9,7 @@ test('the browser checks run in the image with the repository, Node.js and Go mo
     node: '/opt/node/bin/node',
     go: { root: '/opt/go', cache: '/cache/go-build', modules: '/cache/go-mod' },
     environment: {
-      MILO_TEST_DATABASE_URL: 'postgres://127.0.0.1:5436/milo',
+      MILO_TEST_DYNAMODB_ENDPOINT: 'http://127.0.0.1:8007',
       GOFLAGS: '-mod=readonly',
       AWS_SECRET_ACCESS_KEY: 'secret',
       AWS_CONTAINER_CREDENTIALS_RELATIVE_URI: '/v2/credentials',
@@ -38,7 +38,7 @@ test('the browser checks run in the image with the repository, Node.js and Go mo
   assert.deepEqual(values('--workdir'), ['/work/milo'])
   assert.deepEqual(values('--user'), ['1000:1000'])
   const passed = values('--env')
-  assert.ok(passed.includes('MILO_TEST_DATABASE_URL') && passed.includes('GOFLAGS'))
+  assert.ok(passed.includes('MILO_TEST_DYNAMODB_ENDPOINT') && passed.includes('GOFLAGS'))
   // Go's caches are where the container's user can reach them, not under the host's home.
   assert.ok(passed.includes('GOCACHE=/milo-go/cache') && passed.includes('GOMODCACHE=/milo-go/modules'))
   assert.ok(passed.some((value) => value.startsWith('PATH=/opt/node/bin:/opt/go/bin:')))

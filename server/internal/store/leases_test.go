@@ -12,8 +12,9 @@ import (
 // (tests/control-steps.test.ts, tests/dispatch-*.test.ts), checked against the canonical store itself.
 
 func TestLeaseGenerationsFenceEarlierHolders(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	s := newDatabase(t, false).store()
+	s := newDatabase(t).store()
 	first := must(s.AcquireLease(ctx, "controller", "one", 1000, 100))(t)
 	if first == nil || *first != (Lease{Name: "controller", Owner: "one", Generation: 1, ExpiresAt: 1100}) {
 		t.Fatalf("first = %+v", first)
@@ -49,8 +50,9 @@ func TestLeaseGenerationsFenceEarlierHolders(t *testing.T) {
 }
 
 func TestReleasingALeaseKeepsItsGeneration(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	s := newDatabase(t, false).store()
+	s := newDatabase(t).store()
 	held := must(s.AcquireLease(ctx, "background", "one", 0, 60_000))(t)
 	// Releasing someone else's generation changes nothing.
 	if err := s.ReleaseLease(ctx, Lease{Name: "background", Owner: "one", Generation: 9}); err != nil {
@@ -75,8 +77,9 @@ func TestReleasingALeaseKeepsItsGeneration(t *testing.T) {
 }
 
 func TestLeaseGuardRefusesWritesOnceTheLeaseIsLost(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	s := newDatabase(t, false).store()
+	s := newDatabase(t).store()
 	wantCode(t, s.AssertControl(ctx), domain.NotReady)
 	lease := must(s.AcquireLease(ctx, "controller", "pass", 0, 100))(t)
 	now := int64(50)
@@ -114,8 +117,9 @@ func TestLeaseGuardRefusesWritesOnceTheLeaseIsLost(t *testing.T) {
 }
 
 func TestStepChecksRunInsideEveryGuardedTransaction(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	s := newDatabase(t, false).store()
+	s := newDatabase(t).store()
 	var order []string
 	step := WithinStep(ctx, func(ctx context.Context) error {
 		if _, err := s.requireTransaction(ctx); err != nil {

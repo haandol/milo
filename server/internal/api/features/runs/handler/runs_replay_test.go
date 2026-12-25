@@ -21,6 +21,7 @@ import (
 	"github.com/haandol/milo/server/internal/domain"
 	"github.com/haandol/milo/server/internal/jsjson"
 	"github.com/haandol/milo/server/internal/store"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 // runsKinds are the kinds testdata/typescript-runs.json.gz lists before and after each call.
@@ -185,22 +186,13 @@ type recordWrite struct {
 
 // writeRecords writes records as a TypeScript port or hook wrote them, the TypeScript ids mapped to the Go call's.
 func writeRecords(t *testing.T, w *replaytest.World, m *mismatches, writes []recordWrite, inverse map[string]string) {
-	ctx := context.Background()
 	for _, write := range writes {
 		object := replaytest.Object(t, []byte(replaceAll(string(write.Record), inverse)))
 		id, _ := object.String("id")
 		project, _ := object.String("projectId")
 		revision, _ := object.Number("revision")
 		body := string(jsjson.MustStringify(object))
-		if _, err := w.Pool.Exec(ctx, "INSERT INTO documents(kind,id,project_id,revision,body) VALUES($1,$2,$3,$4,$5) "+
-			"ON CONFLICT (kind,id) DO UPDATE SET project_id=EXCLUDED.project_id, revision=EXCLUDED.revision, body=EXCLUDED.body",
-			write.Kind, id, project, int64(revision), body); err != nil {
-			m.add("port write: %v", err)
-		}
-		if _, err := w.Pool.Exec(ctx, "INSERT INTO revisions(kind,id,revision,project_id,body) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
-			write.Kind, id, int64(revision), project, body); err != nil {
-			m.add("port write: %v", err)
-		}
+		w.DB.Write(storetest.Document{Kind: write.Kind, ID: id, ProjectID: project, Revision: int64(revision), Body: body})
 	}
 }
 
@@ -812,7 +804,7 @@ func mappedAll(values []string, mapping map[string]string) []string {
 // a hold) when the answer comes first and as unconfirmed (termination_unknown) when the timer does. On the
 // TypeScript tests' in-memory store every read before the runner's answer is a microtask, so the answer always beats
 // the timer; with that store deferring each read and write by one macrotask the same TypeScript tests record
-// termination_unknown, as the Go service does on PostgreSQL. The operations decision lets either stand: work asked to
+// termination_unknown, as the Go service does on DynamoDB Local. The operations decision lets either stand: work asked to
 // stop ends, or is marked as having an unconfirmed end, within 30 seconds of the judgement that first found the stop.
 // The TypeScript tests that pin the in-memory outcome are ticket-steps.test.ts "cancels the work once the ticket
 // reaches a terminal state, never starting it again" and dispatch-ticks.test.ts "stop at the next tick when a person
@@ -881,9 +873,7 @@ func earlierRevisions(t *testing.T, w *replaytest.World, revisions []recordWrite
 		id, _ := object.String("id")
 		project, _ := object.String("projectId")
 		revision, _ := object.Number("revision")
-		if _, err := w.Pool.Exec(context.Background(), "INSERT INTO revisions(kind,id,revision,project_id,body) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
-			write.Kind, id, int64(revision), project, string(jsjson.MustStringify(object))); err != nil {
-			t.Fatal(err)
-		}
+		w.DB.WriteHistory(storetest.Document{Kind: write.Kind, ID: id, ProjectID: project, Revision: int64(revision),
+			Body: string(jsjson.MustStringify(object))})
 	}
 }

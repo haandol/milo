@@ -239,7 +239,17 @@ func TestRejectsLossyTextAndWrongLength(t *testing.T) {
 	}
 }
 
-// rejects duplicate case-folded names, repeated single values and cookies stated twice
+// keeps the cookies of an event that also states them in the Cookie header it read them from
+func TestAcceptsTheSameCookiesStatedTwice(t *testing.T) {
+	e := &echo{}
+	input := event(nil, false).Set("cookies", []any{"session=first", "binding=a=b"})
+	headersOf(input).Set("cookie", "session=first; binding=a=b")
+	if status := dispatch(e, input).Status; status != 200 || e.observed.Header["cookie"] != "session=first; binding=a=b" {
+		t.Fatal(status, e.observed.Header)
+	}
+}
+
+// rejects duplicate case-folded names, repeated single values and cookies stated twice with different values
 func TestRejectsAmbiguousHeaders(t *testing.T) {
 	e := &echo{}
 	folded := event(nil, false)
@@ -248,7 +258,9 @@ func TestRejectsAmbiguousHeaders(t *testing.T) {
 	headersOf(origin).Set("origin", "https://console.example,https://other.example")
 	cookies := event(nil, false).Set("cookies", []any{"session=one"})
 	headersOf(cookies).Set("cookie", "session=two")
-	for _, input := range []*jsjson.Object{folded, origin, cookies,
+	more := event(nil, false).Set("cookies", []any{"session=one"})
+	headersOf(more).Set("cookie", "session=one; session=two")
+	for _, input := range []*jsjson.Object{folded, origin, cookies, more,
 		event(nil, false).Set("cookies", []any{7}), event(nil, false).Set("cookies", "session=one"),
 		event(nil, false).Set("headers", jsjson.Obj("x-header", 7))} {
 		if dispatch(e, input).Status != 400 {

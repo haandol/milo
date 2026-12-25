@@ -3,20 +3,29 @@ import { spawn } from 'node:child_process'
 import { ROOT } from '../common.mjs'
 
 /**
- * Run a program; resolves with its standard output, rejects when it fails or outlives `timeout`. With `errors`,
- * its standard error is kept on the rejection as `errors` instead of being shown.
+ * Run a program; resolves with its standard output, read as `encoding`, and rejects when it fails or outlives
+ * `timeout`. `input` is its standard input. With `errors`, its standard error is kept on the rejection as
+ * `errors` instead of being shown.
  */
-export function command(program, args, { env, capture = true, errors = false, timeout = 1_800_000 } = {}) {
+export function command(
+  program,
+  args,
+  { env, capture = true, errors = false, input, encoding = 'utf8', timeout = 1_800_000 } = {}
+) {
   return new Promise((done, fail) => {
     const child = spawn(program, args, {
       cwd: ROOT,
       env: { ...process.env, ...env },
-      stdio: capture ? ['ignore', 'pipe', errors ? 'pipe' : 'inherit'] : 'inherit',
+      stdio: capture
+        ? [input === undefined ? 'ignore' : 'pipe', 'pipe', errors ? 'pipe' : 'inherit']
+        : 'inherit',
     })
     let output = ''
     let errorOutput = ''
-    child.stdout?.setEncoding('utf8').on('data', (chunk) => (output += chunk))
+    child.stdout?.setEncoding(encoding).on('data', (chunk) => (output += chunk))
     child.stderr?.setEncoding('utf8').on('data', (chunk) => (errorOutput += chunk))
+    // A program that ends without reading all its input reports that itself.
+    child.stdin?.on('error', () => {}).end(input)
     const timer = setTimeout(() => child.kill('SIGTERM'), timeout)
     child.on('error', (error) => {
       clearTimeout(timer)
@@ -38,11 +47,12 @@ export const pause = (ms) => new Promise((done) => setTimeout(done, ms))
 /** What the AWS CLI reports when the named resource does not exist. */
 export const NOT_FOUND = /NotFound|NoSuch|DoesNotExist|\(404\)|does not exist/
 
-/** The AWS and CDK calls of one run: against AWS, or against a local emulator's endpoint. */
-export function clients(emulator) {
-  const env = emulator
-    ? { AWS_ENDPOINT_URL: emulator, AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test', AWS_PAGER: '' }
-    : { AWS_PAGER: '' }
+/**
+ * The AWS and CDK calls of one run, with this process's credentials. `environment` replaces variables of theirs,
+ * as the connection test does to reach its emulator and nothing else.
+ */
+export function clients(environment = {}) {
+  const env = { AWS_PAGER: '', ...environment }
   return {
     env,
     aws: async (...parts) =>

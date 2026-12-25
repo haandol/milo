@@ -12,7 +12,7 @@ pnpm cloud:deploy --operator <administrator email> \
   --alarm-email <on-call email> \
   --concurrency <a value that fits the Bedrock quota> \
   --daily-token-limit <24-hour token ceiling of the whole installation> \
-  --backup-retention-days <days to keep backups> \
+  --backup-retention-days <days to keep recovery points> \
   --input-token-price <USD> --cached-input-token-price <USD> \
   --output-token-price <USD> --runtime-hour-price <USD>
 ```
@@ -23,7 +23,7 @@ pnpm cloud:deploy --operator <administrator email> \
 | `--alarm-email`                                         | Alarms arrive by email only after the SNS subscription is confirmed. Approve the confirmation email.                                                                                                                                |
 | `--concurrency`                                         | The number of concurrent tasks in the whole installation. First check the working model's tokens-per-minute quota and the AgentCore concurrent session quota ([quotas](installation.md#service-quotas-to-check-before-production)). |
 | `--daily-token-limit`                                   | The 24-hour token ceiling of the whole installation. Above it, no new round is assigned. Set the token ceiling per request in the profile's `limits` ([Configuration reference](configuration.md)).                                 |
-| `--backup-retention-days`                               | The number of days to keep the daily backups of the canonical cluster (default 35 days). The restore procedure is in [Backup and restore](operations.md#backup-and-restore).                                                        |
+| `--backup-retention-days`                               | How many days back the canonical table can be restored to any point in time of (default 35 days, the most DynamoDB keeps). The restore procedure is in [Backup and restore](operations.md#backup-and-restore).                      |
 | The four unit prices                                    | Without unit prices, run cost estimates are empty. The token ceiling works regardless of unit prices.                                                                                                                               |
 | `--agent disabled` (after the installation is finished) | The installation agent can perform the same installation actions as an administrator. When installation and connection are finished, turn it off or remove that user's project membership.                                          |
 
@@ -37,7 +37,7 @@ The cost of a first production installation has not been measured yet, so start 
 
 - **Decide which account to install into.** If the target repository's product already runs in that account, we recommend installing Milo in a separate account and connecting it with a CodeCommit delegated role (external ID) in the repository's account ([delegated role](installation.md#4-codecommit-delegated-role)). In the same account, Milo shares the following with the product.
   - The working model's Bedrock tokens-per-minute and requests-per-minute quotas and the AgentCore Runtime concurrent session quota. When Milo runs at its `--concurrency`, the product's model calls can be throttled. In the same account, set `--concurrency` within the quota minus the product's usage.
-  - Secret protection. The data key that opens the canonical state's secrets is a Secrets Manager value encrypted with an AWS managed key, so a principal with broad Secrets Manager and DSQL permissions in the account can read tracker tokens and delegation details.
+  - Secret protection. The data key that opens the canonical state's secrets is a Secrets Manager value encrypted with an AWS managed key, so a principal with broad Secrets Manager and DynamoDB permissions in the account can read tracker tokens and delegation details.
   - X-Ray Transaction Search (the next item).
 - **Transaction Search can change an account setting.** If the X-Ray trace destination of the operating Region is not CloudWatch Logs, the Foundation deployment changes it to CloudWatch Logs for that whole account and Region (1% indexing) and adds the log resource policy `MiloTransactionSearch`. This also changes the trace storage and billing of other systems that already use X-Ray, and removing the installation does not revert it ([CloudWatch Omni](operations.md#cloudwatch-omni)). Check with the account owner first.
 - Check the deploying principal's permissions and the service quotas in [Prepare](installation.md#1-prepare). A new account can have a low Lambda concurrency limit and reject the dispatcher's reserved concurrency. In such an account, the command for a new installation stops before creating anything, so raise the quota first.
@@ -110,6 +110,6 @@ The following have been confirmed only with local contract tests. Check them onc
 
 - The TOTP registration flow of the first operator and existing users, and the installation agent's TOTP login.
 - Whether the delegated role denies `DeleteBranch` on branches outside `milo/` and Git HTTPS push.
-- AWS Backup's daily backups and retention expiry, and an adoption deployment with `--canonical-cluster` after restoring into a new cluster.
+- Point-in-time recovery of the canonical table, and an adoption deployment with `--canonical-table` after restoring into a new table.
 - The form of the response when Bedrock actually throttles, and the gateway's retries.
 - A cross-account delegated role connection (external ID) when the repository is in another account, and reading that account's PR CI and approval rules.

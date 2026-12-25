@@ -767,7 +767,7 @@ const csLandingMS = 3_000
 
 // The slices of the conductor steps, in real time. The TypeScript cases give a step whose build is held 50 ms,
 // within which the TypeScript runs service, over an in-memory store, starts the build; the Go service over
-// PostgreSQL takes far longer to reach it (about 0.4 s, 2 s under -race), so such a step takes csHeldSliceMS. A
+// DynamoDB takes far longer to reach it (about 0.4 s, 2 s under -race), so such a step takes csHeldSliceMS. A
 // step the TypeScript case gives 5 seconds to run the change to its end takes csFinishSliceMS, which it only uses
 // up when the work does not end.
 const (

@@ -60,21 +60,23 @@ export function retainedTypes({ aws, find }) {
         await aws('cognito-idp', 'delete-user-pool', '--user-pool-id', id, ...at(region))
       },
     },
-    'AWS::DSQL::Cluster': {
-      exists: async (id, region) => {
-        const cluster = await find('dsql', 'get-cluster', '--identifier', id, ...at(region))
-        return Boolean(cluster) && !/DELET/.test(cluster.status ?? '')
+    'AWS::DynamoDB::Table': {
+      exists: async (name, region) => {
+        const table = (await find('dynamodb', 'describe-table', '--table-name', name, ...at(region)))?.Table
+        return Boolean(table) && table.TableStatus !== 'DELETING'
       },
-      remove: async (id, region) => {
+      // DynamoDB keeps a backup of its own of a table with point-in-time recovery for 35 days after this.
+      remove: async (name, region) => {
         await aws(
-          'dsql',
-          'update-cluster',
-          '--identifier',
-          id,
+          'dynamodb',
+          'update-table',
+          '--table-name',
+          name,
           '--no-deletion-protection-enabled',
           ...at(region)
         )
-        await aws('dsql', 'delete-cluster', '--identifier', id, ...at(region))
+        await aws('dynamodb', 'wait', 'table-exists', '--table-name', name, ...at(region))
+        await aws('dynamodb', 'delete-table', '--table-name', name, ...at(region))
       },
     },
     'AWS::S3::Bucket': {

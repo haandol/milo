@@ -6,8 +6,8 @@
 // (internal/api/gateway). Elsewhere it is a local HTTP server (-listen, MILO_API_LISTEN; 127.0.0.1:4320 by
 // default) for development.
 //
-// Its settings are MILO_ENVIRONMENT (production or development), MILO_DATABASE_URL or,
-// in production, MILO_STORE=dsql with MILO_DSQL_ENDPOINT, the data key (MILO_ENCRYPTION_KEY, its _FILE, or
+// Its settings are MILO_ENVIRONMENT (production or development), the canonical table (MILO_TABLE,
+// with MILO_DYNAMODB_ENDPOINT in development), the data key (MILO_ENCRYPTION_KEY, its _FILE, or
 // .milo/data-key; in production the MILO_DATA_SECRET_ARN secret), MILO_PUBLIC_URL (or the record
 // MILO_PUBLIC_URL_PARAMETER names), and in production the Cognito pool (MILO_COGNITO_ISSUER,
 // MILO_COGNITO_CLIENT_ID or the record MILO_COGNITO_CLIENT_ID_PARAMETER names, MILO_COGNITO_DOMAIN, MILO_OPERATOR_SUBJECTS,

@@ -3,7 +3,7 @@
 // the module compiles once per release. The installation builder and a local build run this same script:
 //   node scripts/cloud/context.mjs --out <context> --revision <commit>
 //   node scripts/cloud/build-go.mjs --context <context> --revision <commit> \
-//     --components 'go-api schema worker runtime' --out <executables>
+//     --components 'go-api worker runtime' --out <executables>
 import { createHash } from 'node:crypto'
 import {
   lstatSync,
@@ -42,7 +42,6 @@ export const GO_VERSION =
  */
 export const COMMANDS = {
   'go-api': ['api'],
-  schema: ['schema'],
   worker: ['dispatcher', 'conductor-step'],
   runtime: ['runtime', 'runtime-worker'],
 }
@@ -59,8 +58,7 @@ export const LOCAL_APP_COMMANDS = [
   ...DEVELOPMENT_COMMANDS,
   'api',
   'worker',
-  'schema',
-  'local-objects',
+  'local-setup',
   'local-console',
   'operator',
 ]

@@ -13,6 +13,7 @@ import (
 	"github.com/haandol/milo/server/internal/connectors/trackers"
 	cstore "github.com/haandol/milo/server/internal/contract/store"
 	"github.com/haandol/milo/server/internal/jsjson"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 // fakeTrackers are the shipped trackers' connector, as FixtureEvents is: their declared capabilities and polls
@@ -122,12 +123,12 @@ func TestPollsStayInTheirProject(t *testing.T) {
 	f, project, connections := connected(t, routetest.Options{Events: events})
 	other := f.CreateProject("Other project", "team/other")
 	otherID, _ := other.String("id")
-	before := f.DB.Rows("SELECT kind,id,revision,body FROM documents WHERE project_id=$1 ORDER BY kind,id", project)
+	before := storetest.Text(storetest.In(f.DB.State().Documents, project))
 	f.Call("/projects/"+otherID+"/event-connections/"+connections["github"]+"/poll", "POST", jsjson.Obj(), "").Expect(404, "not_found")
 	revision, _ := f.Record("eventConnections", connections["github"]).Number("revision")
 	f.Call("/projects/"+otherID+"/event-connections/"+connections["github"]+"/write-back", "POST",
 		jsjson.Obj("enabled", false, "revision", revision), "").Expect(404, "not_found")
-	if f.DB.Rows("SELECT kind,id,revision,body FROM documents WHERE project_id=$1 ORDER BY kind,id", project) != before {
+	if storetest.Text(storetest.In(f.DB.State().Documents, project)) != before {
 		t.Fatal("a call through another project's path changed the connection's project")
 	}
 	f.AddUser("stranger")

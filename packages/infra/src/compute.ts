@@ -23,7 +23,7 @@ import {
 } from './contracts.js'
 import {
   CANARY_PROJECT_PATTERN,
-  CANONICAL_CLUSTER,
+  CANONICAL_TABLE,
   CONCURRENCY_RANGE,
   DAILY_TOKEN_LIMIT_RANGE,
   PRICE_PARAMETERS,
@@ -48,7 +48,7 @@ const LOG_RETENTION = logs.RetentionDays.ONE_MONTH
 /**
  * The API and the control steps share canonical state; nothing resident coordinates. Runtime input/output
  * capabilities are supplied per task, never as IAM grants. `publicEnvironment` (the console's address and
- * sign-in) reaches the control steps and the schema initialization; the API gets `apiPublicEnvironment`
+ * sign-in) reaches the control steps; the API gets `apiPublicEnvironment`
  * instead, which names records for what the API's own distribution and sign-in client define, since both
  * depend on the API's Function URL.
  */
@@ -62,7 +62,6 @@ export function compute(
   apiIdentity: Record<string, string> = {}
 ) {
   const goApiZip = lambdaZip(stack, 'go-api', 'Go API', data.builder.sources)
-  const schemaZip = lambdaZip(stack, 'schema', 'schema initialization', data.builder.sources)
   const workerCommit = sourceCommit(stack, 'Worker')
   const runtimeCommit = sourceCommit(stack, 'Runtime')
   const configCommit = sourceCommit(stack, 'Configuration')
@@ -103,17 +102,17 @@ export function compute(
     description:
       'Installation-wide concurrent work the dispatcher admits and the runtime sessions serving it.',
   })
-  // The canonical cluster's endpoint in use, which the installation command reads from Foundation's output on
-  // every deployment: an adopted cluster's once one is adopted. Empty, as before the command gives it, is the
-  // cluster Foundation created, whose export stays imported so Foundation can always update first.
-  const canonicalEndpoint = new cdk.CfnParameter(stack, CANONICAL_CLUSTER.platformParameter, {
+  // The canonical table in use, which the installation command reads from Foundation's output on every
+  // deployment: an adopted table once one is adopted. Empty, as before the command gives it, is the table
+  // Foundation created, whose export stays imported so Foundation can always update first.
+  const canonicalTable = new cdk.CfnParameter(stack, CANONICAL_TABLE.platformParameter, {
     type: 'String',
     default: '',
-    allowedPattern: CANONICAL_CLUSTER.endpointPattern,
-    description: "Endpoint of the canonical cluster in use, from Foundation's CanonicalEndpoint output.",
+    allowedPattern: CANONICAL_TABLE.pattern,
+    description: `Name of the canonical table in use, from Foundation's ${CANONICAL_TABLE.output} output.`,
   })
-  const canonicalEndpointGiven = new cdk.CfnCondition(stack, 'CanonicalEndpointGiven', {
-    expression: cdk.Fn.conditionNot(cdk.Fn.conditionEquals(canonicalEndpoint.valueAsString, '')),
+  const canonicalTableGiven = new cdk.CfnCondition(stack, 'CanonicalTableGiven', {
+    expression: cdk.Fn.conditionNot(cdk.Fn.conditionEquals(canonicalTable.valueAsString, '')),
   })
   const dailyTokenLimit = new cdk.CfnParameter(stack, 'DailyTokenLimit', {
     type: 'Number',
@@ -194,13 +193,8 @@ export function compute(
     ...base,
     // The service namespace the API and the control steps send their telemetry in.
     MILO_NAMESPACE: namespace,
-    MILO_STORE: 'dsql',
-    MILO_DSQL_ENDPOINT: cdk.Token.asString(
-      cdk.Fn.conditionIf(
-        canonicalEndpointGiven.logicalId,
-        canonicalEndpoint.valueAsString,
-        data.cluster.attrEndpoint
-      )
+    MILO_TABLE: cdk.Token.asString(
+      cdk.Fn.conditionIf(canonicalTableGiven.logicalId, canonicalTable.valueAsString, data.table.created.ref)
     ),
     MILO_DATA_SECRET_ARN: data.dataSecret.ref,
     MILO_ARTIFACT_BUCKET: data.artifacts.bucketName,
@@ -212,7 +206,7 @@ export function compute(
       'https://iam.amazonaws.com',
     ]),
   }
-  const runtime = managedRuntime(stack, 'CodeRuntime', data.emulator, {
+  const runtime = managedRuntime(stack, 'CodeRuntime', {
     name: `${namespace.replaceAll('-', '_')}_code`,
     role: data.roles.runtime,
     image: `${data.repositories.runtime.repositoryUri}:${runtimeCommit.valueAsString}`,
@@ -232,15 +226,13 @@ export function compute(
     },
   })
   // Session storage is isolated per session; nothing shared across sessions is mounted.
-  if (runtime.resource) {
-    runtime.resource.filesystemConfigurations = cdk.Fn.conditionIf(
-      sessionStorageCondition.logicalId,
-      // Values inside an intrinsic are not renamed by CDK, so they are written in CloudFormation's own casing.
-      [{ SessionStorage: { MountPath: CODE_SESSION_STORAGE } }],
-      cdk.Aws.NO_VALUE
-    )
-    runtime.resource.node.addDependency(data.policies.runtimePull, data.policies.model)
-  }
+  runtime.resource.filesystemConfigurations = cdk.Fn.conditionIf(
+    sessionStorageCondition.logicalId,
+    // Values inside an intrinsic are not renamed by CDK, so they are written in CloudFormation's own casing.
+    [{ SessionStorage: { MountPath: CODE_SESSION_STORAGE } }],
+    cdk.Aws.NO_VALUE
+  )
+  runtime.resource.node.addDependency(data.policies.runtimePull, data.policies.model)
   new iam.Policy(stack, 'ControlPlaneCodeInvocation', {
     roles: [data.roles.api, data.roles.worker],
     statements: [
@@ -314,17 +306,6 @@ export function compute(
     // a pass of one tick.
     announcement
   )
-  // The IAM-only schema initialization the installation command invokes after each Platform deployment: it
-  // creates missing schema and deletes or resets nothing. The zip the builder made from its commit.
-  const schemaRelease = release(schemaZip.commit)
-  const migration = releasedLambda(stack, 'SchemaMigration', {
-    functionName: `${namespace}-schema-migration`,
-    role: data.roles.api,
-    code: schemaZip.code,
-    versionDescription: schemaRelease.versionDescription,
-    environment: { ...canonical, ...publicEnvironment, ...schemaRelease.revision },
-  })
-  migration.resource.node.addDependency(data.policies.canonical)
   // The dispatcher pass and the conductor step: the control image's Go commands, with git.
   const workerRelease = release(workerCommit)
   const control = controlSteps(stack, namespace, {
@@ -364,7 +345,6 @@ export function compute(
   return {
     goApi,
     runtime,
-    migration,
     dispatcher: control.dispatcher,
     conductorStep: control.conductorStep,
     stateMachine: control.stateMachine,
@@ -628,7 +608,6 @@ function controlSteps(
 function managedRuntime(
   stack: cdk.Stack,
   id: string,
-  emulator: boolean,
   props: {
     name: string
     role: iam.Role
@@ -636,17 +615,6 @@ function managedRuntime(
     environment: Record<string, string>
   }
 ) {
-  // A local emulator has no CloudFormation type for AgentCore Runtime; its installation names one that does not exist.
-  if (emulator)
-    return {
-      resource: null,
-      arn: stack.formatArn({
-        service: 'bedrock-agentcore',
-        resource: 'runtime',
-        resourceName: `${props.name}-emulator`,
-      }),
-      version: '1',
-    }
   const logResource = stack.formatArn({
     service: 'logs',
     resource: 'log-group',

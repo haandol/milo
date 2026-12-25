@@ -2,7 +2,7 @@ package ticketsroutes_test
 
 import (
 	"context"
-	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -10,6 +10,7 @@ import (
 	"github.com/haandol/milo/server/internal/api/routes/routetest"
 	"github.com/haandol/milo/server/internal/jsjson"
 	"github.com/haandol/milo/server/internal/store"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 // recorded is the first recorded TypeScript request of the route that was answered with status.
@@ -32,11 +33,7 @@ func seeded(t *testing.T, c routereplay.Case, options routetest.Options) *routet
 	f := routetest.New(t, options)
 	f.SetNow(int64(c.Now))
 	ctx := context.Background()
-	pool := f.DB.Pool(1)
-	defer pool.Close()
-	if _, err := pool.Exec(ctx, "TRUNCATE documents, revisions, audit, secrets"); err != nil {
-		t.Fatal(err)
-	}
+	state := storetest.State{}
 	fixture := routereplay.Load(t)
 	for kind, items := range fixture.States[c.Before] {
 		for _, item := range items {
@@ -44,25 +41,25 @@ func seeded(t *testing.T, c routereplay.Case, options routetest.Options) *routet
 			id, _ := object.String("id")
 			project, _ := object.String("projectId")
 			revision, _ := object.Number("revision")
-			body := string(jsjson.MustStringify(object))
-			for _, table := range []string{"documents", "revisions"} {
-				if _, err := pool.Exec(ctx, fmt.Sprintf("INSERT INTO %s(kind,id,project_id,revision,body) VALUES($1,$2,$3,$4,$5)", table),
-					kind, id, project, int64(revision), body); err != nil {
-					t.Fatal(err)
-				}
-			}
+			state.Documents = append(state.Documents, storetest.Document{Kind: kind, ID: id, ProjectID: project, Revision: int64(revision),
+				Body: string(jsjson.MustStringify(object))})
 		}
 	}
 	for _, token := range c.Tokens {
-		var expires any
+		var expires *int64
 		if token.ExpiresAt != nil {
-			expires = int64(*token.ExpiresAt)
+			at := int64(*token.ExpiresAt)
+			expires = &at
 		}
-		if _, err := pool.Exec(ctx, "INSERT INTO tokens(hash,user_id,expires_at) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
-			token.Hash, token.UserID, expires); err != nil {
-			t.Fatal(err)
+		state.Tokens = append(state.Tokens, storetest.Token{Hash: token.Hash, UserID: token.UserID, ExpiresAt: expires})
+	}
+	// The fixture's own sessions stay, but for one the recording has too.
+	for _, session := range f.DB.State().Tokens {
+		if !slices.ContainsFunc(state.Tokens, func(token storetest.Token) bool { return token.Hash == session.Hash }) {
+			state.Tokens = append(state.Tokens, session)
 		}
 	}
+	f.DB.Replace(state)
 	if err := f.Store.Atomic(ctx, func(ctx context.Context) error {
 		for _, secret := range c.Secrets {
 			if err := f.Store.SaveSecret(ctx, secret.ProjectID, secret.ID, secret.Credential); err != nil {

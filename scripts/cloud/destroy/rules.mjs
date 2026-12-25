@@ -18,7 +18,7 @@ export const DELETABLE_TYPES = [
   'AWS::BedrockAgentCore::Runtime',
   'AWS::Lambda::Version',
   'AWS::Cognito::UserPool',
-  'AWS::DSQL::Cluster',
+  'AWS::DynamoDB::Table',
   'AWS::S3::Bucket',
   'AWS::SecretsManager::Secret',
   'AWS::ECR::Repository',

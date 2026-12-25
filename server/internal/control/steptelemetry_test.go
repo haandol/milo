@@ -252,7 +252,7 @@ func (c *stCase) nextLook(t *testing.T) {
 // stPromptEnd lets a step's next look at work marked at its grace end find a second of the grace left by the
 // clock. The TypeScript step looked at the grace end itself: its execution, cancelled at once, ended through an
 // in-memory store's microtasks before the grace timer of 0 ms ran, so the step ended the work cancelled. In Go a
-// 0 ms grace timer and the execution's PostgreSQL writes race, so the step's look comes a second earlier by the
+// 0 ms grace timer and the execution's store writes race, so the step's look comes a second earlier by the
 // clock and the execution's prompt end lands within the grace, as it did in the TypeScript test.
 func stPromptEnd(c *stCase, graceEnd float64) { c.clock.Set(int64(graceEnd) - 1_000) }
 

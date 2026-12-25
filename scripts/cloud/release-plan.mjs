@@ -33,7 +33,7 @@ export const COMPONENT_INPUTS = {
     goModule(path),
   // The control image: the Go control steps built from the module, with git, on the Lambda OS-only runtime.
   worker: (path) => within([...BUILD, CONTROL_DOCKERFILE])(path) || goModule(path),
-  // Each Lambda zip (the Go API, the schema initialization) is built from the Go module alone.
+  // The Lambda zip (the Go API) is built from the Go module alone.
   ...Object.fromEntries(ZIPS.map((zip) => [zip, (path) => within(ZIP_BUILD)(path) || goModule(path)])),
   configuration: within(['packages/infra/']),
 }

@@ -1,7 +1,7 @@
 // Command browserfixture serves the console's browser tests (tests/browser): the Go application with every
 // route, the built console (packages/web/dist) on the same origin, and controls under /__fixture/ that a spec
-// uses to arrange provider state, over a store of its own (a fresh schema of the loopback test database,
-// MILO_TEST_DATABASE_URL or the one pnpm local:up starts, dropped on exit). The source provider, the trackers'
+// uses to arrange provider state, over a store of its own (a fresh table of the loopback test DynamoDB,
+// MILO_TEST_DYNAMODB_ENDPOINT or the test one pnpm local:up starts, deleted on exit). The source provider, the trackers'
 // provider I/O and the Code Runtime are deterministic substitutes (source.go, events.go, runner.go): it never
 // reaches a provider or a model, and it establishes no real provider acceptance. Long work runs in this process,
 // and admission with a pass of the control loop runs every second.
@@ -31,6 +31,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+
 	"github.com/haandol/milo/server/internal/api/access"
 	"github.com/haandol/milo/server/internal/api/application"
 	"github.com/haandol/milo/server/internal/api/auth"
@@ -46,7 +48,7 @@ import (
 	"github.com/haandol/milo/server/internal/domain/runcost"
 	"github.com/haandol/milo/server/internal/jsjson"
 	"github.com/haandol/milo/server/internal/store"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/haandol/milo/server/internal/store/table"
 )
 
 // adminToken is the installation operator's token.
@@ -80,46 +82,25 @@ type fixture struct {
 // now is Milo's clock: the system time moved on by the test's offset.
 func (f *fixture) now() int64 { return time.Now().UnixMilli() + f.offset.Load() }
 
-// database is a fresh schema of the loopback test database with the canonical tables, and a function that drops
-// it.
-func database(ctx context.Context, address string) (*pgxpool.Pool, func(), error) {
-	parsed, err := url.Parse(address)
+// canonicalTable is a fresh table of the loopback test DynamoDB, and a function that deletes it.
+func canonicalTable(ctx context.Context, endpoint string) (store.Options, func(), error) {
+	parsed, err := url.Parse(endpoint)
 	if err != nil {
-		return nil, nil, err
+		return store.Options{}, nil, err
 	}
 	if host := parsed.Hostname(); host != "127.0.0.1" && host != "localhost" && host != "::1" {
-		return nil, nil, errors.New("browser verification accepts a loopback test database only")
+		return store.Options{}, nil, errors.New("browser verification accepts a loopback test DynamoDB only")
 	}
-	admin, err := pgxpool.New(ctx, address)
-	if err != nil {
-		return nil, nil, err
-	}
+	client := table.LocalClient(endpoint, "us-east-1")
 	suffix := make([]byte, 16)
 	_, _ = rand.Read(suffix)
-	schema := "milo_browser_" + hex.EncodeToString(suffix)
-	statements := "BEGIN; CREATE SCHEMA " + schema + "; SET LOCAL search_path TO " + schema + ",public; " +
-		strings.Join(store.SchemaStatements(), "; ") + "; COMMIT"
-	if _, err := admin.Exec(ctx, statements); err != nil {
-		admin.Close()
-		return nil, nil, err
+	name := "milo-browser-" + hex.EncodeToString(suffix)
+	if err := table.Create(ctx, client, name); err != nil {
+		return store.Options{}, nil, err
 	}
-	drop := func() {
-		_, _ = admin.Exec(context.Background(), "DROP SCHEMA "+schema+" CASCADE")
-		admin.Close()
-	}
-	config, err := pgxpool.ParseConfig(address)
-	if err != nil {
-		drop()
-		return nil, nil, err
-	}
-	config.ConnConfig.RuntimeParams["search_path"] = schema + ",public"
-	config.MaxConns = 8
-	pool, err := pgxpool.NewWithConfig(ctx, config)
-	if err != nil {
-		drop()
-		return nil, nil, err
-	}
-	return pool, func() { pool.Close(); drop() }, nil
+	return store.Options{EncryptionKey: dataKey, Table: name, Client: client, Records: cstore.Records}, func() {
+		_, _ = client.DeleteTable(context.Background(), &dynamodb.DeleteTableInput{TableName: &name})
+	}, nil
 }
 
 // user records an enabled installation user with its token.
@@ -186,18 +167,18 @@ func run() error {
 			return err
 		}
 	}
-	address := os.Getenv("MILO_TEST_DATABASE_URL")
-	if address == "" {
-		address = persistence.LocalDatabaseURL
+	endpoint := os.Getenv("MILO_TEST_DYNAMODB_ENDPOINT")
+	if endpoint == "" {
+		endpoint = "http://127.0.0.1:8007"
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	pool, closeDatabase, err := database(ctx, address)
+	options, deleteTable, err := canonicalTable(ctx, endpoint)
 	if err != nil {
 		return err
 	}
-	defer closeDatabase()
-	canonical, err := store.New(ctx, store.Options{EncryptionKey: dataKey, Pool: pool, Records: cstore.Records})
+	defer deleteTable()
+	canonical, err := store.New(options)
 	if err != nil {
 		return err
 	}
@@ -261,7 +242,7 @@ func run() error {
 		defer cancel()
 		_ = server.Shutdown(shutdown)
 	}()
-	fmt.Printf("Milo browser fixture server listening on %d (PostgreSQL; provider and model substitutes)\n", *port)
+	fmt.Printf("Milo browser fixture server listening on %d (DynamoDB Local; provider and model substitutes)\n", *port)
 	if err := server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

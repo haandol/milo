@@ -17,7 +17,8 @@ func record(t *testing.T, id, projectID string) json.RawMessage {
 }
 
 func TestGetManyAnswersTheDocumentsThatExist(t *testing.T) {
-	d := newDatabase(t, false)
+	t.Parallel()
+	d := newDatabase(t)
 	s := d.store()
 	for id, projectID := range map[string]string{"e1": "p", "e2": "q"} {
 		if _, err := put(testContext(t), s, "runs", record(t, id, projectID), 0); err != nil {

@@ -1,7 +1,8 @@
 // `pnpm local [--app] <docker compose arguments>` runs Docker Compose on compose.yaml for the local installation.
-// Without `--app` it is the development services `pnpm dev` works with: PostgreSQL, the object store and the development
-// Code Runtime. With `--app` it adds the `app` profile, the full local stack in containers (`pnpm local:app`): the
-// schema and bucket preparation, the API, the console and the worker, on the same build as the runtime.
+// Without `--app` it is the development services `pnpm dev` works with: DynamoDB Local, the object store and the
+// development Code Runtime. With `--app` it adds the `app` profile, the full local stack in containers
+// (`pnpm local:app`): the table and bucket preparation, the API, the console and the worker, on the same build as
+// the runtime.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs'

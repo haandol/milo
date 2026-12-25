@@ -10,8 +10,8 @@ export const CONTAINER_GO_MODULES = '/milo-go/modules'
 /**
  * The `docker run` arguments that run `command` in `image` as the current user. The repository, this Node.js
  * and Go installation are mounted at their own paths and Go's caches under /milo-go, read-only except the
- * repository and the caches, and the container shares the host's network so the fixture servers reach the loopback database. Only
- * the `MILO_` settings and Go's own variables pass in; no credential of the host does.
+ * repository and the caches, and the container shares the host's network so the fixture servers reach the loopback
+ * DynamoDB. Only the `MILO_` settings and Go's own variables pass in; no credential of the host does.
  */
 export function containerArguments({ image, root, node, go, environment, user, command }) {
   const passed = Object.keys(environment)

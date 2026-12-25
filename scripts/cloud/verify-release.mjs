@@ -83,9 +83,9 @@ function verifyImages(expected, evidence) {
 
 /**
  * The Lambda functions released as zips, by their expectation and evidence key: the Go API, which serves every
- * API path, and the schema initialization.
+ * API path.
  */
-const ZIP_FUNCTIONS = { goApi: 'Go API', schema: 'Schema' }
+const ZIP_FUNCTIONS = { goApi: 'Go API' }
 
 /**
  * Each zip function runs the zip its commit built: the version live names is an arm64 zip on the OS-only runtime

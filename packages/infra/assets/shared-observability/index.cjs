@@ -4,11 +4,9 @@
 const https = require('node:https')
 const {
   CloudWatchLogsClient,
-  CreateLogGroupCommand,
   DescribeLogGroupsCommand,
   PutResourcePolicyCommand,
   PutRetentionPolicyCommand,
-  ResourceAlreadyExistsException,
 } = require('@aws-sdk/client-cloudwatch-logs')
 const {
   XRayClient,
@@ -28,23 +26,29 @@ const {
 
 const SPANS = 'aws/spans'
 const SPANS_RETENTION_DAYS = 90
+/** How long the step waits for X-Ray to create the spans group once it turned Transaction Search on. */
+const SPANS_WAIT_MS = 60_000
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function spans(logs) {
+async function spansGroup(logs) {
   const found = (await logs.send(new DescribeLogGroupsCommand({ logGroupNamePrefix: SPANS }))).logGroups ?? []
-  const existing = found.find((group) => group.logGroupName === SPANS)
-  if (existing) return { created: false, retentionInDays: existing.retentionInDays ?? null }
-  try {
-    await logs.send(new CreateLogGroupCommand({ logGroupName: SPANS }))
-  } catch (error) {
-    // Another deployment created it in between: it is someone else's now and is used as it is.
-    if (error instanceof ResourceAlreadyExistsException) return spans(logs)
-    throw error
+  return found.find((group) => group.logGroupName === SPANS)
+}
+
+/**
+ * The retention of a spans group this installation caused: names under `aws/` are reserved, so X-Ray creates the
+ * group when Transaction Search is turned on, without an expiry. One that has not appeared by `deadline` is
+ * reported as missing, which release verification refuses.
+ */
+async function retainSpans(logs, deadline) {
+  while (!(await spansGroup(logs))) {
+    if (Date.now() >= deadline) return 'missing'
+    await sleep(5000)
   }
   await logs.send(
     new PutRetentionPolicyCommand({ logGroupName: SPANS, retentionInDays: SPANS_RETENTION_DAYS })
   )
-  return { created: true, retentionInDays: SPANS_RETENTION_DAYS }
+  return SPANS_RETENTION_DAYS
 }
 
 async function transactionSearch(xray, logs, { account, region, partition }) {
@@ -103,12 +107,13 @@ async function all(list) {
   return items
 }
 
-async function omni(client, { spaceName, domainName, dataAccessRoleArn, region }, deadline) {
+async function omni(client, { spaceName, domainName, dataAccessRoleArn, account, region }, deadline) {
   const domains = await all((nextToken) => client.send(new ListDomainsCommand({ nextToken })))
   let domain = domains.find((item) => item.region === region)
   let domainCreated = false
   if (!domain) {
-    domain = await client.send(new CreateDomainCommand({ name: domainName, identityProviders: ['IAM'] }))
+    domain = (await client.send(new CreateDomainCommand({ name: domainName, identityProviders: ['IAM'] })))
+      .domain
     domainCreated = true
   }
   const domainId = domain.domainId
@@ -117,31 +122,40 @@ async function omni(client, { spaceName, domainName, dataAccessRoleArn, region }
     deadline
   )
   const spaces = await all((nextToken) => client.send(new ListSpacesCommand({ domainId, nextToken })))
-  let space = spaces.find((item) => item.name === spaceName)
+  // An account has one space per Region, so its existing one is used whatever its name; the domain of an
+  // organization also lists the spaces of other accounts.
+  let space = spaces.find((item) => item.region === region && item.ownerAccountId === account)
   let spaceCreated = false
   if (!space) {
-    space = await client.send(new CreateSpaceCommand({ name: spaceName, domainId, dataAccessRoleArn }))
+    space = (await client.send(new CreateSpaceCommand({ name: spaceName, domainId, dataAccessRoleArn })))
+      .space
     spaceCreated = true
   }
   const spaceId = space.spaceId
   await waitActive(async () => (await client.send(new GetSpaceCommand({ spaceId }))).space?.status, deadline)
-  return { domainId, domainCreated, spaceId, spaceArn: space.spaceArn, spaceCreated }
+  return { domainId, domainCreated, spaceId, spaceName: space.name, spaceArn: space.spaceArn, spaceCreated }
 }
 
 /** Creates what is missing and reports what it found; changes nothing that existed. */
 async function ensure(properties, deadline) {
   const region = process.env.AWS_REGION
   const logs = new CloudWatchLogsClient({ region })
-  const found = await spans(logs)
+  // Read before Transaction Search is turned on: a group that was there is someone else's.
+  const existing = await spansGroup(logs)
   const search = await transactionSearch(new XRayClient({ region }), logs, { ...properties, region })
+  const created = !existing && search.enabled
+  const retention = created
+    ? await retainSpans(logs, Math.min(deadline, Date.now() + SPANS_WAIT_MS))
+    : existing?.retentionInDays
   const space = await omni(new CloudWatchOmniClient({ region }), { ...properties, region }, deadline)
   return {
-    SpansCreated: String(found.created),
-    SpansRetentionInDays: String(found.retentionInDays ?? 'never'),
+    SpansCreated: String(created),
+    SpansRetentionInDays: String(retention ?? (existing ? 'never' : 'missing')),
     TransactionSearchEnabled: String(search.enabled),
     DomainId: space.domainId,
     DomainCreated: String(space.domainCreated),
     SpaceId: space.spaceId,
+    SpaceName: space.spaceName,
     SpaceArn: space.spaceArn ?? '',
     SpaceCreated: String(space.spaceCreated),
   }

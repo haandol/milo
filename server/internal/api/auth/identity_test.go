@@ -19,9 +19,10 @@ import (
 	"github.com/haandol/milo/server/internal/domain"
 	"github.com/haandol/milo/server/internal/jsjson"
 	"github.com/haandol/milo/server/internal/store"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
-// Ported from tests/cognito.test.ts on the local PostgreSQL; each test names the TypeScript case it keeps.
+// Ported from tests/cognito.test.ts on the local DynamoDB; each test names the TypeScript case it keeps.
 
 const (
 	issuer    = "https://cognito-idp.ap-northeast-2.amazonaws.com/ap-northeast-2_TestPool"
@@ -163,13 +164,13 @@ func (h *harness) list(kind store.Kind) []*jsjson.Object {
 
 // identityState is every user, membership, session and user revision.
 func (h *harness) identityState() string {
-	return h.db.Rows("SELECT body FROM documents WHERE kind IN ('users','memberships') ORDER BY kind,id") +
-		h.db.Rows("SELECT hash,user_id,expires_at FROM tokens ORDER BY hash") +
-		h.db.Rows("SELECT id,revision,body FROM revisions WHERE kind='users' ORDER BY id,revision")
+	state := h.db.State()
+	return storetest.Text(storetest.Of(state.Documents, "users")) + storetest.Text(storetest.Of(state.Documents, "memberships")) +
+		storetest.Text(state.Tokens) + storetest.Text(storetest.Of(state.Revisions, "users"))
 }
 
 func (h *harness) tokens() int {
-	return strings.Count(h.db.Rows("SELECT hash FROM tokens"), "hash")
+	return len(h.db.State().Tokens)
 }
 
 func codeOf(err error) domain.Code {
@@ -244,8 +245,8 @@ func TestBeginKeepsVerifierAndNonceSealed(t *testing.T) {
 	if strings.Contains(started.URL, secret.Token) {
 		t.Fatal("verifier leaked")
 	}
-	ordinary := h.db.Rows("SELECT body FROM documents UNION ALL SELECT body FROM revisions")
-	sealed := h.db.Rows("SELECT sealed FROM secrets")
+	ordinary := storetest.Text(append(h.db.State().Documents, h.db.State().Revisions...))
+	sealed := storetest.Text(h.db.State().Secrets)
 	for _, text := range []string{ordinary, sealed} {
 		if strings.Contains(text, secret.Token) || strings.Contains(text, *secret.WebhookSecret) {
 			t.Fatal("PKCE values in plain records")
@@ -316,13 +317,13 @@ func TestCompleteConsumesThenVerifies(t *testing.T) {
 		t.Fatal("form fields and key set request")
 	}
 	public := string(jsjson.MustStringify(session.User))
-	records := h.db.Rows("SELECT body FROM documents UNION ALL SELECT body FROM revisions")
+	records := storetest.Text(append(h.db.State().Documents, h.db.State().Revisions...))
 	for _, value := range []string{h.lastToken, "provider-access-token-sentinel", "provider-refresh-token-sentinel"} {
 		if strings.Contains(public, value) || strings.Contains(records, value) {
 			t.Fatal("provider tokens never recorded")
 		}
 	}
-	if strings.Contains(records, session.Token) || h.db.Rows("SELECT id FROM documents WHERE kind='memberships'") != "null" {
+	if strings.Contains(records, session.Token) || len(storetest.Of(h.db.State().Documents, "memberships")) != 0 {
 		t.Fatal("no session in records, no membership")
 	}
 }
@@ -505,7 +506,7 @@ func TestClaimsGrantNoAuthority(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	memberships := h.db.Rows("SELECT body FROM documents WHERE kind='memberships'")
+	memberships := storetest.Text(storetest.Of(h.db.State().Documents, "memberships"))
 	for key, value := range map[string]any{"sub": "subject-two", "cognito:groups": []any{"admin"}, "operator": true, "role": "admin", "userId": aID, "projectId": "existing-project"} {
 		h.claims.Set(key, value)
 	}
@@ -517,7 +518,7 @@ func TestClaimsGrantNoAuthority(t *testing.T) {
 	if project, _ := b.User.String("projectId"); project != Installation || len(h.list("users")) != 2 {
 		t.Fatal("installation users")
 	}
-	if h.db.Rows("SELECT body FROM documents WHERE kind='memberships'") != memberships {
+	if storetest.Text(storetest.Of(h.db.State().Documents, "memberships")) != memberships {
 		t.Fatal("memberships unchanged")
 	}
 	h.claims.Set("sub", "subject-one")
@@ -775,7 +776,7 @@ func TestFlowFailureRollsTheSecretBack(t *testing.T) {
 	h.store.failPut.Store(true)
 	_, err := h.identity.Begin(context.Background())
 	expectCode(t, err, domain.InternalError)
-	if len(h.list("authFlows")) != 0 || h.db.Rows("SELECT id FROM secrets") != "null" || len(h.provider.Calls()) != 0 {
+	if len(h.list("authFlows")) != 0 || len(h.db.State().Secrets) != 0 || len(h.provider.Calls()) != 0 {
 		t.Fatal("nothing kept")
 	}
 }

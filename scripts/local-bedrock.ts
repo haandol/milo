@@ -339,7 +339,7 @@ export function report(result: Bootstrap): string {
   lines.push('', 'Next:')
   if (!result.written && result.changes.length > 0) lines.push('  Run this command again without --dry-run.')
   lines.push(
-    '  pnpm local:up   # PostgreSQL, the object store, the Code Runtime; copies the current AWS credentials for it',
+    '  pnpm local:up   # DynamoDB Local, the object store, the Code Runtime; copies the current AWS credentials for it',
     '  pnpm dev        # Go API, local Worker and console',
     '  (or pnpm local:app alone: all of these as containers, docs/local.md)',
     '  Open http://127.0.0.1:4311 and sign in with the token in .milo/admin-token.',

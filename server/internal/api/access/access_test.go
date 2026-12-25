@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -18,11 +19,12 @@ import (
 	"github.com/haandol/milo/server/internal/api/httpapp"
 	"github.com/haandol/milo/server/internal/jsjson"
 	"github.com/haandol/milo/server/internal/store"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 // Ported from tests/installation-agent.test.ts (the agent's token, its browser login and its allowlist on the
 // routes Go serves; a route Go does not serve stands for every other route, which the allowlist refuses alike) and
-// from the TypeScript application's request guards and authentication routes, on the local PostgreSQL.
+// from the TypeScript application's request guards and authentication routes, on the local DynamoDB.
 
 const (
 	issuer        = "https://cognito-idp.ap-northeast-1.amazonaws.com/ap-northeast-1_AgentPool"
@@ -192,7 +194,7 @@ var project = jsjson.Obj("name", "Agent project", "provider", "github", "origin"
 // resolves the agent token to the agent, an installation operator, without creating a session
 func TestAgentTokenResolvesTheAgent(t *testing.T) {
 	f := newFixture(t, setup{cognito: true, agent: true})
-	sessions := f.db.Rows("SELECT hash FROM tokens")
+	sessions := storetest.Text(f.db.State().Tokens)
 	response := f.agent("/session", "GET", nil, agentToken(nil), nil)
 	if response.Status != 200 || len(response.Cookies) != 0 {
 		t.Fatal(response.Status, string(response.Body))
@@ -203,14 +205,17 @@ func TestAgentTokenResolvesTheAgent(t *testing.T) {
 			t.Errorf("%s = %v", key, got)
 		}
 	}
-	if f.db.Rows("SELECT hash FROM tokens") != sessions {
+	if storetest.Text(f.db.State().Tokens) != sessions {
 		t.Fatal("no session")
 	}
 	if id, _ := userOf(t, f.agent("/session", "GET", nil, agentToken(nil), nil)).String("id"); id != agentID {
 		t.Fatal("the same user again")
 	}
-	if strings.Count(f.db.Rows("SELECT id FROM documents WHERE kind='users' AND body::jsonb->>'agent'='true'"), agentID) != 1 {
-		t.Fatal("one agent user")
+	agents := slices.DeleteFunc(storetest.Of(f.db.State().Documents, "users"), func(user storetest.Document) bool {
+		return !strings.Contains(user.Body, `"agent":true`)
+	})
+	if len(agents) != 1 || agents[0].ID != agentID {
+		t.Fatalf("agent users = %+v", agents)
 	}
 }
 
@@ -321,9 +326,9 @@ func sessionCookie(result httpapp.Result) bool {
 // creates no Milo session for the agent, while a person still signs in as before
 func TestAgentBrowserLoginMakesNoSession(t *testing.T) {
 	f := newFixture(t, setup{cognito: true, agent: true})
-	tokens := f.db.Rows("SELECT hash FROM tokens")
+	tokens := storetest.Text(f.db.State().Tokens)
 	agent := f.signIn(jsjson.Obj("sub", agentSubject, "email", "installation-agent@milo.invalid"))
-	if agent.Status != 401 || sessionCookie(agent) || f.db.Rows("SELECT hash FROM tokens") != tokens {
+	if agent.Status != 401 || sessionCookie(agent) || storetest.Text(f.db.State().Tokens) != tokens {
 		t.Fatal(agent.Status)
 	}
 	if raw, _ := f.store.Get(context.Background(), "users", agentID); raw != nil {

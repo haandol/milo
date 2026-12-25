@@ -5,8 +5,6 @@ export interface PlatformConfig {
   model: string
   /** The built console (`packages/web/dist`) the installation command publishes; absent when only synthesizing. */
   web?: string
-  /** A local AWS emulator: steps that need services it lacks (CloudWatch Omni) are left out and reported. */
-  emulator?: boolean
 }
 
 export const DEFAULT_NAMESPACE = 'milo'
@@ -68,24 +66,27 @@ export const PRICE_PARAMETERS = {
 /** A price: empty (unset) or a non-negative decimal of up to nine digits, and up to nine after a point. */
 export const PRICE_PATTERN = '^(?:[0-9]{1,9}(?:\\.[0-9]{1,9})?)?$'
 /**
- * The canonical cluster's daily backups (Foundation parameter `BackupRetentionDays`, option
- * `--backup-retention-days`): each recovery point is kept this many days, at least one; 35 unless the operator
- * chose otherwise.
+ * How far back the canonical table's point-in-time recovery reaches (Foundation parameter `BackupRetentionDays`,
+ * option `--backup-retention-days`), in the days Amazon DynamoDB allows; 35 unless the operator chose otherwise.
  */
-export const BACKUP_RETENTION = { parameter: 'BackupRetentionDays', defaultDays: 35, minDays: 1 } as const
+export const BACKUP_RETENTION = {
+  parameter: 'BackupRetentionDays',
+  defaultDays: 35,
+  minDays: 1,
+  maxDays: 35,
+} as const
 /**
- * The Aurora DSQL cluster an operator restored a backup into and adopts as the installation's canonical store
- * (Foundation parameter `CanonicalCluster`, option `--canonical-cluster`), with the endpoint the installation
- * command reads for it (`CanonicalClusterEndpoint`); empty keeps the cluster the installation created. Foundation's
- * output `CanonicalEndpoint` is the endpoint in use, which Platform's `CanonicalEndpoint` parameter carries.
+ * The DynamoDB table an operator restored to a point in time and adopts as the installation's canonical table
+ * (Foundation parameter `CanonicalTable`, option `--canonical-table`); empty keeps the table the installation
+ * created. Foundation's output `CanonicalTableName` is the table in use, which Platform's `CanonicalTable`
+ * parameter carries. `keys` are the table's only key attributes, both strings, the same as `server/internal/store/table`.
  */
-export const CANONICAL_CLUSTER = {
-  parameter: 'CanonicalCluster',
-  endpointParameter: 'CanonicalClusterEndpoint',
-  output: 'CanonicalEndpoint',
-  platformParameter: 'CanonicalEndpoint',
-  pattern: '^([a-z0-9]{26})?$',
-  endpointPattern: '^([a-zA-Z0-9.-]+)?$',
+export const CANONICAL_TABLE = {
+  parameter: 'CanonicalTable',
+  output: 'CanonicalTableName',
+  platformParameter: 'CanonicalTable',
+  pattern: '^([a-zA-Z0-9_.-]{3,255})?$',
+  keys: { partition: 'pk', sort: 'sk' },
 } as const
 export const SESSION_STORAGE_VALUES = ['enabled', 'disabled'] as const
 /** Whether the installation has its installation agent (`InstallationAgent`, option `--agent`). */
@@ -140,13 +141,11 @@ export function platformConfig(context: (key: string) => unknown): PlatformConfi
   if (web !== undefined && (typeof web !== 'string' || !web.startsWith('/'))) {
     throw new Error('milo:web must be the absolute path of the built console')
   }
-  const emulator = context('milo:emulator') === true || context('milo:emulator') === 'true'
   return {
     namespace,
     region,
     model,
     ...(web ? { web } : {}),
-    ...(emulator ? { emulator } : {}),
   }
 }
 

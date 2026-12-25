@@ -141,13 +141,16 @@ var stopEdits = []struct {
 }
 
 // writeStop writes a stop through another server's store, in a transaction of its own, and answers the record
-// as stored.
-func writeStop(other *store.Store, kind store.Kind, id string, edit func(*jsjson.Object, float64), now float64) (string, error) {
+// as stored. between (nil: none) runs in each attempt after the record is read.
+func writeStop(other *store.Store, kind store.Kind, id string, edit func(*jsjson.Object, float64), now float64, between func()) (string, error) {
 	var stored json.RawMessage
 	err := other.Atomic(context.Background(), func(ctx context.Context) error {
 		raw, err := other.Get(ctx, kind, id)
 		if err != nil {
 			return err
+		}
+		if between != nil {
+			between()
 		}
 		value, _ := jsjson.ParseBytes(raw)
 		record := value.(*jsjson.Object)
@@ -168,7 +171,7 @@ func TestAStopBeforeTheAnalysisIsAcceptedRefusesIt(t *testing.T) {
 	for _, stop := range stopEdits {
 		t.Run(stop.name, func(t *testing.T) {
 			r := newCandidateReplay(t, item, nil)
-			stopped, err := writeStop(r.db.Store(), stop.kind, stop.id(item), stop.edit, now)
+			stopped, err := writeStop(r.db.Store(), stop.kind, stop.id(item), stop.edit, now, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -182,10 +185,10 @@ func TestAStopBeforeTheAnalysisIsAcceptedRefusesIt(t *testing.T) {
 	}
 }
 
-// A stop another server writes while an analysis is being accepted is serialized with the acceptance, never
-// interleaved: the acceptance, already writing, records the analysis as the TypeScript service did, and the
-// stop's transaction is tried again on what it wrote and lands on top of it.
-func TestAStopWrittenWhileTheAnalysisIsAcceptedFollowsIt(t *testing.T) {
+// A stop another server commits while an analysis is being accepted is serialized with the acceptance, never
+// interleaved: the acceptance's writes are refused as a whole, it is tried again on the stopped record, and it
+// refuses the analysis as if the stop had come before it.
+func TestAStopCommittedWhileTheAnalysisIsAcceptedRefusesIt(t *testing.T) {
 	item := analysisAcceptance(t)
 	now, _ := item.Number("now")
 	for _, stop := range stopEdits {
@@ -193,23 +196,45 @@ func TestAStopWrittenWhileTheAnalysisIsAcceptedFollowsIt(t *testing.T) {
 			r := newCandidateReplay(t, item, nil)
 			other := r.db.Store()
 			var once sync.Once
-			done := make(chan error, 1)
 			var stopped string
+			var failed error
 			intercepted := &interceptedStore{StateStore: r.store, before: func(context.Context, store.Kind) error {
-				once.Do(func() {
-					go func() {
-						var err error
-						stopped, err = writeStop(other, stop.kind, stop.id(item), stop.edit, now)
-						done <- err
-					}()
-				})
+				once.Do(func() { stopped, failed = writeStop(other, stop.kind, stop.id(item), stop.edit, now, nil) })
 				return nil
 			}}
 			r.ctx, r.results = replayServer(t, item, intercepted)
-			if err := r.call(t, item); err != nil {
-				t.Fatalf("the acceptance failed: %v", err)
+			err := r.call(t, item)
+			if failed != nil {
+				t.Fatalf("the stop failed: %v", failed)
 			}
-			if err := <-done; err != nil {
+			if codeOf(err) != domain.Cancelled {
+				t.Fatalf("got %v, want cancelled", err)
+			}
+			want := byKindAndID(recordedState(at(item, "before")))
+			want[string(stop.kind)][stop.id(item)] = stopped
+			assertRecords(t, r, want)
+		})
+	}
+}
+
+// An analysis accepted while another server is writing a stop is serialized with the stop, never interleaved: the
+// acceptance records the analysis as the TypeScript service did, and the stop's transaction is tried again on what
+// it wrote and lands on top of it.
+func TestAStopWrittenWhileTheAnalysisIsAcceptedFollowsIt(t *testing.T) {
+	item := analysisAcceptance(t)
+	now, _ := item.Number("now")
+	for _, stop := range stopEdits {
+		t.Run(stop.name, func(t *testing.T) {
+			r := newCandidateReplay(t, item, nil)
+			var once sync.Once
+			var accepting error
+			stopped, err := writeStop(r.db.Store(), stop.kind, stop.id(item), stop.edit, now, func() {
+				once.Do(func() { accepting = r.call(t, item) })
+			})
+			if accepting != nil {
+				t.Fatalf("the acceptance failed: %v", accepting)
+			}
+			if err != nil {
 				t.Fatalf("the stop failed: %v", err)
 			}
 			after := byKindAndID(recordedState(at(item, "after")))

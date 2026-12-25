@@ -1,12 +1,12 @@
 package automation
 
 import (
-	"context"
 	"fmt"
 	"testing"
 
 	cstore "github.com/haandol/milo/server/internal/contract/store"
 	"github.com/haandol/milo/server/internal/jsjson"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 // uiTestReportOf is the summary of a UI test report whose candidate failed its UI test.
@@ -18,8 +18,6 @@ func uiTestReportOf() *jsjson.Object {
 // rewriteRuns rewrites, in place, every change run the world's store holds with change.
 func (w *replayWorld) rewriteRuns(change func(run *jsjson.Object) *jsjson.Object) {
 	w.t.Helper()
-	pool := w.db.Pool(1)
-	defer pool.Close()
 	for _, body := range w.records()["runs"] {
 		value, _ := jsjson.Parse(body)
 		run := value.(*jsjson.Object)
@@ -28,15 +26,9 @@ func (w *replayWorld) rewriteRuns(change func(run *jsjson.Object) *jsjson.Object
 		}
 		id, _ := run.String("id")
 		revision, _ := run.Number("revision")
-		rewritten := string(jsjson.MustStringify(change(run.Clone())))
-		for _, statement := range []string{
-			"UPDATE documents SET body=$3 WHERE kind='runs' AND id=$1 AND revision=$2",
-			"UPDATE revisions SET body=$3 WHERE kind='runs' AND id=$1 AND revision=$2",
-		} {
-			if _, err := pool.Exec(context.Background(), statement, id, int64(revision), rewritten); err != nil {
-				w.t.Fatal(err)
-			}
-		}
+		project, _ := run.String("projectId")
+		w.db.Write(storetest.Document{Kind: "runs", ID: id, ProjectID: project, Revision: int64(revision),
+			Body: string(jsjson.MustStringify(change(run.Clone())))})
 	}
 }
 

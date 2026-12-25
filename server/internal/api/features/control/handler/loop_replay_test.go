@@ -36,7 +36,7 @@ import (
 	"github.com/haandol/milo/server/internal/domain/reviewtier"
 	"github.com/haandol/milo/server/internal/jsjson"
 	"github.com/haandol/milo/server/internal/store"
-	"github.com/jackc/pgx/v5"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 // lpFixture is what the TypeScript control loop did when the TypeScript tests drove it: each call with the loop's
@@ -252,21 +252,15 @@ func (w *loopWorld) guard(context.Context) error {
 // lpSeed writes every record of a set at its recorded revision, as its current revision.
 func lpSeed(t *testing.T, db *apitest.Database, set map[string]map[string]string) {
 	t.Helper()
-	pool := db.Pool(1)
-	defer pool.Close()
-	batch := &pgx.Batch{}
+	state := storetest.State{}
 	for kind, bodies := range set {
 		for id, body := range bodies {
 			value, _ := jsjson.Parse(body)
-			batch.Queue("INSERT INTO documents(kind,id,project_id,revision,body) VALUES($1,$2,$3,$4,$5)", kind, id,
-				lpText(value, "projectId"), int64(lpNumber(value, "revision")), body)
-			batch.Queue("INSERT INTO revisions(kind,id,revision,project_id,body) VALUES($1,$2,$3,$4,$5)", kind, id,
-				int64(lpNumber(value, "revision")), lpText(value, "projectId"), body)
+			state.Documents = append(state.Documents, storetest.Document{Kind: kind, ID: id, ProjectID: lpText(value, "projectId"),
+				Revision: int64(lpNumber(value, "revision")), Body: body})
 		}
 	}
-	if err := pool.SendBatch(t.Context(), batch).Close(); err != nil {
-		t.Fatal(err)
-	}
+	db.Seed(state)
 }
 
 // apply writes what a recorded service or port call wrote: its records as they were stored, its audit entries
@@ -275,9 +269,6 @@ func (w *loopWorld) apply(writes []any) {
 	if len(writes) == 0 {
 		return
 	}
-	pool := w.db.Pool(1)
-	defer pool.Close()
-	batch := &pgx.Batch{}
 	var audits []any
 	for _, write := range writes {
 		switch {
@@ -285,18 +276,12 @@ func (w *loopWorld) apply(writes []any) {
 			body := lpRecord(lpAt(write, "record"))
 			value, _ := jsjson.Parse(body)
 			kind, id, projectID, revision := lpText(write, "kind"), lpText(value, "id"), lpText(value, "projectId"), int64(lpNumber(value, "revision"))
-			batch.Queue("INSERT INTO documents(kind,id,project_id,revision,body) VALUES($1,$2,$3,$4,$5) "+
-				"ON CONFLICT (kind,id) DO UPDATE SET body=EXCLUDED.body, revision=EXCLUDED.revision", kind, id, projectID, revision, body)
-			batch.Queue("INSERT INTO revisions(kind,id,revision,project_id,body) VALUES($1,$2,$3,$4,$5) "+
-				"ON CONFLICT (kind,id,revision) DO UPDATE SET body=EXCLUDED.body", kind, id, revision, projectID, body)
+			w.db.Write(storetest.Document{Kind: kind, ID: id, ProjectID: projectID, Revision: revision, Body: body})
 		case lpAt(write, "audit") != nil:
 			audits = append(audits, lpAt(write, "audit"))
 		case lpText(write, "removed") == "memberships":
-			batch.Queue("DELETE FROM documents WHERE kind='memberships' AND id=$1", lpText(write, "id"))
+			w.db.Remove("memberships", lpText(write, "id"))
 		}
-	}
-	if err := pool.SendBatch(context.Background(), batch).Close(); err != nil {
-		w.note("applying recorded writes: %v", err)
 	}
 	if len(audits) == 0 {
 		return

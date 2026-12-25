@@ -193,10 +193,10 @@ describe('canonical data and task isolation', () => {
       )
   })
 
-  it('retains DSQL with deletion protection, versioned private buckets, secrets and immutable repositories, and has no queue', () => {
-    template.hasResourceProperties('AWS::DSQL::Cluster', { DeletionProtectionEnabled: true })
+  it('retains the canonical table with deletion protection, versioned private buckets, secrets and immutable repositories, and has no queue', () => {
+    template.hasResourceProperties('AWS::DynamoDB::Table', { DeletionProtectionEnabled: true })
     for (const type of [
-      'AWS::DSQL::Cluster',
+      'AWS::DynamoDB::Table',
       'AWS::S3::Bucket',
       'AWS::SecretsManager::Secret',
       'AWS::ECR::Repository',
@@ -319,9 +319,9 @@ describe('canonical data and task isolation', () => {
   it('gives only the API and the control steps canonical access, and nothing queue access', () => {
     for (const role of ['ApiRole', 'WorkerRole']) {
       const statements = statementsFor(role)
-      expect(actions(statements)).toContain('dsql:DbConnectAdmin')
+      expect(actions(statements)).toContain('dynamodb:UpdateItem')
       expect(
-        serialized(statements.find((s) => serialized(s.Action).includes('dsql:DbConnect'))!.Resource)
+        serialized(statements.find((s) => serialized(s.Action).includes('dynamodb:'))!.Resource)
       ).toContain('CanonicalStore')
       expect(statements.find((s) => s.Action === 'secretsmanager:GetSecretValue')!.Resource).toEqual({
         Ref: 'DataSecret',
@@ -669,7 +669,7 @@ describe('immutable deployment and parent environment', () => {
       expect(body.Parameters[name], name).toBeUndefined()
     // No retired TypeScript API commit is asked for.
     expect(body.Parameters.ApiSourceCommit).toBeUndefined()
-    for (const name of ['Worker', 'Runtime', 'Configuration', 'GoApi', 'Schema']) {
+    for (const name of ['Worker', 'Runtime', 'Configuration', 'GoApi']) {
       expect(body.Parameters[`${name}SourceCommit`]).toMatchObject({
         Type: 'String',
         AllowedPattern: '^[a-f0-9]{40}$',
@@ -721,7 +721,6 @@ describe('immutable deployment and parent environment', () => {
   it('changes every Lambda configuration before publishing retained versions, including with reused images', () => {
     for (const [name, component] of [
       ['GoApi', 'GoApi'],
-      ['SchemaMigration', 'Schema'],
       ['Dispatcher', 'Worker'],
       ['ConductorStep', 'Worker'],
     ] as const) {
@@ -749,7 +748,7 @@ describe('immutable deployment and parent environment', () => {
   })
 
   it('logs every released function as JSON lines filtered at INFO into its own retained log group', () => {
-    for (const name of ['GoApi', 'SchemaMigration', 'Dispatcher', 'ConductorStep']) {
+    for (const name of ['GoApi', 'Dispatcher', 'ConductorStep']) {
       // The Go commands' slog lines carry the `level` Lambda filters by; the Embedded Metric Format lines carry
       // none and count as INFO, so INFO keeps the alarm metrics, and the system level keeps START and REPORT.
       expect(body.Resources[`${name}Function`]!.Properties.LoggingConfig, name).toEqual({
@@ -807,53 +806,7 @@ describe('immutable deployment and parent environment', () => {
       expect([grant, waits.some((dependency) => dependency.startsWith(grant))]).toEqual([grant, true])
   })
 
-  it('runs the schema initialization from the zip of its own commit with the API identity, invoked through IAM only', () => {
-    for (const name of ['SchemaSourceCommit', 'SchemaCodeSha256'])
-      expect(body.Parameters[name]!.Default, name).toBeUndefined()
-    expect(body.Parameters.SchemaCodeSha256!.AllowedPattern).toBe(
-      body.Parameters.GoApiCodeSha256!.AllowedPattern
-    )
-    const schema = body.Resources.SchemaMigrationFunction!.Properties
-    expect(schema).toMatchObject({
-      FunctionName: 'milo-schema-migration',
-      PackageType: 'Zip',
-      Runtime: 'provided.al2023',
-      Handler: 'bootstrap',
-      Architectures: ['arm64'],
-    })
-    expect(schema.ImageConfig).toBeUndefined()
-    // The builder's bucket, under the key of the schema initialization's own commit.
-    const code = schema.Code as { S3Bucket: unknown; S3Key: unknown }
-    expect(code.S3Bucket).toEqual(
-      (body.Resources.GoApiFunction!.Properties.Code as { S3Bucket: unknown }).S3Bucket
-    )
-    expect(code.S3Key).toEqual({
-      'Fn::Join': ['', ['lambda/schema/', { Ref: 'SchemaSourceCommit' }, '.zip']],
-    })
-    expect(body.Resources.SchemaMigrationVersion!.Properties.CodeSha256).toEqual({ Ref: 'SchemaCodeSha256' })
-    expect(body.Resources.SchemaMigrationAlias!.Properties.FunctionVersion).toEqual({
-      'Fn::GetAtt': ['SchemaMigrationVersion', 'Version'],
-    })
-    // The API's identity and its canonical store, with its own revision.
-    const api = body.Resources.GoApiFunction!.Properties
-    expect(schema.Role).toEqual(api.Role)
-    const variables = (properties: Record<string, unknown>) =>
-      (properties.Environment as { Variables: Record<string, unknown> }).Variables
-    expect(variables(schema).MILO_REVISION).toEqual({ Ref: 'SchemaSourceCommit' })
-    for (const key of [
-      'MILO_ENVIRONMENT',
-      'MILO_AWS_REGION',
-      'MILO_STORE',
-      'MILO_DSQL_ENDPOINT',
-      'MILO_DATA_SECRET_ARN',
-    ])
-      expect([key, variables(schema)[key]]).toEqual([key, variables(api)[key]])
-    // No resource policy lets a service or another account invoke it: only IAM principals of the account.
-    expect(
-      resources('AWS::Lambda::Permission').filter(([, permission]) =>
-        serialized(permission.Properties.FunctionName).includes('SchemaMigration')
-      )
-    ).toEqual([])
+  it('keeps repositories for the two images alone', () => {
     // The retired TypeScript API's repository and its exports are gone; the deployed one is retained.
     expect(resources('AWS::ECR::Repository').map(([id]) => id.replace(/[0-9A-F]{8}$/, ''))).toEqual([
       'WorkerRepository',
@@ -915,7 +868,7 @@ describe('immutable deployment and parent environment', () => {
     const pull = serialized(worker.Properties.RepositoryPolicyText)
     for (const name of ['function:milo-dispatcher', 'function:milo-conductor-step'])
       expect(pull).toContain(name)
-    expect(pull).not.toMatch(/function:milo-(?:api|go-api|schema-migration)\b/)
+    expect(pull).not.toMatch(/function:milo-(?:api|go-api)\b/)
   })
 
   it('uses eight-hour Runtime capacity with idle 60s and lets the default endpoint follow each version', () => {
@@ -1000,12 +953,7 @@ describe('immutable deployment and parent environment', () => {
       )
       return [...refs].some((ref) => ref === 'CodeRuntime' || waitsForRuntime(ref, seen))
     }
-    for (const fn of [
-      'GoApiFunction',
-      'DispatcherFunction',
-      'ConductorStepFunction',
-      'SchemaMigrationFunction',
-    ])
+    for (const fn of ['GoApiFunction', 'DispatcherFunction', 'ConductorStepFunction'])
       expect([fn, waitsForRuntime(fn)]).toEqual([fn, false])
     // Invocation stays scoped to the exact Code Runtime and its default endpoint, for the API and the worker.
     const invocations = resources('AWS::IAM::Policy').filter(([, policy]) =>
@@ -1036,18 +984,12 @@ describe('immutable deployment and parent environment', () => {
     for (const env of [api, worker]) {
       expect(env).toMatchObject({
         MILO_ENVIRONMENT: 'production',
-        MILO_STORE: 'dsql',
         MILO_AWS_REGION: 'us-east-1',
         MILO_DATA_SECRET_ARN: { Ref: 'DataSecret' },
         MILO_RUNTIME_QUALIFIER: 'DEFAULT',
         MILO_RUNTIME_REVISION: { Ref: 'RuntimeSourceCommit' },
       })
-      for (const key of [
-        'MILO_DSQL_ENDPOINT',
-        'MILO_ARTIFACT_BUCKET',
-        'MILO_COGNITO_ISSUER',
-        'MILO_COGNITO_DOMAIN',
-      ])
+      for (const key of ['MILO_TABLE', 'MILO_ARTIFACT_BUCKET', 'MILO_COGNITO_ISSUER', 'MILO_COGNITO_DOMAIN'])
         expect(env[key]).toBeDefined()
       expect(env.MILO_MODEL_SECRET_ARN).toBeUndefined()
       expect(env.MILO_QUEUE_URL).toBeUndefined()
@@ -1566,7 +1508,7 @@ describe('observability through CloudWatch Omni', () => {
       .filter(([, policy]) => serialized(policy.Properties.Roles).includes(`"Ref":"${ensureRole}"`))
       .flatMap(([, policy]) => (policy.Properties.PolicyDocument as Document).Statement)
     expect(actions(ensure).filter((action) => /Delete|Remove|Untag|Disassociate/.test(action))).toEqual([])
-    // It creates the spans group and sets retention only on that group.
+    // It sets retention only on the groups of Transaction Search.
     for (const statement of ensure.filter((s) => actions([s]).includes('logs:PutRetentionPolicy')))
       expect(serialized(statement.Resource)).not.toMatch(/log-group:\*|"\*"/)
     expect(actions(ensure)).toEqual(
@@ -1582,7 +1524,7 @@ describe('observability through CloudWatch Omni', () => {
 
   it('sends the spans of the API, the dispatcher and the conductor step over OTLP only, with the permission it needs', () => {
     // Their spans are Milo's own OTLP spans; no Lambda writes invocation segments of its own.
-    for (const name of ['GoApi', 'Dispatcher', 'ConductorStep', 'SchemaMigration'])
+    for (const name of ['GoApi', 'Dispatcher', 'ConductorStep'])
       expect(body.Resources[`${name}Function`]!.Properties.TracingConfig).toBeUndefined()
     for (const role of ['ApiRole', 'WorkerRole'])
       expect(actions(statementsFor(role))).toEqual(

@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/haandol/milo/server/internal/api/features/delivery/records"
+	deliveryrecords "github.com/haandol/milo/server/internal/api/features/delivery/records"
 	runshandler "github.com/haandol/milo/server/internal/api/features/runs/handler"
 	ticketshandler "github.com/haandol/milo/server/internal/api/features/tickets/handler"
 	runtimeplatform "github.com/haandol/milo/server/internal/api/platform/runtime"
@@ -15,6 +15,7 @@ import (
 	cstore "github.com/haandol/milo/server/internal/contract/store"
 	"github.com/haandol/milo/server/internal/domain"
 	"github.com/haandol/milo/server/internal/jsjson"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 // The cases the recorded calls cannot hold: a test that replaced the runs service's admission, a restart
@@ -231,11 +232,7 @@ func TestFailedCredentialReadRecordsNoRerun(t *testing.T) {
 	item := recordedCase(t, "repairs required CI that still fails after its re-run, from the verified head", "consider")
 	w := newWorld(t, item)
 	w.source = nil
-	pool := w.db.Pool(1)
-	if _, err := pool.Exec(t.Context(), "DELETE FROM secrets"); err != nil {
-		t.Fatal(err)
-	}
-	pool.Close()
+	w.db.RemoveSecrets()
 	if err := w.consider(item); err == nil {
 		t.Fatal("a pass without the credential succeeded")
 	}
@@ -381,14 +378,8 @@ func TestAnUnclearMiloCommitIsNotTakenForAPersonsHead(t *testing.T) {
 	if err := cstore.Validate("operations", jsjson.MustStringify(receipt)); err != nil {
 		t.Fatalf("the receipt is outside the contract: %v", err)
 	}
-	pool := w.db.Pool(1)
-	for _, table := range []string{"documents(kind,id,project_id,revision,body)", "revisions(kind,id,project_id,revision,body)"} {
-		if _, err := pool.Exec(t.Context(), "INSERT INTO "+table+" VALUES('operations',$1,$2,1,$3)", "unclear-repair", project,
-			asJSON(receipt)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	pool.Close()
+	w.db.Seed(storetest.State{Documents: []storetest.Document{{Kind: "operations", ID: "unclear-repair", ProjectID: project, Revision: 1,
+		Body: asJSON(receipt)}}})
 	pull := pullOf(t, at(item, "args", "pull"))
 	pull.Object.Set("publishedHeadSha", "an-earlier-milo-head")
 	pull.Value.PublishedHeadSHA = new(string)

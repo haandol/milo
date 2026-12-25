@@ -968,7 +968,7 @@ func dtProgressing(releasing bool) bool {
 				return true
 			}
 		}
-		// A wait inside the store's driver or pool is a wait for the store.
+		// A wait inside the store, the AWS SDK or its HTTP client is a wait for the store: every other port is a fake.
 		for _, line := range lines[1:] {
 			if strings.HasPrefix(line, "\t") || strings.HasPrefix(line, "created by") {
 				continue
@@ -976,8 +976,10 @@ func dtProgressing(releasing bool) bool {
 			if strings.Contains(line, "runtime.") || strings.Contains(line, "sync.") || strings.Contains(line, "time.") {
 				continue
 			}
-			if strings.Contains(line, "jackc/") {
-				return true
+			for _, waiting := range []string{"net/http.", "github.com/aws/", "milo/server/internal/store."} {
+				if strings.HasPrefix(line, waiting) || strings.Contains(line, "/"+waiting) {
+					return true
+				}
 			}
 			break
 		}

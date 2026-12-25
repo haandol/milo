@@ -5,7 +5,6 @@
  */
 export const LAMBDA_PACKAGES = {
   'go-api': { commit: 'GoApiSourceCommit', codeSha256: 'GoApiCodeSha256' },
-  schema: { commit: 'SchemaSourceCommit', codeSha256: 'SchemaCodeSha256' },
 } as const
 export type LambdaPackage = keyof typeof LAMBDA_PACKAGES
 

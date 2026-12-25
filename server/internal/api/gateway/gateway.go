@@ -19,6 +19,7 @@ import (
 	"errors"
 	"math/big"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/haandol/milo/server/internal/api/httpapp"
@@ -60,8 +61,15 @@ func Failure(status int) httpapp.Result {
 // line is a single header, cookie, path or query value: no NUL or line break.
 func line(value string) bool { return !strings.ContainsAny(value, "\x00\r\n") }
 
+// sameCookies reports whether a Cookie header states exactly the event's cookies, in their order.
+func sameCookies(header string, cookies []string) bool {
+	stated := strings.Split(header, ";")
+	return slices.EqualFunc(stated, cookies, func(a, b string) bool { return strings.TrimSpace(a) == strings.TrimSpace(b) })
+}
+
 // headers reads the event's headers and cookies, refusing duplicate case-folded names, repeated single values
-// and a cookie stated both as a header and as the event's cookies, before any credential is chosen.
+// and a Cookie header that differs from the event's cookies, before any credential is chosen. A Function URL may
+// leave the header it read the cookies from in the event; the same cookies stated twice choose the same credential.
 func headers(event *jsjson.Object) (map[string]string, error) {
 	result := map[string]string{}
 	if input, present := event.Get("headers"); present && input != nil {
@@ -82,7 +90,7 @@ func headers(event *jsjson.Object) (map[string]string, error) {
 	}
 	if input, present := event.Get("cookies"); present && input != nil {
 		list, ok := input.([]any)
-		if _, stated := result["cookie"]; !ok || stated {
+		if !ok {
 			return nil, errUnreadable
 		}
 		var cookies []string
@@ -92,6 +100,9 @@ func headers(event *jsjson.Object) (map[string]string, error) {
 				return nil, errUnreadable
 			}
 			cookies = append(cookies, cookie)
+		}
+		if stated, both := result["cookie"]; both && !sameCookies(stated, cookies) {
+			return nil, errUnreadable
 		}
 		if len(cookies) > 0 {
 			result["cookie"] = strings.Join(cookies, "; ")

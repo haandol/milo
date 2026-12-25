@@ -109,7 +109,7 @@ describe('the Milo CI stack', () => {
       'pnpm verify --report',
     ])
     expect(build.indexOf('pnpm verify')).toBeGreaterThan(build.indexOf('wait "$services"'))
-    expect(build).toContain('docker compose up -d --build --wait postgres objects')
+    expect(build).toContain('docker compose up -d --build --wait dynamodb-test objects')
     // verify runs as an unprivileged user, since the Code Runtime sandbox refuses root.
     expect(build).toContain('runuser -u "$checker" -- env PATH="$PATH" pnpm verify --report')
     // The sandbox tests need bubblewrap on the build host, installed before verify.

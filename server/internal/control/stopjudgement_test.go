@@ -34,7 +34,7 @@ import (
 const sjMachine = "arn:aws:states:ap-northeast-1:000000000000:stateMachine:milo-conductor"
 
 // sjStepSliceMS is how long, in real time, a new conductor's step follows the work. The TypeScript cases' steps
-// follow it for 50 ms, time enough for the TypeScript services to stop it; the Go services over PostgreSQL get
+// follow it for 50 ms, time enough for the TypeScript services to stop it; the Go services over DynamoDB Local get
 // longer. A step that stops the work ends as soon as it did.
 const sjStepSliceMS = 2_000
 
@@ -249,7 +249,7 @@ func (f *sjFixture) allowanceEnd(run *cstore.RunsClass) int64 {
 // settling is a pass's Sleep that moves the clock by what it waits once the work the control loop runs beside the
 // pass settled, as it does long before the wait ends: the TypeScript services' work beside a pass (definition
 // reads, ticket write-back, the gauges) lands within the wait, which only moves their clock; the Go services' takes
-// some real time over PostgreSQL. It lets that work go on for a few seconds of real time at most, and no longer
+// some real time over DynamoDB Local. It lets that work go on for a few seconds of real time at most, and no longer
 // once wake closes.
 func (f *sjFixture) settling() Sleep {
 	return func(_ context.Context, ms float64, wake <-chan struct{}) {
@@ -268,7 +268,7 @@ func (f *sjFixture) settling() Sleep {
 
 // sjLandingLeases are the world's leases, whose controller lease a tick lets go once the work the control loop
 // started beside it landed (for a few seconds of real time at most): the TypeScript services' work beside a tick
-// touches only their in-memory store and lands before the pass goes on, which the Go services' over PostgreSQL does
+// touches only their in-memory store and lands before the pass goes on, which the Go services' over DynamoDB Local does
 // not by itself.
 type sjLandingLeases struct {
 	*fakeLeases
@@ -618,7 +618,7 @@ func (f *sjFixture) busyPass(where string, busy func()) {
 }
 
 // judged lets real time pass until the lost conductor alone no longer follows the run; it never fails itself.
-// The TypeScript case waits up to 500 ms; the Go services over PostgreSQL get longer.
+// The TypeScript case waits up to 500 ms; the Go services over DynamoDB Local get longer.
 func (f *sjFixture) judged() {
 	f.waits()
 	deadline := time.Now().Add(5 * time.Second)

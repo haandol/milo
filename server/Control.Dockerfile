@@ -15,11 +15,11 @@ FROM --platform=linux/arm64 public.ecr.aws/lambda/provided:al2023@sha256:481e3ef
 RUN dnf install -y --nodocs --setopt=install_weak_deps=0 git-core-2.50.1-1.amzn2023.0.1 && dnf clean all
 
 # The local installation's control services, which the development Compose file runs as containers (its `app`
-# profile) on this same base and git: the API, the worker, the schema and bucket preparation, the console's
+# profile) on this same base and git: the API, the worker, the table and bucket preparation, the console's
 # same-origin server and the operator tool, with the built console as the named context `milo-web`. A release
 # never builds this stage: it builds the last one, `control`, which takes nothing from it.
 FROM git AS local
-COPY --from=milo-executables --chmod=0555 api worker schema local-objects local-console operator /opt/milo/bin/
+COPY --from=milo-executables --chmod=0555 api worker local-setup local-console operator /opt/milo/bin/
 COPY --from=milo-web . /opt/milo/web/
 WORKDIR /var/task
 ENTRYPOINT []

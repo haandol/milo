@@ -275,12 +275,7 @@ export interface AlarmTargets {
  * The installation's alarm topic, an optional email subscription to it, and every alarm of `ALARMS`. Alarms are
  * evidence for operators: nothing in Milo reads them, so none starts, stops or gates work.
  */
-export function alarms(
-  stack: cdk.Stack,
-  namespace: string,
-  targets: AlarmTargets,
-  options: { emulator?: boolean } = {}
-) {
+export function alarms(stack: cdk.Stack, namespace: string, targets: AlarmTargets) {
   const { parameter: email, given: subscribed } = optionalEmail(
     stack,
     'AlarmEmail',
@@ -320,8 +315,6 @@ export function alarms(
     },
   }
   for (const [key, rule] of Object.entries(ALARMS) as [string, AlarmRule][]) {
-    // A local emulator has no metric math, so the alarms that need it are left out there and reported.
-    if (options.emulator && rule.expression) continue
     const metric = (measure: AlarmMeasure) => ({ ...sources[measure.source], metricName: measure.metric })
     const [single] = rule.measures
     const watched: Partial<cloudwatch.CfnAlarmProps> = rule.expression

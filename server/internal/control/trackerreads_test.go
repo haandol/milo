@@ -759,7 +759,7 @@ func (b *trBase) advance(runID, conductor string, sliceMS int64) ports.Next {
 
 // trFirstSliceMS is how long, in real time, the first step of work the runner's gate holds follows that work: the
 // TypeScript cases' 50 ms is enough for their in-memory store to start the round, which the Go services' store
-// on PostgreSQL may take longer for; the step ends with the work held by the gate all the same.
+// on DynamoDB Local may take longer for; the step ends with the work held by the gate all the same.
 const trFirstSliceMS = 2_000
 
 // firstStep runs the first conductor step of the run, which starts its round: the runner's gate holds its work,

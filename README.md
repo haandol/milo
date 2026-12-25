@@ -42,7 +42,7 @@ flowchart TB
       Analyze --> Plan --> Build --> Evaluate
       Evaluate -->|"fails"| Build
     end
-    State[("<b>State</b><br/>Aurora DSQL, S3")]
+    State[("<b>State</b><br/>DynamoDB, S3")]
     Bedrock["<b>Amazon Bedrock</b><br/>OpenAI model"]
   end
 

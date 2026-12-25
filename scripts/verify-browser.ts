@@ -10,11 +10,11 @@ try {
 }
 if (process.env.MILO_ENVIRONMENT === 'production')
   throw new Error('Browser verification requires local test services.')
-const databaseUrl = process.env.MILO_TEST_DATABASE_URL ?? 'postgres://milo:milo-local@127.0.0.1:5436/milo'
-if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(databaseUrl).hostname))
-  throw new Error('Browser verification accepts a loopback test database only.')
+const endpoint = process.env.MILO_TEST_DYNAMODB_ENDPOINT ?? 'http://127.0.0.1:8007'
+if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(endpoint).hostname))
+  throw new Error('Browser verification accepts a loopback test DynamoDB only.')
 
-const environment = { ...process.env, MILO_TEST_DATABASE_URL: databaseUrl }
+const environment = { ...process.env, MILO_TEST_DYNAMODB_ENDPOINT: endpoint }
 const args = process.argv.slice(2)
 // MILO_BROWSER_IMAGE runs the same checks in that image (scripts/browser-container.mjs) instead of on the host.
 const image = process.env.MILO_BROWSER_IMAGE

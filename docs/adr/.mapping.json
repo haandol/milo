@@ -166,8 +166,8 @@
       "adrs": [
         {
           "path": "docs/adr/platform/runtime/0001-managed-platform.md",
-          "status": "Accepted (2026-12-08)",
-          "summary": "A harness that can be deployed to any AWS account. It runs the loop without resident processes on Lambda, per-run Step Functions, Scheduler, AgentCore V2, DSQL, S3 and Cognito in one operating region. Shared resources are created when missing, one command installs and updates from a clean commit, and a platform update is rolled back when a key alarm fires. Canonical records are read ignoring unknown fields and written only in the current contract, so they remain readable after a rollback to the immediately previous release; they are backed up daily (35-day retention by default) and restored to a new cluster that is then adopted. Console login uses a password (14 characters or more) and mandatory TOTP in managed login. Control steps judge stalls, and only work sessions call the model."
+          "status": "Accepted (2026-12-25)",
+          "summary": "A harness that can be deployed to any AWS account. It runs the loop without resident processes on Lambda, per-run Step Functions, Scheduler, AgentCore V2, DynamoDB, S3 and Cognito in one operating region. Shared resources are created when missing, one command installs and updates from a clean commit, and a platform update is rolled back when a key alarm fires. Canonical records are read ignoring unknown fields and written only in the current contract, so they remain readable after a rollback to the immediately previous release; the canonical table has point-in-time recovery (35 days by default) and is restored to a new table that is then adopted. Console login uses a password (14 characters or more) and mandatory TOTP in managed login. Control steps judge stalls, and only work sessions call the model."
         }
       ],
       "dependsOn": []

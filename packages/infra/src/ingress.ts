@@ -9,14 +9,14 @@ import { LIVE_QUALIFIER } from './contracts.js'
  * CloudFront is the sole public product origin: static files come from the private web bucket and `/api`, and
  * every path below it, from the API's `live` alias through its IAM-authenticated Function URL, which CloudFront
  * signs with Origin Access Control. Only this distribution may invoke that URL. `webAclArn` is the CloudFront web
- * ACL of the Edge stack, absent on a local emulator, which has no association for it.
+ * ACL of the Edge stack.
  */
 export function ingress(
   stack: cdk.Stack,
   namespace: string,
   web: s3.IBucket,
   api: { resource: lambda.CfnFunction; alias: lambda.CfnAlias },
-  webAclArn: string | undefined
+  webAclArn: string
 ) {
   // The URL of the `live` alias, so a release moves it with the alias. It streams: the Go API answers in the
   // HTTP integration response stream format, which only a response-streaming invocation carries.
@@ -74,7 +74,7 @@ export function ingress(
   const distribution = new cloudfront.Distribution(stack, 'Distribution', {
     defaultRootObject: 'index.html',
     minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
-    ...(webAclArn ? { webAclId: webAclArn } : {}),
+    webAclId: webAclArn,
     defaultBehavior: {
       origin: origins.S3BucketOrigin.withOriginAccessControl(web, { originAccessControl: webAccess }),
       viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,

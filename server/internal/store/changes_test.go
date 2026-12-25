@@ -3,7 +3,8 @@ package store
 import "testing"
 
 func TestChangesRecordTheKindsWrittenThroughTheContext(t *testing.T) {
-	d := newDatabase(t, false)
+	t.Parallel()
+	d := newDatabase(t)
 	s := d.store()
 	ctx, changes := WithChanges(testContext(t))
 	runs := func(kind Kind) bool { return kind == "runs" }

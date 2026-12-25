@@ -1,6 +1,6 @@
 # Console verification scenarios
 
-Each scenario starts from `seed.spec.ts` in a fresh browser context and owns a distinct project. Both `pnpm test:e2e` and `pnpm test:browser` run the real console and the Go API against a fresh schema of the loopback test PostgreSQL database; `pnpm test:e2e` refuses a database that is not on loopback. Source providers and model results are controlled substitutes in both suites. Native execution, provider wire protocols, and live AWS readiness have separate checks.
+Each scenario starts from `seed.spec.ts` in a fresh browser context and owns a distinct project. Both `pnpm test:e2e` and `pnpm test:browser` run the real console and the Go API against a fresh table of the loopback test DynamoDB; `pnpm test:e2e` refuses an endpoint that is not on loopback. Source providers and model results are controlled substitutes in both suites. Native execution, provider wire protocols, and live AWS readiness have separate checks.
 
 ## Project preparation
 

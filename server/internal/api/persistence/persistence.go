@@ -1,10 +1,11 @@
 // Package persistence reads the canonical store's settings from a component's environment, as the TypeScript
-// server's persistence does: the environment (production or development), the Region, the store mode, the data
-// key and the database to reach. The API and the schema initialization share it.
+// server's persistence does: the environment (production or development), the Region, the canonical
+// table and the data key.
 //
-// MILO_ENVIRONMENT is production, development or unset (development). Production requires MILO_STORE=dsql,
-// reaches MILO_DSQL_ENDPOINT and reads the data key from the MILO_DATA_SECRET_ARN secret with the function's
-// credentials; elsewhere the store is MILO_DATABASE_URL (the local PostgreSQL by default) and the data key is
+// MILO_ENVIRONMENT is production, development or unset (development). Production requires MILO_TABLE, the canonical
+// DynamoDB table's name, and reads the data key from the MILO_DATA_SECRET_ARN secret, both with the function's
+// credentials; elsewhere the table is MILO_TABLE (milo-local by default) of the DynamoDB at MILO_DYNAMODB_ENDPOINT
+// (the one pnpm local:up starts by default), which takes any credentials, and the data key is
 // MILO_ENCRYPTION_KEY, the file MILO_ENCRYPTION_KEY_FILE names, or data-key in the data directory
 // (MILO_DATA_DIR, .milo under the repository root by default). Missing or invalid settings are not ready.
 //
@@ -25,6 +26,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 
 	"github.com/haandol/milo/server/internal/api/platform/storage"
@@ -32,10 +34,14 @@ import (
 	cstore "github.com/haandol/milo/server/internal/contract/store"
 	"github.com/haandol/milo/server/internal/domain"
 	"github.com/haandol/milo/server/internal/store"
+	"github.com/haandol/milo/server/internal/store/table"
 )
 
-// LocalDatabaseURL is the PostgreSQL pnpm local:up starts.
-const LocalDatabaseURL = "postgres://milo:milo-local@127.0.0.1:5436/milo"
+// LocalEndpoint is the development DynamoDB pnpm local:up starts, and LocalTable the canonical table pnpm local:up makes in it.
+const (
+	LocalEndpoint = "http://127.0.0.1:8006"
+	LocalTable    = "milo-local"
+)
 
 // Lookup reads one environment variable, as os.LookupEnv does.
 type Lookup func(string) (string, bool)
@@ -92,7 +98,7 @@ func load(ctx context.Context, lookup Lookup, read readSecret) (*Settings, error
 	}
 	production := environment == "production"
 	region := lookup.Get("MILO_AWS_REGION", lookup.Get("AWS_REGION", "us-east-1"))
-	if production && lookup.Get("MILO_STORE", "") != "dsql" {
+	if production && strings.TrimSpace(lookup.Get("MILO_TABLE", "")) == "" {
 		return nil, notReady()
 	}
 	dataDirectory := lookup.Get("MILO_DATA_DIR", ".milo")
@@ -114,7 +120,9 @@ func load(ctx context.Context, lookup Lookup, read readSecret) (*Settings, error
 			return nil, err
 		}
 		settings.Store = store.Options{
-			Mode: store.ModePostgres, URL: lookup.Get("MILO_DATABASE_URL", LocalDatabaseURL), EncryptionKey: key,
+			Table:         lookup.Get("MILO_TABLE", LocalTable),
+			Client:        table.LocalClient(lookup.Get("MILO_DYNAMODB_ENDPOINT", LocalEndpoint), region),
+			EncryptionKey: key,
 		}
 		return settings, nil
 	}
@@ -136,9 +144,27 @@ func load(ctx context.Context, lookup Lookup, read readSecret) (*Settings, error
 		return nil, notReady()
 	}
 	settings.Store = store.Options{
-		Mode: store.ModeDSQL, Endpoint: lookup.Get("MILO_DSQL_ENDPOINT", ""), Region: region, EncryptionKey: key,
+		Table: lookup.Get("MILO_TABLE", ""), Client: dynamodb.NewFromConfig(settings.AWS), EncryptionKey: key,
 	}
 	return settings, nil
+}
+
+// InitializeLocal prepares the development stores: it creates the canonical table and the artifacts bucket, with
+// versioning, keeping what exists. An installation's are made by its deployment, so it refuses production.
+func InitializeLocal(ctx context.Context, settings *Settings) error {
+	client, local := settings.Store.Client.(*dynamodb.Client)
+	if settings.Production || !local {
+		return errors.New("production resources must be configured through the reviewed infrastructure")
+	}
+	if err := table.Create(ctx, client, settings.Store.Table); err != nil {
+		return err
+	}
+	canonical, artifacts, err := Open(ctx, settings)
+	if err != nil {
+		return err
+	}
+	defer canonical.Close()
+	return artifacts.InitializeLocal(ctx)
 }
 
 // Open opens the settings' artifacts bucket and the canonical store, whose large bodies the bucket holds.
@@ -151,7 +177,7 @@ func Open(ctx context.Context, settings *Settings) (*store.Store, *storage.Artif
 	options.Blobs = artifacts
 	// Every record is read as this release's contract knows it and written only as the contract accepts it.
 	options.Records = cstore.Records
-	canonical, err := store.New(ctx, options)
+	canonical, err := store.New(options)
 	if err != nil {
 		return nil, nil, err
 	}

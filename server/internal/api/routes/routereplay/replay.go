@@ -1,4 +1,4 @@
-// Package routereplay sends the Go application, on a real local PostgreSQL store, the HTTP requests the
+// Package routereplay sends the Go application, on a real local DynamoDB store, the HTTP requests the
 // TypeScript tests sent the TypeScript application, as the recorder wrote them (routes/testdata/record-http.ts):
 // each request starts from the records, session tokens, project secrets and registered values the TypeScript
 // request started from, with the clock standing where it stood and a source provider that answers as the
@@ -43,7 +43,7 @@ import (
 	"github.com/haandol/milo/server/internal/domain/reviewtier"
 	"github.com/haandol/milo/server/internal/jsjson"
 	"github.com/haandol/milo/server/internal/store"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
 // Kinds are the kinds the recorder lists before and after each request.
@@ -290,10 +290,8 @@ func Replay(t *testing.T, f *Fixture, keep func(Case) bool, skip Skip) {
 			t.Parallel()
 			db := apitest.NewDatabase(t)
 			s := db.Store()
-			pool := db.Pool(2)
-			t.Cleanup(pool.Close)
 			for index, c := range groups[name] {
-				t.Run(fmt.Sprintf("%d %s", index, c.Route), func(t *testing.T) { replayOne(t, f, c, s, pool) })
+				t.Run(fmt.Sprintf("%d %s", index, c.Route), func(t *testing.T) { replayOne(t, f, c, s, db) })
 			}
 		})
 	}
@@ -315,15 +313,11 @@ func StateRecords(t testing.TB, f *Fixture, index int) map[string]map[string]str
 
 // reset empties the store and writes the record set into it as it stands, each record at its revision, with the
 // session tokens, secrets and registered values the request started with.
-func reset(t *testing.T, f *Fixture, c Case, s *store.Store, pool *pgxpool.Pool) {
+func reset(t *testing.T, f *Fixture, c Case, s *store.Store, db *apitest.Database) {
 	t.Helper()
 	ctx := t.Context()
-	if _, err := pool.Exec(ctx, "TRUNCATE documents, revisions, audit, secrets, tokens"); err != nil {
-		t.Fatal(err)
-	}
 	settles := settledNotApplied(t, c)
-	batch := []string{}
-	arguments := []any{}
+	state := storetest.State{}
 	for kind, items := range f.States[c.Before] {
 		for _, item := range items {
 			r := f.record(t, item)
@@ -331,49 +325,31 @@ func reset(t *testing.T, f *Fixture, c Case, s *store.Store, pool *pgxpool.Pool)
 			if kind == "operations" && r.id == settles {
 				text = agedReceipt(t, text, c.Now)
 			}
-			n := len(arguments)
-			batch = append(batch, fmt.Sprintf("($%d,$%d,$%d,$%d,$%d)", n+1, n+2, n+3, n+4, n+5))
-			arguments = append(arguments, kind, r.id, r.projectID, r.revision, text)
+			state.Documents = append(state.Documents, storetest.Document{Kind: kind, ID: r.id, ProjectID: r.projectID, Revision: r.revision, Body: text})
 		}
-	}
-	for len(batch) > 0 {
-		size := min(len(batch), 1000)
-		values := strings.Join(rebased(batch[:size]), ",")
-		part := arguments[:size*5]
-		if _, err := pool.Exec(ctx, "INSERT INTO documents(kind,id,project_id,revision,body) VALUES "+values, part...); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := pool.Exec(ctx, "INSERT INTO revisions(kind,id,project_id,revision,body) VALUES "+values, part...); err != nil {
-			t.Fatal(err)
-		}
-		batch, arguments = batch[size:], arguments[size*5:]
 	}
 	for _, entry := range c.History {
-		if _, err := pool.Exec(ctx, "INSERT INTO audit(sequence,project_id,actor_id,action,target_id,at) VALUES($1,$2,$3,$4,$5,$6)",
-			int64(entry.Sequence), entry.ProjectID, entry.ActorID, entry.Action, entry.TargetID, int64(entry.At)); err != nil {
-			t.Fatal(err)
-		}
+		state.Audit = append(state.Audit, storetest.Audit{Sequence: int64(entry.Sequence), ProjectID: entry.ProjectID,
+			ActorID: entry.ActorID, Action: entry.Action, TargetID: entry.TargetID, At: int64(entry.At)})
 	}
 	if c.Revisions != nil {
 		for _, raw := range c.Revisions.Records {
 			object := Object(t, raw)
 			id, _ := object.String("id")
 			revision, _ := object.Number("revision")
-			if _, err := pool.Exec(ctx, "INSERT INTO revisions(kind,id,project_id,revision,body) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
-				c.Revisions.Kind, id, c.Revisions.ProjectID, int64(revision), string(jsjson.MustStringify(object))); err != nil {
-				t.Fatal(err)
-			}
+			state.Revisions = append(state.Revisions, storetest.Document{Kind: c.Revisions.Kind, ID: id,
+				ProjectID: c.Revisions.ProjectID, Revision: int64(revision), Body: string(jsjson.MustStringify(object))})
 		}
 	}
 	for _, token := range c.Tokens {
-		var expires any
+		var expires *int64
 		if token.ExpiresAt != nil {
-			expires = int64(*token.ExpiresAt)
+			at := int64(*token.ExpiresAt)
+			expires = &at
 		}
-		if _, err := pool.Exec(ctx, "INSERT INTO tokens(hash,user_id,expires_at) VALUES($1,$2,$3)", token.Hash, token.UserID, expires); err != nil {
-			t.Fatal(err)
-		}
+		state.Tokens = append(state.Tokens, storetest.Token{Hash: token.Hash, UserID: token.UserID, ExpiresAt: expires})
 	}
+	db.Replace(state)
 	if err := s.Atomic(ctx, func(ctx context.Context) error {
 		for _, secret := range c.Secrets {
 			if err := s.SaveSecret(ctx, secret.ProjectID, secret.ID, secret.Credential); err != nil {
@@ -415,7 +391,6 @@ func agedReceipt(t *testing.T, text string, now float64) string {
 	return string(jsjson.MustStringify(receipt.Set("updatedAt", now-ports.StoppedAdmissionMS)))
 }
 
-// rebased numbers the placeholders of value tuples from $1 again.
 func rebased(tuples []string) []string {
 	out := make([]string, len(tuples))
 	for i := range tuples {
@@ -478,8 +453,8 @@ func Request(c Case) *httpapp.Request {
 	return &httpapp.Request{Method: c.Request.Method, URL: httpapp.InjectTarget(c.Request.URL), Header: headers, Body: body}
 }
 
-func replayOne(t *testing.T, f *Fixture, c Case, s *store.Store, pool *pgxpool.Pool) {
-	reset(t, f, c, s, pool)
+func replayOne(t *testing.T, f *Fixture, c Case, s *store.Store, db *apitest.Database) {
+	reset(t, f, c, s, db)
 	w := Start(t, c, s)
 	// The services close after the comparison (Start's cleanup): what closing does, such as the runs service's
 	// shutdown work, is no part of the request.

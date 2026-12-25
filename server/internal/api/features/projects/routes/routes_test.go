@@ -244,10 +244,6 @@ func TestTheStateNamesEveryMemberByItsUser(t *testing.T) {
 	if len(names) != 3 || names["admin"] != "Test operator" || names["carol"] != "carol" || names["bob"] != "bob" {
 		t.Fatalf("names %v", names)
 	}
-	pool := f.DB.Pool(1)
-	defer pool.Close()
-	if _, err := pool.Exec(context.Background(), "DELETE FROM documents WHERE kind='users' AND id='bob'"); err != nil {
-		t.Fatal(err)
-	}
+	f.DB.Remove("users", "bob")
 	f.Call("/projects/"+id+"/state", "GET", nil, "").Expect(404, "not_found")
 }

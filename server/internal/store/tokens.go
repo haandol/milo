@@ -4,9 +4,9 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/jackc/pgx/v5"
-
+	"github.com/haandol/milo/server/internal/domain"
 	"github.com/haandol/milo/server/internal/jsjson"
+	"github.com/haandol/milo/server/internal/store/table"
 )
 
 // maxTokenLength is the longest token, in UTF-16 code units, the store looks up.
@@ -18,8 +18,21 @@ func tokenHash(token string) string { return sha256Hex([]byte(token)) }
 // without end when nil; it needs a transaction. The token becomes a redacted value.
 func (s *Store) AddToken(ctx context.Context, token, userID string, expiresAt *int64) error {
 	s.RegisterSensitiveValue(token)
-	_, err := s.write(ctx, "INSERT INTO tokens(hash,user_id,expires_at) VALUES($1,$2,$3)", tokenHash(token), userID, expiresAt)
-	return err
+	if _, err := s.requireTransaction(ctx); err != nil {
+		return err
+	}
+	recorded, err := s.TokenExists(ctx, token)
+	if err != nil {
+		return err
+	}
+	if recorded {
+		return fail(domain.Conflict)
+	}
+	session := item{table.User: table.Text(userID)}
+	if expiresAt != nil {
+		session[table.ExpiresAt] = table.Number(*expiresAt)
+	}
+	return s.put(ctx, table.TokenKey(tokenHash(token)), session)
 }
 
 // Authenticate returns the enabled user a token unexpired at now belongs to, or nil.
@@ -27,20 +40,11 @@ func (s *Store) Authenticate(ctx context.Context, token string, now int64) (json
 	if token == "" || jsjson.DecodedLength(token) > maxTokenLength {
 		return nil, nil
 	}
-	var users []string
-	if err := s.rows(ctx, "SELECT user_id FROM tokens WHERE hash=$1 AND (expires_at IS NULL OR expires_at>$2)",
-		[]any{tokenHash(token), now}, func(rows pgx.Rows) error {
-			var user string
-			err := rows.Scan(&user)
-			users = append(users, user)
-			return err
-		}); err != nil {
+	session, err := s.get(ctx, table.TokenKey(tokenHash(token)))
+	if err != nil || session == nil || session.Has(table.ExpiresAt) && session.Number(table.ExpiresAt) <= now {
 		return nil, err
 	}
-	if len(users) == 0 {
-		return nil, nil
-	}
-	user, err := s.Get(ctx, "users", users[0])
+	user, err := s.Get(ctx, "users", session.Text(table.User))
 	if err != nil {
 		return nil, err
 	}
@@ -54,17 +58,12 @@ func (s *Store) Authenticate(ctx context.Context, token string, now int64) (json
 // RevokeToken removes a token in its own transaction (or the caller's).
 func (s *Store) RevokeToken(ctx context.Context, token string) error {
 	return s.Atomic(ctx, func(ctx context.Context) error {
-		_, err := s.write(ctx, "DELETE FROM tokens WHERE hash=$1", tokenHash(token))
-		return err
+		return s.remove(ctx, table.TokenKey(tokenHash(token)))
 	})
 }
 
 // TokenExists reports whether the token is recorded, expired or not.
 func (s *Store) TokenExists(ctx context.Context, token string) (bool, error) {
-	count := 0
-	err := s.rows(ctx, "SELECT hash FROM tokens WHERE hash=$1", []any{tokenHash(token)}, func(pgx.Rows) error {
-		count++
-		return nil
-	})
-	return count == 1, err
+	session, err := s.get(ctx, table.TokenKey(tokenHash(token)))
+	return session != nil, err
 }

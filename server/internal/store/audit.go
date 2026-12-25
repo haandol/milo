@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/haandol/milo/server/internal/domain"
-	"github.com/jackc/pgx/v5"
+	"github.com/haandol/milo/server/internal/store/table"
 )
 
 // maxSafeInteger is the largest integer a JavaScript number holds exactly; TypeScript readers of the audit
@@ -26,37 +26,30 @@ func (s *Store) Audit(ctx context.Context, projectID, actorID, action, targetID 
 	if err != nil {
 		return err
 	}
-	state.auditMu.Lock()
-	defer state.auditMu.Unlock()
-	if !state.auditLoaded {
-		var maximum int64
-		if err := s.rows(ctx, "SELECT COALESCE(MAX(sequence),0) AS maximum FROM audit", nil,
-			func(rows pgx.Rows) error { return rows.Scan(&maximum) }); err != nil {
-			return err
-		}
-		state.auditSequence, state.auditLoaded = maximum, true
-	}
-	state.auditSequence++
-	if state.auditSequence > maxSafeInteger {
+	state.mu.Lock()
+	state.sequence++
+	sequence := state.sequence
+	state.mu.Unlock()
+	if sequence > maxSafeInteger {
 		return fail(domain.NotReady)
 	}
-	_, err = s.write(ctx, "INSERT INTO audit(sequence,project_id,actor_id,action,target_id,at) VALUES($1,$2,$3,$4,$5,$6)",
-		state.auditSequence, projectID, actorID, action, targetID, at)
-	return err
+	return s.put(ctx, table.AuditKey(projectID, sequence), item{
+		table.Sequence: table.Number(sequence), table.Actor: table.Text(actorID), table.Action: table.Text(action), table.Target: table.Text(targetID),
+		table.At: table.Number(at),
+	})
 }
 
-func (s *Store) entries(ctx context.Context, sql string, arguments ...any) ([]AuditEntry, error) {
-	entries := []AuditEntry{}
-	err := s.rows(ctx, sql, arguments, func(rows pgx.Rows) error {
-		var entry AuditEntry
-		if err := rows.Scan(&entry.Sequence, &entry.ActorID, &entry.Action, &entry.TargetID, &entry.At); err != nil {
-			return err
-		}
-		entries = append(entries, entry)
-		return nil
-	})
+func (s *Store) entries(ctx context.Context, q selection) ([]AuditEntry, error) {
+	found, err := s.query(ctx, q)
 	if err != nil {
 		return nil, err
+	}
+	entries := make([]AuditEntry, len(found))
+	for i, entry := range found {
+		entries[i] = AuditEntry{
+			Sequence: entry.Number(table.Sequence), ActorID: entry.Text(table.Actor), Action: entry.Text(table.Action),
+			TargetID: entry.Text(table.Target), At: entry.Number(table.At),
+		}
 	}
 	return entries, nil
 }
@@ -67,9 +60,7 @@ func (s *Store) History(ctx context.Context, projectID string, after int64, limi
 	if after < 0 || limit <= 0 || limit > PageSize {
 		return nil, fail(domain.InvalidInput)
 	}
-	return s.entries(ctx,
-		"SELECT sequence,actor_id,action,target_id,at FROM audit WHERE project_id=$1 AND sequence>$2 ORDER BY sequence LIMIT $3",
-		projectID, after, limit)
+	return s.entries(ctx, selection{partition: table.AuditPartition(projectID), after: table.Ordered(after), limit: limit})
 }
 
 // RecentHistory returns the project's latest audit entries, up to limit (1 to PageSize), newest first.
@@ -77,7 +68,5 @@ func (s *Store) RecentHistory(ctx context.Context, projectID string, limit int) 
 	if limit <= 0 || limit > PageSize {
 		return nil, fail(domain.InvalidInput)
 	}
-	return s.entries(ctx,
-		"SELECT sequence,actor_id,action,target_id,at FROM audit WHERE project_id=$1 ORDER BY sequence DESC LIMIT $2",
-		projectID, limit)
+	return s.entries(ctx, selection{partition: table.AuditPartition(projectID), descending: true, limit: limit})
 }

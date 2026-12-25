@@ -23,11 +23,10 @@ playwright-report/
 /server/conductor-step
 /server/contract-check
 /server/dispatcher
-/server/local-objects
+/server/local-setup
 /server/operator
 /server/runtime
 /server/runtime-development
 /server/runtime-verify
 /server/runtime-worker
-/server/schema
 /server/worker

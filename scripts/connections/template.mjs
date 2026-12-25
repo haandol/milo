@@ -1,0 +1,179 @@
+// The changes the connection test makes to its own copy of the synthesized templates, each for something AWS
+// Emulator does not do as AWS does. The templates an installation deploys are never changed for the emulator, and
+// everything not listed here is deployed as synthesized.
+import { requireValue } from '../cloud/common.mjs'
+import { FUNCTION_URL, forwarding } from './functions.mjs'
+
+/** Milo's Go functions by logical ID: the executable each runs and whether it answers a stream. */
+export const GO_FUNCTIONS = {
+  GoApiFunction: { command: 'api', streaming: true },
+  DispatcherFunction: { command: 'dispatcher', streaming: false },
+  ConductorStepFunction: { command: 'conductor-step', streaming: false },
+}
+const FUNCTION_URL_STEP = 'ConnectionsFunctionUrl'
+
+const ofType = (template, type) =>
+  Object.entries(template.Resources).filter(([, resource]) => resource.Type === type)
+
+/** A template parameter's default as the number CloudFormation would convert its reference to. */
+function numberOf(template, value) {
+  return value?.Ref ? Number(template.Parameters[value.Ref].Default) : value
+}
+
+/**
+ * Every change with its reason, which the command prints. `apply` changes the template in place and answers how
+ * many places it changed, so that one that no longer finds its place is noticed (see `adjust`).
+ */
+export const ADJUSTMENTS = [
+  {
+    stack: 'foundation',
+    what: 'the recovery period of the canonical table is written as a number',
+    why: "the emulator's CloudFormation does not convert a Number parameter to the table's integer property",
+    apply(template) {
+      const tables = ofType(template, 'AWS::DynamoDB::Table')
+      for (const [, { Properties }] of tables) {
+        const recovery = Properties.PointInTimeRecoverySpecification
+        recovery.RecoveryPeriodInDays = numberOf(template, recovery.RecoveryPeriodInDays)
+      }
+      return tables.length
+    },
+  },
+  ...['foundation', 'platform'].map((stack) => ({
+    stack,
+    what: `the ${stack} deployment steps run with AWS_LAMBDA_NODEJS_NO_GLOBAL_AWSLAMBDA`,
+    why: "the AWS SDK adds to the global awslambda object, which the emulator's Node.js does not let it extend",
+    apply(template) {
+      const steps = ofType(template, 'AWS::Lambda::Function').filter(([, { Properties }]) =>
+        /^nodejs/.test(Properties.Runtime ?? '')
+      )
+      for (const [, { Properties }] of steps) {
+        Properties.Environment ??= {}
+        Properties.Environment.Variables = {
+          ...Properties.Environment.Variables,
+          AWS_LAMBDA_NODEJS_NO_GLOBAL_AWSLAMBDA: '1',
+        }
+      }
+      return steps.length
+    },
+  })),
+  {
+    stack: 'edge',
+    what: 'the web ACL only counts requests to a loopback host',
+    why: "the emulator's distribution is at 127.0.0.1, which the managed rule Host_localhost_HEADER blocks",
+    apply(template) {
+      const groups = ofType(template, 'AWS::WAFv2::WebACL')
+        .flatMap(([, { Properties }]) => Properties.Rules)
+        .map((rule) => rule.Statement.ManagedRuleGroupStatement)
+        .filter((group) => group.Name === 'AWSManagedRulesKnownBadInputsRuleSet')
+      for (const group of groups)
+        group.RuleActionOverrides = [
+          ...(group.RuleActionOverrides ?? []),
+          { Name: 'Host_localhost_HEADER', ActionToUse: { Count: {} } },
+        ]
+      return groups.length
+    },
+  },
+  {
+    stack: 'platform',
+    what: 'the user pool does not require an authenticator app',
+    why: "the emulator's CloudFormation refuses MFA without SMS, which AWS accepts for authenticator apps",
+    apply(template) {
+      const pools = ofType(template, 'AWS::Cognito::UserPool').filter(
+        ([, { Properties }]) => Properties.EnabledMfas
+      )
+      for (const [, { Properties }] of pools) {
+        delete Properties.MfaConfiguration
+        delete Properties.EnabledMfas
+      }
+      return pools.length
+    },
+  },
+  {
+    stack: 'platform',
+    what: "the Go functions pass each event to Milo's executable, which runs beside the emulator with the function's environment and role",
+    why: 'the emulator runs only Node.js and Python functions, neither provided.al2023 nor container images',
+    apply(template) {
+      for (const [id, { streaming }] of Object.entries(GO_FUNCTIONS)) {
+        const properties = template.Resources[id]?.Properties
+        requireValue(properties, `The Platform template has no ${id}`)
+        delete properties.PackageType
+        delete properties.ImageConfig
+        properties.Runtime = 'nodejs22.x'
+        properties.Handler = 'index.handler'
+        properties.Code = { ZipFile: forwarding(streaming) }
+      }
+      for (const [, { Properties }] of ofType(template, 'AWS::Lambda::Version')) delete Properties.CodeSha256
+      return Object.keys(GO_FUNCTIONS).length
+    },
+  },
+  {
+    stack: 'platform',
+    what: "the API's Function URL is created through the Lambda API",
+    why: "the emulator's CloudFormation reports a Function URL as created without creating it",
+    apply(template) {
+      const urls = ofType(template, 'AWS::Lambda::Url')
+      if (!urls.length) return 0
+      template.Resources[`${FUNCTION_URL_STEP}Role`] = {
+        Type: 'AWS::IAM::Role',
+        Properties: {
+          AssumeRolePolicyDocument: {
+            Version: '2012-10-17',
+            Statement: [
+              { Effect: 'Allow', Principal: { Service: 'lambda.amazonaws.com' }, Action: 'sts:AssumeRole' },
+            ],
+          },
+          Policies: [
+            {
+              PolicyName: 'CreateFunctionUrl',
+              PolicyDocument: {
+                Version: '2012-10-17',
+                Statement: [{ Effect: 'Allow', Action: 'lambda:CreateFunctionUrlConfig', Resource: '*' }],
+              },
+            },
+          ],
+        },
+      }
+      template.Resources[`${FUNCTION_URL_STEP}Function`] = {
+        Type: 'AWS::Lambda::Function',
+        Properties: {
+          Runtime: 'nodejs22.x',
+          Handler: 'index.handler',
+          Timeout: 60,
+          Role: { 'Fn::GetAtt': [`${FUNCTION_URL_STEP}Role`, 'Arn'] },
+          Environment: { Variables: { AWS_LAMBDA_NODEJS_NO_GLOBAL_AWSLAMBDA: '1' } },
+          Code: { ZipFile: FUNCTION_URL },
+        },
+      }
+      for (const [, url] of urls) {
+        url.Type = 'Custom::ConnectionsFunctionUrl'
+        url.Properties = {
+          ServiceToken: { 'Fn::GetAtt': [`${FUNCTION_URL_STEP}Function`, 'Arn'] },
+          ...url.Properties,
+        }
+      }
+      return urls.length
+    },
+  },
+  {
+    stack: 'platform',
+    what: "CloudFront's invoke permission does not say that it holds only through the Function URL",
+    why: 'the emulator does not apply InvokedViaFunctionUrl',
+    apply(template) {
+      const permissions = ofType(template, 'AWS::Lambda::Permission').filter(
+        ([, { Properties }]) => 'InvokedViaFunctionUrl' in Properties
+      )
+      for (const [, { Properties }] of permissions) delete Properties.InvokedViaFunctionUrl
+      return permissions.length
+    },
+  },
+]
+
+/** Apply every adjustment of one stack to its template, in place; one that finds nothing to change is an error. */
+export function adjust(stack, template) {
+  for (const adjustment of ADJUSTMENTS.filter((one) => one.stack === stack))
+    requireValue(
+      adjustment.apply(template) > 0,
+      `The ${stack} template has nothing left to adjust for: ${adjustment.what}. Remove the adjustment.`
+    )
+  return template
+}

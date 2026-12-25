@@ -29,7 +29,7 @@ import (
 )
 
 // This file is the shared test world of the control plane's tests: the composed Go services over a store of the
-// test's own on the local PostgreSQL (apitest), a test clock, and fakes of the external ports — the lease store a
+// test's own on the local DynamoDB (apitest), a test clock, and fakes of the external ports — the lease store a
 // pass holds its leases in, the conductors, the trackers, the runner and the source provider — modelled on the
 // TypeScript tests' fixtures.
 
@@ -874,7 +874,7 @@ type world struct {
 }
 
 // newWorld composes the services over an empty store of the test's own; seed it with a recorded state (see
-// recorded_test.go) or with put. Without a reachable local PostgreSQL the test is skipped.
+// recorded_test.go) or with put. Without a reachable local DynamoDB the test is skipped.
 func newWorld(t *testing.T, options worldOptions) *world {
 	t.Helper()
 	database := apitest.NewDatabase(t)

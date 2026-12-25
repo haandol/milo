@@ -266,7 +266,7 @@ func internal(names ...string) []string {
 }
 
 // ioImports is what a pure rule never imports: the process, files, the network, a database, logging and AWS.
-var ioImports = []string{"os", "net", "database/sql", "syscall", "log", "plugin", "github.com/aws", "github.com/jackc"}
+var ioImports = []string{"os", "net", "database/sql", "syscall", "log", "plugin", "github.com/aws"}
 
 var featureDomain = regexp.MustCompile(`^` + regexp.QuoteMeta(module) + `/internal/api/features/[^/]+/domain(?:/|$)`)
 

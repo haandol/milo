@@ -10,11 +10,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
+
 	"github.com/haandol/milo/server/internal/domain"
-	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/haandol/milo/server/internal/store/storetest"
+	"github.com/haandol/milo/server/internal/store/table"
 )
 
-// Ported from tests/postgres-store.test.ts; each test names the TypeScript case it keeps.
+// Ported from the TypeScript store's tests; each test names the TypeScript case it keeps.
 
 func user(name string) json.RawMessage {
 	value, _ := json.Marshal(map[string]any{
@@ -89,35 +92,36 @@ func increment(t *testing.T, s *Store, pause time.Duration) func(ctx context.Con
 	}
 }
 
-// "survives an idle database disconnection while preserving active query failures"
-func TestReportsAQueryFailureAndSurvivesAnIdleDisconnection(t *testing.T) {
+func TestOpenReportsAMissingTableAndAcceptsAnEmptyOne(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	d := newDatabase(t, true)
-	d.searchPath = d.schema // public may hold an installation's own tables
+	d := &database{Table: storetest.Named(t), t: t}
 	s := d.store()
-	var pgErr *pgconn.PgError
-	if err := s.Open(ctx); !errors.As(err, &pgErr) || pgErr.Code != "42P01" {
-		t.Fatalf("Open on a schema without the canonical tables = %v, want the database's own failure", err)
+	var missing *types.ResourceNotFoundException
+	if err := s.Open(ctx); !errors.As(err, &missing) {
+		t.Fatalf("Open without the table = %v, want DynamoDB's own failure", err)
 	}
-	d.createTables()
+	if err := table.Create(ctx, d.Client, d.Name); err != nil {
+		t.Fatal(err)
+	}
+	// An empty table needs no initialization, and creating it again keeps what it holds.
 	if err := s.Open(ctx); err != nil {
 		t.Fatal(err)
 	}
-	// The database ends the store's idle connection; the store keeps working with a new one.
-	var ended int
-	if err := d.admin.QueryRow(ctx, "SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE application_name=$1", d.schema).Scan(&ended); err != nil || ended == 0 {
-		t.Fatalf("ended %d idle connections: %v", ended, err)
+	must(put(ctx, s, "users", user("0"), 0))(t)
+	if err := table.Create(ctx, d.Client, d.Name); err != nil {
+		t.Fatal(err)
 	}
-	time.Sleep(1100 * time.Millisecond) // past the pool's idle liveness check
-	if err := s.Open(ctx); err != nil {
-		t.Fatalf("Open after an idle disconnection = %v", err)
+	if name := nameOf(t, must(s.Require(ctx, "users", "owner"))(t)); name != "0" {
+		t.Fatalf("name = %s", name)
 	}
 }
 
 // "commits document/history/audit together and rolls back a failed transition"
 func TestCommitsDocumentHistoryAndAuditTogetherAndRollsBackAFailedTransition(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	s := newDatabase(t, false).store()
+	s := newDatabase(t).store()
 	if err := s.Atomic(ctx, func(ctx context.Context) error {
 		if _, err := s.Put(ctx, "users", user("0"), 0); err != nil {
 			return err
@@ -158,8 +162,9 @@ func TestCommitsDocumentHistoryAndAuditTogetherAndRollsBackAFailedTransition(t *
 
 // "continues the revision history of a removed and re-created membership"
 func TestContinuesTheRevisionHistoryOfARecreatedMembership(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	s := newDatabase(t, false).store()
+	s := newDatabase(t).store()
 	membership := json.RawMessage(`{"id":"membership","projectId":"project","revision":0,"createdAt":1,"updatedAt":1,"userId":"member","role":"contributor"}`)
 	must(put(ctx, s, "memberships", membership, 0))(t)
 	if err := s.Atomic(ctx, func(ctx context.Context) error { return s.RemoveMembership(ctx, "membership") }); err != nil {
@@ -185,8 +190,9 @@ func TestContinuesTheRevisionHistoryOfARecreatedMembership(t *testing.T) {
 
 // "serializes concurrent read-modify-write operations across independent connections"
 func TestSerializesConcurrentReadModifyWriteAcrossConnections(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	d := newDatabase(t, false)
+	d := newDatabase(t)
 	first, second := d.store(), d.store()
 	must(put(ctx, first, "users", user("0"), 0))(t)
 	var group sync.WaitGroup
@@ -212,8 +218,9 @@ func TestSerializesConcurrentReadModifyWriteAcrossConnections(t *testing.T) {
 // "queues same-instance writers without exhausting their database retry allowance and preserves stale-revision
 // rejection"
 func TestQueuesSameInstanceWriters(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	s := newDatabase(t, false).store()
+	s := newDatabase(t).store()
 	must(put(ctx, s, "users", user("0"), 0))(t)
 	var group sync.WaitGroup
 	failures := make(chan error, 6)
@@ -244,8 +251,9 @@ func TestQueuesSameInstanceWriters(t *testing.T) {
 
 // "admits one controller and rejects writes from an expired lease generation"
 func TestAdmitsOneControllerAndRejectsAnExpiredGeneration(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	d := newDatabase(t, false)
+	d := newDatabase(t)
 	first, second := d.store(), d.store()
 	var group sync.WaitGroup
 	leases := make([]*Lease, 2)
@@ -287,8 +295,9 @@ func TestAdmitsOneControllerAndRejectsAnExpiredGeneration(t *testing.T) {
 
 // "refuses a late step's write once a new conductor was recorded after the step's own check"
 func TestRefusesALateStepWriteAfterANewConductor(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	d := newDatabase(t, false)
+	d := newDatabase(t)
 	late, dispatcher := d.store(), d.store()
 	// The document stands in for a run whose conductor is named by `name`.
 	must(put(ctx, late, "users", user("conductor-old"), 0))(t)
@@ -331,8 +340,10 @@ func TestRefusesALateStepWriteAfterANewConductor(t *testing.T) {
 
 // "preserves encrypted credentials and redaction while denying another project"
 func TestKeepsCredentialsSealedAndDeniesAnotherProject(t *testing.T) {
+	t.Parallel()
 	ctx := testContext(t)
-	s := newDatabase(t, false).store()
+	d := newDatabase(t)
+	s := d.store()
 	if err := s.Atomic(ctx, func(ctx context.Context) error {
 		return s.SaveSecret(ctx, "one", "credential", Credential{Token: "postgres-secret-sentinel"})
 	}); err != nil {
@@ -351,11 +362,8 @@ func TestKeepsCredentialsSealedAndDeniesAnotherProject(t *testing.T) {
 	}
 	_, err = s.SecretOwner(ctx, "missing")
 	wantCode(t, err, domain.NotReady)
-	var sealed string
-	if err := s.pool.QueryRow(ctx, "SELECT sealed FROM secrets").Scan(&sealed); err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(sealed, "postgres-secret-sentinel") {
+	secrets := d.State().Secrets
+	if len(secrets) != 1 || secrets[0].Sealed == "" || strings.Contains(storetest.Text(d.Items()), "postgres-secret-sentinel") {
 		t.Fatal("the stored credential is not sealed")
 	}
 }

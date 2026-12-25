@@ -7,6 +7,7 @@ import (
 )
 
 func TestSetsTheRevisionAsTheTypeScriptSpreadDoes(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ value, want string }{
 		// An existing revision keeps its place; every other byte stays as given.
 		{`{"id":"a","revision":0,"projectId":"p","name":"<x>& "}`, `{"id":"a","revision":7,"projectId":"p","name":"<x>& "}`},
@@ -29,6 +30,7 @@ func TestSetsTheRevisionAsTheTypeScriptSpreadDoes(t *testing.T) {
 }
 
 func TestReadsTheDocumentIdentity(t *testing.T) {
+	t.Parallel()
 	id, project, err := identity([]byte(`{"id":"first","projectId":"p","id":"last"}`))
 	if err != nil || id != "last" || project != "p" {
 		t.Fatalf("identity = %q, %q, %v", id, project, err)
@@ -40,6 +42,7 @@ func TestReadsTheDocumentIdentity(t *testing.T) {
 }
 
 func TestJudgesTruthinessAsJavaScript(t *testing.T) {
+	t.Parallel()
 	for value, want := range map[string]bool{
 		`{"enabled":true}`: true, `{"enabled":false}`: false, `{"enabled":null}`: false, `{}`: false,
 		`{"enabled":0}`: false, `{"enabled":-0.0}`: false, `{"enabled":1}`: true, `{"enabled":""}`: false,

@@ -23,7 +23,6 @@ import (
 	"github.com/haandol/milo/server/internal/domain"
 	"github.com/haandol/milo/server/internal/jsjson"
 	"github.com/haandol/milo/server/internal/store"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // reconciliationFixture is testdata/typescript-reconciliation.json.gz: the calls the TypeScript tests made on the
@@ -299,10 +298,8 @@ func TestReconciliationAsTypeScript(t *testing.T) {
 			t.Parallel()
 			db := apitest.NewDatabase(t)
 			s := db.Store()
-			pool := db.Pool(2)
-			t.Cleanup(pool.Close)
 			for index, c := range groups[name] {
-				t.Run(fmt.Sprintf("%d %s", index, c.Call), func(t *testing.T) { replayReconciliation(t, f, c, s, pool) })
+				t.Run(fmt.Sprintf("%d %s", index, c.Call), func(t *testing.T) { replayReconciliation(t, f, c, s, db) })
 			}
 		})
 	}
@@ -341,13 +338,13 @@ func recordedIntervalShift(t *testing.T, c *platform.Context, connectionID strin
 }
 
 // replayReconciliation makes one recorded call on the Go reconciliation and compares it with the TypeScript call.
-func replayReconciliation(t *testing.T, f *reconciliationFixture, c reconciliationCase, s *store.Store, pool *pgxpool.Pool) {
+func replayReconciliation(t *testing.T, f *reconciliationFixture, c reconciliationCase, s *store.Store, db *apitest.Database) {
 	if strings.HasPrefix(c.Test, "tracker-adapters.test.ts > a tracker added only in the connectors package") {
 		// The tracker contract the Go store validates names only the shipped trackers; a tracker a test adds to the
 		// TypeScript connectors alone has no connection record the Go store takes.
 		t.Skip("a tracker outside the shipped trackers")
 	}
-	reset(t, &f.services, c.serviceCase, s, pool)
+	reset(t, &f.services, c.serviceCase, s, db)
 	w := newReconciliationWorld(t, c, s)
 	service := NewTicketReconciliation(w.ctx, w.runs)
 	args := jsValue(t, c.Args).(*jsjson.Object)

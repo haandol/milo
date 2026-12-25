@@ -35,11 +35,6 @@ describe('offline deployment configuration', () => {
     }
   )
 
-  it('marks an emulator installation, which leaves out the steps an emulator cannot serve', () => {
-    expect(platformConfig((key) => ({ ...defaults, 'milo:emulator': 'true' })[key]).emulator).toBe(true)
-    expect(platformConfig((key) => defaults[key]).emulator).toBeUndefined()
-  })
-
   it('keeps the installation defaults out of cdk.json, which holds only CDK feature flags', () => {
     const cdkJson = JSON.parse(readFileSync(new URL('../cdk.json', import.meta.url), 'utf8')) as {
       context: Record<string, unknown>

@@ -7,7 +7,7 @@ import {
   AGENT_VALUES,
   BACKUP_RETENTION,
   CANARY_PROJECT_PATTERN,
-  CANONICAL_CLUSTER,
+  CANONICAL_TABLE,
   CONCURRENCY_RANGE,
   DAILY_TOKEN_LIMIT_RANGE,
   DEFAULT_NAMESPACE,
@@ -27,13 +27,12 @@ import { LAMBDA_PACKAGES } from '../../../packages/infra/src/lambda-packages.ts'
  * on an empty copy.
  */
 export const DATA_TYPES = new Set([
-  'AWS::DSQL::Cluster',
+  'AWS::DynamoDB::Table',
   'AWS::S3::Bucket',
   'AWS::SecretsManager::Secret',
   'AWS::ECR::Repository',
   'AWS::Cognito::UserPool',
   'AWS::CodeCommit::Repository',
-  'AWS::Backup::BackupVault',
 ])
 export const COMMIT_PARAMETERS = {
   worker: 'WorkerSourceCommit',
@@ -43,20 +42,6 @@ export const COMMIT_PARAMETERS = {
   ),
   configuration: 'ConfigurationSourceCommit',
 }
-/** Steps a local AWS emulator cannot run; the command skips and reports them instead of failing. */
-export const EMULATOR_SKIPS = {
-  observability: 'the emulator has no CloudWatch Omni, so the shared observability step is left out',
-  resources:
-    'the emulator has no CloudFormation types for Aurora DSQL or AgentCore Runtime and no web ACL for CloudFront; the installation names stand-ins, attaches no web ACL and backs no cluster up',
-  alarms: 'the emulator has no metric math, so the alarms that need it are left out',
-  schema: 'the emulator has no Aurora DSQL for the schema Lambda to initialize',
-  images: 'the emulator runs no ARM64 CodeBuild Docker builds',
-  zips: 'the emulator runs no CodeBuild, so the Lambda zips are built on this machine and uploaded to it',
-  probe: 'the emulator does not run AgentCore Runtime sessions',
-  rollbackTriggers:
-    "an emulator's alarms do not show that AWS metrics arrive or alarms change state, so Platform deploys without rollback triggers",
-}
-
 /**
  * The names the synthesized Platform template gives the rollback alarms; one it does not declare, or declares only
  * under a condition, is left out.
@@ -133,24 +118,6 @@ export function rollbackReport(triggers, names) {
   return lines
 }
 
-/**
- * Whether a stack resource was deployed by the stack's current operation: complete, and changed no earlier than
- * the operation started (`LastUpdatedTime`, or `CreationTime` for a new stack).
- */
-export function deployedSince(resource, stack) {
-  const started = Date.parse(stack?.LastUpdatedTime ?? stack?.CreationTime ?? '')
-  return (
-    /^(CREATE|UPDATE)_COMPLETE$/.test(resource?.ResourceStatus ?? '') &&
-    Date.parse(resource.LastUpdatedTimestamp) >= started
-  )
-}
-
-/** The logical ID of the resource a template output reads an attribute of, such as an alias's ARN. */
-export function outputResource(template, output) {
-  const value = template?.Outputs?.[output]?.Value
-  return value?.['Fn::GetAtt']?.[0] ?? value?.Ref
-}
-
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 /**
@@ -206,10 +173,9 @@ export function parseArguments(argv) {
     namespace: DEFAULT_NAMESPACE,
     operator: '',
     space: '',
-    emulator: '',
     alarmEmail: '',
     backupRetentionDays: '',
-    canonicalCluster: '',
+    canonicalTable: '',
     ...Object.fromEntries(
       Object.keys(PARAMETER_OPTIONS).map((option) => [option, CLEARABLE.has(option) ? undefined : ''])
     ),
@@ -241,20 +207,14 @@ export function parseArguments(argv) {
   requireValue(!values.operator || EMAIL.test(values.operator), 'Invalid --operator email')
   requireValue(!values.alarmEmail || EMAIL.test(values.alarmEmail), 'Invalid --alarm-email email')
   requireValue(!values.space || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(values.space), 'Invalid --space name')
-  requireValue(!values.emulator || /^https?:\/\/[^\s]+$/.test(values.emulator), 'Invalid --emulator endpoint')
   requireValue(
     !values.backupRetentionDays ||
-      (/^[1-9][0-9]{0,5}$/.test(values.backupRetentionDays) &&
-        Number(values.backupRetentionDays) >= BACKUP_RETENTION.minDays),
-    `Invalid --backup-retention-days: a whole number of days, at least ${BACKUP_RETENTION.minDays}`
+      integerIn(values.backupRetentionDays, { min: BACKUP_RETENTION.minDays, max: BACKUP_RETENTION.maxDays }),
+    `Invalid --backup-retention-days: a whole number of days from ${BACKUP_RETENTION.minDays} to ${BACKUP_RETENTION.maxDays}`
   )
   requireValue(
-    !values.canonicalCluster || new RegExp(CANONICAL_CLUSTER.pattern).test(values.canonicalCluster),
-    'Invalid --canonical-cluster: an Aurora DSQL cluster identifier, 26 lowercase letters and digits'
-  )
-  requireValue(
-    !values.emulator || (!values.backupRetentionDays && !values.canonicalCluster),
-    'The emulator has no Aurora DSQL or AWS Backup: --backup-retention-days and --canonical-cluster need AWS'
+    !values.canonicalTable || new RegExp(CANONICAL_TABLE.pattern).test(values.canonicalTable),
+    'Invalid --canonical-table: a DynamoDB table name, 3–255 letters, digits, dots, hyphens and underscores'
   )
   requireValue(
     !values.sourceRoles || new RegExp(SOURCE_ROLE_ARNS_PATTERN).test(values.sourceRoles),
@@ -309,73 +269,79 @@ export function optionParameters(args) {
 }
 
 /**
- * The cluster `--canonical-cluster` adopts, from what Aurora DSQL describes of it (`get-cluster`; null when it does
- * not exist): its identifier and endpoint. It must be in the installation's account and operating Region, usable
- * (ACTIVE or IDLE) and deletion-protected, since the installation keeps it as retained data it never deletes;
- * otherwise the command stops before any stack changes.
+ * The table `--canonical-table` adopts, from what DynamoDB describes of it (`described`, its `describe-table`, null
+ * when it does not exist) and of its backups (`backups`, its `describe-continuous-backups`): its name. It must be in
+ * the installation's account and operating Region, active, have the canonical keys, and have deletion protection and
+ * point-in-time recovery on, neither of which a restored table inherits, since the installation keeps it as retained
+ * data it never deletes; otherwise the command stops before any stack changes.
  */
-export function adoptedCluster(described, { identifier, account, region }) {
+export function adoptedTable({ described, backups }, { name, account, region }) {
+  const option = `--canonical-table ${name}`
+  const table = described?.Table
+  requireValue(table, `${option}: no DynamoDB table of that name in ${region}; nothing was changed`)
+  const arn = /^arn:aws(?:-[a-z-]+)?:dynamodb:([a-z0-9-]+):(\d{12}):table\/(.+)$/.exec(table.TableArn ?? '')
   requireValue(
-    described,
-    `--canonical-cluster ${identifier}: no Aurora DSQL cluster of that identifier in ${region}; nothing was changed`
-  )
-  const arn = new RegExp(`^arn:aws(-[a-z-]+)?:dsql:${region}:${account}:cluster/${identifier}$`)
-  requireValue(
-    described.identifier === identifier && arn.test(described.arn ?? ''),
-    `--canonical-cluster ${identifier}: the cluster Aurora DSQL described is not ${identifier} of account ` +
-      `${account} in ${region}; nothing was changed`
+    table.TableName === name && arn?.[1] === region && arn[2] === account && arn[3] === name,
+    `${option}: the table DynamoDB described is not ${name} of account ${account} in ${region}; nothing was changed`
   )
   requireValue(
-    ['ACTIVE', 'IDLE'].includes(described.status),
-    `--canonical-cluster ${identifier} is ${described.status}, not ACTIVE; wait for its restore to finish, ` +
-      'then run the command again. Nothing was changed'
+    table.TableStatus === 'ACTIVE',
+    `${option} is ${table.TableStatus}, not ACTIVE; wait for its restore to finish, then run the command again. ` +
+      'Nothing was changed'
+  )
+  const { partition, sort } = CANONICAL_TABLE.keys
+  const key = (type) => {
+    const attribute = table.KeySchema?.find((element) => element.KeyType === type)?.AttributeName
+    const definition = table.AttributeDefinitions?.find((element) => element.AttributeName === attribute)
+    return definition && `${attribute} ${definition.AttributeType}`
+  }
+  requireValue(
+    key('HASH') === `${partition} S` && key('RANGE') === `${sort} S`,
+    `${option}: its keys are not the canonical table's (${partition} and ${sort}, both strings), so it is not a ` +
+      'restored canonical table; nothing was changed'
   )
   requireValue(
-    described.deletionProtectionEnabled === true,
-    `--canonical-cluster ${identifier} has deletion protection off; turn it on (aws dsql update-cluster ` +
-      '--deletion-protection-enabled) before the installation adopts it. Nothing was changed'
+    table.DeletionProtectionEnabled === true,
+    `${option} has deletion protection off, as every restored table has; turn it on (aws dynamodb update-table ` +
+      `--table-name ${name} --deletion-protection-enabled --region ${region}) before the installation adopts it. ` +
+      'Nothing was changed'
   )
   requireValue(
-    typeof described.endpoint === 'string' &&
-      new RegExp(CANONICAL_CLUSTER.endpointPattern).test(described.endpoint) &&
-      described.endpoint !== '',
-    `--canonical-cluster ${identifier}: Aurora DSQL described no endpoint for it; nothing was changed`
+    backups?.ContinuousBackupsDescription?.PointInTimeRecoveryDescription?.PointInTimeRecoveryStatus ===
+      'ENABLED',
+    `${option} has point-in-time recovery off, as every restored table has; turn it on (aws dynamodb ` +
+      `update-continuous-backups --table-name ${name} --point-in-time-recovery-specification ` +
+      `PointInTimeRecoveryEnabled=true --region ${region}) before the installation adopts it. Nothing was changed`
   )
-  return { identifier, endpoint: described.endpoint }
+  return name
 }
 
 /**
- * The Foundation parameters the command sets: the Omni space (`--space`), the backup retention
- * (`--backup-retention-days`) and an adopted cluster (`adopted`, from `adoptedCluster`) with its endpoint. An
- * omitted one keeps its deployed value, and a first installation its default.
+ * The Foundation parameters the command sets: the Omni space (`--space`), the recovery period of the canonical
+ * table the installation created (`--backup-retention-days`) and an adopted table's name (`adopted`, from
+ * `adoptedTable`). An omitted one keeps its deployed value, and a first installation its default.
  */
 export function foundationParameters(args, adopted) {
   return {
     ...(args.space ? { ObservabilitySpace: args.space } : {}),
     ...(args.backupRetentionDays ? { [BACKUP_RETENTION.parameter]: args.backupRetentionDays } : {}),
-    ...(adopted
-      ? {
-          [CANONICAL_CLUSTER.parameter]: adopted.identifier,
-          [CANONICAL_CLUSTER.endpointParameter]: adopted.endpoint,
-        }
-      : {}),
+    ...(adopted ? { [CANONICAL_TABLE.parameter]: adopted } : {}),
   }
 }
 
-/** What the command reports of the canonical cluster and its backups from Foundation's outputs and parameters. */
+/** What the command reports of the canonical table in use from Foundation's outputs and parameters. */
 export function canonicalReport(outputs, parameters) {
-  const adopted = parameters?.[CANONICAL_CLUSTER.parameter]
-  const lines = [
-    adopted
-      ? `canonical cluster: ${adopted} (adopted; the cluster the installation created is kept, not used)`
-      : 'canonical cluster: the one the installation created',
+  const adopted = parameters?.[CANONICAL_TABLE.parameter]
+  if (adopted)
+    return [
+      `canonical table: ${adopted} (adopted; the table the installation created is kept, not used)`,
+      'canonical recovery: the adopted table keeps its own point-in-time recovery setting',
+    ]
+  const days = parameters?.[BACKUP_RETENTION.parameter] ?? BACKUP_RETENTION.defaultDays
+  return [
+    `canonical table: ${outputs?.[CANONICAL_TABLE.output]}, the one the installation created`,
+    `canonical recovery: to any point in time of the last ${days} days`,
   ]
-  if (outputs?.CanonicalBackupVaultName)
-    lines.push(
-      `canonical backups: daily into AWS Backup vault ${outputs.CanonicalBackupVaultName}, each kept ` +
-        `${parameters?.[BACKUP_RETENTION.parameter] ?? BACKUP_RETENTION.defaultDays} days`
-    )
-  return lines
 }
 
 /** What the command reports of a Platform whose dispatch is stopped (`DispatchEnabled=false`); nothing otherwise. */
@@ -465,8 +431,8 @@ export function deploymentDigest(parameters) {
 }
 
 /**
- * Platform parameters: commits from the release plan, the digests of the Lambda zips (`code`), the endpoint of
- * the canonical cluster in use (`canonicalEndpoint`, Foundation's output), the Edge stack's CloudFront web ACL
+ * Platform parameters: commits from the release plan, the digests of the Lambda zips (`code`), the name of
+ * the canonical table in use (`canonicalTable`, Foundation's output), the Edge stack's CloudFront web ACL
  * (`webAcl`), the operator, the alarm email and the parameters the command's options set (`optionParameters`), over the values
  * set on an earlier deployment, over the template defaults. A value an earlier deployment set for a parameter the
  * template no longer declares (`declared`, when given) is left out, since CloudFormation refuses a parameter its
@@ -476,7 +442,7 @@ export function deploymentDigest(parameters) {
 export function platformParameters({
   plan,
   code = {},
-  canonicalEndpoint,
+  canonicalTable,
   webAcl,
   operator,
   alarmEmail,
@@ -489,7 +455,7 @@ export function platformParameters({
   for (const [key, value] of Object.entries(deployed ?? {}))
     if (!declared || declared.has(key)) parameters[key] = value
   Object.assign(parameters, options, plan.parameters, code, {
-    ...(canonicalEndpoint ? { [CANONICAL_CLUSTER.platformParameter]: canonicalEndpoint } : {}),
+    ...(canonicalTable ? { [CANONICAL_TABLE.platformParameter]: canonicalTable } : {}),
     EdgeWebAclArn: webAcl,
     ...(operator ? { OperatorEmail: operator } : {}),
     ...(alarmEmail ? { AlarmEmail: alarmEmail } : {}),

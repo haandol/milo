@@ -43,8 +43,8 @@ export class PlatformStack extends cdk.Stack {
     ])
     // The distribution depends on the API's Function URL, which depends on the API, so the API cannot be
     // configured with the distribution's address or with the sign-in client whose callback is on it: it reads
-    // both from these records when it starts, as it reads the Code Runtime's. The control steps and the schema
-    // initialization, which the distribution does not front, are configured with the values themselves.
+    // both from these records when it starts, as it reads the Code Runtime's. The control steps, which the
+    // distribution does not front, are configured with the values themselves.
     const records = {
       publicUrl: `/${namespace}/console/public-url`,
       clientId: `/${namespace}/console/client-id`,
@@ -80,14 +80,7 @@ export class PlatformStack extends cdk.Stack {
       auth.agent.environment
     )
     workloads.goApi.resource.node.addDependency(recordAccess)
-    // A local emulator has no association for the web ACL; its distribution has none.
-    edge = ingress(
-      this,
-      namespace,
-      web,
-      workloads.goApi,
-      props.config.emulator ? undefined : webAclArn.valueAsString
-    )
+    edge = ingress(this, namespace, web, workloads.goApi, webAclArn.valueAsString)
     new ssm.CfnParameter(this, 'ConsoleUrlRecord', {
       name: records.publicUrl,
       type: 'String',
@@ -100,20 +93,15 @@ export class PlatformStack extends cdk.Stack {
       value: clientId,
       description: "The console's sign-in client, which the API reads when it starts.",
     })
-    const alarming = alarms(
-      this,
-      namespace,
-      {
-        goApi: workloads.goApi.resource.ref,
-        dispatcher: workloads.dispatcher.resource.ref,
-        conductorStep: workloads.conductorStep.resource.ref,
-        conductorMachineArn: workloads.stateMachine.attrArn,
-        dispatchScheduleGroup: workloads.scheduleGroup.ref,
-        dispatching: workloads.dispatching,
-        canaryWatched: workloads.canaryWatched,
-      },
-      { emulator: props.config.emulator }
-    )
+    const alarming = alarms(this, namespace, {
+      goApi: workloads.goApi.resource.ref,
+      dispatcher: workloads.dispatcher.resource.ref,
+      conductorStep: workloads.conductorStep.resource.ref,
+      conductorMachineArn: workloads.stateMachine.attrArn,
+      dispatchScheduleGroup: workloads.scheduleGroup.ref,
+      dispatching: workloads.dispatching,
+      canaryWatched: workloads.canaryWatched,
+    })
     // The installation command publishes the built console with the stack and invalidates the cached copy.
     if (props.config.web)
       new s3deploy.BucketDeployment(this, 'WebAssetsDeployment', {
@@ -145,8 +133,6 @@ export class PlatformStack extends cdk.Stack {
     output('ConductorStepAliasArn', workloads.conductorStep.alias.attrAliasArn)
     output('ConductorStepVersion', workloads.conductorStep.version.attrVersion)
     output('ConductorStateMachineArn', workloads.stateMachine.attrArn)
-    output('SchemaMigrationAliasArn', workloads.migration.alias.attrAliasArn)
-    output('SchemaMigrationVersion', workloads.migration.version.attrVersion)
     output('CognitoUserPoolId', auth.pool.userPoolId)
     output('CognitoIssuer', auth.environment.MILO_COGNITO_ISSUER)
     output('CognitoClientId', auth.client.userPoolClientId)
