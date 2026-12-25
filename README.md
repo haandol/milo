@@ -22,38 +22,9 @@ Milo is a self-hosted software factory based on [OpenAI Symphony](https://github
 
 ## How it works
 
-This is Milo with Linear as the tracker. Jira Cloud, GitHub Issues and CloudWatch alarms take the same place.
+The numbers in the diagram match the steps below. It shows Linear as the tracker; Jira Cloud, GitHub Issues and CloudWatch alarms take the same place.
 
-```mermaid
-flowchart TB
-  Linear["<b>Linear</b><br/>issue labeled milo"]
-  GitHub["<b>GitHub</b><br/>pull request and CI"]
-  Team["<b>Your team</b><br/>in the web console"]
-
-  subgraph AWS["Your AWS account"]
-    subgraph Control["Control plane"]
-      direction LR
-      Dispatcher["<b>Dispatcher</b><br/>Lambda<br/>every minute"] -->|"starts"| Conductor["<b>Conductor</b><br/>Step Functions<br/>one per run"]
-    end
-    API["<b>Console and API</b><br/>CloudFront, Lambda"]
-
-    subgraph Runtime["Code Runtime: Codex in an isolated AgentCore microVM per task"]
-      direction LR
-      Analyze --> Plan --> Build --> Evaluate
-      Evaluate -->|"fails"| Build
-    end
-    State[("<b>State</b><br/>DynamoDB, S3")]
-    Bedrock["<b>Amazon Bedrock</b><br/>OpenAI model"]
-  end
-
-  Linear <-->|"1 · poll issues<br/>5 · comment, state"| Control
-  GitHub <-->|"4 · pull request,<br/>CI, merge"| Control
-  Team -->|"3 · confirm<br/>the decision"| API
-  Control -->|"2 · run each task"| Runtime
-  Control <--> State
-  API <--> State
-  Runtime -->|"model calls"| Bedrock
-```
+![Milo architecture. The control plane in your AWS account polls Linear, runs each task in the Code Runtime, opens pull requests on GitHub and reports back to Linear. Your team confirms decisions in the web console.](docs/images/architecture.svg)
 
 1. **Pick up.** Milo polls Linear for issues in an active state with the required label, here `milo`. There is no webhook to set up.
 2. **Analyze.** An agent reads the repository and turns the issue into scenarios to satisfy. If something is missing, Milo asks in a comment and you edit the issue.
@@ -128,4 +99,4 @@ Issues and pull requests are welcome; start with the [contributing guide](CONTRI
 
 ## License
 
-[Apache License 2.0](LICENSE)
+[Apache License 2.0](LICENSE). The AWS Architecture Icons in the diagram belong to Amazon Web Services and are not covered by this license.
