@@ -91,10 +91,53 @@ const (
 		"has preExisting false. "
 )
 
+// withListedFiles is a recorded fixed context with its file list as a kind that cites no digest gets it now: the
+// TypeScript runtime gave every kind each file's digest, kind and reason. What it lists is still the recorded
+// files, in their order.
+func withListedFiles(t *testing.T, line string) string {
+	t.Helper()
+	const opening, next = `"files":`, `,"decisions":`
+	start := strings.Index(line, opening)
+	if start < 0 {
+		t.Fatal("the recorded fixed context has no file list")
+	}
+	start += len(opening)
+	var recorded []struct {
+		Path   string  `json:"path"`
+		Kind   string  `json:"kind"`
+		Reason *string `json:"reason"`
+	}
+	decoder := json.NewDecoder(strings.NewReader(line[start:]))
+	if err := decoder.Decode(&recorded); err != nil {
+		t.Fatal(err)
+	}
+	rest := line[start+int(decoder.InputOffset()):]
+	if len(recorded) == 0 || !strings.HasPrefix(rest, next) {
+		t.Fatal("the recorded file list is not followed by the decisions")
+	}
+	paths, notes := []string{}, []object{}
+	for _, f := range recorded {
+		paths = append(paths, f.Path)
+		if f.Kind != "text" || f.Reason != nil {
+			notes = append(notes, object{{"path", f.Path}, {"kind", f.Kind}, {"reason", f.Reason}})
+		}
+	}
+	listed, err := stringify(paths)
+	if err != nil {
+		t.Fatal(err)
+	}
+	noted, err := stringify(notes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return line[:start] + listed + `,"fileNotes":` + noted + rest
+}
+
 // TestPromptsMatchTheTypeScriptRuntime compares every line of each prompt with the TypeScript runtime's: text
 // exactly, and a line of JSON data as the same value whose objects keep the TypeScript key order, except
 // those the generated contract types write in their own declared order. A review prompt expects reviewedDefects
-// where it recorded recordedDefects.
+// where it recorded recordedDefects, and the fixed context of a kind that cites no digest expects
+// withListedFiles.
 func TestPromptsMatchTheTypeScriptRuntime(t *testing.T) {
 	raw, err := os.ReadFile("testdata/typescript-prompts.json")
 	if err != nil {
@@ -119,6 +162,15 @@ func TestPromptsMatchTheTypeScriptRuntime(t *testing.T) {
 				prompt = strings.Replace(prompt, recordedDefects, reviewedDefects, 1)
 			}
 			want := strings.Split(prompt, "\n")
+			if c.Call == "work" {
+				var input runtime.RuntimeWorkInput
+				decode(t, c.Input, &input)
+				switch input.Run.Kind {
+				case analysisKind, ontologyKind:
+				default:
+					want[len(want)-1] = withListedFiles(t, want[len(want)-1])
+				}
+			}
 			lines := strings.Split(got, "\n")
 			if len(lines) != len(want) {
 				t.Fatalf("the prompt has %d lines, want %d:\n%s", len(lines), len(want), got)

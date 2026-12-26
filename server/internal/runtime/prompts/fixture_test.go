@@ -17,6 +17,8 @@ const (
 	analysisKind = runtime.RuntimeReviewEvidenceSessionProfileStageAnalysis
 	baselineKind = runtime.RuntimeReviewEvidenceSessionProfileStageBaseline
 	changeKind   = runtime.RuntimeReviewEvidenceSessionProfileStageChange
+	decisionKind = runtime.RuntimeReviewEvidenceSessionProfileStageDecision
+	ontologyKind = runtime.RuntimeReviewEvidenceSessionProfileStageOntology
 	reviewKind   = runtime.RuntimeReviewEvidenceSessionProfileStageReview
 )
 

@@ -465,6 +465,32 @@ func TestFixedContextCitesTheRequestStatementWithItsDigest(t *testing.T) {
 	})
 }
 
+func TestOnlyAKindThatCitesFilesGetsTheirDigests(t *testing.T) {
+	for kind, cites := range map[runtime.RuntimeReviewEvidenceSessionProfileStage]bool{
+		analysisKind: true, ontologyKind: true, reviewKind: false, baselineKind: false, decisionKind: false, changeKind: false,
+	} {
+		input := work(kind)
+		input.Snapshot.Files = []runtime.RuntimeSnapshotFile{
+			{Path: "ledger/balance.txt", Digest: digest("listed text"), Kind: runtime.RuntimeSnapshotFileKindText},
+			{Path: "logo.png", Digest: digest("listed logo"), Kind: runtime.RuntimeSnapshotFileKindBinary, Reason: ptr("binary")},
+		}
+		prompt := must(t)(WorkPrompt(input, WorkOptions{}))
+		context := data(t, prompt, fixedContext)
+		if cites {
+			includes(t, prompt, digest("listed text"))
+			includes(t, prompt, digest("listed logo"))
+			continue
+		}
+		excludes(t, prompt, digest("listed text"))
+		excludes(t, prompt, digest("listed logo"))
+		equal(t, string(kind)+" files", context["files"], []any{"ledger/balance.txt", "logo.png"})
+		// A file the workspace holds differently from plain text is still told apart.
+		equal(t, string(kind)+" file notes", context["fileNotes"], []any{
+			map[string]any{"path": "logo.png", "kind": "binary", "reason": "binary"},
+		})
+	}
+}
+
 func TestContinuingChangeRoundStartsFromTheAcceptedWorkspace(t *testing.T) {
 	input := work(changeKind)
 	excludes(t, must(t)(WorkPrompt(input, WorkOptions{})), "The workspace already holds the result")

@@ -133,7 +133,8 @@ func present(text runtime.Nullable[string]) bool {
 
 // WorkPrompt is the prompt of a task's model work: the boundary, what the task's kind must do, the
 // instructions its round and workflow step add, and the fixed context as data. The fixed context identifies
-// the snapshot's files by path, digest, kind and reason, never by their content, and gives a change only the
+// the snapshot's files, never by their content: by path, digest, kind and reason for a kind that cites them
+// (citesFiles), otherwise by path alone with a note for each exception (listFiles). A change also gets only the
 // adopted plan's revision, notes and scenarios, never an evaluation probe. It fails for a task kind without
 // an action and for a value that has no JSON form.
 func WorkPrompt(input *runtime.RuntimeWorkInput, options WorkOptions) (string, error) {
@@ -192,6 +193,32 @@ type snapshotFile struct {
 	Reason *string                         `json:"reason"`
 }
 
+// citesFiles is whether the kind's answer cites files by their digest. The digests are most of a file list's
+// length, so no other kind pays for them.
+func citesFiles(kind runtime.RuntimeReviewEvidenceSessionProfileStage) bool {
+	return kind == runtime.RuntimeReviewEvidenceSessionProfileStageAnalysis ||
+		kind == runtime.RuntimeReviewEvidenceSessionProfileStageOntology
+}
+
+// fileNote is a listed file that is not plain text or came without its content.
+type fileNote struct {
+	Path   string                          `json:"path"`
+	Kind   runtime.RuntimeSnapshotFileKind `json:"kind"`
+	Reason *string                         `json:"reason"`
+}
+
+// listFiles are the snapshot's files without their digests: every path, and a note for each exception.
+func listFiles(files []runtime.RuntimeSnapshotFile) (paths []string, notes []fileNote) {
+	paths, notes = make([]string, 0, len(files)), []fileNote{}
+	for _, f := range files {
+		paths = append(paths, f.Path)
+		if f.Kind != runtime.RuntimeSnapshotFileKindText || f.Reason != nil {
+			notes = append(notes, fileNote{Path: f.Path, Kind: f.Kind, Reason: f.Reason})
+		}
+	}
+	return paths, notes
+}
+
 func fixedContextOf(input *runtime.RuntimeWorkInput, options WorkOptions) object {
 	kind := input.Run.Kind
 	context := object{{"request", input.Request}}
@@ -208,9 +235,16 @@ func fixedContextOf(input *runtime.RuntimeWorkInput, options WorkOptions) object
 		sum := sha256.Sum256([]byte(text))
 		statement = object{{"path", domain.RequestStatementPath}, {"digest", hex.EncodeToString(sum[:])}, {"text", text}}
 	}
-	files := make([]snapshotFile, 0, len(input.Snapshot.Files))
-	for _, f := range input.Snapshot.Files {
-		files = append(files, snapshotFile{Path: f.Path, Digest: f.Digest, Kind: f.Kind, Reason: f.Reason})
+	var files object
+	if citesFiles(kind) {
+		cited := make([]snapshotFile, 0, len(input.Snapshot.Files))
+		for _, f := range input.Snapshot.Files {
+			cited = append(cited, snapshotFile{Path: f.Path, Digest: f.Digest, Kind: f.Kind, Reason: f.Reason})
+		}
+		files = object{{"files", cited}}
+	} else {
+		paths, notes := listFiles(input.Snapshot.Files)
+		files = object{{"files", paths}, {"fileNotes", notes}}
 	}
 	profile := input.Run.Profile
 	context = append(context,
@@ -219,7 +253,9 @@ func fixedContextOf(input *runtime.RuntimeWorkInput, options WorkOptions) object
 		field{"review", input.Review},
 		field{"reviewGuidance", input.ReviewGuidance},
 		field{"sourceSha", input.Snapshot.SHA},
-		field{"files", files},
+	)
+	context = append(context, files...)
+	context = append(context,
 		field{"decisions", orEmpty(input.Decisions)},
 		field{"ontology", input.Ontology},
 		field{"ontologyEnabled", input.Project.OntologyEnabled},
