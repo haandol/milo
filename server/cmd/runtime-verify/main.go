@@ -106,8 +106,7 @@ func run(ctx context.Context, root string, expectUnavailable bool, preserve *boo
 		}
 	}
 	ensure(codexExecutable != "", "Pinned Codex must already be installed in the runtime image.")
-	codexExecutable, err := realpath(codexExecutable)
-	must(err)
+	// The path stays as found, a link in the image, because the runtime gives its isolation that same path.
 	readRoots, err := sandbox.CodexInstallationRoots(codexExecutable)
 	must(err)
 	isolation := sandbox.New(sandbox.Options{
@@ -415,15 +414,6 @@ func run(ctx context.Context, root string, expectUnavailable bool, preserve *boo
 
 // write prints one JSON line on standard output.
 func write(value any) { _, _ = os.Stdout.Write(append(encode(value), '\n')) }
-
-// realpath is path's canonical absolute form.
-func realpath(path string) (string, error) {
-	absolute, err := filepath.Abs(path)
-	if err != nil {
-		return "", err
-	}
-	return filepath.EvalSymlinks(absolute)
-}
 
 func exitedZero(result process.Result) bool { return result.Code != nil && *result.Code == 0 }
 

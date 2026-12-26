@@ -60,6 +60,58 @@ func TestMountsToolsReadOnlyAndPutsTheirBinDirectoriesBeforeTheFixedPath(t *test
 	}
 }
 
+// The image's `codex` is a link below /usr, and bubblewrap refuses to mount on a link.
+func TestMountsNothingOnALinkThatASystemRootAlreadyBrings(t *testing.T) {
+	f := recordingSandbox(t)
+	workspace := filepath.Join(f.root, "workspace")
+	mkdir(t, workspace)
+	command := func(executable string) []string {
+		t.Helper()
+		options := f.sandbox.Options()
+		options.CodexExecutable = executable
+		if _, err := New(options).Codex(context.Background(), workspace, []string{"--version"}, CodexOptions{Timeout: 10 * time.Second}); err != nil {
+			t.Fatal(err)
+		}
+		launches := f.launches()
+		return launches[len(launches)-1].Args
+	}
+	inside := ""
+	entries, err := os.ReadDir("/usr/bin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		path := filepath.Join("/usr/bin", entry.Name())
+		if info, err := os.Stat(path); entry.Type()&os.ModeSymlink != 0 && err == nil && info.Mode().IsRegular() {
+			inside = path
+			break
+		}
+	}
+	if inside == "" {
+		t.Skip("this host has no link in /usr/bin")
+	}
+	canonical, err := filepath.EvalSymlinks(inside)
+	if err != nil {
+		t.Fatal(err)
+	}
+	args := command(inside)
+	if index(args, inside) != index(args, "--")+1 {
+		t.Fatalf("%s is mounted or not the command: %q", inside, args)
+	}
+	if at := index(args, canonical); at < 1 || args[at-1] != "--ro-bind" || args[at+1] != canonical {
+		t.Fatalf("the link's target is not mounted read-only: %q", args)
+	}
+	// No root brings a link elsewhere, so its own path is mounted as before.
+	outside := filepath.Join(f.root, "codex-link")
+	if err := os.Symlink(self(t), outside); err != nil {
+		t.Fatal(err)
+	}
+	args = command(outside)
+	if at := index(args, outside); at < 1 || args[at-1] != "--ro-bind" {
+		t.Fatalf("a link outside the roots is not mounted at its path: %q", args)
+	}
+}
+
 func TestRefusesEveryFixedVariableAsAnAddedOne(t *testing.T) {
 	f := recordingSandbox(t)
 	workspace := filepath.Join(f.root, "workspace")

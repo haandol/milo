@@ -266,6 +266,18 @@ func merged(base, added []Variable) []Variable {
 	return out
 }
 
+// within reports whether a mounted directory holds path.
+func within(mounted map[string]bool, path string) bool {
+	for dir := filepath.Dir(path); ; dir = filepath.Dir(dir) {
+		if mounted[dir] {
+			return true
+		}
+		if dir == filepath.Dir(dir) {
+			return false
+		}
+	}
+}
+
 // arguments builds bubblewrap's arguments: an empty root, the system and explicit runtime roots read-only,
 // fresh /proc, /dev and /tmp, the given mounts, the fixed environment with the extra variables after it, and
 // the command.
@@ -300,7 +312,12 @@ func (s *Sandbox) arguments(mounts []Mount, command []string, tools *Tools, env 
 			continue
 		}
 		targets := []string{path}
-		if canonical != path {
+		switch {
+		case canonical == path:
+		case within(mounted, path):
+			// The link came with the root that holds it, and bubblewrap refuses to mount on a link.
+			targets = []string{canonical}
+		default:
 			targets = append(targets, canonical)
 		}
 		for _, target := range targets {
