@@ -12,6 +12,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"math"
 	"os"
@@ -23,6 +24,7 @@ import (
 
 	contract "github.com/haandol/milo/server/internal/contract/runtime"
 	"github.com/haandol/milo/server/internal/domain"
+	"github.com/haandol/milo/server/internal/runtime/app"
 	"github.com/haandol/milo/server/internal/runtime/gateway"
 	"github.com/haandol/milo/server/internal/runtime/languagetools"
 	"github.com/haandol/milo/server/internal/runtime/process"
@@ -109,13 +111,20 @@ func run(ctx context.Context, root string, expectUnavailable bool, preserve *boo
 	// The path stays as found, a link in the image, because the runtime gives its isolation that same path.
 	readRoots, err := sandbox.CodexInstallationRoots(codexExecutable)
 	must(err)
-	isolation := sandbox.New(sandbox.Options{
+	options := sandbox.Options{
 		CodexExecutable:    codexExecutable,
 		ADRWriterPath:      filepath.Join(toolsRoot, "adr-writer"),
 		OntologyWriterPath: filepath.Join(toolsRoot, "ontology-writer"),
 		RuntimeReadRoots:   readRoots,
 		WorkRoot:           filepath.Join(root, "tasks"),
-	})
+	}
+	// Outside the isolation the catalog's path does not exist, so this configuration names none.
+	outside := sandbox.New(options)
+	model := fixtureModel()
+	options.ModelCatalog, err = sandbox.WriteModelCatalog(app.ModelCatalogFile, root, model)
+	must(err)
+	ensure(options.ModelCatalog != "", "The image's model catalog must know the fixture model.")
+	isolation := sandbox.New(options)
 	// Configuration parsing must also be verified on hosts that deny native namespace creation.
 	configurationHome := filepath.Join(root, "configuration")
 	configurationTemp := filepath.Join(root, "configuration-temp")
@@ -128,11 +137,11 @@ func run(ctx context.Context, root string, expectUnavailable bool, preserve *boo
 	}
 	codexEnv := map[string]string{"CODEX_HOME": configurationHome, "TMPDIR": configurationTemp}
 	configuration := native(codexExecutable,
-		append(isolation.CodexConfiguration(false, "", "", sandbox.EffortHigh, nil), "features", "list"), codexEnv)
+		append(outside.CodexConfiguration(false, "", "", sandbox.EffortHigh, nil), "features", "list"), codexEnv)
 	ensure(configuration.Terminated, "Pinned Codex configuration check must terminate.")
 	ensure(exitedZero(configuration), "Pinned Codex must accept the provider and permission configuration.")
 	// Installed language tools add a read grant and PATH entries; the pinned Codex must accept both.
-	tooled := native(codexExecutable, append(isolation.CodexConfiguration(false, "", "", sandbox.EffortHigh, &sandbox.Tools{
+	tooled := native(codexExecutable, append(outside.CodexConfiguration(false, "", "", sandbox.EffortHigh, &sandbox.Tools{
 		Source: configurationTemp,
 		Path:   []string{sandbox.LanguageToolsRoot + "/installs/python/3.13.1/bin"},
 	}), "features", "list"), codexEnv)
@@ -173,8 +182,8 @@ func run(ctx context.Context, root string, expectUnavailable bool, preserve *boo
 	must(os.WriteFile(privateFile, []byte("private-grant-marker"), 0o666))
 	// A fixture key is acquired only after the same probe used by production.
 	modelKeyReads++
-	models, err := gateway.Start(ctx, "milo-native-fixture", gateway.NewResponsesKeyBackend(gateway.ResponsesKeyOptions{
-		Model:              "milo-native-fixture",
+	models, err := gateway.Start(ctx, model, gateway.NewResponsesKeyBackend(gateway.ResponsesKeyOptions{
+		Model:              model,
 		LoadKey:            func(context.Context) (string, error) { return "native-fixture-key", nil },
 		Endpoint:           "http://127.0.0.1:" + strconv.Itoa(provider.port()) + "/v1/",
 		AllowLocalTestURLs: true,
@@ -193,7 +202,7 @@ func run(ctx context.Context, root string, expectUnavailable bool, preserve *boo
 	work := runner.New(runner.Options{
 		Isolation:  runner.Sandboxed(isolation),
 		Readiness:  readiness,
-		Model:      "milo-native-fixture",
+		Model:      model,
 		GatewayURL: models.BaseURL(),
 	})
 	perform := func(ctx context.Context, fixture map[string]any) *contract.RuntimeWorkResult {
@@ -432,6 +441,21 @@ func receiptStatuses(receipts []contract.ProbeReceipt) []string {
 		out = append(out, string(receipt.Base.Status)+"/"+string(receipt.Candidate.Status))
 	}
 	return out
+}
+
+// fixtureModel is an inference profile name of the first model the image's Codex bundles, so the gate runs with
+// a catalog entry of the real catalog, as an installation does.
+func fixtureModel() string {
+	raw, err := os.ReadFile(app.ModelCatalogFile)
+	must(err)
+	var catalog struct {
+		Models []struct {
+			Slug string `json:"slug"`
+		} `json:"models"`
+	}
+	must(json.Unmarshal(raw, &catalog))
+	ensure(len(catalog.Models) > 0, "The image must carry the pinned Codex's model catalog.")
+	return "native.openai." + catalog.Models[0].Slug
 }
 
 // counted reports whether the provider answered exactly want requests of job.

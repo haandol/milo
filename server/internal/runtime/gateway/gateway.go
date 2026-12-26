@@ -58,7 +58,7 @@ func ProbeModel(ctx context.Context, backend Backend) error {
 }
 
 // Gateway is a running loopback Responses broker. It accepts only POST /v1/responses for its model, with
-// function, custom or namespace tools and never in the background, forwards each request with store set to
+// function, custom or namespace tools wherever it declares them and never in the background, forwards each request with store set to
 // false, and relays an event stream or JSON answer of at most 32 MiB. Request headers, redirects, other URLs
 // and hosted tools cannot widen what it forwards. A request the provider refuses transiently before answering
 // is tried again within a bounded budget, as one recorded call. Every refusal answers a fixed message.

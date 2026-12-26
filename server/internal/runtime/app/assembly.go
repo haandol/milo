@@ -30,6 +30,8 @@ const (
 	ADRWriterPath = "/opt/milo/tools/adr-writer"
 	// OntologyWriterPath is the image's pinned ontology-writer plugin.
 	OntologyWriterPath = "/opt/milo/tools/ontology-writer"
+	// ModelCatalogFile is the model catalog bundled with the image's pinned Codex CLI.
+	ModelCatalogFile = "/opt/milo/codex-models.json"
 )
 
 // DefaultWorker is the runtime worker the image runs each round in when MILO_RUNTIME_WORKER is unset.
@@ -106,6 +108,17 @@ func readRevision(path string) (string, error) {
 	return strings.TrimSpace(string(raw)), nil
 }
 
+// modelCatalog writes the catalog of the configured model into the runtime's state; empty without a model.
+func modelCatalog(bundled, stateRoot, model string) (string, error) {
+	if model == "" {
+		return "", nil
+	}
+	if bundled == "" {
+		bundled = ModelCatalogFile
+	}
+	return sandbox.WriteModelCatalog(bundled, stateRoot, model)
+}
+
 func address(configured string) string {
 	if configured != "" {
 		return configured
@@ -128,6 +141,10 @@ func StartProduction(ctx context.Context, settings ProductionSettings) (*Server,
 	if err != nil {
 		return nil, nil, err
 	}
+	catalog, err := modelCatalog("", StateRoot, settings.Model)
+	if err != nil {
+		return nil, nil, err
+	}
 	runtime, err := New(Options{
 		Revision:     revision,
 		Model:        settings.Model,
@@ -144,6 +161,7 @@ func StartProduction(ctx context.Context, settings ProductionSettings) (*Server,
 				OntologyWriterPath: OntologyWriterPath,
 				RuntimeReadRoots:   roots,
 				WorkRoot:           filepath.Join(StateRoot, "tasks"),
+				ModelCatalog:       catalog,
 			},
 		}),
 	})
@@ -178,6 +196,8 @@ type DevelopmentSettings struct {
 	// RevisionFile and Address are the image's revision file and the listening address; empty means
 	// RevisionFile and every interface on Port.
 	RevisionFile, Address string
+	// ModelCatalogFile is the bundled model catalog; empty means ModelCatalogFile.
+	ModelCatalogFile string
 }
 
 // ReadDevelopmentSettings reads the development settings. Only MILO_RUNTIME_MODE=development enters this
@@ -224,13 +244,18 @@ func StartDevelopment(settings DevelopmentSettings) (*Server, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	catalog, err := modelCatalog(settings.ModelCatalogFile, settings.StateRoot, settings.Model)
+	if err != nil {
+		return nil, nil, err
+	}
 	options := DevelopmentOptions{
-		Mode:        DevelopmentMode,
-		Revision:    revision,
-		Model:       settings.Model,
-		ObjectStore: objects.DevelopmentObjectStore{Origin: settings.Origin, Bucket: settings.Bucket},
-		StateRoot:   settings.StateRoot,
-		Worker:      settings.Worker,
+		Mode:         DevelopmentMode,
+		Revision:     revision,
+		Model:        settings.Model,
+		ObjectStore:  objects.DevelopmentObjectStore{Origin: settings.Origin, Bucket: settings.Bucket},
+		StateRoot:    settings.StateRoot,
+		Worker:       settings.Worker,
+		ModelCatalog: catalog,
 		LoadModelKey: func(context.Context) (string, error) {
 			return "", nil
 		},

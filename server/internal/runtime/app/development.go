@@ -30,6 +30,8 @@ type DevelopmentOptions struct {
 	ObjectStore objects.DevelopmentObjectStore
 	// StateRoot holds each session's journal and the tasks' work.
 	StateRoot string
+	// ModelCatalog is the model's Codex catalog on the host, for the default task; empty is none.
+	ModelCatalog string
 	// LoadModelKey reads the Responses endpoint's key; unused when ModelBackend is set.
 	LoadModelKey func(ctx context.Context) (string, error)
 	// ModelBackend makes each session's model backend in place of the key endpoint, such as Bedrock as in
@@ -123,6 +125,7 @@ func (h *DevelopmentHost) session(sessionID string) (*Runtime, error) {
 				ADRWriterPath:      ADRWriterPath,
 				OntologyWriterPath: OntologyWriterPath,
 				WorkRoot:           filepath.Join(o.StateRoot, "tasks"),
+				ModelCatalog:       o.ModelCatalog,
 			},
 		})
 	}

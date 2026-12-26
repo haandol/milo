@@ -88,6 +88,7 @@ type LaunchSandbox struct {
 	UnshareExecutable  string   `json:"unshareExecutable,omitempty"`
 	MiseExecutable     string   `json:"miseExecutable,omitempty"`
 	ToolsRoot          string   `json:"toolsRoot,omitempty"`
+	ModelCatalog       string   `json:"modelCatalog,omitempty"`
 }
 
 // NewLaunchSandbox is opts as the channel carries them.
@@ -103,6 +104,7 @@ func NewLaunchSandbox(opts sandbox.Options) LaunchSandbox {
 		UnshareExecutable:  opts.UnshareExecutable,
 		MiseExecutable:     opts.MiseExecutable,
 		ToolsRoot:          opts.ToolsRoot,
+		ModelCatalog:       opts.ModelCatalog,
 	}
 }
 
@@ -119,6 +121,7 @@ func (s LaunchSandbox) Options() sandbox.Options {
 		UnshareExecutable:  s.UnshareExecutable,
 		MiseExecutable:     s.MiseExecutable,
 		ToolsRoot:          s.ToolsRoot,
+		ModelCatalog:       s.ModelCatalog,
 	}
 }
 

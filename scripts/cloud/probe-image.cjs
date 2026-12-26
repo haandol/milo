@@ -46,6 +46,8 @@ function probeRuntime(toolsVersion) {
     if (fs.existsSync('/opt/milo/' + name)) throw Error('unexpected user configuration')
   const codex = cp.execFileSync('codex', ['--version'], { encoding: 'utf8', timeout: 5000 }).trim()
   if (!codex) throw Error('codex missing')
+  const catalog = JSON.parse(fs.readFileSync('/opt/milo/codex-models.json', 'utf8'))
+  if (!catalog.models?.length) throw Error('codex model catalog missing')
   const helper = cp.execFileSync('codex-linux-sandbox', ['--help'], { encoding: 'utf8', timeout: 5000 })
   if (!helper.includes('Usage: codex-linux-sandbox')) throw Error('native sandbox helper missing')
   console.log(

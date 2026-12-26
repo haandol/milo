@@ -241,6 +241,40 @@ func TestHoldsTheKeyOnlyAtTheLoopbackResponsesBrokerAndRejectsOtherModelsOrRoute
 	}
 }
 
+func TestRefusesAHostedToolWhereverARequestDeclaresIt(t *testing.T) {
+	u := newUpstream(t)
+	g := start(t, "fixture-model", gateway.NewResponsesKeyBackend(gateway.ResponsesKeyOptions{
+		Model:              "fixture-model",
+		LoadKey:            func(context.Context) (string, error) { return "gateway-only-key", nil },
+		Endpoint:           u.origin + "/v1/",
+		AllowLocalTestURLs: true,
+	}))
+	call := func(body string) int {
+		status, _ := post(t, g.BaseURL()+"/responses", body, nil)
+		return status
+	}
+	for name, body := range map[string]string{
+		"tool search":               `{"model":"fixture-model","input":[],"tools":[{"type":"tool_search"}]}`,
+		"in a namespace":            `{"model":"fixture-model","input":[],"tools":[{"type":"namespace","name":"n","tools":[{"type":"web_search"}]}]}`,
+		"in additional tools":       `{"model":"fixture-model","input":[{"type":"additional_tools","role":"developer","tools":[{"type":"function","name":"f"},{"type":"web_search"}]}]}`,
+		"in an input namespace":     `{"model":"fixture-model","input":[{"type":"additional_tools","tools":[{"type":"namespace","name":"n","tools":[{"type":"mcp"}]}]}]}`,
+		"in a tool search output":   `{"model":"fixture-model","input":[{"type":"tool_search_output","tools":[{"type":"code_interpreter"}]}]}`,
+		"a tool without a type":     `{"model":"fixture-model","input":[{"type":"additional_tools","tools":[{"name":"f"}]}]}`,
+		"input tools not in a list": `{"model":"fixture-model","input":[{"type":"additional_tools","tools":{"type":"function"}}]}`,
+	} {
+		if status := call(body); status != http.StatusBadGateway {
+			t.Errorf("%s: status = %d", name, status)
+		}
+	}
+	if got := u.recorded(); len(got) != 0 {
+		t.Fatalf("upstream received %+v", got)
+	}
+	// Tools that act only through the caller pass at each of those places.
+	if status := call(`{"model":"fixture-model","input":[{"type":"additional_tools","tools":[{"type":"custom","name":"c"},{"type":"namespace","name":"n","tools":[{"type":"function","name":"f"}]}]}],"tools":[{"type":"function","name":"g"}]}`); status != http.StatusOK {
+		t.Fatalf("own tools: status = %d", status)
+	}
+}
+
 func TestRecordsTheRoundsModelCallsByTheGatewayWithoutItsKey(t *testing.T) {
 	u := newUpstream(t)
 	g := start(t, "fixture-model", gateway.NewResponsesKeyBackend(gateway.ResponsesKeyOptions{

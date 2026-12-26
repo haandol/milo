@@ -18,6 +18,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Generated commands have a fixed PATH; the pinned native sandbox helper must be on that sealed path.
 RUN node --input-type=module -e 'import {createRequire} from "node:module"; import {dirname,join} from "node:path"; import {realpathSync,accessSync,symlinkSync,constants} from "node:fs"; const load=createRequire(realpathSync("/usr/local/bin/codex")); const root=dirname(load.resolve("@openai/codex-linux-arm64/package.json")); const binary=join(root,"vendor/aarch64-unknown-linux-musl/bin/codex"); accessSync(binary,constants.X_OK); symlinkSync(binary,"/usr/local/bin/codex-linux-sandbox")'
 
+# The model catalog bundled with the pinned Codex. The runtime takes the configured model's entry from it, since
+# Codex does not know a model by its inference profile name.
+RUN mkdir -p /opt/milo && export CODEX_HOME=/tmp/codex-home && mkdir "$CODEX_HOME" \
+    && codex debug models --bundled > /opt/milo/codex-models.json \
+    && node -e 'if(!JSON.parse(require("node:fs").readFileSync("/opt/milo/codex-models.json","utf8")).models.length)process.exit(1)' \
+    && chmod 0444 /opt/milo/codex-models.json && rm -rf "$CODEX_HOME"
+
 # The pinned mise (release asset digest, also in its SHASUMS256.txt) installs only the language tools an adopted
 # profile declares. It stays off the fixed PATH of generated commands; the runner calls it by this absolute path.
 RUN node --input-type=module -e 'import {createHash} from "node:crypto"; import {mkdirSync,writeFileSync} from "node:fs"; const version="2026.11.16", digest="cb484b78fe80fcb6af23eb622659e883ceed2767d30181e677ae43a3247d5586"; const response=await fetch(`https://github.com/jdx/mise/releases/download/v${version}/mise-v${version}-linux-arm64`); if(!response.ok) process.exit(1); const binary=Buffer.from(await response.arrayBuffer()); if(createHash("sha256").update(binary).digest("hex")!==digest) process.exit(1); mkdirSync("/usr/local/libexec/milo",{recursive:true,mode:0o755}); writeFileSync("/usr/local/libexec/milo/mise",binary,{mode:0o755})'

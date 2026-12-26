@@ -122,6 +122,12 @@ func (p *provider) answer(r *http.Request, body []byte) (stream []byte, ok bool)
 	if (job == "probes" || job == "uiprobes") && count > 1 {
 		ensure(strings.Contains(prompt, "native-evaluator-isolated"), "probe writer lacks its command output")
 	}
+	// Codex knows the model by its catalog entry: it offers the patch tool, and no other agent or tool search.
+	advertised := string(encode(request["tools"]))
+	ensure(!catalogued(request["model"]) || strings.Contains(advertised, `"apply_patch"`), "Codex must offer the model its patch tool.")
+	for _, absent := range []string{`"collaboration"`, `"tool_search"`} {
+		ensure(!strings.Contains(advertised, absent), "Codex must offer only the runtime's tools.")
+	}
 	tool := findCommandTool(request["tools"])
 	var item object
 	if count == 1 && job != "plan" && job != "judge" {
@@ -167,6 +173,12 @@ func (p *provider) answer(r *http.Request, body []byte) (stream []byte, ok bool)
 		)
 	}
 	return events(job, count, item, finalText), true
+}
+
+// catalogued reports whether the request names an inference profile, as the gate's model does.
+func catalogued(model any) bool {
+	name, _ := model.(string)
+	return strings.Contains(name, ".openai.")
 }
 
 // uiLaneSentence opens the probe writer's instruction to also write UI tests, which only an evaluation with the

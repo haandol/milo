@@ -178,6 +178,9 @@ type Options struct {
 	// ToolsRoot is the session's language tools directory on the host, outside every workspace, kept between
 	// tasks so an installed version is reused; `language-tools` under the work root when empty.
 	ToolsRoot string
+	// ModelCatalog is the model's Codex catalog on the host (WriteModelCatalog), mounted read-only for Codex
+	// alone; Codex uses its own metadata when empty.
+	ModelCatalog string
 }
 
 // Error is an isolation the runtime refused or could not prove, with the runtime contract's error code. Its
@@ -430,6 +433,9 @@ func (s *Sandbox) CodexConfiguration(readOnly bool, gateway, model string, effor
 		"shell_environment_policy.set={ PATH=" + jsString(CommandPath(tools)) +
 			`, LANG="C.UTF-8", HOME="/tmp/task", TMPDIR="/tmp/task", TMP="/tmp/task", TEMP="/tmp/task" }`,
 	}
+	if s.opts.ModelCatalog != "" {
+		values = append(values, "model_catalog_json="+jsString(ModelCatalogPath))
+	}
 	out := make([]string, 0, 2*len(values))
 	for _, value := range values {
 		out = append(out, "-c", value)
@@ -446,6 +452,15 @@ func (s *Sandbox) workspaceMounts(workspace string, readOnly bool) []Mount {
 		{Source: s.opts.ADRWriterPath, Target: "/tools/adr-writer"},
 		{Source: s.opts.OntologyWriterPath, Target: "/tools/ontology-writer"},
 	}
+}
+
+// codexMounts are the mounts of every Codex process: the workspace's, the language tools and the model catalog.
+func (s *Sandbox) codexMounts(workspace string, readOnly bool, tools *Tools) []Mount {
+	mounts := append(s.workspaceMounts(workspace, readOnly), toolMounts(tools)...)
+	if s.opts.ModelCatalog != "" {
+		mounts = append(mounts, Mount{Source: s.opts.ModelCatalog, Target: ModelCatalogPath})
+	}
+	return mounts
 }
 
 // CommandOptions are one hook's or check's limits and isolation.
@@ -533,7 +548,7 @@ type CodexOptions struct {
 
 // Codex runs the Codex CLI once in the isolation with the given arguments.
 func (s *Sandbox) Codex(ctx context.Context, workspace string, args []string, opts CodexOptions) (process.Result, error) {
-	mounts := append(s.workspaceMounts(workspace, opts.ReadOnly), toolMounts(opts.Tools)...)
+	mounts := s.codexMounts(workspace, opts.ReadOnly, opts.Tools)
 	if opts.SchemaPath != "" {
 		mounts = append(mounts, Mount{Source: opts.SchemaPath, Target: SchemaPath})
 	}
@@ -565,7 +580,7 @@ func (s *Sandbox) CodexSession(ctx context.Context, workspace string, args []str
 	if err := os.WriteFile(home, []byte(CodexHomeConfiguration), 0o444); err != nil {
 		return nil, fmt.Errorf("write the Codex home configuration: %w", err)
 	}
-	mounts := append(s.workspaceMounts(workspace, false), toolMounts(opts.Tools)...)
+	mounts := s.codexMounts(workspace, false, opts.Tools)
 	mounts = append(mounts, Mount{Source: home, Target: codexHomeMount})
 	bwrapArgs, err := s.arguments(mounts, append([]string{s.opts.CodexExecutable}, args...), nil, nil)
 	if err != nil {

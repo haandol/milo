@@ -225,6 +225,30 @@ func TestStartsTheDevelopmentAssemblyBehindItsBearerToken(t *testing.T) {
 	if !strings.Contains(string(body), `"status":"Healthy"`) {
 		t.Fatalf("ping %s", body)
 	}
+	// The configured model's catalog entry is written from the image's catalog before anything is served; an
+	// image without its catalog does not start.
+	bundled := filepath.Join(root, "bundled.json")
+	if err := os.WriteFile(bundled, []byte(`{"models":[{"slug":"fixture-1"}]}`), 0o444); err != nil {
+		t.Fatal(err)
+	}
+	withModel := DevelopmentSettings{
+		BearerToken: token, SecretFile: "x", Origin: "http://objects:9000", Bucket: "b", StateRoot: filepath.Join(root, "model"),
+		Model: "global.openai.fixture-1", RevisionFile: revisionFile, Address: "127.0.0.1:0", ModelCatalogFile: bundled,
+	}
+	modelServer, modelRelease, err := StartDevelopment(withModel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	modelRelease()
+	_ = modelServer.Close()
+	catalog, err := os.ReadFile(filepath.Join(root, "model", "codex-model-catalog.json"))
+	if err != nil || !strings.Contains(string(catalog), `"slug":"global.openai.fixture-1"`) {
+		t.Fatalf("catalog = %s %v", catalog, err)
+	}
+	withModel.ModelCatalogFile = filepath.Join(root, "missing.json")
+	if _, _, err := StartDevelopment(withModel); err == nil {
+		t.Fatal("an image without its model catalog was accepted")
+	}
 	// A token the listener cannot use stops the start.
 	if _, _, err := StartDevelopment(DevelopmentSettings{
 		BearerToken: "short", SecretFile: "x", Origin: "http://objects:9000", Bucket: "b", StateRoot: root,

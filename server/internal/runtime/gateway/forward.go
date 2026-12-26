@@ -10,8 +10,8 @@ import (
 	"github.com/haandol/milo/server/internal/domain"
 )
 
-// forwardedTools are the tool types a forwarded request may declare; hosted tools such as web search would
-// let the provider act outside the sandbox.
+// forwardedTools are the tool types a forwarded request may declare, at the top, in an input item or in a
+// namespace; hosted tools such as web search would let the provider act outside the sandbox.
 var forwardedTools = map[string]bool{"function": true, "custom": true, "namespace": true}
 
 // forwardBody checks a Responses request and returns the body the gateway forwards: the request's own
@@ -32,22 +32,21 @@ func forwardBody(raw []byte, model string) ([]byte, error) {
 	if bytes.Equal(members["background"], []byte("true")) || !isArray(members["input"]) {
 		return nil, invalid
 	}
-	if tools, present := members["tools"]; present && !bytes.Equal(tools, []byte("null")) {
-		if !isArray(tools) {
-			return nil, invalid
+	if !forwardable(members["tools"]) {
+		return nil, invalid
+	}
+	// An input item can declare tools too (`additional_tools`, `tool_search_output`).
+	var items []json.RawMessage
+	if err := json.Unmarshal(members["input"], &items); err != nil {
+		return nil, invalid
+	}
+	for _, item := range items {
+		if len(item) == 0 || item[0] != '{' {
+			continue
 		}
-		var list []json.RawMessage
-		if err := json.Unmarshal(tools, &list); err != nil {
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(item, &fields) != nil || !forwardable(fields["tools"]) {
 			return nil, invalid
-		}
-		for _, tool := range list {
-			var fields map[string]json.RawMessage
-			if len(tool) == 0 || tool[0] != '{' || json.Unmarshal(tool, &fields) != nil {
-				return nil, invalid
-			}
-			if kind, ok := jsonString(fields["type"]); !ok || !forwardedTools[kind] {
-				return nil, invalid
-			}
 		}
 	}
 	if _, present := members["store"]; !present {
@@ -72,6 +71,28 @@ func forwardBody(raw []byte, model string) ([]byte, error) {
 	}
 	out.WriteByte('}')
 	return out.Bytes(), nil
+}
+
+// forwardable reports whether a tools member is absent, null or a list of only forwardedTools, the members of
+// each namespace included.
+func forwardable(tools json.RawMessage) bool {
+	if len(tools) == 0 || bytes.Equal(tools, []byte("null")) {
+		return true
+	}
+	var list []json.RawMessage
+	if !isArray(tools) || json.Unmarshal(tools, &list) != nil {
+		return false
+	}
+	for _, tool := range list {
+		var fields map[string]json.RawMessage
+		if len(tool) == 0 || tool[0] != '{' || json.Unmarshal(tool, &fields) != nil {
+			return false
+		}
+		if kind, ok := jsonString(fields["type"]); !ok || !forwardedTools[kind] || !forwardable(fields["tools"]) {
+			return false
+		}
+	}
+	return true
 }
 
 // decodeObject decodes a JSON object into its member names in first-seen order and their raw values, a
