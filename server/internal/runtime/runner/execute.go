@@ -257,7 +257,7 @@ func (t *task) execute(ctx, parent context.Context, input contract.RuntimeInput,
 			if err != nil {
 				return Result{}, err
 			}
-			if processResult, err = t.model(ctx, root, ws, prompt, schema, true); err != nil {
+			if processResult, err = t.model(ctx, root, ws, stageEffort(kind), prompt, schema, true); err != nil {
 				return Result{}, err
 			}
 			if !processResult.Terminated {
@@ -417,7 +417,7 @@ func (t *task) assess(ctx context.Context, root string, ws *workspace.Workspace,
 	if err != nil {
 		return Result{}, err
 	}
-	processResult, err := t.model(ctx, root, ws, prompt, pullReviewSchema, true)
+	processResult, err := t.model(ctx, root, ws, assessEffort, prompt, pullReviewSchema, true)
 	if err != nil {
 		return Result{}, err
 	}

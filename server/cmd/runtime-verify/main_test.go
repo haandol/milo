@@ -252,8 +252,9 @@ func started(t *testing.T) *provider {
 	return p
 }
 
+// request is a request of the job its prompt names, with that job's reasoning effort.
 func request(prompt string, tools ...any) map[string]any {
-	return map[string]any{"model": "milo-native-fixture", "input": []any{map[string]any{"role": "user", "content": prompt}}, "tools": tools}
+	return map[string]any{"model": "milo-native-fixture", "reasoning": map[string]any{"effort": jobEffort(classify(prompt))}, "input": []any{map[string]any{"role": "user", "content": prompt}}, "tools": tools}
 }
 
 var execTool = map[string]any{"type": "function", "name": "exec_command", "parameters": map[string]any{"properties": map[string]any{"cmd": map[string]any{}}}}
@@ -339,6 +340,11 @@ func TestTheProviderAnswersThePlannerAndJudgeWithoutATool(t *testing.T) {
 
 func TestTheProviderDropsWhatBreaksAnExpectation(t *testing.T) {
 	p := started(t)
+	asking := func(effort any, prompt string) map[string]any {
+		body := request(prompt, execTool)
+		body["reasoning"] = map[string]any{"effort": effort}
+		return body
+	}
 	cases := map[string]struct {
 		key  string
 		body any
@@ -346,6 +352,12 @@ func TestTheProviderDropsWhatBreaksAnExpectation(t *testing.T) {
 		"wrong key":           {"other", request("native-complete", execTool)},
 		"no command tool":     {"native-fixture-key", request("native-review")},
 		"evaluator sees repo": {"native-fixture-key", request("Write the evaluation probes of the adopted plan check.mjs", execTool)},
+		"a build at medium":   {"native-fixture-key", asking("medium", "native-complete")},
+		"a plan at medium":    {"native-fixture-key", asking("medium", "Plan phase of a change run")},
+		"a judge at medium":   {"native-fixture-key", asking("medium", "Choose what follows this evaluation")},
+		"a review at high":    {"native-fixture-key", asking("high", "native-review")},
+		"probes at high":      {"native-fixture-key", asking("high", "Write the evaluation probes of the adopted plan")},
+		"no effort":           {"native-fixture-key", asking(nil, "native-complete")},
 		"no input":            {"native-fixture-key", map[string]any{"tools": []any{}}},
 	}
 	for name, c := range cases {

@@ -1,5 +1,12 @@
 # Decision log
 
+## 2026-12-26 — The stage decides the reasoning effort
+
+- **Current ADR**: [managed platform](./0001-managed-platform.md)
+- **Change type**: requirement rule change
+- **What**: High effort in every stage, unrecorded → high effort for the stages that steer or gate later work, medium effort for the stages whose answer the runner or a person checks before it takes effect. The operating model stays one inference profile.
+- **Why**: The user decided that the factory must run efficiently and at the lowest cost. Tension metric: tokens per ended request also fall by giving up on hard requests, so the share of ended requests that were merged is watched with them.
+
 ## 2026-12-25 — The canonical state is a DynamoDB table with point-in-time recovery
 
 - **Current ADR**: [managed-platform](./0001-managed-platform.md)

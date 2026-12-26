@@ -697,7 +697,7 @@ func TestDoesNotRecordArtifactDeliveryWhenCancellationPreventsTheModelInvocation
 	f := newWorkflowHarness(t, &work, []stepAction{writeAnswer(t)}, "")
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	f.iso.configurationFn = func(bool, string, string, *sandbox.Tools) []string {
+	f.iso.configurationFn = func(bool, string, string, sandbox.Effort, *sandbox.Tools) []string {
 		cancel()
 		return []string{}
 	}

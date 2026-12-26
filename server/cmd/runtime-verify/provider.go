@@ -101,6 +101,8 @@ func (p *provider) answer(r *http.Request, body []byte) (stream []byte, ok bool)
 	ensure(present, "request without input")
 	prompt := string(encode(input))
 	job := classify(prompt)
+	reasoning, _ := request["reasoning"].(map[string]any)
+	ensure(reasoning["effort"] == jobEffort(job), "Each stage must ask for its own reasoning effort.")
 	workflowCheck := job == "workflow" && strings.Contains(prompt, "Inspect the delivered change and fixed request for this step.")
 	if job == "probes" || job == "uiprobes" || job == "judge" {
 		for _, hidden := range []string{"native-business", "command.mjs", "check.mjs", "docs/adr", p.digest} {
@@ -194,6 +196,16 @@ func classify(prompt string) string {
 		return "review"
 	}
 	return "complete"
+}
+
+// jobEffort is the reasoning effort each request of job names: medium for the probe writer and the review of
+// finished work, high for every other job of the gate, which plans, builds, judges or reads for a build.
+func jobEffort(job string) string {
+	switch job {
+	case "probes", "uiprobes", "review":
+		return "medium"
+	}
+	return "high"
 }
 
 // finalCandidate is the change candidate a command job ends with.

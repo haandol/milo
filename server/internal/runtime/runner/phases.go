@@ -53,7 +53,7 @@ func (t *task) plan(ctx context.Context, root string, work *contract.RuntimeWork
 		if err != nil {
 			return contract.RuntimeWorkResult{}, err
 		}
-		processResult, err := t.model(ctx, root, ws, prompt, planOutputSchema, true)
+		processResult, err := t.model(ctx, root, ws, planEffort, prompt, planOutputSchema, true)
 		if err != nil {
 			return contract.RuntimeWorkResult{}, err
 		}
@@ -194,7 +194,7 @@ func (t *task) evaluate(ctx context.Context, root string, work *contract.Runtime
 			if err != nil {
 				return contract.RuntimeWorkResult{}, err
 			}
-			processResult, err := t.model(ctx, root, evaluator, prompt, probesOutputSchema, false)
+			processResult, err := t.model(ctx, root, evaluator, probeWriterEffort, prompt, probesOutputSchema, false)
 			if err != nil {
 				return contract.RuntimeWorkResult{}, err
 			}
@@ -336,7 +336,7 @@ func (t *task) evaluate(ctx context.Context, root string, work *contract.Runtime
 			if err != nil {
 				return contract.RuntimeWorkResult{}, err
 			}
-			processResult, err := t.model(ctx, root, evaluator, prompt, verdictSchema, true)
+			processResult, err := t.model(ctx, root, evaluator, judgeEffort, prompt, verdictSchema, true)
 			if err != nil {
 				return contract.RuntimeWorkResult{}, err
 			}

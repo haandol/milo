@@ -120,7 +120,7 @@ func TestAcceptsAColdCLIThatReportsItsVersionAfterTheOldTenSecondLimit(t *testin
 		t.Fatalf("sessions = %q", f.sessions)
 	}
 	// Readiness starts the app-server in the probe's isolation with the probe's configuration.
-	want2 := append([]string{"app-server"}, f.sandbox.CodexConfiguration(false, "", "", nil)...)
+	want2 := append([]string{"app-server"}, f.sandbox.CodexConfiguration(false, "", "", EffortHigh, nil)...)
 	if !reflect.DeepEqual(f.sessions[0], want2) {
 		t.Fatalf("app-server arguments = %q", f.sessions[0])
 	}
@@ -310,7 +310,7 @@ func TestRunsTheProbeScriptsOfTheIsolationContract(t *testing.T) {
 		t.Fatalf("sandbox script = %q", script)
 	}
 	cli := codex[1]
-	configuration := f.sandbox.CodexConfiguration(false, "", "", nil)
+	configuration := f.sandbox.CodexConfiguration(false, "", "", EffortHigh, nil)
 	wantPrefix := append(configuration, "sandbox", "-P", "milo-task", "--", self(t), "-e")
 	if !reflect.DeepEqual(cli[:len(wantPrefix)], wantPrefix) || len(cli) != len(wantPrefix)+1 {
 		t.Fatalf("cli sandbox arguments = %q", cli)

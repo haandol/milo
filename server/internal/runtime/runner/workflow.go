@@ -248,7 +248,7 @@ func (t *task) workflow(ctx context.Context, root string, ws *workspace.Workspac
 			// review is the turn whose step checks ran on its tree while the session was stopped.
 			var review *workReview
 			if readOnly {
-				processResult, err = t.model(ctx, root, ws, prompt, schema, readOnly)
+				processResult, err = t.model(ctx, root, ws, stageEffort(kind), prompt, schema, readOnly)
 				if err != nil {
 					return contract.RuntimeWorkResult{}, err
 				}

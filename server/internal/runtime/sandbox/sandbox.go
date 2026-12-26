@@ -364,11 +364,19 @@ func (s *Sandbox) arguments(mounts []Mount, command []string, tools *Tools, env 
 	return append(args, command...), nil
 }
 
+// Effort is how much a model process reasons before it answers.
+type Effort string
+
+const (
+	EffortMedium Effort = "medium"
+	EffortHigh   Effort = "high"
+)
+
 // CodexConfiguration is the `-c` options every Codex invocation runs with. CLI options override project
 // guidance; repository configuration can never add tools or permissions. Installed language tools are
 // readable and on the PATH of Codex's commands, never writable. An empty gateway or model names the probe's,
 // which reach nothing.
-func (s *Sandbox) CodexConfiguration(readOnly bool, gateway, model string, tools *Tools) []string {
+func (s *Sandbox) CodexConfiguration(readOnly bool, gateway, model string, effort Effort, tools *Tools) []string {
 	gateway = or(gateway, probeGateway)
 	model = or(model, probeModel)
 	var roots []string
@@ -403,7 +411,7 @@ func (s *Sandbox) CodexConfiguration(readOnly bool, gateway, model string, tools
 		`history.persistence="none"`,
 		`projects."/workspace".trust_level="untrusted"`,
 		"model=" + jsString(model),
-		`model_reasoning_effort="high"`,
+		"model_reasoning_effort=" + jsString(string(effort)),
 		`model_provider="milo"`,
 		`model_providers.milo.name="Milo loopback gateway"`,
 		"model_providers.milo.base_url=" + jsString(gateway),

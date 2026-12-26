@@ -128,11 +128,11 @@ func run(ctx context.Context, root string, expectUnavailable bool, preserve *boo
 	}
 	codexEnv := map[string]string{"CODEX_HOME": configurationHome, "TMPDIR": configurationTemp}
 	configuration := native(codexExecutable,
-		append(isolation.CodexConfiguration(false, "", "", nil), "features", "list"), codexEnv)
+		append(isolation.CodexConfiguration(false, "", "", sandbox.EffortHigh, nil), "features", "list"), codexEnv)
 	ensure(configuration.Terminated, "Pinned Codex configuration check must terminate.")
 	ensure(exitedZero(configuration), "Pinned Codex must accept the provider and permission configuration.")
 	// Installed language tools add a read grant and PATH entries; the pinned Codex must accept both.
-	tooled := native(codexExecutable, append(isolation.CodexConfiguration(false, "", "", &sandbox.Tools{
+	tooled := native(codexExecutable, append(isolation.CodexConfiguration(false, "", "", sandbox.EffortHigh, &sandbox.Tools{
 		Source: configurationTemp,
 		Path:   []string{sandbox.LanguageToolsRoot + "/installs/python/3.13.1/bin"},
 	}), "features", "list"), codexEnv)

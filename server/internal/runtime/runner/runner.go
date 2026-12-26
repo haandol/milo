@@ -46,7 +46,7 @@ type Isolation interface {
 	// Codex runs the Codex CLI once.
 	Codex(ctx context.Context, workspace string, args []string, opts sandbox.CodexOptions) (process.Result, error)
 	// CodexConfiguration is the `-c` options every Codex invocation runs with.
-	CodexConfiguration(readOnly bool, gateway, model string, tools *sandbox.Tools) []string
+	CodexConfiguration(readOnly bool, gateway, model string, effort sandbox.Effort, tools *sandbox.Tools) []string
 	// CodexSession starts the app-server in the isolation of a modifying invocation.
 	CodexSession(ctx context.Context, workspace string, args []string, opts sandbox.SessionOptions) (codexappserver.Session, error)
 }

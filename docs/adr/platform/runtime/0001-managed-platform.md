@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-25)
+Proposed
 
 ## Purpose
 
@@ -24,6 +24,7 @@ Milo is a cloud-native software factory harness that is not tied to a particular
 - The canonical state is documents read and written by key, and every write of an installation is serialized by one condition on one record. It uses no join, no secondary index and no SQL aggregate, so a relational store adds a schema step, a connection pool and an engine that local AWS emulators do not provide, without a use for them. The user decided to keep it in Amazon DynamoDB, before any installation was deployed (2026-12-25).
 - DynamoDB point-in-time recovery restores a table to any second of the retention period (1 to 35 days), always into a new table; it does not overwrite the original. The new table does not inherit point-in-time recovery or deletion protection. One DynamoDB transaction holds at most 100 items and 4 MB.
 - The user decided to reduce the public entry points and remove compute that web requests do not use. Only the admin console and the installation agent call Milo, so CloudFront signs and calls the Lambda directly, without an edge function for signing or a separate API gateway.
+- The user decided that the factory must run efficiently and at the lowest cost that still meets its contracts (2026-12-26). Reasoning is billed as output tokens, whose unit price for GPT-6.1 Sol is 5 times that of input tokens. The stages of a request differ in what a weak answer costs. Some answers steer or gate the work directly; others are checked by the runner or a person before they take effect.
 
 ## Decision
 
@@ -58,6 +59,8 @@ Milo's requirements for Codex headless and adr-writer and ontology-writer 0.18.1
 
 The operating model is one inference profile for an OpenAI model on Amazon Bedrock, set by the installation; the default is GPT-6.1 Sol (`global.openai.gpt-6.1-sol`). It is called through the Responses API that Codex uses, the model permission is limited to that profile and its underlying model, and authentication uses an AWS execution identity. A trusted model gateway signs the requests, and generated code and registered checks cannot access AWS credentials. Model access is checked only after isolation is confirmed, and there is no automatic substitution with another provider or model.
 
+Every stage uses the operating model, and the stage decides its reasoning effort. A stage whose answer steers or gates later work directly reasons at high effort. A stage whose answer the runner or a person checks before it takes effect reasons at medium effort.
+
 Ticket review ([requests/ticket-review](../../requests/ticket-review/0001-ticket-review.md)) is a work run like analysis, so it runs in a work session with the work model. The control steps and the API do not call a model and have no permission to call one.
 
 ### Requirement contract
@@ -77,6 +80,15 @@ Ticket review ([requests/ticket-review](../../requests/ticket-review/0001-ticket
 - The deployment configuration is account-neutral and pins the reviewed ARM64 images and the aliases that point to the Lambda function versions published from the reviewed ARM64 zips. AgentCore execution is called through the default endpoint, without a separate version-pinned endpoint, and the default endpoint points to the latest version made by the reviewed deployment. The caller checks the expected image revision on every call and, on a mismatch, treats it as not ready and tries again.
 - In a release, the control steps and the work Runtime do not wait for each other's update. The control steps read the work Runtime identifier recorded by the deployment. Apart from the permission to read that one record, the control steps' work Runtime permissions are limited to that Runtime and its default endpoint.
 - CDK synth and tests are local verification. Actual deployment, traffic switching and resource deletion need separate approval and verification.
+
+### Reasoning effort per stage
+
+| Contract                                                                                                                                                                                                        | Observable evidence                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| These stages use high effort: analysis (ticket review included), plan, build (CI fixes and conflict resolution included), choosing what follows an evaluation, PR review and the verification of tier criteria. | Each model request of these stages names high effort.                                                                                     |
+| These stages use medium effort: decision, baseline, business model, writing the evaluation's probes and UI steps, and the review of finished work (session, workflow and pattern).                              | Each model request of these stages names medium effort.                                                                                   |
+| A workflow step uses the effort of the stage it belongs to.                                                                                                                                                     | Every step of a change workflow, a read-only step included, names high effort, and every step of a decision workflow names medium effort. |
+| Only the stage decides the effort. The request, the project profile, a retry and the remaining limits do not change it.                                                                                         | The first round and a repair round of the same stage name the same effort, and so do two projects with different profiles.                |
 
 ### Installation and release
 
@@ -158,7 +170,15 @@ A daily AWS Backup plan with a vault of its own would keep recovery points longe
 
 If the control steps received the work Runtime identifier directly from the deployment configuration, no separate record would be needed, but the orchestration update would wait for the work Runtime update to complete, and the full release would take the sum of the two update times. Finding the work Runtime by a name prefix would also need no record, but the invocation permission would be broader than the exact Runtime.
 
+Giving the lighter stages a second, cheaper model would lower their unit price further. But a run records one model, an improvement benchmark compares two profiles on the same model, and the cost estimate has one set of unit prices, so each of these contracts would need a second model. The stages where a cheaper model is safe are not the ones that repeat most, and no measurement yet shows their share of the cost. It is decided again when the cost lines of ended runs show that the medium-effort stages are a large share.
+
+Letting the operator or the project profile set the effort would fit each repository, but two profiles could then differ in effort during a benchmark, and a project could lower the effort of the stages that gate a merge.
+
+One high effort for every stage keeps the behavior simplest but pays for reasoning on answers that are checked anyway.
+
 ## Consequences
+
+The medium-effort stages use fewer output tokens and less active time. Their answers can be weaker: a probe that is wrong costs a re-plan, and a decision that is incomplete costs another confirmation. The observation metric is the tokens per ended request, and its tension metric is the share of ended requests that were merged, because cost also falls when hard requests are given up. Both are monitoring, not gates.
 
 This includes changes that separate store access behind asynchronous ports and split the assembly of HTTP, the control steps and the work Runtime. The existing local verification must be preserved, and data races, permission denials, session interruption, IaC permissions and version wiring must be verified in addition.
 

@@ -15,8 +15,9 @@ import (
 	"github.com/haandol/milo/server/internal/runtime/workspace"
 )
 
-// model runs one one-shot Codex invocation in the workspace, read-only or not, answering with schema.
-func (t *task) model(ctx context.Context, root string, ws *workspace.Workspace, prompt string, schema any, readOnly bool) (process.Result, error) {
+// model runs one one-shot Codex invocation in the workspace with the stage's effort, read-only or not, answering
+// with schema.
+func (t *task) model(ctx context.Context, root string, ws *workspace.Workspace, effort sandbox.Effort, prompt string, schema any, readOnly bool) (process.Result, error) {
 	schemaPath := filepath.Join(root, "schema.json")
 	// A schema that is already JSON is written as it is, as the TypeScript runtime writes it.
 	data, ok := schema.(json.RawMessage)
@@ -30,7 +31,7 @@ func (t *task) model(ctx context.Context, root string, ws *workspace.Workspace, 
 		return process.Result{}, err
 	}
 	args := []string{"exec", "--ignore-user-config", "--ignore-rules", "--ephemeral", "--json", "--skip-git-repo-check"}
-	args = append(args, t.iso.CodexConfiguration(readOnly, t.opts.GatewayURL, t.opts.Model, t.tools)...)
+	args = append(args, t.iso.CodexConfiguration(readOnly, t.opts.GatewayURL, t.opts.Model, effort, t.tools)...)
 	args = append(args, "-C", sandbox.WorkspaceRoot, "--output-schema", sandbox.SchemaPath, "-")
 	timeout, err := t.remaining(ctx)
 	if err != nil {
@@ -60,7 +61,7 @@ func (t *task) converse(
 	onUsage func(usage *contract.RuntimeWorkResultUsage),
 ) (codexappserver.Conversation, error) {
 	tools := t.tools
-	args := append([]string{"app-server"}, t.iso.CodexConfiguration(false, t.opts.GatewayURL, t.opts.Model, tools)...)
+	args := append([]string{"app-server"}, t.iso.CodexConfiguration(false, t.opts.GatewayURL, t.opts.Model, stageEffort(work.Run.Kind), tools)...)
 	timeout, err := t.remaining(ctx)
 	if err != nil {
 		return codexappserver.Conversation{}, err

@@ -246,7 +246,7 @@ func (s *Sandbox) Probe(ctx context.Context) (contract.RuntimeProbeReadiness, er
 		}
 
 		stage = contract.CLISandbox
-		cliArgs := append(s.CodexConfiguration(false, "", "", nil),
+		cliArgs := append(s.CodexConfiguration(false, "", "", EffortHigh, nil),
 			"sandbox", "-P", CodexPermissionProfile, "--", s.Node(), "-e", launcherWriteScript()+sandboxScript(privatePath, address.Port, false))
 		cli, err := s.stepCodex(ctx, workspace, cliArgs, CodexOptions{Timeout: cliProbeTimeout, SchemaPath: privatePath})
 		if err != nil {
@@ -263,7 +263,7 @@ func (s *Sandbox) Probe(ctx context.Context) (contract.RuntimeProbeReadiness, er
 		// Modifying rounds talk to `codex app-server`; it must start and open a thread in this isolation.
 		// Neither step calls the model or any network peer.
 		open := func(ctx context.Context, onStdout func([]byte)) (codexappserver.Session, error) {
-			args := append([]string{"app-server"}, s.CodexConfiguration(false, "", "", nil)...)
+			args := append([]string{"app-server"}, s.CodexConfiguration(false, "", "", EffortHigh, nil)...)
 			return s.stepSession(ctx, workspace, args, SessionOptions{Timeout: appServerProbeTimeout, OnStdout: onStdout})
 		}
 		// A fresh session may page in the binary on this first start; the readiness deadline still applies.

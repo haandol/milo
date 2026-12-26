@@ -13,6 +13,7 @@ import (
 	contract "github.com/haandol/milo/server/internal/contract/runtime"
 	"github.com/haandol/milo/server/internal/runtime/codexappserver"
 	"github.com/haandol/milo/server/internal/runtime/process"
+	"github.com/haandol/milo/server/internal/runtime/sandbox"
 )
 
 // stubAppServer is a stand-in for the pinned `codex app-server` speaking its newline-delimited JSON-RPC:
@@ -203,7 +204,7 @@ func newStubHarness(t *testing.T, work contract.RuntimeWorkInput, turns []planTu
 	write(t, planPath, text(t, plan))
 	f.iso.sessionFn = func(ctx context.Context, call sessionCall) (codexappserver.Session, error) {
 		// The isolation is the sandbox's; this stand-in only replaces the pinned binary behind the same contract.
-		equal(t, "session arguments", call.args, append([]string{"app-server"}, f.iso.real.CodexConfiguration(false, gatewayURL, "fixture-model", nil)...))
+		equal(t, "session arguments", call.args, append([]string{"app-server"}, f.iso.real.CodexConfiguration(false, gatewayURL, "fixture-model", sandbox.EffortHigh, nil)...))
 		handle, err := process.Start(ctx, node, []string{script, planPath}, process.Options{
 			Dir: call.workspace, Timeout: call.opts.Timeout, OnStdout: call.opts.OnStdout, DiscardStderr: true,
 		})

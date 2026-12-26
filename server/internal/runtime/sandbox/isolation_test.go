@@ -184,7 +184,7 @@ func TestMountsTheToolsForCodexWhoseOwnPathStaysFixed(t *testing.T) {
 	if got := setenv(launch)["PATH"]; got != FixedCommandPath {
 		t.Fatalf("PATH = %q", got)
 	}
-	configuration := f.sandbox.CodexConfiguration(false, "", "", tools)
+	configuration := f.sandbox.CodexConfiguration(false, "", "", EffortHigh, tools)
 	want := `PATH="` + binPath("python", "3.13.1") + ":" + FixedCommandPath + `"`
 	if got := setting(configuration, "shell_environment_policy.set"); !strings.Contains(got, want) {
 		t.Fatalf("shell environment = %q, want it to contain %q", got, want)
@@ -194,7 +194,7 @@ func TestMountsTheToolsForCodexWhoseOwnPathStaysFixed(t *testing.T) {
 func TestGrantsCodexCommandsTheLanguageToolsOnlyWhenInstalled(t *testing.T) {
 	sandbox := New(Options{NodeExecutable: DefaultNodeExecutable})
 	tools := &Tools{Source: "/host/tools", Path: []string{binPath("fakepy", "3.13"), binPath("fakejava", "21")}}
-	with := sandbox.CodexConfiguration(false, "http://127.0.0.1:1/v1", "fixture-model", tools)
+	with := sandbox.CodexConfiguration(false, "http://127.0.0.1:1/v1", "fixture-model", EffortMedium, tools)
 	want := `PATH="` + binPath("fakepy", "3.13") + ":" + binPath("fakejava", "21") + ":" + FixedCommandPath + `"`
 	if got := setting(with, "shell_environment_policy.set"); !strings.Contains(got, want) {
 		t.Fatalf("shell environment = %q", got)
@@ -202,7 +202,7 @@ func TestGrantsCodexCommandsTheLanguageToolsOnlyWhenInstalled(t *testing.T) {
 	if got := setting(with, "permissions.milo-task.filesystem"); !strings.Contains(got, `"`+LanguageToolsRoot+`"="read"`) {
 		t.Fatalf("filesystem = %q", got)
 	}
-	without := sandbox.CodexConfiguration(false, "http://127.0.0.1:1/v1", "fixture-model", nil)
+	without := sandbox.CodexConfiguration(false, "http://127.0.0.1:1/v1", "fixture-model", EffortMedium, nil)
 	if got := setting(without, "shell_environment_policy.set"); !strings.Contains(got, `PATH="`+FixedCommandPath+`"`) {
 		t.Fatalf("shell environment = %q", got)
 	}
@@ -235,7 +235,7 @@ func TestCodexConfigurationIsTheIsolationContract(t *testing.T) {
 		`history.persistence="none"`,
 		`projects."/workspace".trust_level="untrusted"`,
 		`model="fixture-model"`,
-		`model_reasoning_effort="high"`,
+		`model_reasoning_effort="medium"`,
 		`model_provider="milo"`,
 		`model_providers.milo.name="Milo loopback gateway"`,
 		`model_providers.milo.base_url="http://127.0.0.1:9/v1"`,
@@ -254,11 +254,11 @@ func TestCodexConfigurationIsTheIsolationContract(t *testing.T) {
 	for _, value := range settings {
 		want = append(want, "-c", value)
 	}
-	if got := sandbox.CodexConfiguration(true, "http://127.0.0.1:9/v1", "fixture-model", tools); !slices.Equal(got, want) {
+	if got := sandbox.CodexConfiguration(true, "http://127.0.0.1:9/v1", "fixture-model", EffortMedium, tools); !slices.Equal(got, want) {
 		t.Fatalf("configuration =\n%q\nwant\n%q", got, want)
 	}
 	// Without a gateway or model it names the probe's, which reach nothing, and a writable workspace.
-	probe := sandbox.CodexConfiguration(false, "", "", nil)
+	probe := sandbox.CodexConfiguration(false, "", "", EffortHigh, nil)
 	if setting(probe, "model") != `model="probe"` ||
 		setting(probe, "model_providers.milo.base_url") != `model_providers.milo.base_url="http://127.0.0.1:1/v1"` ||
 		!strings.Contains(setting(probe, "permissions.milo-task.filesystem"), `"/workspace"="write"`) {

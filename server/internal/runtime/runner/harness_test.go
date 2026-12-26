@@ -344,7 +344,7 @@ type isolation struct {
 	codexFn         func(ctx context.Context, call codexCall) (process.Result, error)
 	sessionFn       func(ctx context.Context, call sessionCall) (codexappserver.Session, error)
 	commandFn       func(ctx context.Context, call commandCall) (process.Result, error)
-	configurationFn func(readOnly bool, gateway, model string, tools *sandbox.Tools) []string
+	configurationFn func(readOnly bool, gateway, model string, effort sandbox.Effort, tools *sandbox.Tools) []string
 
 	codexCalls   []codexCall
 	sessionCalls []sessionCall
@@ -367,11 +367,11 @@ func (s *isolation) recorded() []string {
 func (s *isolation) Node() string             { return s.real.Node() }
 func (s *isolation) Options() sandbox.Options { return s.real.Options() }
 
-func (s *isolation) CodexConfiguration(readOnly bool, gateway, model string, tools *sandbox.Tools) []string {
+func (s *isolation) CodexConfiguration(readOnly bool, gateway, model string, effort sandbox.Effort, tools *sandbox.Tools) []string {
 	if s.configurationFn != nil {
-		return s.configurationFn(readOnly, gateway, model, tools)
+		return s.configurationFn(readOnly, gateway, model, effort, tools)
 	}
-	return s.real.CodexConfiguration(readOnly, gateway, model, tools)
+	return s.real.CodexConfiguration(readOnly, gateway, model, effort, tools)
 }
 
 func (s *isolation) Codex(ctx context.Context, workspace string, args []string, opts sandbox.CodexOptions) (process.Result, error) {

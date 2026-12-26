@@ -56,7 +56,7 @@ func TestNativeIsolationAcceptsThePinnedCLIAndPassesTheRealProbe(t *testing.T) {
 	mkdir(t, temp)
 	ctx := context.Background()
 	for _, tools := range []*Tools{nil, {Source: temp, Path: []string{LanguageToolsRoot + "/installs/python/3.13.1/bin"}}} {
-		args := append(sandbox.CodexConfiguration(false, "", "", tools), "features", "list")
+		args := append(sandbox.CodexConfiguration(false, "", "", EffortHigh, tools), "features", "list")
 		result, err := process.Run(ctx, codex, args, process.Options{
 			Timeout:        10 * time.Second,
 			MaxOutputBytes: 64 * 1024,
