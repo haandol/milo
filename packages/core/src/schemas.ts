@@ -64,9 +64,13 @@ export const CONTRACT_RULE_KEYWORDS = [
   'propertyNames',
 ] as const
 
+/** The largest `maxLength` a model's structured output takes; the provider refuses a schema with a larger one. */
+const MAX_ANSWER_SCHEMA_LENGTH = 10_000
+
 /**
  * The JSON Schema a model answers in: the schema's shape and value constraints without the contract rules its
- * metadata adds, which a model's structured output does not take. The answer is parsed with the full schema.
+ * metadata adds and the length limits over MAX_ANSWER_SCHEMA_LENGTH, which a model's structured output does not
+ * take. The answer is parsed with the full schema.
  */
 export function modelAnswerSchema(schema: z.ZodType): Record<string, unknown> {
   return z.toJSONSchema(schema, {
@@ -76,6 +80,7 @@ export function modelAnswerSchema(schema: z.ZodType): Record<string, unknown> {
       if (meta)
         for (const keyword of CONTRACT_RULE_KEYWORDS)
           if (keyword in meta) delete (jsonSchema as Record<string, unknown>)[keyword]
+      if ((jsonSchema.maxLength ?? 0) > MAX_ANSWER_SCHEMA_LENGTH) delete jsonSchema.maxLength
     },
   }) as Record<string, unknown>
 }

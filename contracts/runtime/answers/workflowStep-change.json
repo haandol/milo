@@ -22,14 +22,9 @@
                     "maxLength": 2000
                   },
                   "content": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 4000000
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "encoding": {
@@ -60,8 +55,7 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100000
+                    "minLength": 1
                   },
                   "command": {
                     "type": "array",
@@ -110,8 +104,7 @@
             },
             "summary": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 100000
+              "minLength": 1
             },
             "scopeChanged": {
               "type": "boolean"
@@ -143,8 +136,7 @@
           },
           "summary": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 100000
+            "minLength": 1
           }
         },
         "required": [

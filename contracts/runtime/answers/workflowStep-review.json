@@ -16,8 +16,7 @@
               "properties": {
                 "summary": {
                   "type": "string",
-                  "minLength": 1,
-                  "maxLength": 100000
+                  "minLength": 1
                 },
                 "findings": {
                   "type": "array",
@@ -39,8 +38,7 @@
                       },
                       "summary": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 100000
+                        "minLength": 1
                       },
                       "cause": {
                         "type": "string",
@@ -56,8 +54,7 @@
                       },
                       "causeReason": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 100000
+                        "minLength": 1
                       },
                       "contextIds": {
                         "type": "array",
@@ -130,8 +127,7 @@
                         },
                         "reason": {
                           "type": "string",
-                          "minLength": 1,
-                          "maxLength": 100000
+                          "minLength": 1
                         }
                       },
                       "required": [
@@ -153,8 +149,7 @@
                         },
                         "reason": {
                           "type": "string",
-                          "minLength": 1,
-                          "maxLength": 100000
+                          "minLength": 1
                         }
                       },
                       "required": [
@@ -232,25 +227,21 @@
                       },
                       "before": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 100000
+                        "minLength": 1
                       },
                       "after": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 100000
+                        "minLength": 1
                       },
                       "reason": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 100000
+                        "minLength": 1
                       },
                       "workflowJson": {
                         "anyOf": [
                           {
                             "type": "string",
-                            "minLength": 1,
-                            "maxLength": 100000
+                            "minLength": 1
                           },
                           {
                             "type": "null"
@@ -261,8 +252,7 @@
                         "anyOf": [
                           {
                             "type": "string",
-                            "minLength": 1,
-                            "maxLength": 100000
+                            "minLength": 1
                           },
                           {
                             "type": "null"
@@ -273,8 +263,7 @@
                         "anyOf": [
                           {
                             "type": "string",
-                            "minLength": 1,
-                            "maxLength": 100000
+                            "minLength": 1
                           },
                           {
                             "type": "null"
@@ -285,8 +274,7 @@
                         "type": "array",
                         "items": {
                           "type": "string",
-                          "minLength": 1,
-                          "maxLength": 100000
+                          "minLength": 1
                         }
                       }
                     },
@@ -312,8 +300,7 @@
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100000
+                    "minLength": 1
                   }
                 }
               },
@@ -350,8 +337,7 @@
           },
           "summary": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 100000
+            "minLength": 1
           }
         },
         "required": [

@@ -13,8 +13,7 @@
             },
             "summary": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 100000
+              "minLength": 1
             },
             "coverage": {
               "type": "array",
@@ -36,8 +35,7 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100000
+                    "minLength": 1
                   }
                 },
                 "required": [
@@ -59,14 +57,9 @@
                     "maxLength": 2000
                   },
                   "content": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 4000000
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "encoding": {
@@ -94,14 +87,12 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 100000
+                "minLength": 1
               }
             },
             "toolVersion": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 100000
+              "minLength": 1
             }
           },
           "required": [
@@ -131,8 +122,7 @@
           },
           "summary": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 100000
+            "minLength": 1
           }
         },
         "required": [

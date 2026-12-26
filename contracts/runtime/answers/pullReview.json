@@ -56,8 +56,7 @@
                 },
                 "digest": {
                   "type": "string",
-                  "minLength": 1,
-                  "maxLength": 100000
+                  "minLength": 1
                 },
                 "quote": {
                   "type": "string",
@@ -162,8 +161,7 @@
                 },
                 "digest": {
                   "type": "string",
-                  "minLength": 1,
-                  "maxLength": 100000
+                  "minLength": 1
                 },
                 "quote": {
                   "type": "string",
@@ -244,8 +242,7 @@
               },
               "digest": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 100000
+                "minLength": 1
               },
               "quote": {
                 "type": "string",
@@ -312,8 +309,7 @@
                 },
                 "digest": {
                   "type": "string",
-                  "minLength": 1,
-                  "maxLength": 100000
+                  "minLength": 1
                 },
                 "quote": {
                   "type": "string",
@@ -377,8 +373,7 @@
           },
           "digest": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 100000
+            "minLength": 1
           },
           "quote": {
             "type": "string",
@@ -454,8 +449,7 @@
       "type": "array",
       "items": {
         "type": "string",
-        "minLength": 1,
-        "maxLength": 100000
+        "minLength": 1
       }
     }
   },

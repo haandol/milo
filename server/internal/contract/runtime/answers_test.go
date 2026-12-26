@@ -5,7 +5,8 @@ import (
 	"testing"
 )
 
-func TestServesEveryModelAnswerSchemaWithoutContractRules(t *testing.T) {
+// The provider refuses a structured output schema whose maxLength is over 10,000.
+func TestServesEveryModelAnswerSchemaWithoutWhatAStructuredOutputRefuses(t *testing.T) {
 	names := []string{"planOutput", "evaluationProbesOutput", "evaluationVerdict", "pullReview"}
 	for _, kind := range []string{"baseline", "ontology", "analysis", "decision", "change", "review"} {
 		names = append(names, "candidate-"+kind, "workflowStep-"+kind)
@@ -23,6 +24,9 @@ func TestServesEveryModelAnswerSchemaWithoutContractRules(t *testing.T) {
 		walk = func(node any) {
 			switch value := node.(type) {
 			case map[string]any:
+				if limit, ok := value["maxLength"].(float64); ok && limit > 10_000 {
+					t.Errorf("%s limits a text to %v characters", name, limit)
+				}
 				for key, child := range value {
 					for _, rule := range []string{"x-milo-rules", "if", "then", "else", "not", "allOf"} {
 						if key == rule {

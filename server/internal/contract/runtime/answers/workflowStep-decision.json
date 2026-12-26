@@ -13,21 +13,18 @@
             },
             "title": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 100000
+              "minLength": 1
             },
             "body": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 100000
+              "minLength": 1
             },
             "verification": {
               "minItems": 1,
               "type": "array",
               "items": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 100000
+                "minLength": 1
               }
             },
             "prerequisites": {
@@ -86,13 +83,11 @@
                     },
                     "question": {
                       "type": "string",
-                      "minLength": 1,
-                      "maxLength": 100000
+                      "minLength": 1
                     },
                     "boundary": {
                       "type": "string",
-                      "minLength": 1,
-                      "maxLength": 100000
+                      "minLength": 1
                     },
                     "mode": {
                       "type": "string",
@@ -107,8 +102,7 @@
                       "anyOf": [
                         {
                           "type": "string",
-                          "minLength": 1,
-                          "maxLength": 100000
+                          "minLength": 1
                         },
                         {
                           "type": "null"
@@ -173,8 +167,7 @@
                   },
                   "impact": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100000
+                    "minLength": 1
                   }
                 },
                 "required": [
@@ -215,8 +208,7 @@
           },
           "summary": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 100000
+            "minLength": 1
           }
         },
         "required": [
