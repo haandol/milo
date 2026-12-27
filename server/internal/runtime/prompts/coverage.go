@@ -2,7 +2,6 @@ package prompts
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/haandol/milo/server/internal/contract/runtime"
 )
@@ -48,12 +47,9 @@ func groupCoverage(coverage []runtime.RuntimeWorkInputPreviousBaselineCoverage) 
 	directories := map[string]*directory{}
 	for _, entry := range coverage {
 		found := verdict{entry.Status, entry.Reason}
-		for i, r := range entry.Path {
-			if r != '/' {
-				continue
-			}
-			if known, ok := directories[entry.Path[:i]]; !ok {
-				directories[entry.Path[:i]] = &directory{verdict: found}
+		for path := range directoriesOf(entry.Path) {
+			if known, ok := directories[path]; !ok {
+				directories[path] = &directory{verdict: found}
 			} else if known.verdict != found {
 				known.mixed = true
 			}
@@ -62,16 +58,11 @@ func groupCoverage(coverage []runtime.RuntimeWorkInputPreviousBaselineCoverage) 
 	groups, written := []coverageGroup{}, map[string]bool{}
 	for _, entry := range coverage {
 		path := entry.Path
-		for i := strings.IndexByte(path, '/'); i >= 0; {
-			if !directories[path[:i]].mixed {
-				path = path[:i] + "/**"
+		for above := range directoriesOf(entry.Path) {
+			if !directories[above].mixed {
+				path = above + "/**"
 				break
 			}
-			next := strings.IndexByte(path[i+1:], '/')
-			if next < 0 {
-				break
-			}
-			i += next + 1
 		}
 		if !written[path] {
 			written[path] = true

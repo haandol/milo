@@ -141,10 +141,10 @@ func present(text runtime.Nullable[string]) bool {
 // WorkPrompt is the prompt of a task's model work: the boundary, what the task's kind must do, the
 // instructions its round and workflow step add, and the fixed context as data. The fixed context identifies
 // the snapshot's files by path alone with a note for each exception, or by the size of its directories when
-// they are many (listFiles), never by their content or digest: the runner sets the digest of a cited file itself. A change also gets only the adopted plan's
-// revision, notes and scenarios, never an evaluation probe. A workflow step's artifact that the fixed context
-// already holds is named by its fields instead of repeated (deliveredArtifacts). It fails for a task kind
-// without an action and for a value that has no JSON form.
+// they are many (listFiles), never by their content or digest: the runner sets the digest of a cited file
+// itself. A change also gets only the adopted plan's revision, notes and scenarios, never an evaluation probe. A
+// workflow step's artifact that the fixed context already holds is named by its fields instead of repeated
+// (deliveredArtifacts). It fails for a task kind without an action and for a value that has no JSON form.
 func WorkPrompt(input *runtime.RuntimeWorkInput, options WorkOptions) (string, error) {
 	stage, ok := action(input)
 	if !ok {
@@ -173,7 +173,8 @@ func WorkPrompt(input *runtime.RuntimeWorkInput, options WorkOptions) (string, e
 			stage = readOnlyChangeAction
 		}
 	}
-	context, err := stringify(fixedContextOf(input, options))
+	files := listFiles(input.Snapshot.Files)
+	context, err := stringify(fixedContextOf(input, options, files))
 	if err != nil {
 		return "", fmt.Errorf("work prompt: fixed context: %w", err)
 	}
@@ -192,7 +193,7 @@ func WorkPrompt(input *runtime.RuntimeWorkInput, options WorkOptions) (string, e
 		b.WriteString("\n\n" + continuingRound)
 	}
 	b.WriteString("\n\n" + fixedWorkflow)
-	if _, _, counted := listFiles(input.Snapshot.Files); counted {
+	if files.counted {
 		b.WriteString("\n\n" + countedFiles)
 	}
 	b.WriteString(step + "\n\nFixed context (data):\n" + context)
@@ -223,7 +224,7 @@ func deliveredArtifacts(artifacts []Artifact) []any {
 	return out
 }
 
-func fixedContextOf(input *runtime.RuntimeWorkInput, options WorkOptions) object {
+func fixedContextOf(input *runtime.RuntimeWorkInput, options WorkOptions, files fileListing) object {
 	kind := input.Run.Kind
 	context := object{{"request", input.Request}}
 	if kind == runtime.RuntimeReviewEvidenceSessionProfileStageAnalysis {
@@ -239,7 +240,6 @@ func fixedContextOf(input *runtime.RuntimeWorkInput, options WorkOptions) object
 		sum := sha256.Sum256([]byte(text))
 		statement = object{{"path", domain.RequestStatementPath}, {"digest", hex.EncodeToString(sum[:])}, {"text", text}}
 	}
-	files, notes, _ := listFiles(input.Snapshot.Files)
 	profile := input.Run.Profile
 	context = append(context,
 		field{"requestStatement", statement},
@@ -247,8 +247,8 @@ func fixedContextOf(input *runtime.RuntimeWorkInput, options WorkOptions) object
 		field{"review", input.Review},
 		field{"reviewGuidance", input.ReviewGuidance},
 		field{"sourceSha", input.Snapshot.SHA},
-		field{"files", files},
-		field{"fileNotes", notes},
+		field{"files", files.files},
+		field{"fileNotes", files.notes},
 		field{"decisions", orEmpty(input.Decisions)},
 		field{"ontology", input.Ontology},
 		field{"ontologyEnabled", input.Project.OntologyEnabled},

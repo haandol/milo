@@ -1,7 +1,7 @@
 package prompts
 
 import (
-	"strings"
+	"iter"
 
 	"github.com/haandol/milo/server/internal/contract/runtime"
 )
@@ -38,25 +38,34 @@ type fileCounts struct {
 	Directories []directoryCount `json:"directories"`
 }
 
+// fileListing is a snapshot's files as a prompt lists them.
+type fileListing struct {
+	// files are the paths, or their fileCounts when the paths pass fileListMax.
+	files any
+	// notes are the exceptions: each by itself, or grouped by what they share when the files are counted.
+	notes   any
+	counted bool
+}
+
 // listFiles are the snapshot's files without their digests: every path, and a note for each exception. When
 // the paths pass fileListMax they are counted instead: the number of files under each directory down to the
 // deepest level that fits directoryListMax, and the exceptions still by path, grouped by what they share.
-func listFiles(files []runtime.RuntimeSnapshotFile) (listed, notes any, counted bool) {
+func listFiles(files []runtime.RuntimeSnapshotFile) fileListing {
 	size := 0
 	for _, f := range files {
 		size += len(f.Path)
 	}
 	if size > fileListMax {
-		return countFiles(files), groupNotes(files), true
+		return fileListing{files: countFiles(files), notes: groupNotes(files), counted: true}
 	}
-	paths, exceptions := make([]string, 0, len(files)), []fileNote{}
+	paths, notes := make([]string, 0, len(files)), []fileNote{}
 	for _, f := range files {
 		paths = append(paths, f.Path)
 		if noted(f) {
-			exceptions = append(exceptions, fileNote{Path: f.Path, Kind: f.Kind, Reason: f.Reason})
+			notes = append(notes, fileNote{Path: f.Path, Kind: f.Kind, Reason: f.Reason})
 		}
 	}
-	return paths, exceptions, false
+	return fileListing{files: paths, notes: notes}
 }
 
 func noted(f runtime.RuntimeSnapshotFile) bool {
@@ -83,18 +92,12 @@ func countDirectories(files []runtime.RuntimeSnapshotFile, depth int) (directori
 	index := map[string]int{}
 	directories = []directoryCount{}
 	for _, f := range files {
-		end := 0
-		for level := 1; ; level++ {
-			next := strings.IndexByte(f.Path[end:], '/')
-			if next < 0 {
-				break
-			}
-			if level > depth {
+		level := 0
+		for path := range directoriesOf(f.Path) {
+			if level++; level > depth {
 				deeper = true
 				break
 			}
-			end += next
-			path := f.Path[:end]
 			at, known := index[path]
 			if !known {
 				at = len(directories)
@@ -103,10 +106,20 @@ func countDirectories(files []runtime.RuntimeSnapshotFile, depth int) (directori
 				size += len(path)
 			}
 			directories[at].Files++
-			end++
 		}
 	}
 	return directories, size, deeper
+}
+
+// directoriesOf are the directories a file's path lies in, the topmost first.
+func directoriesOf(path string) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		for i := range len(path) {
+			if path[i] == '/' && !yield(path[:i]) {
+				return
+			}
+		}
+	}
 }
 
 func groupNotes(files []runtime.RuntimeSnapshotFile) []fileNoteGroup {
