@@ -38,3 +38,5 @@ Go tests that touch the store get a table of their own on the local DynamoDB (`i
 ## Changes and Reviews
 
 Use focused imperative commits such as `feat: preserve execution budgets on resume`. Describe behavior, relevant contracts, checks, and remaining limitations. Keep secrets, databases, dependency caches, and generated evidence out of Git. Never log raw provider errors, model reasoning, or credentials. Distinguish local contract tests from real provider acceptance and measured product outcomes.
+
+Push only through the Git-only devcontainer. When the user asks for a push, run `pnpm git:push <git push arguments>` from the primary clone, for example `pnpm git:push origin main`. It starts `.devcontainer` when needed and runs `git push` in it. Do not push from the machine itself, first or as a fallback; `.claude/hooks/guard-bash.mjs` refuses that and every bypass of Git hooks. Commits, builds and checks stay on the machine, so its commit hooks run. The container is only the way out: it gives no permission to push, and an explicit denial is reported to the user, not retried another way.

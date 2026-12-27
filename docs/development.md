@@ -76,6 +76,20 @@ This check must be able to create a user namespace, a mount namespace and a new 
 
 On such a host, set the kernel setting `kernel.apparmor_restrict_unprivileged_userns` to 0 and put `MILO_LOCAL_SANDBOX=unconfined` in `.env`. `pnpm local` then adds `compose.unconfined.yaml` and gives `apparmor=unconfined` and `systempaths=unconfined` to the execution service only. `pnpm verify` in containers also gives them, with the repository's seccomp profile, to the check container (`compose.checks.unconfined.yaml`). `cap_drop ALL`, `no-new-privileges` and the repository's `config/agentcore-seccomp.json` stay as they are. The AgentCore microVM does not have these Docker constraints. Check the actual readiness of the production Code Runtime by calling the `probe` action. If it fails, `failure.stage` in the response tells you the stage where it stopped.
 
+## Pushing
+
+Commit on the machine, then push from the Git-only devcontainer (`.devcontainer`):
+
+```sh
+pnpm git:push origin main
+```
+
+`scripts/container-push.mjs` passes its arguments unchanged to `git push` in the container of this checkout. When none is running it starts one with a pinned `@devcontainers/cli`; the first start builds the Alpine image. The container mounts the checkout and, read-only, `~/.ssh`, and publishes no port. Use an SSH address for the remote: the container has no GitHub or AWS credentials. Run it from the primary clone, because the Git directory of a linked worktree is outside the mount.
+
+Git hooks that the machine configures outside the repository, such as a system-wide `core.hooksPath`, run for commits but not for this push.
+
+Claude Code runs `.claude/hooks/guard-bash.mjs` before each shell command. It refuses `git push` on the machine, `--no-verify`, `git commit -n` and changes to `core.hooksPath`.
+
 ## Milo CI
 
 AWS CodeBuild runs the Milo repository's checks on commits pushed to AWS CodeCommit. It is the stack `MiloCi`, separate from the installation (Edge, Foundation, Platform) (`packages/infra/src/ci-stack.ts`, app `src/ci-app.ts`; `pnpm --filter @milo/infra synth:ci` synthesizes it to `packages/infra/cdk.out.ci`), and `pnpm cloud:deploy` does not deploy this stack.
@@ -100,7 +114,7 @@ The list of checks is that of `scripts/verify.mjs`, and no check is skipped. The
 
 A pull request build leaves the result (pass or fail, the failed check, the commit, and the build link `CODEBUILD_BUILD_URL`) as a comment on that pull request in `post_build`. The result of a branch push build is in the project's build history in the CodeBuild console (the project that `pnpm ci:deploy` prints), and logs are kept for 30 days in the printed CloudWatch log group. When you push to the source branch of a pull request, a push build and a pull request build each run on the same commit. Builds run repository code, so the role allows only reading that repository, commenting on pull requests, its own cache bucket and logs. All branch builds share the cache.
 
-To push without long-lived credentials, configure the AWS CLI's CodeCommit credential helper for that repository address only. It signs requests with the current AWS CLI credentials (SSO, role session, instance role), and there is nothing more to install. When you add two push URLs to `origin`, `git push` sends to both the existing remote and CodeCommit. The first `--add --push` is there to keep the existing URL as a push target. (You can also use a [git-remote-codecommit](https://github.com/aws/git-remote-codecommit) address, `codecommit::<region>://<repository name>`, with the same credentials.)
+To push without long-lived credentials, configure the AWS CLI's CodeCommit credential helper for that repository address only. It signs requests with the current AWS CLI credentials (SSO, role session, instance role), and there is nothing more to install. When you add two push URLs to `origin`, `git push` sends to both the existing remote and CodeCommit. The first `--add --push` is there to keep the existing URL as a push target. (You can also use a [git-remote-codecommit](https://github.com/aws/git-remote-codecommit) address, `codecommit::<region>://<repository name>`, with the same credentials.) The devcontainer of [Pushing](#pushing) has no AWS credentials, so `pnpm git:push` reaches CodeCommit only at its SSH address.
 
 ```sh
 url=https://git-codecommit.<region>.amazonaws.com/v1/repos/<repository name>

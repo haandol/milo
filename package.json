@@ -45,7 +45,8 @@
     "ci:deploy": "node scripts/cloud/ci-deploy.mjs",
     "local": "tsx scripts/local.ts",
     "contracts": "tsx --conditions=development scripts/contracts.ts",
-    "server:verify": "node scripts/server-verify.mjs"
+    "server:verify": "node scripts/server-verify.mjs",
+    "git:push": "node scripts/container-push.mjs"
   },
   "devDependencies": {
     "@aws-sdk/client-cloudwatch": "3.1141.0",
