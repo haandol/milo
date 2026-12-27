@@ -92,14 +92,21 @@ const (
 )
 
 // replacedInstructions are the recorded work instructions that changed with the file list, and what replaced
-// them: the runner sets a cited file's digest and expands a directory's coverage entry, and a step's artifact that the
-// fixed context holds is not repeated.
+// them: the runner sets a cited file's digest and expands a directory's coverage entry, a step's artifact that the
+// fixed context holds is not repeated, an analysis is told the rules its work scope is judged by, a plan
+// that a registered check runs with the project's dependencies, a build that the runner runs the checks, and a
+// judge that no plan's probe has those dependencies.
 var replacedInstructions = [][2]string{
 	{"or unknown with reason. Preserve existing", "or unknown with reason. A coverage path is a file, or a directory followed by /** for every tracked file under it that no closer entry names: group the files that share a status and a reason, give a file its own entry only when it differs, and never call a group analyzed unless what you read supports it for all of its files. The runner writes the entry of each file and records a file no entry covers as unknown. Preserve existing"},
 	{"(path/digest/quote)", "(path/digest/quote, with digest \"fixed\" for a fixed-source file, which the runner replaces with the file's own)"},
 	{"Cite literal quotes with the supplied file digests,", "Cite literal quotes, with digest \"fixed\" for a fixed-source file, which the runner replaces with the file's own,"},
 	{"with literal quotes and the supplied file digests,", "with literal quotes,"},
 	{"to produce the declared outputs. Handoffs", "to produce the declared outputs. An artifact with contextFields instead of a value has those fields of the fixed context below as its value. Handoffs"},
+	{"Every scenario has an observable expected outcome. Its source", scopeRules + "\n\nEvery scenario has an observable expected outcome. Its source"},
+	{"or modify policy/credentials. If implementation needs", "or modify policy/credentials. Do not run builds, tests, type checks, linters, generators or package installation in /workspace yourself, even when the repository's own guidance asks for it: the runner runs the registered checks after your turn and gives you what failed to fix, and every file a command leaves in /workspace counts as your change, one Git ignores included, so build output or a rewritten cache gets the whole round refused. If implementation needs"},
+	{"instead of reporting it in scenarioProblems. ", "instead of reporting it in scenarioProblems. The build's registered checks and the tests it adds run separately, in a workspace the hooks prepared with the project's dependencies, so a scenario verified by one of them is executable even when no test can run it without them. Then let testMethod drive what a program without installed dependencies can observe of the outcome, through a module of plain functions the interface provides where the outcome allows one; when nothing of it can be observed that way, say so in testMethod and name the check that covers it: the scenario goes on without this evidence and people review it. "},
+	{"When an approved scenario cannot be executed as approved, or would have to change, report it", "When neither its fixed verification nor any test can execute an approved scenario as approved, or it would have to change, report it"},
+	{"at least one scenario is not proven. ", "at least one scenario is not proven. Under every plan the probes run without network or installed dependencies, so no plan can execute a scenario that only a test needing the project's packages, such as a mounted component or page, can prove: it is one no plan could execute. The registered checks, which passed before this evaluation, run such tests apart from it and are not among the observations; never ask for their results. "},
 }
 
 // withListedFiles is a recorded fixed context with its file list as a prompt gives it now: the TypeScript
@@ -170,7 +177,7 @@ func TestPromptsMatchTheTypeScriptRuntime(t *testing.T) {
 				}
 				prompt = strings.Replace(prompt, recordedDefects, reviewedDefects, 1)
 			}
-			if c.Call == "work" {
+			if c.Call == "work" || c.Call == "plan" || c.Call == "judge" {
 				for _, replaced := range replacedInstructions {
 					prompt = strings.Replace(prompt, replaced[0], replaced[1], 1)
 				}
