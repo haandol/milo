@@ -15,6 +15,7 @@ import (
 	reviewhandler "github.com/haandol/milo/server/internal/api/features/review/handler"
 	runshandler "github.com/haandol/milo/server/internal/api/features/runs/handler"
 	ticketsdomain "github.com/haandol/milo/server/internal/api/features/tickets/domain"
+	ticketshandler "github.com/haandol/milo/server/internal/api/features/tickets/handler"
 	"github.com/haandol/milo/server/internal/api/platform"
 	cstore "github.com/haandol/milo/server/internal/contract/store"
 	"github.com/haandol/milo/server/internal/domain"
@@ -364,10 +365,7 @@ func (l *Loop) refreshUnderstanding(ctx context.Context, projectID string) (bool
 		}
 		var refreshes []*cstore.RunsClass
 		for _, run := range values(runs) {
-			// A run from before the baseline stopped holding prepared nothing for what invalidated it, such as a
-			// changed harness at the same version (see ticketshandler.BaselineAwaitsAdoption).
-			if run.Kind == cstore.RunKindBaseline && run.RequestID == nil && run.SourceSHA == source.BranchSHA &&
-				!(baseline.Value.Status == cstore.BaselineStatusStale && run.CreatedAt < baseline.Value.UpdatedAt) {
+			if run.SourceSHA == source.BranchSHA && ticketshandler.PreparesBaseline(run, baseline.Value) {
 				refreshes = append(refreshes, run)
 			}
 		}

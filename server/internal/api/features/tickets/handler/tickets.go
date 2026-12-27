@@ -105,6 +105,14 @@ func AwaitsModel(ctx context.Context, c *platform.Context, project *cstore.Proje
 	return !ready, err
 }
 
+// PreparesBaseline reports whether the run prepares the project's baseline as it now stands: a baseline run of no
+// request. One from before a stale baseline stopped holding prepared nothing for what invalidated it, such as a
+// changed harness at the same version.
+func PreparesBaseline(run *cstore.RunsClass, baseline *cstore.Baseline) bool {
+	return run.Kind == cstore.RunKindBaseline && run.RequestID == nil &&
+		(baseline.Status != cstore.BaselineStatusStale || run.CreatedAt >= baseline.UpdatedAt)
+}
+
 // BaselineAwaitsAdoption reports whether the project's baseline waits for an administrator's adoption: it no
 // longer holds (the branch moved on, or a harness change or reconnect invalidated it) and the preparation of the
 // current version, started since, finished without renewing it. Before that preparation ends the baseline may
@@ -115,7 +123,7 @@ func BaselineAwaitsAdoption(baseline *cstore.Baseline, runs []*cstore.RunsClass)
 	}
 	prepared := false
 	for _, run := range runs {
-		if run.Kind != cstore.RunKindBaseline || run.RequestID != nil || run.CreatedAt < baseline.UpdatedAt {
+		if !PreparesBaseline(run, baseline) {
 			continue
 		}
 		if activeRun(run) {
