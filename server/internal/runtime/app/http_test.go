@@ -15,6 +15,7 @@ import (
 	contract "github.com/haandol/milo/server/internal/contract/runtime"
 	"github.com/haandol/milo/server/internal/runtime/gateway"
 	"github.com/haandol/milo/server/internal/runtime/gateway/objects"
+	"github.com/haandol/milo/server/internal/runtime/task"
 )
 
 func TestAuthenticatesControlBeforeAccessingObjectsAndKeepsPingAvailable(t *testing.T) {
@@ -268,6 +269,93 @@ func TestSeparatesLocalRuntimeSessionsAndReportsAnUnconfiguredModelWithoutReadin
 	entries, err := os.ReadDir(filepath.Join(host.options.StateRoot, "sessions"))
 	if err != nil || len(entries) != 2 {
 		t.Fatalf("session journals %v, %v", entries, err)
+	}
+}
+
+// The build rounds of one request share a session, so the local host must run the next one after the last ended.
+func TestRunsASessionsNextJobOnlyAfterItsLastOneIsConfirmedFinished(t *testing.T) {
+	for _, test := range []struct {
+		name       string
+		unresolved bool
+	}{{"finished", false}, {"outcome unknown", true}} {
+		t.Run(test.name, func(t *testing.T) {
+			h := fixture(t, fixtureOptions{developmentBucket: "milo-private", ambiguousUpload: test.unresolved})
+			var tasks []*fixtureTask
+			host, err := NewDevelopmentHost(DevelopmentOptions{
+				Mode: DevelopmentMode, Revision: revision, Model: "fixture-model",
+				ObjectStore: *h.grants.DevelopmentObjectStore, StateRoot: t.TempDir(),
+				LoadModelKey: h.loadModel, ModelEndpoint: h.origin + "/v1/", AllowLocalTestURLs: true,
+				CreateTask: func() task.Task {
+					work := newFixtureTask(t)
+					tasks = append(tasks, work)
+					return work
+				},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(host.Close)
+			settled := func(start contract.RuntimeStart) contract.RuntimeObservation {
+				t.Helper()
+				var last contract.RuntimeObservation
+				waitFor(t, func() bool {
+					answer, err := host.Invoke(contract.RuntimeControl{
+						Version: 1, Operation: contract.Status, ExpectedRevision: revision,
+						WorkID: &start.WorkID, InputDigest: &start.Input.Sha256,
+					}, sessionID)
+					if err != nil {
+						t.Fatal(err)
+					}
+					last = answer.(contract.RuntimeObservation)
+					return terminal[last.State]
+				})
+				return last
+			}
+			next := h.start
+			next.WorkID = "work-002"
+			next.Input.URL = strings.Replace(next.Input.URL, "work-001", "work-002", 1)
+			next.Output.Fields = contract.Record[string]{
+				{Key: "key", Value: "jobs/work-002/output.json"},
+				{Key: "Policy", Value: policy(t, next.Output.ExpiresAt,
+					map[string]any{"key": "jobs/work-002/output.json"},
+					[]any{"content-length-range", 0, 1_000_000}, map[string]any{"bucket": "milo-private"})},
+			}
+			if _, err := host.Invoke(startControl(h.start), sessionID); err != nil {
+				t.Fatal(err)
+			}
+			// A job that still runs keeps its session.
+			if _, err := host.Invoke(startControl(next), sessionID); codeOf(err, "") != contract.Conflict {
+				t.Fatalf("a start beside running work: %v", err)
+			}
+			tasks[0].Release()
+			first := settled(h.start)
+			// The finished job's own start is answered from its record, and an altered one is refused.
+			if answer, err := host.Invoke(startControl(h.start), sessionID); err != nil || !jsonEqual(answer, first) {
+				t.Fatalf("the same start again: %v, %v", answer, err)
+			}
+			altered := h.start
+			altered.Output.MaxBytes--
+			if _, err := host.Invoke(startControl(altered), sessionID); codeOf(err, "") != contract.Conflict {
+				t.Fatalf("an altered start: %v", err)
+			}
+			_, err = host.Invoke(startControl(next), sessionID)
+			if test.unresolved {
+				if codeOf(err, "") != contract.Conflict || len(tasks) != 1 {
+					t.Fatalf("a start after an unknown outcome: %v, %d tasks", err, len(tasks))
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("the session's next job: %v", err)
+			}
+			tasks[1].Release()
+			if second := settled(next); second.State != contract.Succeeded || second.WorkID != "work-002" {
+				t.Fatalf("the next job ended %+v", second)
+			}
+			if len(tasks[0].Inputs()) != 1 || len(tasks[1].Inputs()) != 1 {
+				t.Fatalf("rounds run: %d and %d", len(tasks[0].Inputs()), len(tasks[1].Inputs()))
+			}
+		})
 	}
 }
 

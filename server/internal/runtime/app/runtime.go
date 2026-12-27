@@ -417,6 +417,23 @@ func (r *Runtime) identity(workID, inputDigest string) error {
 	return nil
 }
 
+// finishedOther reports whether the slot holds a job other than workID whose end is confirmed. A job that still
+// runs, or whose outcome is unknown, is not finished.
+func (r *Runtime) finishedOther(workID string) bool {
+	r.mu.Lock()
+	s := r.slot
+	if s == nil || s.observation.WorkID == workID || !terminal[s.observation.State] {
+		r.mu.Unlock()
+		return false
+	}
+	r.mu.Unlock()
+	// The job's last journal write may still change its outcome to unknown.
+	<-s.done
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return s.observation.Terminated && s.observation.State != contract.RuntimeObservationStateUnknown
+}
+
 // discard removes the session's cached workspace, after its `before_remove` hook, once its request ended. Work
 // still running in the session refuses it; the session's finished work is untouched.
 func (r *Runtime) discard(hook *contract.DiscardHook) (Answer, error) {

@@ -552,5 +552,5 @@ func (t *LocalTransport) invoke(ctx context.Context, sessionID string, control r
 }
 
 // Stop does nothing: cancellation with exact work identity belongs to the caller, and the shared host keeps
-// running. It is not termination proof.
+// running and replaces a session's finished runtime when its next work starts. It is not termination proof.
 func (t *LocalTransport) Stop(context.Context, string) error { return nil }

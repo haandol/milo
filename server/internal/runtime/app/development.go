@@ -4,6 +4,9 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"sync"
 	"time"
@@ -47,9 +50,11 @@ type DevelopmentOptions struct {
 	AllowLocalTestURLs bool
 }
 
-// DevelopmentHost hosts isolated AgentCore-compatible sessions behind one listener, for Compose. Each session
-// keeps exactly one job and its own restart fence in its own journal; canonical scheduling stays with the
-// caller. Model processes still receive only their own native namespace. It is safe for concurrent use.
+// DevelopmentHost hosts isolated AgentCore-compatible sessions behind one listener, for Compose. Each session's
+// runtime keeps exactly one job and its own restart fence in its own journal; canonical scheduling stays with
+// the caller. AgentCore gives a session its caller stopped a fresh compute for its next job, such as the next
+// build round of a request; here, where a stop reaches no one, the next job's start replaces a finished
+// runtime. Model processes still receive only their own native namespace. It is safe for concurrent use.
 type DevelopmentHost struct {
 	options  DevelopmentOptions
 	mu       sync.Mutex
@@ -70,33 +75,60 @@ func NewDevelopmentHost(options DevelopmentOptions) (*DevelopmentHost, error) {
 	return &DevelopmentHost{options: options, sessions: map[string]*Runtime{}}, nil
 }
 
-// Invoke runs the control in the session's own runtime, made on its first control.
+// Invoke runs the control in the session's own runtime, made on its first control. A start of another job than
+// the finished one the runtime holds runs in a fresh runtime of the session.
 func (h *DevelopmentHost) Invoke(control contract.RuntimeControl, sessionID string) (Answer, error) {
+	runtime, err := h.runtime(sessionID, nil)
+	if err != nil {
+		return nil, err
+	}
+	answer, err := runtime.Invoke(control, sessionID)
+	if codeOf(err, "") != contract.Conflict || control.Operation != contract.PurpleStart || !runtime.finishedOther(*control.WorkID) {
+		return answer, err
+	}
+	if runtime, err = h.runtime(sessionID, runtime); err != nil {
+		return nil, err
+	}
+	return runtime.Invoke(control, sessionID)
+}
+
+// runtime is the session's runtime, made when it has none or still has the finished one to replace.
+func (h *DevelopmentHost) runtime(sessionID string, finished *Runtime) (*Runtime, error) {
 	h.mu.Lock()
+	defer h.mu.Unlock()
 	if h.closing {
-		h.mu.Unlock()
 		return nil, fail(contract.RuntimeErrorNotReady)
 	}
 	if !sessionPattern.MatchString(sessionID) {
-		h.mu.Unlock()
 		return nil, fail(contract.InvalidInput)
 	}
-	runtime := h.sessions[sessionID]
-	if runtime == nil {
-		var err error
-		if runtime, err = h.session(sessionID); err != nil {
-			h.mu.Unlock()
-			return nil, err
-		}
-		h.sessions[sessionID] = runtime
+	current := h.sessions[sessionID]
+	if current != nil && current != finished {
+		return current, nil
 	}
-	h.mu.Unlock()
-	return runtime.Invoke(control, sessionID)
+	if current != nil {
+		current.Close()
+		if err := os.Remove(h.journal(sessionID)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return nil, fail(contract.RuntimeErrorNotReady)
+		}
+		delete(h.sessions, sessionID)
+	}
+	made, err := h.session(sessionID)
+	if err != nil {
+		return nil, err
+	}
+	h.sessions[sessionID] = made
+	return made, nil
+}
+
+// journal is the session's journal file.
+func (h *DevelopmentHost) journal(sessionID string) string {
+	name := sha256.Sum256([]byte(sessionID))
+	return filepath.Join(h.options.StateRoot, "sessions", hex.EncodeToString(name[:])+".json")
 }
 
 func (h *DevelopmentHost) session(sessionID string) (*Runtime, error) {
 	o := h.options
-	name := sha256.Sum256([]byte(sessionID))
 	var backend gateway.Backend
 	if o.ModelBackend != nil {
 		made, err := o.ModelBackend()
@@ -136,7 +168,7 @@ func (h *DevelopmentHost) session(sessionID string) (*Runtime, error) {
 		Task:         work,
 		Grants:       objects.Options{DevelopmentObjectStore: &store},
 		ModelBackend: backend,
-		StateFile:    filepath.Join(o.StateRoot, "sessions", hex.EncodeToString(name[:])+".json"),
+		StateFile:    h.journal(sessionID),
 	})
 }
 
