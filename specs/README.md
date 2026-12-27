@@ -1,19 +1,26 @@
 # TLA+ models
 
-| Model                                              | What it covers                                                                                                                   |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| [run-machine](run-machine/README.md)               | The run state machine and the orchestration by the dispatcher and conductors                                                     |
-| [round-commit](round-commit/RoundCommit.tla)       | Recording and publishing a round's result while contending with other writes                                                     |
-| [external-write](external-write/ExternalWrite.tla) | One external write and its receipt (`Perform`, confirmation by reading, settlement by an administrator, release after a restart) |
-| [merge-gate](merge-gate/MergeGate.tla)             | Conditional merge while people and other passes intervene                                                                        |
-| [session-share](session-share/SessionShare.tla)    | The work session that a request's modifying rounds share: starts, stops and their tokens, retries, and overtaken steps           |
+| Model                                                    | What it covers                                                                                                                                           |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [run-machine](run-machine/README.md)                     | The run state machine and the orchestration by the dispatcher and conductors                                                                             |
+| [canonical-commit](canonical-commit/CanonicalCommit.tla) | How the store commits a transaction: the fence, commits larger than one DynamoDB transaction, several processes applying them, crashes and late requests |
+| [round-commit](round-commit/RoundCommit.tla)             | Recording and publishing a round's result while contending with other writes                                                                             |
+| [external-write](external-write/ExternalWrite.tla)       | One external write and its receipt (`Perform`, confirmation by reading, settlement by an administrator, release after a restart)                         |
+| [merge-gate](merge-gate/MergeGate.tla)                   | Conditional merge while people and other passes intervene                                                                                                |
+| [session-share](session-share/SessionShare.tla)          | The work session that a request's modifying rounds share: starts, stops and their tokens, retries, and overtaken steps                                   |
 
 ```sh
-pnpm verify:tla              # run-machine: more than an hour, run when you change it
-pnpm verify:tla:protocols    # The other four, part of `pnpm verify` (--only name,… / --traces)
+pnpm verify:tla              # run-machine: more than two hours, run when you change it
+pnpm verify:tla:protocols    # The other five, part of `pnpm verify` (--only name,… / --traces)
 ```
 
-A `pass` check must explore every state in the configured scope and find no violation; the others must produce a counterexample to the property in their name. `finding-*` is a counterexample of a defect found with the model (for a fixed one, the design before the fix), `assumption-*` is a premise that a guarantee depends on, `mutation-*` is a check that deliberately breaks one rule, and `reachable-*` is a check that the model is not vacuous. The models are abstractions of the design, so passing is not a proof of the Go implementation.
+A `pass` check must explore every state in the configured scope and find no violation; the others must produce a counterexample to the property in their name. `finding-*` is a counterexample of a defect found with the model (for a fixed one, the design before the fix), `assumption-*` is a premise that a guarantee depends on, `mutation-*` is a check that deliberately breaks one rule, `limitation-*` is something the design does not guarantee, and `reachable-*` is a check that the model is not vacuous. The models are abstractions of the design, so passing is not a proof of the Go implementation.
+
+## The store below the models
+
+The other models take a canonical write as one atomic action, conditional on what it read. `canonical-commit` checks that the store provides this (`commit-code`, `commit-three-in-turn`): transactions are serializable in the order of the fence, a settled table holds every decided commit whole, and a pending commit can always be finished by any process. `--only commit-three-and-late` explores a larger scope (three commits and a late request: 29,124,601 distinct states, about 6 minutes) and also passes; run it when you change the model or the store's commit.
+
+It does not cover reads outside a transaction (`commit-limitation-plain-read`). A commit of more than 99 writes or 3 MB is decided first and applied afterwards. If the writer fails or stops in between, its caller is told that the commit was made, and a read outside a transaction can miss the commit or see half of it until the next transaction applies it. A decision must therefore rest on what its own transaction read.
 
 ## Findings
 

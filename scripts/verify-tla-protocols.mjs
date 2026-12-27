@@ -1,36 +1,33 @@
-// Model-checks the TLA+ models beside the run machine (specs/round-commit, external-write, merge-gate,
-// session-share) with TLC.
+// Model-checks the TLA+ models beside the run machine (specs/canonical-commit, round-commit,
+// external-write, merge-gate, session-share) with TLC.
 // `pass` explores every state in bounds; `violates` must stop at a counterexample to exactly that property: a
-// finding the model made (of the design before its fix, once fixed), the assumption a guarantee rests on, a broken
-// rule, or a state that must be reachable. TLC is the 1.7.4 release, whose jar is verified before every use.
+// finding the model made (of the design before its fix, once fixed), the assumption a guarantee rests on, something
+// the design does not guarantee, a broken rule, or a state that must be reachable (`action` marks an action property).
 //
 //   pnpm verify:tla:protocols [--only name[,name...]] [--traces]
 import { spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { JAVA_IMAGE, outcome } from './verify-tla.mjs'
+import { JAVA_IMAGE, outcome, tools } from './verify-tla.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const cache = join(root, 'node_modules', '.cache', 'tla')
-const TLA_TOOLS = {
-  url: 'https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar',
-  sha256: '936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88',
-  file: 'tla2tools-v1.7.4.jar',
-}
 
 const MODELS = {
+  commit: {
+    path: 'canonical-commit/CanonicalCommit.tla',
+    constants: {
+      Procs: '{p1, p2}',
+      Names: '{n1, n2}',
+      None: 'None',
+      MaxEpoch: '2',
+      MaxLate: '1',
+      Mutation: '"none"',
+    },
+    invariants: ['Serializable', 'SettledIsWhole', 'JournalKept'],
+    symmetry: true,
+  },
   round: {
     path: 'round-commit/RoundCommit.tla',
     constants: { MaxAttempts: '5', MaxForeign: '4', CanMove: 'TRUE', Distinguish: 'FALSE' },
@@ -71,8 +68,43 @@ const MODELS = {
   },
 }
 
-/** Each check's name begins with its model's. `only` replaces what the model checks. */
+/** Each check's name begins with its model's. `only` replaces what the model checks; a `long` one runs only by name. */
 const CHECKS = [
+  { name: 'commit-code', expect: 'pass' },
+  { name: 'commit-three-in-turn', constants: { MaxEpoch: '3', MaxLate: '0' }, expect: 'pass' },
+  { name: 'commit-three-and-late', constants: { MaxEpoch: '3' }, expect: 'pass', long: true },
+  {
+    name: 'commit-mutation-unconditional',
+    constants: { Mutation: '"unconditional"' },
+    violates: 'Serializable',
+  },
+  {
+    name: 'commit-mutation-keep-conclusion',
+    constants: { Mutation: '"keep_conclusion"' },
+    violates: 'Serializable',
+  },
+  {
+    name: 'commit-mutation-begin-unsettled',
+    constants: { Mutation: '"begin_unsettled"' },
+    violates: 'Serializable',
+  },
+  {
+    name: 'commit-mutation-apply-unconditional',
+    constants: { Mutation: '"apply_unconditional"' },
+    violates: 'SettledIsWhole',
+  },
+  {
+    name: 'commit-mutation-decide-early',
+    constants: { Mutation: '"decide_early"' },
+    violates: 'JournalKept',
+  },
+  {
+    name: 'commit-mutation-discard-unclear',
+    constants: { Mutation: '"discard_unclear"' },
+    violates: 'JournalKept',
+  },
+  { name: 'commit-limitation-plain-read', violates: 'AnsweredIsStored', action: true },
+  { name: 'commit-reachable-help', violates: 'NeverHelped' },
   { name: 'round-four-losses', expect: 'pass' },
   { name: 'round-finding-failed', constants: { MaxForeign: '5' }, violates: 'NoSpuriousFailure' },
   {
@@ -155,7 +187,12 @@ const CHECKS = [
 
 function configuration(model, check) {
   const constants = { ...model.constants, ...check.constants }
-  const invariants = check.violates ? [check.violates] : (check.only ?? model.invariants)
+  const properties = check.violates ? (check.action ? [check.violates] : []) : (model.properties ?? [])
+  const invariants = check.violates
+    ? check.action
+      ? []
+      : [check.violates]
+    : (check.only ?? model.invariants)
   return [
     'CONSTANTS',
     ...Object.entries(constants).flatMap(([name, value]) => [
@@ -165,26 +202,9 @@ function configuration(model, check) {
     'SPECIFICATION Spec',
     ...(model.symmetry ? ['SYMMETRY Symmetry'] : []),
     `INVARIANTS TypeOK ${invariants.join(' ')}`,
-    ...(model.properties && !check.violates ? [`PROPERTIES ${model.properties.join(' ')}`] : []),
+    ...(properties.length > 0 ? [`PROPERTIES ${properties.join(' ')}`] : []),
     'CHECK_DEADLOCK FALSE',
   ].join('\n')
-}
-
-async function tools() {
-  mkdirSync(cache, { recursive: true })
-  const path = join(cache, TLA_TOOLS.file)
-  const digest = () => createHash('sha256').update(readFileSync(path)).digest('hex')
-  if (!existsSync(path)) {
-    const response = await fetch(TLA_TOOLS.url)
-    if (!response.ok) throw new Error(`Downloading ${TLA_TOOLS.url} failed: ${response.status}.`)
-    writeFileSync(`${path}.partial`, Buffer.from(await response.arrayBuffer()))
-    renameSync(`${path}.partial`, path)
-  }
-  if (digest() !== TLA_TOOLS.sha256) {
-    rmSync(path)
-    throw new Error(`${TLA_TOOLS.file} does not have its pinned SHA-256; it was removed.`)
-  }
-  return path
 }
 
 function run(jar, model, check) {
@@ -212,8 +232,8 @@ function run(jar, model, check) {
 
 const args = process.argv.slice(2)
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1]?.split(',') : null
-const selected = CHECKS.filter((check) => !only || only.includes(check.name))
-if (selected.length !== (only ?? CHECKS).length) throw new Error('Unknown check in --only.')
+const selected = CHECKS.filter((check) => (only ? only.includes(check.name) : !check.long))
+if (only && selected.length !== only.length) throw new Error('Unknown check in --only.')
 const jar = await tools()
 for (const check of selected) {
   const result = run(jar, MODELS[check.name.split('-')[0]], check)

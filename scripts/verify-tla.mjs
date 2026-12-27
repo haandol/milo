@@ -2,7 +2,7 @@
 // not vacuous: each documented mutation of it, and each recorded finding against the current code, must still
 // produce its counterexample. TLC runs in a JRE container pinned by digest, from a tla2tools.jar pinned by release
 // and SHA-256 that is cached outside Git under node_modules/.cache. Fails on any unexpected violation or deadlock
-// and prints the counterexample as the changes from state to state.
+// and prints the counterexample as the variables that change from state to state.
 //
 //   pnpm verify:tla [--only name[,name...]] [--traces] [--list]
 import { spawnSync } from 'node:child_process'
@@ -16,11 +16,11 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const specs = join(root, 'specs', 'run-machine')
 const cache = join(root, 'node_modules', '.cache', 'tla')
 
-/** The TLA+ tools release, verified before every use. */
-export const TLA_TOOLS = {
-  url: 'https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar',
-  sha256: 'b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7',
-  file: 'tla2tools-v1.8.0.jar',
+/** The TLA+ tools release, verified before every use. The file of v1.8.0 is replaced in place, so it cannot be pinned. */
+const TLA_TOOLS = {
+  url: 'https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar',
+  sha256: '936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88',
+  file: 'tla2tools-v1.7.4.jar',
 }
 /** Eclipse Temurin 21 JRE, multi-architecture index digest. */
 export const JAVA_IMAGE =
@@ -28,7 +28,7 @@ export const JAVA_IMAGE =
 
 /** What every passing check verifies, as RunMachine.cfg lists it. */
 const INVARIANTS = ['TypeOK', 'FencedWrites', 'StopBound', 'TicketStops', 'OneWriter', 'PublicationContinues']
-const PROPERTIES = ['Transitions', 'UnknownEndsConfirmed', 'IdlePasses', 'NoRevival']
+const PROPERTIES = ['Transitions', 'UnknownEndsConfirmed', 'IdlePasses', 'NoRevival', 'RefusalRetried']
 /** The code before the fix for finding 1: a step's Sent write had no condition on its record, step or run. */
 const BEFORE_START_GUARD = { StartGuard: 'FALSE' }
 
@@ -73,6 +73,25 @@ export const CHECKS = [
     expect: 'pass',
     why: "Every property but the stop bound, with a step's writes lost to contention and a conductor lost.",
     constants: { Contention: 'TRUE', MaxLosses: '1', Conds: '{c1, c2}', Invs: '{i1, i2}' },
+    invariants: INVARIANTS.filter((name) => name !== 'StopBound'),
+  },
+  {
+    name: 'model-refusals',
+    expect: 'pass',
+    why: 'Every property, with the Code Runtime refusing starts and a conductor execution lost.',
+    constants: { Refusals: 'TRUE', MaxLosses: '1', Conds: '{c1, c2}', Invs: '{i1, i2}' },
+  },
+  {
+    name: 'model-refusals-retries',
+    expect: 'pass',
+    why: 'Every property, with refused starts and Step Functions retrying a task whose invocation still runs.',
+    constants: { Refusals: 'TRUE', Retries: 'TRUE', Conds: '{c1}', Invs: '{i1, i2}' },
+  },
+  {
+    name: 'model-refusals-contention',
+    expect: 'pass',
+    why: "Every property but the stop bound, with refused starts and a step's writes lost to contention.",
+    constants: { Refusals: 'TRUE', Contention: 'TRUE', Conds: '{c1, c2}', Invs: '{i1, i2}' },
     invariants: INVARIANTS.filter((name) => name !== 'StopBound'),
   },
   {
@@ -159,6 +178,13 @@ export const CHECKS = [
     ...only('PublicationContinues'),
   },
   {
+    name: 'mutation-refusal-fails',
+    expect: { violates: 'RefusalRetried' },
+    why: 'A start the Code Runtime refuses ends the run as failed, as before its refusal was retried.',
+    constants: { Mutation: '"refusal_fails"', Refusals: 'TRUE' },
+    ...only('RefusalRetried'),
+  },
+  {
     name: 'mutation-no-unknown-reservation',
     expect: { violates: 'OneWriter' },
     why: 'A claim ignores the writer reservation that work with an unconfirmed end keeps (two runs).',
@@ -211,36 +237,14 @@ export function outcome(output) {
   return { result: 'error', property: null, states, finished }
 }
 
-/** A counterexample as the changes each step makes, from TLC's JSON trace. */
-export function describeTrace(trace) {
-  const flat = (value, prefix, into) => {
-    if (value && typeof value === 'object') {
-      for (const [key, item] of Object.entries(value))
-        flat(
-          item,
-          Array.isArray(value) ? `${prefix}[${Number(key) + 1}]` : prefix ? `${prefix}.${key}` : key,
-          into
-        )
-    } else into[prefix] = JSON.stringify(value)
-    return into
-  }
-  const { action = [], state = [] } = trace.counterexample ?? {}
-  const lines = []
-  let previous = state.length > 0 ? flat(state[0][1], '', {}) : {}
-  lines.push('  1 Init')
-  for (const [, step, [index, values]] of action) {
-    const current = flat(values, '', {})
-    const changes = Object.keys(current)
-      .filter((key) => current[key] !== previous[key])
-      .map((key) => `${key}=${current[key]}`)
-    lines.push(`  ${index} ${step.name}: ${changes.join(', ') || '(stutter)'}`)
-    previous = current
-  }
-  return lines.join('\n')
+/** The counterexample in TLC's output, where each state lists only the variables that changed. */
+function counterexample(output) {
+  const start = output.indexOf('Error: The behavior up to this point is:')
+  return start < 0 ? null : output.slice(start, output.search(/^[\d,]+ states generated/m))
 }
 
 /** The pinned tla2tools.jar, downloaded once and verified before every use. */
-async function tools() {
+export async function tools() {
   mkdirSync(cache, { recursive: true })
   const path = join(cache, TLA_TOOLS.file)
   if (!existsSync(path)) {
@@ -293,9 +297,7 @@ function runTLC(jar, check, base) {
         '-nowarning',
         '-metadir',
         '/work/states',
-        '-dumpTrace',
-        'json',
-        '/work/trace.json',
+        '-difftrace',
         '-config',
         'check.cfg',
         'RunMachine.tla',
@@ -305,9 +307,7 @@ function runTLC(jar, check, base) {
     const seconds = (performance.now() - started) / 1000
     if (child.error) throw new Error(`docker did not run: ${child.error.message}`)
     const output = `${child.stdout}${child.stderr}`
-    const tracePath = join(work, 'trace.json')
-    const trace = existsSync(tracePath) ? JSON.parse(readFileSync(tracePath, 'utf8')) : null
-    return { ...outcome(output), seconds, output, trace }
+    return { ...outcome(output), seconds, output, trace: counterexample(output) }
   } finally {
     rmSync(work, { recursive: true, force: true })
   }
@@ -359,9 +359,9 @@ async function main() {
     if (!ok) {
       failed = true
       console.log(`     expected: ${expected === null ? 'no error' : `${expected} violated`} — ${check.why}`)
-      if (result.trace) console.log(describeTrace(result.trace))
+      if (result.trace) console.log(result.trace)
       else console.log(result.output.split('\n').slice(-40).join('\n'))
-    } else if (options.traces && result.trace) console.log(describeTrace(result.trace))
+    } else if (options.traces && result.trace) console.log(result.trace)
   }
   console.log(
     `${failed ? 'TLA+ checks failed' : 'TLA+ checks passed'} in ${((performance.now() - started) / 1000).toFixed(1)} s.`

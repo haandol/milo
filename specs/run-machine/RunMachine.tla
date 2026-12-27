@@ -39,13 +39,14 @@
 (* every replacement the code makes and earlier ones.                      *)
 (*                                                                         *)
 (* Store.  Every canonical write is one atomic action, conditional on what *)
-(* it read, as the Go store's serializable transactions are.  A dispatcher *)
-(* tick (JudgeStops, ConfirmEnds, Dispatch with its own JudgeStops and     *)
-(* claim) is one atomic action: each of its writes is conditional, so      *)
-(* interleaving a step between two of them adds no outcome the conditional *)
-(* writes do not already order.  The ticket re-read lands, and claims, in  *)
-(* actions of its own, as in the code.  The conductor step, whose          *)
-(* interleaving the fencing depends on, is split into the phases its       *)
+(* it read, as the Go store's serializable transactions are                *)
+(* (canonical-commit/CanonicalCommit.tla checks that they are).  A         *)
+(* dispatcher tick (JudgeStops, ConfirmEnds, Dispatch with its own         *)
+(* JudgeStops and claim) is one atomic action: each of its writes is       *)
+(* conditional, so interleaving a step between two of them adds no outcome *)
+(* the conditional writes do not already order.  The ticket re-read lands, *)
+(* and claims, in actions of its own, as in the code.  The conductor step, *)
+(* whose interleaving the fencing depends on, is split into the phases its *)
 (* separate transactions and runtime calls make.                           *)
 (*                                                                         *)
 (* Identities.  Conductors, step invocations and executions live in a few  *)
@@ -69,9 +70,11 @@
 (* invocation that fails, or stalls while it holds the run, is not         *)
 (* modelled; a conductor execution that ends abnormally (its invocation,   *)
 (* if any, finishing its step), a retried task whose earlier invocation    *)
-(* still runs and a step whose writes are lost to contention are, behind   *)
-(* constants.  Contention may go on for ever, so StopBound is not claimed  *)
-(* with it: a stop is recorded as soon as a write gets through.            *)
+(* still runs, a step whose writes are lost to contention and a start the  *)
+(* Code Runtime refuses are, behind constants.  What makes it refuse, the  *)
+(* session's last task, is session-share/SessionShare.tla's.  Contention   *)
+(* may go on for ever, so StopBound is not claimed with it: a stop is      *)
+(* recorded as soon as a write gets through.                               *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets, TLC
 
@@ -102,6 +105,8 @@ CONSTANTS
                  \* writers (domain.WriteContention): the step leaves the run as it stands and
                  \* the next one goes on; a completed change is published by the step that
                  \* completed it or by a later one
+  Refusals,      \* whether the Code Runtime may refuse a start before it runs (a confirmed
+                 \* rejection): the step settles the record as never started and retries the run
   Mutation,      \* "none", or the name of a deliberately broken rule (see README)
   StartGuard     \* TRUE: the code (fixed for README finding 1) -- a step marks its
                  \* Prepared record Sent, and sends it, only while that record is
@@ -148,6 +153,7 @@ RunInit == [st |-> "absent", cancel |-> FALSE, hold |-> FALSE, stopAge |-> 0,
 SfnInit == [st |-> "none", t |-> 0, run |-> NoRun, inv |-> NoI]
 InvInit == [c |-> NoC, ph |-> "idle", e |-> NoE, timely |-> FALSE, dl |-> 0]
 Done == [InvInit EXCEPT !.ph = "done"]   \* a finished invocation keeps nothing
+\* rec "refused" is a record stored as Sent whose start the runtime refused: nothing of it runs.
 ExecInit == [run |-> NoRun, rec |-> "unused", live |-> FALSE]
 
 TypeOK ==
@@ -155,8 +161,9 @@ TypeOK ==
                      /\ run[r].workId \in Execs \cup {NoE} /\ run[r].step \in Invs \cup {NoI}
   /\ \A c \in Conds : sfn[c].st \in {"none", "starting", "stepping", "pause", "waituntil", "done"}
   /\ \A i \in Invs : inv[i].ph \in {"idle", "take", "plan", "rec", "create", "mark",
-                                    "attach", "follow", "stopwait", "publish", "end", "done"}
-  /\ \A e \in Execs : exec[e].rec \in {"unused", "none", "prepared", "sent", "finished"}
+                                    "attach", "follow", "stopwait", "refused", "retry", "publish",
+                                    "end", "done"}
+  /\ \A e \in Execs : exec[e].rec \in {"unused", "none", "prepared", "sent", "refused", "finished"}
 
 Init ==
   /\ run = [r \in Runs |-> RunInit]
@@ -646,8 +653,11 @@ Mark(i) ==
          R == run[RunOf(i)]
      IN
      IF ~StartGuard \/ Sendable(i)
-     THEN /\ exec' = [exec EXCEPT ![e].rec = "sent", ![e].live = TRUE]
-          /\ inv' = [inv EXCEPT ![i].ph = "follow"]
+     THEN /\ \/ /\ exec' = [exec EXCEPT ![e].rec = "sent", ![e].live = TRUE]
+                /\ inv' = [inv EXCEPT ![i].ph = "follow"]
+             \/ /\ Refusals
+                /\ exec' = [exec EXCEPT ![e].rec = "refused"]
+                /\ inv' = [inv EXCEPT ![i].ph = "refused"]
           /\ UNCHANGED <<sfn, endNotice, run, stale>>
      \* Refused: the conflict is recorded as the step's failure while it is the
      \* current step of a run that has not ended (failed; cancelled when its stop
@@ -668,6 +678,26 @@ Retry(i) ==
                         /\ inv' = [inv EXCEPT ![i].ph = "end"] /\ UNCHANGED <<sfn, endNotice>>
   ELSE /\ StepWrite(i, [R EXCEPT !.st = "queued", !.retry = TRUE, !.retryDue = RetryWait])
        /\ Finish(i, "wait", RetryWait)
+
+\* The runtime refused the start before anything ran (sendStart, RejectionConfirmed; an
+\* earlier task still in the session is one such refusal).  The record is settled as
+\* Finished, whoever holds the run by now (cleanup, save, OutsideStep), and then the run
+\* is parked for a retry as after any infrastructure failure.  A settling write that is
+\* lost is not repeated.
+Refused(i) ==
+  /\ inv[i].ph = "refused"
+  /\ \/ exec' = [exec EXCEPT ![inv[i].e].rec = "finished"]
+     \/ Contention /\ UNCHANGED exec
+  /\ inv' = [inv EXCEPT ![i].ph = "retry"]
+  /\ UNCHANGED <<run, stale, sfn, endNotice, overflow, sched, spass, npass, notice, ticket>>
+RetryRefused(i) ==
+  /\ inv[i].ph = "retry"
+  /\ LET R == run[RunOf(i)] IN
+     IF Mutation = "refusal_fails" /\ Guard(i) /\ R.st \notin Ended /\ ~R.cancel
+     THEN /\ StepWrite(i, [R EXCEPT !.st = "failed", !.retry = FALSE])
+          /\ inv' = [inv EXCEPT ![i].ph = "end"] /\ UNCHANGED <<sfn, endNotice>>
+     ELSE Retry(i)
+  /\ UNCHANGED <<exec, overflow, sched, spass, npass, notice, ticket>>
 
 \* A later step follows the execution an earlier step recorded (reattach):
 \* never created -> retry; Prepared -> settled as Finished, never started
@@ -700,6 +730,11 @@ Follow(i) ==
        /\ inv' = [inv EXCEPT ![i].ph = "stopwait",
                              ![i].dl = IF late THEN Max(Grace - R.judged, 0) ELSE Max(Grace - R.stopAge, 0)]
        /\ UNCHANGED <<run, sfn, endNotice, stale>>
+     \* A refused start, still recorded as Sent or settled since: a later step reads that the
+     \* runtime has no such work, at once or in a later look, and retries the run.
+     ELSE IF exec[e].rec \in {"refused", "finished"} /\ R.st = "running" THEN
+       \/ Retry(i)
+       \/ Finish(i, "continue", 0) /\ UNCHANGED <<run, stale>>
      ELSE IF ~exec[e].live /\ R.st = "running" THEN
        \E out \in {"completed", "awaiting_user", "failed"} :
          /\ StepWrite(i, [R EXCEPT !.st = out, !.unpub = Contention /\ out = "completed"])
@@ -738,7 +773,7 @@ PublishChange(i) ==
 \* (run_execution.go execute, run_steps.go Advance).
 Contended(i) ==
   /\ Contention
-  /\ \/ inv[i].ph \in {"plan", "rec", "create", "mark", "attach", "follow", "publish"}
+  /\ \/ inv[i].ph \in {"plan", "rec", "create", "mark", "attach", "follow", "retry", "publish"}
      \/ inv[i].ph = "stopwait" /\ (inv[i].dl = 0 \/ ~exec[inv[i].e].live)
   /\ Bail(i)
   /\ UNCHANGED <<run, stale, exec, overflow, sched, spass, npass, notice, ticket>>
@@ -760,7 +795,7 @@ Vanish(i) ==
                  endNotice, ticket, stale>>
 
 StepAction(i) == Take(i) \/ Plan(i) \/ Rec(i) \/ Create(i) \/ Mark(i) \/ Attach(i)
-                 \/ Follow(i) \/ StopWait(i) \/ PublishChange(i) \/ Contended(i) \/ EndStep(i)
+                 \/ Follow(i) \/ StopWait(i) \/ Refused(i) \/ RetryRefused(i) \/ PublishChange(i) \/ Contended(i) \/ EndStep(i)
 
 -----------------------------------------------------------------------------
 (* People, the ticket, the Code Runtime                                    *)
@@ -901,6 +936,12 @@ FencedWrites == ~stale
 NoRevival ==
   [][\A e \in Execs : (exec[e].rec = "finished" /\ exec'[e].rec = "sent")
                        => \E r \in Runs : run'[r].workId = e /\ run[r].workId # e]_<<exec, run>>
+
+\* P1c A refused start costs the run nothing but the retry: the step it was refused to never
+\* records it as the run's failure.
+RefusalRetried ==
+  [][\A i \in Invs : (inv[i].ph = "retry" /\ Own(i) /\ run[RunOf(i)].st = "running")
+                       => run'[RunOf(i)].st # "failed"]_<<run, inv, sfn>>
 
 \* P2 One writer: at most one Code Runtime execution of the logical change
 \* is active at any time.
