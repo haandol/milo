@@ -44,6 +44,15 @@ func requireCompleted(result process.Result) error {
 	return nil
 }
 
+// answerError is the error of an answer that could not be read. A process that failed or was stopped leaves no
+// answer or a cut one, so its own end is the error, not the answer.
+func answerError(result process.Result, malformed error) error {
+	if err := requireCompleted(result); err != nil {
+		return err
+	}
+	return malformed
+}
+
 // withDefaults fills the contract's default of a change's execute bit, as parsing a change does.
 func withDefaults(changes []contract.Change) []contract.Change {
 	out := make([]contract.Change, len(changes))

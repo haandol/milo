@@ -406,7 +406,7 @@ func (t *task) workflow(ctx context.Context, root string, ws *workspace.Workspac
 			}
 			response, err := parseStepResponse(generated.Text, kind)
 			if err != nil {
-				return contract.RuntimeWorkResult{}, err
+				return contract.RuntimeWorkResult{}, answerError(processResult, err)
 			}
 			produced := response.Candidate
 			if produced != nil {

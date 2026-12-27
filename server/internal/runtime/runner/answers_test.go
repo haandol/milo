@@ -1,8 +1,13 @@
 package runner
 
 import (
+	"context"
 	"strings"
 	"testing"
+
+	contract "github.com/haandol/milo/server/internal/contract/runtime"
+	"github.com/haandol/milo/server/internal/runtime/hooks"
+	"github.com/haandol/milo/server/internal/runtime/process"
 )
 
 // reviewWith is a complete review answer whose defects are the given JSON list.
@@ -32,5 +37,19 @@ func TestAReviewDefectMustSayWhetherItIsPreExisting(t *testing.T) {
 		if _, err := parsePullReview(reviewWith(defects)); err == nil {
 			t.Fatalf("accepted %s", defects)
 		}
+	}
+}
+
+// The model process that refuses its input leaves no answer: the run fails for the tool, not for an answer
+// that was never given.
+func TestAFailedModelProcessIsNotReportedAsAMalformedAnswer(t *testing.T) {
+	input := baselineWork(t, map[string]any{"checks": []any{unitCheck()}})
+	f := newVerificationHarness(t, input, hooks.Egress{}, 0)
+	f.iso.codexFn = func(context.Context, codexCall) (process.Result, error) {
+		return process.Result{Code: pointer(1), Stderr: "Error: turn/start failed: Input exceeds the maximum length", Terminated: true}, nil
+	}
+	_, err := f.runWith(nil, input)
+	if codeOf(err) != contract.ToolUnavailable {
+		t.Fatalf("error = %v, want %s", err, contract.ToolUnavailable)
 	}
 }

@@ -269,11 +269,11 @@ func (t *task) execute(ctx, parent context.Context, input contract.RuntimeInput,
 		usage = cloneUsage(generated.Usage)
 		mu.Unlock()
 		if _, ok := parseJSON(generated.Text); !ok {
-			return Result{}, errMalformedAnswer
+			return Result{}, answerError(processResult, errMalformedAnswer)
 		}
 		parsed, err := decodeCandidate([]byte(generated.Text))
 		if err != nil {
-			return Result{}, err
+			return Result{}, answerError(processResult, err)
 		}
 		if parsed.Kind != kind {
 			return Result{}, failure(contract.InvalidInput)
