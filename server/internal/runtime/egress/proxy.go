@@ -28,8 +28,10 @@ type Dialer func(ctx context.Context, address string, port int) (net.Conn, error
 
 // Limits the proxy applies when Options leaves them zero.
 const (
-	// DefaultMaxConnections is the number of concurrent client connections; further ones are closed at once.
-	DefaultMaxConnections = 32
+	// DefaultMaxConnections is the number of concurrent client connections; further ones are closed at once. A
+	// package manager opens up to a few connections for each of its 64 parallel downloads and reads a closed one
+	// as a network failure, so the bound stays above what one installation opens.
+	DefaultMaxConnections = 256
 	// DefaultIdleTimeout closes a client or upstream connection that moved no data for this long.
 	DefaultIdleTimeout = 60 * time.Second
 	// DefaultConnectTimeout bounds name resolution, upstream connection setup and receiving a request head.
