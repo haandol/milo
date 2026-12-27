@@ -150,6 +150,9 @@ func (r *AgentCoreRunner) run(ctx context.Context, input *jsjson.Object, scope S
 		// Set while the runtime's own readiness, grants or start is in progress: a failure there, before the work
 		// may have started, is an infrastructure failure the scheduler retries.
 		infrastructureStep := false
+		// Set from the caller's admission until the start is sent: a step that ends here may have been overtaken by a
+		// later one, whose execution may already run in the session their request shares.
+		unsent := false
 		err = func() error {
 			if detached(detach) {
 				return ErrWorkDetached
@@ -179,6 +182,7 @@ func (r *AgentCoreRunner) run(ctx context.Context, input *jsjson.Object, scope S
 				return ErrWorkDetached
 			}
 			// This callback revalidates canonical admission and refreshes the caller's finite allowance.
+			unsent = true
 			allowance := remaining
 			if lifecycle != nil && lifecycle.Started != nil {
 				if allowance, err = Abortable(combined, func(ctx context.Context) (float64, error) { return lifecycle.Started(ctx, id) }); err != nil {
@@ -261,7 +265,7 @@ func (r *AgentCoreRunner) run(ctx context.Context, input *jsjson.Object, scope S
 			if err := live(combined); err != nil {
 				return err
 			}
-			attempt.MayHaveStarted = true
+			attempt.MayHaveStarted, unsent = true, false
 			if err := r.sendStart(combined, attempt, start); err != nil {
 				var refused *TransportFailure
 				if errors.As(err, &refused) && refused.RejectionConfirmed {
@@ -291,7 +295,7 @@ func (r *AgentCoreRunner) run(ctx context.Context, input *jsjson.Object, scope S
 		// A detached execution keeps running for the next step; only work never sent is cleaned up.
 		if !isDetached || !attempt.MayHaveStarted {
 			cleanup, cancel := r.fresh(outer)
-			r.cleanup(cleanup, attempt, true)
+			r.cleanup(cleanup, attempt, !unsent || !sharedSession(attempt.SessionID))
 			cancel()
 		}
 		r.setLive(id, false)

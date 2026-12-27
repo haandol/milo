@@ -8,6 +8,7 @@ import (
 
 	cstore "github.com/haandol/milo/server/internal/contract/store"
 	"github.com/haandol/milo/server/internal/domain"
+	"github.com/haandol/milo/server/internal/jsjson"
 	"github.com/haandol/milo/server/internal/store"
 )
 
@@ -139,5 +140,45 @@ func TestARunThatNoLongerAwaitsTheExecutionSendsNothing(t *testing.T) {
 	}
 	if record := f.record(); f.protocol.startCount() != 0 || record.State == cstore.RuntimeExecutionStateSent {
 		t.Fatalf("starts %d, record %s", f.protocol.startCount(), show(record))
+	}
+}
+
+// The late step shares its session with the execution the later step then started, so it leaves the session alone:
+// a step retry never stops a session in progress (specs/session-share, session-finding-overtaken-stop).
+func TestAnOvertakenStepLeavesTheSessionItsRequestShares(t *testing.T) {
+	round := func() *jsjson.Object { return withRequest(fixtureWork("change", 60_000), "request-1") }
+	for _, overtaken := range []string{"before its execution is recorded", "after its execution is recorded"} {
+		t.Run(overtaken, func(t *testing.T) {
+			t.Parallel()
+			f := newRunnerFixture(t)
+			f.protocol.setAutoComplete(false)
+			start := func() {
+				later := newLifecycle(60_000, background())
+				later.value.Glance = true
+				if _, err := f.newRunner(nil).Perform(background(), round(), later.value); !errors.Is(err, ErrWorkDetached) {
+					t.Errorf("the later step answered %v", err)
+				}
+			}
+			late, runner := newLifecycle(60_000, nil), f.runner
+			if overtaken == "before its execution is recorded" {
+				late.value.Started = func(context.Context, string) (float64, error) {
+					start()
+					return 0, domain.NewError(domain.Conflict)
+				}
+			} else {
+				runner = f.recordingRunner(func(id string) {
+					_, err := f.newRunner(nil).Perform(background(), round(), newLifecycle(60_000, nil).attach(id))
+					if !IsInfrastructureFailure(err) {
+						t.Errorf("following the unsent execution answered %v", err)
+					}
+					start()
+				})
+			}
+			_, err := runner.Perform(background(), round(), late.value)
+			wantCode(t, err, domain.Conflict)
+			if f.protocol.startCount() != 1 || len(f.protocol.stopped()) != 0 {
+				t.Fatalf("starts %v, stops %v", f.protocol.startIDs(), f.protocol.stopped())
+			}
+		})
 	}
 }

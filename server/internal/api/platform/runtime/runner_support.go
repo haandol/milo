@@ -193,10 +193,13 @@ func ChangeSession(projectID, owner string) string {
 
 const changeSessionPrefix = "milo-change-"
 
+// sharedSession reports whether a request's modifying rounds share the session.
+func sharedSession(sessionID string) bool { return strings.HasPrefix(sessionID, changeSessionPrefix) }
+
 // stopUse is the use of the session that a stop after id (an execution, a removal or a probe) ends: id itself in
 // the session a request's modifying rounds share, and none in a session only id ever used.
 func stopUse(sessionID, id string) string {
-	if strings.HasPrefix(sessionID, changeSessionPrefix) {
+	if sharedSession(sessionID) {
 		return id
 	}
 	return ""

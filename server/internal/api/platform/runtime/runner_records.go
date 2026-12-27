@@ -405,7 +405,7 @@ func (r *AgentCoreRunner) collect(ctx context.Context, attempt *Attempt) (bool, 
 // cleanup ends the attempt within ctx, one deadline that covers cancellation, result reconciliation and stop;
 // stop never proves cleanup. A started execution without an output is cancelled exactly and given the rest of
 // the deadline to upload its result; one whose end stays unconfirmed is recorded unknown and keeps its place.
-// stopSession false leaves the session running, for a session another execution still uses.
+// stopSession false leaves the session running, for a session another execution uses or may use.
 func (r *AgentCoreRunner) cleanup(ctx context.Context, attempt *Attempt, stopSession bool) {
 	if !attempt.Touched {
 		return
