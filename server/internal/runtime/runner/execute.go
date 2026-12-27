@@ -279,13 +279,7 @@ func (t *task) execute(ctx, parent context.Context, input contract.RuntimeInput,
 			return Result{}, failure(contract.InvalidInput)
 		}
 		candidate = parsed
-		switch candidate.Kind {
-		case contract.RuntimeReviewEvidenceSessionProfileStageBaseline:
-			candidate.Coverage = coverFixedFiles(candidate.Coverage, work.Snapshot.Files)
-			candidate.ToolVersion = pointer(*readiness.AdrWriter)
-		case contract.RuntimeReviewEvidenceSessionProfileStageOntology:
-			candidate.ToolVersion = pointer(*readiness.OntologyWriter)
-		}
+		t.completeCandidate(candidate, work.Snapshot.Files)
 		if err := requireCompleted(processResult); err != nil {
 			return Result{}, err
 		}

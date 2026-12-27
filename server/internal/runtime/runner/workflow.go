@@ -410,13 +410,8 @@ func (t *task) workflow(ctx context.Context, root string, ws *workspace.Workspac
 			}
 			produced := response.Candidate
 			if produced != nil {
-				switch produced.Kind {
-				case contract.RuntimeReviewEvidenceSessionProfileStageBaseline:
-					produced.Coverage = coverFixedFiles(produced.Coverage, work.Snapshot.Files)
-					produced.ToolVersion = pointer(*t.opts.Readiness.AdrWriter)
-				case contract.RuntimeReviewEvidenceSessionProfileStageOntology:
-					produced.ToolVersion = pointer(*t.opts.Readiness.OntologyWriter)
-				case changeKind:
+				t.completeCandidate(produced, work.Snapshot.Files)
+				if produced.Kind == changeKind {
 					copied := *produced
 					copied.Changes, copied.Checks = slices.Clone(changes), []contract.CandidateCheck{}
 					produced = &copied

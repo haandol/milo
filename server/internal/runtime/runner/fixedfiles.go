@@ -55,6 +55,18 @@ func citeFixedFiles(text string, files []contract.RuntimeSnapshotFile) string {
 	return string(raw)
 }
 
+// completeCandidate sets what the runner knows and the model's answer leaves to it: the coverage of every fixed
+// file and the version of the tool that prepared the candidate.
+func (t *task) completeCandidate(candidate *contract.Candidate, files []contract.RuntimeSnapshotFile) {
+	switch candidate.Kind {
+	case contract.RuntimeReviewEvidenceSessionProfileStageBaseline:
+		candidate.Coverage = coverFixedFiles(candidate.Coverage, files)
+		candidate.ToolVersion = pointer(*t.opts.Readiness.AdrWriter)
+	case contract.RuntimeReviewEvidenceSessionProfileStageOntology:
+		candidate.ToolVersion = pointer(*t.opts.Readiness.OntologyWriter)
+	}
+}
+
 // coverFixedFiles gives every fixed-source file its own coverage entry from an answer whose entries name files
 // or directories: a file's own entry wins, then the closest directory's, and a file none covers is unknown. An
 // entry that repeats a path or names no fixed-source file is kept, so the control service refuses the answer; a
