@@ -450,7 +450,7 @@ func (r *AgentCoreRunner) cleanup(ctx context.Context, attempt *Attempt, stopSes
 		_, _ = r.save(ctx, attempt.Record, jsjson.Obj("state", string(cstore.Finished), "terminated", true, "activeMs", float64(0)))
 	}
 	if stopSession && (attempt.Record == nil || r.sameTarget(attempt.Record)) && ctx.Err() == nil {
-		r.stopSession(ctx, attempt.SessionID)
+		r.stopSession(ctx, attempt.SessionID, attempt.ID)
 	}
 }
 

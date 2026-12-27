@@ -184,7 +184,7 @@ func TestAWSTransportCallsTheFixedTargetAndMakesOneCallPerOperation(t *testing.T
 		!answer.Probe.Readiness.Runtime || *answer.Probe.Readiness.Codex != rt.CodexVersion || answer.Observation != nil {
 		t.Fatalf("answer = %+v", answer)
 	}
-	if err := transport.Stop(context.Background(), "session"); err != nil {
+	if err := transport.Stop(context.Background(), "session", ""); err != nil {
 		t.Fatal(err)
 	}
 	all := calls.all()
@@ -208,7 +208,7 @@ func TestAWSTransportCallsTheFixedTargetAndMakesOneCallPerOperation(t *testing.T
 		t.Fatalf("stop = %+v", stop)
 	}
 	var token struct{ ClientToken string }
-	if err := json.Unmarshal(stop.body, &token); err != nil || token.ClientToken != stopToken(awsTarget, "session") {
+	if err := json.Unmarshal(stop.body, &token); err != nil || token.ClientToken != stopToken(awsTarget, "session", "") {
 		t.Fatalf("stop body = %s", stop.body)
 	}
 	// Production construction disables mutation retries whatever else the options set.
@@ -345,7 +345,7 @@ func TestAWSStopRequiresAnAcceptedStopOfTheSameSession(t *testing.T) {
 		_, _ = w.Write([]byte(`{}`))
 	}))
 	defer server.Close()
-	wantPlain(t, awsTransport(t, awsTarget, server.URL).Stop(context.Background(), "session"), domain.Conflict)
+	wantPlain(t, awsTransport(t, awsTarget, server.URL).Stop(context.Background(), "session", ""), domain.Conflict)
 	denied := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("X-Amzn-ErrorType", "AccessDeniedException")
@@ -353,7 +353,22 @@ func TestAWSStopRequiresAnAcceptedStopOfTheSameSession(t *testing.T) {
 		_, _ = w.Write([]byte(`{"message":"no"}`))
 	}))
 	defer denied.Close()
-	wantFailure(t, awsTransport(t, awsTarget, denied.URL).Stop(context.Background(), "session"), domain.ProviderDenied, true)
+	wantFailure(t, awsTransport(t, awsTarget, denied.URL).Stop(context.Background(), "session", ""), domain.ProviderDenied, true)
+}
+
+func TestEachUseOfASharedSessionIsStoppedWithItsOwnToken(t *testing.T) {
+	shared := ChangeSession("project", "request-1")
+	first := stopToken(awsTarget, shared, stopUse(shared, "execution-1"))
+	if again := stopToken(awsTarget, shared, stopUse(shared, "execution-1")); again != first {
+		t.Fatal("the repeated stop of one execution is another request")
+	}
+	if next := stopToken(awsTarget, shared, stopUse(shared, "execution-2")); next == first {
+		t.Fatal("the next execution's stop repeats the first one's request")
+	}
+	// A session of one execution is stopped as recorded from the TypeScript client.
+	if own := "milo-work-execution-1"; stopUse(own, "execution-1") != "" {
+		t.Fatal("a session of one execution names its use")
+	}
 }
 
 func TestStopTokensMatchTheTypeScriptClient(t *testing.T) {
@@ -370,7 +385,7 @@ func TestStopTokensMatchTheTypeScriptClient(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, c := range fixture.StopTokens {
-		if got := stopToken(Target{ARN: c.ARN, Qualifier: c.Qualifier}, c.Session); got != c.ClientToken {
+		if got := stopToken(Target{ARN: c.ARN, Qualifier: c.Qualifier}, c.Session, ""); got != c.ClientToken {
 			t.Errorf("stopToken(%q, %q, %q) = %s, want %s", c.ARN, c.Qualifier, c.Session, got, c.ClientToken)
 		}
 	}
@@ -429,7 +444,7 @@ func TestLocalTransportSendsBearerAndSessionHeadersAndKeepsATypedRejection(t *te
 	if strings.Contains(transport.Target().ARN, "http") || transport.Target().Qualifier != "local" {
 		t.Fatalf("target = %+v", transport.Target())
 	}
-	if err := transport.Stop(context.Background(), "session"); err != nil || len(calls.all()) != 1 {
+	if err := transport.Stop(context.Background(), "session", ""); err != nil || len(calls.all()) != 1 {
 		t.Fatalf("stop = %v, calls = %d", err, len(calls.all()))
 	}
 }

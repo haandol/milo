@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -803,6 +804,7 @@ func TestRuntimeFailuresBeforeTheWorkStartsAreInfrastructureFailures(t *testing.
 		{"the runtime has another Codex version", domain.ToolUnavailable},
 		{"the runtime cannot be reached", domain.ProviderUnavailable},
 		{"the start is refused before anything ran", domain.ProviderUnavailable},
+		{"the session still holds its finished task", domain.NotReady},
 		{"the input grants cannot be prepared", domain.ProviderUnavailable},
 	}
 	for _, c := range cases {
@@ -827,6 +829,9 @@ func TestRuntimeFailuresBeforeTheWorkStartsAreInfrastructureFailures(t *testing.
 				if call.control.Operation == rt.PurpleStart && c.condition == "the start is refused before anything ran" {
 					return Reply{}, &TransportFailure{Code: domain.ProviderUnavailable, RejectionConfirmed: true}
 				}
+				if call.control.Operation == rt.PurpleStart && c.condition == "the session still holds its finished task" {
+					return Reply{}, &TransportFailure{Code: domain.Conflict, RejectionConfirmed: true}
+				}
 				if call.control.Operation == rt.Probe {
 					return Reply{Probe: probe}, nil
 				}
@@ -838,6 +843,59 @@ func TestRuntimeFailuresBeforeTheWorkStartsAreInfrastructureFailures(t *testing.
 			}
 			wantCode(t, err, c.code)
 		})
+	}
+}
+
+// A request's rounds share a session, whose compute keeps its finished task until a stop. AgentCore processes one
+// stop per token, so each round's stop must be its own for the next round to start.
+func TestARequestsNextRoundStartsAfterALostStopOfItsSession(t *testing.T) {
+	f := newRunnerFixture(t)
+	var mu sync.Mutex
+	held, processed, loseNext := false, map[string]bool{}, false
+	f.protocol.onStop = func(_, use string) {
+		mu.Lock()
+		defer mu.Unlock()
+		if loseNext {
+			loseNext = false
+			return
+		}
+		if !processed[use] {
+			processed[use], held = true, false
+		}
+	}
+	f.protocol.setHandler(func(call invocation) (Reply, error) {
+		if call.control.Operation == rt.PurpleStart {
+			mu.Lock()
+			refused := held
+			held = true
+			mu.Unlock()
+			if refused {
+				return Reply{}, &TransportFailure{Code: domain.Conflict, RejectionConfirmed: true}
+			}
+		}
+		return f.protocol.normal(call)
+	})
+	round := func() error {
+		_, err := f.runner.Perform(background(), withRequest(fixtureWork("change", 60_000), "request-1"), nil)
+		return err
+	}
+	for range 2 {
+		if err := round(); err != nil {
+			t.Fatalf("a round after a stopped one: %v", err)
+		}
+	}
+	mu.Lock()
+	loseNext = true
+	mu.Unlock()
+	if err := round(); err != nil {
+		t.Fatal(err)
+	}
+	// The refused round ran nothing and stopped the session itself, so its retry starts.
+	if err := round(); !IsInfrastructureFailure(err) {
+		t.Fatalf("the round after a lost stop: %v, want an infrastructure failure", err)
+	}
+	if err := round(); err != nil {
+		t.Fatalf("the retried round: %v", err)
 	}
 }
 

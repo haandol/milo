@@ -263,9 +263,12 @@ type fixtureProtocol struct {
 	states       map[string]rt.RuntimeObservation
 	stalls       []string
 	stops        []string
+	stopUses     []string
 	autoComplete bool
 	handler      func(call invocation) (Reply, error)
-	stopFailure  error
+	// onStop is told each stop, under the protocol's lock.
+	onStop      func(sessionID, use string)
+	stopFailure error
 }
 
 func newFixtureProtocol(artifacts *fixtureArtifacts) *fixtureProtocol {
@@ -289,10 +292,14 @@ func (p *fixtureProtocol) Invoke(ctx context.Context, sessionID string, control 
 	return p.normal(call)
 }
 
-func (p *fixtureProtocol) Stop(_ context.Context, sessionID string) error {
+func (p *fixtureProtocol) Stop(_ context.Context, sessionID, use string) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.stops = append(p.stops, sessionID)
+	p.stopUses = append(p.stopUses, use)
+	if p.onStop != nil {
+		p.onStop(sessionID, use)
+	}
 	return p.stopFailure
 }
 

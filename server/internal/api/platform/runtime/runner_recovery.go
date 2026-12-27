@@ -60,10 +60,14 @@ func (r *AgentCoreRunner) DiscardWorkspace(ctx context.Context, owner WorkspaceO
 			return nil, fail(domain.NotReady)
 		}
 		defer release()
+		id, err := r.newID()
+		if err != nil {
+			return nil, err
+		}
 		defer func() {
 			cleanup, cancel := r.fresh(outer)
 			defer cancel()
-			r.stopSession(cleanup, sessionID)
+			r.stopSession(cleanup, sessionID, id)
 		}()
 		control := rt.RuntimeControl{Version: 1, Operation: rt.Discard, ExpectedRevision: r.transport.Target().Revision}
 		if control.Hook, err = discardHook(hook); err != nil {
@@ -200,7 +204,7 @@ func (r *AgentCoreRunner) settleAttempt(ctx context.Context, record *cstore.Runt
 		}
 		if done {
 			if stopSession && r.sameTarget(record) {
-				r.stopSession(signal, record.SessionID)
+				r.stopSession(signal, record.SessionID, record.ID)
 			}
 			return true, nil
 		}

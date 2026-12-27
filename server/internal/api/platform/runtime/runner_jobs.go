@@ -267,6 +267,10 @@ func (r *AgentCoreRunner) run(ctx context.Context, input *jsjson.Object, scope S
 				if errors.As(err, &refused) && refused.RejectionConfirmed {
 					attempt.MayHaveStarted = false
 					infrastructureStep = true
+					// The session still holds an earlier task: it is not ready for this one until it is stopped.
+					if refused.Code == domain.Conflict {
+						return fail(domain.NotReady)
+					}
 					return err
 				}
 				// The execution may run whether or not its record could be written: it is followed all the same.

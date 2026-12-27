@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	rt "github.com/haandol/milo/server/internal/contract/runtime"
@@ -170,8 +171,8 @@ func pauseFor(d time.Duration, ctx, detach context.Context, stopped func(error) 
 //
 // Each attempt stops its session when it ends, which flushes the session storage. If that stop was lost and the
 // previous compute still holds its finished task, the runtime rejects the new start as a conflict before it
-// runs; that is a confirmed rejection, so the round retries as an infrastructure failure after this attempt's
-// own stop, on a fresh compute.
+// runs; that is a confirmed rejection, so the round retries as an infrastructure failure (not_ready) after this
+// attempt's own stop, on a fresh compute.
 func SessionFor(input rt.RuntimeInput, id string) string {
 	if input.Kind == rt.Perform && input.Work != nil && input.Work.Run.Kind == rt.RuntimeReviewEvidenceSessionProfileStageChange &&
 		(input.Work.Phase == nil || *input.Work.Phase == rt.RuntimeWorkInputPhaseBuild) {
@@ -187,7 +188,18 @@ func SessionFor(input rt.RuntimeInput, id string) string {
 // ChangeSession is the session a request's (or a run's, without one) modifying rounds share.
 func ChangeSession(projectID, owner string) string {
 	digest := sha256.Sum256([]byte(projectID + "\x00" + owner))
-	return "milo-change-" + hex.EncodeToString(digest[:])[:48]
+	return changeSessionPrefix + hex.EncodeToString(digest[:])[:48]
+}
+
+const changeSessionPrefix = "milo-change-"
+
+// stopUse is the use of the session that a stop after id (an execution, a removal or a probe) ends: id itself in
+// the session a request's modifying rounds share, and none in a session only id ever used.
+func stopUse(sessionID, id string) string {
+	if strings.HasPrefix(sessionID, changeSessionPrefix) {
+		return id
+	}
+	return ""
 }
 
 // ClientFailure is an execution whose outcome is unresolved, which makes it unsafe to continue: it is an

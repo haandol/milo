@@ -68,8 +68,9 @@ type Transport interface {
 	// bounded in time; a cancelled ctx fails with a cancelled TransportFailure.
 	Invoke(ctx context.Context, sessionID string, control rt.RuntimeControl) (Reply, error)
 	// Stop asks for the session's compute to stop. An accepted stop request is not evidence of task termination
-	// or usage.
-	Stop(ctx context.Context, sessionID string) error
+	// or usage. use names which use of a shared session ends (see stopUse), empty for a session used once:
+	// repeating the stop of one use is the same request, and the stop of the session's next use is another.
+	Stop(ctx context.Context, sessionID, use string) error
 }
 
 // TransportFailure is a failed control call. Only an explicit pre-execution rejection (RejectionConfirmed)
@@ -433,14 +434,20 @@ func closeBody(body io.ReadCloser) {
 	}
 }
 
-// stopToken is the idempotency token of a session's stop: the same target and session always send the same one.
-func stopToken(target Target, sessionID string) string {
-	digest := sha256.Sum256(jsjson.MustStringify([]string{target.ARN, target.Qualifier, sessionID}))
+// stopToken is the idempotency token of the stop of one use of a session: the same target, session and use always
+// send the same one. AgentCore answers a token it already processed without stopping anything, so a session that
+// runs again needs another token for its next stop.
+func stopToken(target Target, sessionID, use string) string {
+	parts := []string{target.ARN, target.Qualifier, sessionID}
+	if use != "" {
+		parts = append(parts, use)
+	}
+	digest := sha256.Sum256(jsjson.MustStringify(parts))
 	return hex.EncodeToString(digest[:])
 }
 
 // Stop asks AgentCore to stop the session with StopRuntimeSession.
-func (t *AWSTransport) Stop(ctx context.Context, sessionID string) error {
+func (t *AWSTransport) Stop(ctx context.Context, sessionID, use string) error {
 	bounded, cancel := context.WithTimeout(ctx, controlTimeout("", true))
 	defer cancel()
 	out, err := Abortable(bounded, func(ctx context.Context) (*bedrockagentcore.StopRuntimeSessionOutput, error) {
@@ -448,7 +455,7 @@ func (t *AWSTransport) Stop(ctx context.Context, sessionID string) error {
 			AgentRuntimeArn:  aws.String(t.target.ARN),
 			Qualifier:        aws.String(t.target.Qualifier),
 			RuntimeSessionId: aws.String(sessionID),
-			ClientToken:      aws.String(stopToken(t.target, sessionID)),
+			ClientToken:      aws.String(stopToken(t.target, sessionID, use)),
 		})
 	})
 	if err == nil && out.RuntimeSessionId != nil && *out.RuntimeSessionId != sessionID {
@@ -553,4 +560,4 @@ func (t *LocalTransport) invoke(ctx context.Context, sessionID string, control r
 
 // Stop does nothing: cancellation with exact work identity belongs to the caller, and the shared host keeps
 // running and replaces a session's finished runtime when its next work starts. It is not termination proof.
-func (t *LocalTransport) Stop(context.Context, string) error { return nil }
+func (t *LocalTransport) Stop(context.Context, string, string) error { return nil }

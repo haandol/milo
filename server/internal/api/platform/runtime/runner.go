@@ -446,9 +446,12 @@ func (r *AgentCoreRunner) invoke(ctx context.Context, sessionID string, control 
 	return Abortable(ctx, func(ctx context.Context) (Reply, error) { return r.transport.Invoke(ctx, sessionID, control) })
 }
 
-// stopSession asks for the session's stop within ctx; a failed stop changes nothing.
-func (r *AgentCoreRunner) stopSession(ctx context.Context, sessionID string) {
-	_, _ = Abortable(ctx, func(ctx context.Context) (struct{}, error) { return struct{}{}, r.transport.Stop(ctx, sessionID) })
+// stopSession asks for the stop of the session that id, an execution or another single use of it, used, within
+// ctx; a failed stop changes nothing.
+func (r *AgentCoreRunner) stopSession(ctx context.Context, sessionID, id string) {
+	_, _ = Abortable(ctx, func(ctx context.Context) (struct{}, error) {
+		return struct{}{}, r.transport.Stop(ctx, sessionID, stopUse(sessionID, id))
+	})
 }
 
 // Readiness is what the runtime's probe reports about its tools, which it records as each execution's probe
@@ -469,7 +472,7 @@ func (r *AgentCoreRunner) Readiness(ctx context.Context) (ToolReadiness, error) 
 		defer func() {
 			cleanup, cancel := bounded(ctx, r.termination)
 			defer cancel()
-			r.stopSession(cleanup, sessionID)
+			r.stopSession(cleanup, sessionID, id)
 		}()
 		reply, err := r.invoke(ctx, sessionID, r.probeControl())
 		if err != nil {

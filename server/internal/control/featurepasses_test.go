@@ -1942,7 +1942,7 @@ func (p fpProtocol) Invoke(context.Context, string, rt.RuntimeControl) (runtimep
 	return runtimeplatform.Reply{}, domain.NewError(domain.NotFound)
 }
 
-func (p fpProtocol) Stop(context.Context, string) error { return nil }
+func (p fpProtocol) Stop(context.Context, string, string) error { return nil }
 
 // tests/agent-trace.test.ts > agent traces of rounds no step follows > traces the round of work a dispatcher pass
 // sweeps, in its run's trace, as failed
