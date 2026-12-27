@@ -91,9 +91,19 @@ const (
 		"has preExisting false. "
 )
 
-// withListedFiles is a recorded fixed context with its file list as a kind that cites no digest gets it now: the
-// TypeScript runtime gave every kind each file's digest, kind and reason. What it lists is still the recorded
-// files, in their order.
+// replacedInstructions are the recorded work instructions that changed with the file list, and what replaced
+// them: the runner sets a cited file's digest and expands a directory's coverage entry, and a step's artifact that the
+// fixed context holds is not repeated.
+var replacedInstructions = [][2]string{
+	{"or unknown with reason. Preserve existing", "or unknown with reason. A coverage path is a file, or a directory followed by /** for every tracked file under it that no closer entry names: group the files that share a status and a reason, give a file its own entry only when it differs, and never call a group analyzed unless what you read supports it for all of its files. The runner writes the entry of each file and records a file no entry covers as unknown. Preserve existing"},
+	{"(path/digest/quote)", "(path/digest/quote, with digest \"fixed\" for a fixed-source file, which the runner replaces with the file's own)"},
+	{"Cite literal quotes with the supplied file digests,", "Cite literal quotes, with digest \"fixed\" for a fixed-source file, which the runner replaces with the file's own,"},
+	{"with literal quotes and the supplied file digests,", "with literal quotes,"},
+	{"to produce the declared outputs. Handoffs", "to produce the declared outputs. An artifact with contextFields instead of a value has those fields of the fixed context below as its value. Handoffs"},
+}
+
+// withListedFiles is a recorded fixed context with its file list as a prompt gives it now: the TypeScript
+// runtime gave each file's digest, kind and reason. What it lists is still the recorded files, in their order.
 func withListedFiles(t *testing.T, line string) string {
 	t.Helper()
 	const opening, next = `"files":`, `,"decisions":`
@@ -136,8 +146,7 @@ func withListedFiles(t *testing.T, line string) string {
 // TestPromptsMatchTheTypeScriptRuntime compares every line of each prompt with the TypeScript runtime's: text
 // exactly, and a line of JSON data as the same value whose objects keep the TypeScript key order, except
 // those the generated contract types write in their own declared order. A review prompt expects reviewedDefects
-// where it recorded recordedDefects, and the fixed context of a kind that cites no digest expects
-// withListedFiles.
+// where it recorded recordedDefects; a work prompt expects replacedInstructions and withListedFiles.
 func TestPromptsMatchTheTypeScriptRuntime(t *testing.T) {
 	raw, err := os.ReadFile("testdata/typescript-prompts.json")
 	if err != nil {
@@ -161,15 +170,14 @@ func TestPromptsMatchTheTypeScriptRuntime(t *testing.T) {
 				}
 				prompt = strings.Replace(prompt, recordedDefects, reviewedDefects, 1)
 			}
+			if c.Call == "work" {
+				for _, replaced := range replacedInstructions {
+					prompt = strings.Replace(prompt, replaced[0], replaced[1], 1)
+				}
+			}
 			want := strings.Split(prompt, "\n")
 			if c.Call == "work" {
-				var input runtime.RuntimeWorkInput
-				decode(t, c.Input, &input)
-				switch input.Run.Kind {
-				case analysisKind, ontologyKind:
-				default:
-					want[len(want)-1] = withListedFiles(t, want[len(want)-1])
-				}
+				want[len(want)-1] = withListedFiles(t, want[len(want)-1])
 			}
 			lines := strings.Split(got, "\n")
 			if len(lines) != len(want) {

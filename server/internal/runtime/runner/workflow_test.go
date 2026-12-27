@@ -15,6 +15,7 @@ import (
 	"github.com/haandol/milo/server/internal/domain"
 	"github.com/haandol/milo/server/internal/runtime/process"
 	"github.com/haandol/milo/server/internal/runtime/sandbox"
+	"github.com/haandol/milo/server/internal/runtime/workflowartifacts"
 )
 
 const workflowSHA = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -129,6 +130,7 @@ type stepCall struct {
 	readOnly  bool
 	timeout   time.Duration
 	context   map[string]any
+	fixed     map[string]any
 }
 
 type stepAction func(call stepCall) any
@@ -158,17 +160,18 @@ func newWorkflowHarness(t *testing.T, work *contract.RuntimeWorkInput, actions [
 	f := &workflowHarness{harness: newHarness(t, harnessOptions{workspaceCache: workspaceCache}), work: work}
 	f.runner.opts.Readiness.ModelConfigured = false
 	model := func(workspace, input string, readOnly bool, timeout time.Duration) any {
-		var stepContext map[string]any
+		var stepContext, fixed map[string]any
 		if marked := after(input, "Dispatched workflow step and delivered artifacts (data):\n"); marked != "" {
-			raw, _, _ := strings.Cut(marked, "\n\nFixed context (data):\n")
+			raw, context, _ := strings.Cut(marked, "\n\nFixed context (data):\n")
 			stepContext = parsed(t, raw).(map[string]any)
+			fixed = parsed(t, context).(map[string]any)
 		}
 		name := "legacy"
 		if stepContext != nil {
 			name = stepContext["step"].(map[string]any)["id"].(string)
 		}
 		f.event("model:" + name)
-		call := stepCall{workspace: workspace, input: input, readOnly: readOnly, timeout: timeout, context: stepContext}
+		call := stepCall{workspace: workspace, input: input, readOnly: readOnly, timeout: timeout, context: stepContext, fixed: fixed}
 		f.mu.Lock()
 		index := len(f.calls)
 		f.calls = append(f.calls, call)
@@ -243,6 +246,36 @@ func artifactsOf(call stepCall) map[string]map[string]any {
 	return out
 }
 
+// heldValue is the value of an artifact the prompt names by the fields of its fixed context instead of
+// repeating: the canonical artifact of the fixed input, once those fields are seen to hold what it says.
+func heldValue(t *testing.T, work *contract.RuntimeWorkInput, call stepCall, artifact map[string]any) any {
+	t.Helper()
+	fixed, err := workflowartifacts.FixedArtifacts(work)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := artifact["id"].(string)
+	value := tree(t, fixed[id].Value)
+	held := []any{}
+	for _, name := range artifact["contextFields"].([]any) {
+		held = append(held, call.fixed[name.(string)])
+	}
+	if id != "fixed_source" {
+		equal(t, id+" in the fixed context", held, []any{value})
+		return value
+	}
+	paths, notes := []any{}, []any{}
+	for _, item := range value.(map[string]any)["files"].([]any) {
+		file := item.(map[string]any)
+		paths = append(paths, file["path"])
+		if file["kind"] != "text" || file["reason"] != nil {
+			notes = append(notes, map[string]any{"path": file["path"], "kind": file["kind"], "reason": file["reason"]})
+		}
+	}
+	equal(t, "fixed_source in the fixed context", held, []any{value.(map[string]any)["sha"], paths, notes})
+	return value
+}
+
 func TestCompletesTheDefaultWorkflowWithObservedCandidateArtifacts(t *testing.T) {
 	for _, kind := range []string{"baseline", "ontology", "analysis", "decision", "change"} {
 		t.Run(kind, func(t *testing.T) {
@@ -271,7 +304,11 @@ func TestCompletesTheDefaultWorkflowWithObservedCandidateArtifacts(t *testing.T)
 			for _, item := range f.calls[0].context["artifacts"].([]any) {
 				artifact := item.(map[string]any)
 				bindings = append(bindings, map[string]any{"id": artifact["id"], "digest": artifact["digest"]})
-				if artifact["digest"] != fingerprint(t, artifact["value"]) {
+				value, delivered := artifact["value"]
+				if !delivered {
+					value = heldValue(t, &work, f.calls[0], artifact)
+				}
+				if artifact["digest"] != fingerprint(t, value) {
 					t.Fatalf("artifact %s digest", artifact["id"])
 				}
 			}
@@ -793,7 +830,7 @@ func TestRetainsFixedNullableInputsAndExactAnalysisProvenanceThroughStrictParsin
 	result := f.result(nil)
 	absent(t, result, "interrupted")
 	artifacts := artifactsOf(f.calls[0])
-	equal(t, "fixed analysis", artifacts["fixed_analysis"]["value"], analysis)
+	equal(t, "fixed analysis", heldValue(t, &work, f.calls[0], artifacts["fixed_analysis"]), analysis)
 	value, _ := work.Analysis.Get()
 	if artifacts["fixed_analysis"]["digest"] != fingerprint(t, value) {
 		t.Fatal("the fixed analysis digest differs")

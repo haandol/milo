@@ -1,6 +1,7 @@
 package prompts
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -453,10 +454,8 @@ func TestFixedContextCitesTheRequestStatementWithItsDigest(t *testing.T) {
 		"digest": digest(text),
 		"text":   text,
 	})
-	// Files carry their identity, never their content.
-	equal(t, "files", context["files"].([]any)[0], map[string]any{
-		"path": "ledger/balance.txt", "digest": digest("before"), "kind": "text", "reason": nil,
-	})
+	// Files carry their path, never their content.
+	equal(t, "files", context["files"].([]any)[0], "ledger/balance.txt")
 	excludes(t, must(t)(WorkPrompt(work(analysisKind), WorkOptions{})), "REPOSITORY-ONLY-TEXT")
 	withoutRequest := work(baselineKind)
 	withoutRequest.Request = nil
@@ -465,10 +464,8 @@ func TestFixedContextCitesTheRequestStatementWithItsDigest(t *testing.T) {
 	})
 }
 
-func TestOnlyAKindThatCitesFilesGetsTheirDigests(t *testing.T) {
-	for kind, cites := range map[runtime.RuntimeReviewEvidenceSessionProfileStage]bool{
-		analysisKind: true, ontologyKind: true, reviewKind: false, baselineKind: false, decisionKind: false, changeKind: false,
-	} {
+func TestTheFileListCarriesNoDigests(t *testing.T) {
+	for _, kind := range []runtime.RuntimeReviewEvidenceSessionProfileStage{analysisKind, ontologyKind, reviewKind, baselineKind, decisionKind, changeKind} {
 		input := work(kind)
 		input.Snapshot.Files = []runtime.RuntimeSnapshotFile{
 			{Path: "ledger/balance.txt", Digest: digest("listed text"), Kind: runtime.RuntimeSnapshotFileKindText},
@@ -476,11 +473,6 @@ func TestOnlyAKindThatCitesFilesGetsTheirDigests(t *testing.T) {
 		}
 		prompt := must(t)(WorkPrompt(input, WorkOptions{}))
 		context := data(t, prompt, fixedContext)
-		if cites {
-			includes(t, prompt, digest("listed text"))
-			includes(t, prompt, digest("listed logo"))
-			continue
-		}
 		excludes(t, prompt, digest("listed text"))
 		excludes(t, prompt, digest("listed logo"))
 		equal(t, string(kind)+" files", context["files"], []any{"ledger/balance.txt", "logo.png"})
@@ -489,6 +481,107 @@ func TestOnlyAKindThatCitesFilesGetsTheirDigests(t *testing.T) {
 			map[string]any{"path": "logo.png", "kind": "binary", "reason": "binary"},
 		})
 	}
+}
+
+func TestALongFileListIsCountedByDirectoryAndStillNamesEveryException(t *testing.T) {
+	input := work(changeKind)
+	excludes(t, must(t)(WorkPrompt(input, WorkOptions{})), "git ls-files")
+	input.Snapshot.Files = []runtime.RuntimeSnapshotFile{{Path: "README.md", Kind: runtime.RuntimeSnapshotFileKindText}}
+	for i := range 1_000 {
+		input.Snapshot.Files = append(input.Snapshot.Files, runtime.RuntimeSnapshotFile{
+			Path: fmt.Sprintf("web/pages/%s/%04d/index.ts", strings.Repeat("p", 30), i), Kind: runtime.RuntimeSnapshotFileKindText,
+		})
+	}
+	input.Snapshot.Files = append(input.Snapshot.Files,
+		runtime.RuntimeSnapshotFile{Path: "web/a.png", Kind: runtime.RuntimeSnapshotFileKindBinary, Reason: ptr("Binary.")},
+		runtime.RuntimeSnapshotFile{Path: "web/b.png", Kind: runtime.RuntimeSnapshotFileKindBinary, Reason: ptr("Binary.")},
+	)
+	prompt := must(t)(WorkPrompt(input, WorkOptions{}))
+	includes(t, prompt, "git ls-files")
+	context := data(t, prompt, fixedContext)
+	equal(t, "files", context["files"], map[string]any{"total": 1003.0, "directories": []any{
+		map[string]any{"path": "web", "files": 1002.0},
+		map[string]any{"path": "web/pages", "files": 1000.0},
+		map[string]any{"path": "web/pages/" + strings.Repeat("p", 30), "files": 1000.0},
+	}})
+	equal(t, "file notes", context["fileNotes"], []any{
+		map[string]any{"kind": "binary", "reason": "Binary.", "paths": []any{"web/a.png", "web/b.png"}},
+	})
+}
+
+func TestAStepNamesTheFixedArtifactsTheContextHoldsInsteadOfRepeatingThem(t *testing.T) {
+	prompt := must(t)(WorkPrompt(work(analysisKind), WorkOptions{Workflow: &WorkflowContext{Artifacts: []Artifact{
+		{ID: "fixed_source", Digest: digest("source"), Value: map[string]any{"files": []any{"SOURCE-VALUE"}}},
+		{ID: "fixed_request", Digest: digest("request"), Value: map[string]any{"title": "REQUEST-VALUE"}},
+		{ID: "fixed_ontology", Digest: digest("null"), Value: nil},
+		{ID: "writer_note", Digest: digest("note"), Value: map[string]any{"summary": "Kept."}},
+	}}}))
+	excludes(t, prompt, "SOURCE-VALUE", "REQUEST-VALUE")
+	step := data(t, prompt, dispatched)
+	equal(t, "artifacts", step["artifacts"], []any{
+		map[string]any{"id": "fixed_source", "digest": digest("source"), "contextFields": []any{"sourceSha", "files", "fileNotes"}},
+		map[string]any{"id": "fixed_request", "digest": digest("request"), "contextFields": []any{"request"}},
+		map[string]any{"id": "fixed_ontology", "digest": digest("null"), "value": nil},
+		map[string]any{"id": "writer_note", "digest": digest("note"), "value": map[string]any{"summary": "Kept."}},
+	})
+	// Every field an artifact points to is one the fixed context has.
+	context := data(t, prompt, fixedContext)
+	for id, fields := range heldArtifacts {
+		for _, name := range fields {
+			if _, ok := context[name]; !ok {
+				t.Errorf("%s points to %s, which the fixed context lacks", id, name)
+			}
+		}
+	}
+}
+
+func TestThePreviousBaselineGroupsTheFilesThatShareAVerdict(t *testing.T) {
+	entry := func(path string, status runtime.ECoverageStatus, reason string) runtime.RuntimeWorkInputPreviousBaselineCoverage {
+		return runtime.RuntimeWorkInputPreviousBaselineCoverage{Path: path, Status: status, Reason: reason, Digest: ptr(digest(path))}
+	}
+	input := work(baselineKind)
+	input.PreviousBaseline = runtime.Of(runtime.RuntimeWorkInputPreviousBaseline{
+		Summary: "Half done.", Conflicts: []string{"A conflict."}, Changes: []runtime.RuntimeWorkInputPreviousBaselineChange{},
+		Coverage: []runtime.RuntimeWorkInputPreviousBaselineCoverage{
+			entry("README.md", runtime.Analyzed, "Read."),
+			entry("api/a.go", runtime.Analyzed, "Read."),
+			entry("api/v1/b.go", runtime.Analyzed, "Read."),
+			entry("web/a.ts", runtime.Analyzed, "Read."),
+			entry("web/gen/b.ts", runtime.ECoverageStatusExcluded, "Generated."),
+			entry("web/gen/deep/c.ts", runtime.ECoverageStatusExcluded, "Generated."),
+			entry("web/z.ts", runtime.ECoverageStatusUnknown, "Not read."),
+		},
+	})
+	group := func(path, status, reason string) any {
+		return map[string]any{"path": path, "status": status, "reason": reason}
+	}
+	equal(t, "previous baseline", data(t, must(t)(WorkPrompt(input, WorkOptions{})), fixedContext)["previousBaseline"], map[string]any{
+		"summary": "Half done.", "conflicts": []any{"A conflict."}, "changes": []any{},
+		"coverage": []any{
+			group("README.md", "analyzed", "Read."),
+			group("api/**", "analyzed", "Read."),
+			group("web/a.ts", "analyzed", "Read."),
+			group("web/gen/**", "excluded", "Generated."),
+			group("web/z.ts", "unknown", "Not read."),
+		},
+	})
+}
+
+func TestAPreviousBaselineWithNoWorkInItIsNotCarried(t *testing.T) {
+	input := work(baselineKind)
+	input.PreviousBaseline = runtime.Of(runtime.RuntimeWorkInputPreviousBaseline{
+		Summary: "Waiting for the analysis.",
+		Coverage: []runtime.RuntimeWorkInputPreviousBaselineCoverage{
+			{Path: "a.go", Status: runtime.ECoverageStatusUnknown, Reason: "Waiting."},
+			{Path: "logo.png", Status: runtime.ECoverageStatusExcluded, Reason: "Binary."},
+		},
+	})
+	matches(t, "context", data(t, must(t)(WorkPrompt(input, WorkOptions{})), fixedContext), map[string]any{"previousBaseline": nil})
+	// A conflict it found is work to continue.
+	input.PreviousBaseline.Value.Conflicts = []string{"A conflict."}
+	matches(t, "context", data(t, must(t)(WorkPrompt(input, WorkOptions{})), fixedContext), map[string]any{
+		"previousBaseline": map[string]any{"conflicts": []any{"A conflict."}},
+	})
 }
 
 func TestContinuingChangeRoundStartsFromTheAcceptedWorkspace(t *testing.T) {

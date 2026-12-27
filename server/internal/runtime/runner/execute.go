@@ -271,7 +271,7 @@ func (t *task) execute(ctx, parent context.Context, input contract.RuntimeInput,
 		if _, ok := parseJSON(generated.Text); !ok {
 			return Result{}, answerError(processResult, errMalformedAnswer)
 		}
-		parsed, err := decodeCandidate([]byte(generated.Text))
+		parsed, err := decodeCandidate([]byte(citeFixedFiles(generated.Text, work.Snapshot.Files)))
 		if err != nil {
 			return Result{}, answerError(processResult, err)
 		}
@@ -281,6 +281,7 @@ func (t *task) execute(ctx, parent context.Context, input contract.RuntimeInput,
 		candidate = parsed
 		switch candidate.Kind {
 		case contract.RuntimeReviewEvidenceSessionProfileStageBaseline:
+			candidate.Coverage = coverFixedFiles(candidate.Coverage, work.Snapshot.Files)
 			candidate.ToolVersion = pointer(*readiness.AdrWriter)
 		case contract.RuntimeReviewEvidenceSessionProfileStageOntology:
 			candidate.ToolVersion = pointer(*readiness.OntologyWriter)

@@ -404,7 +404,7 @@ func (t *task) workflow(ctx context.Context, root string, ws *workspace.Workspac
 					return contract.RuntimeWorkResult{}, err
 				}
 			}
-			response, err := parseStepResponse(generated.Text, kind)
+			response, err := parseStepResponse(citeFixedFiles(generated.Text, work.Snapshot.Files), kind)
 			if err != nil {
 				return contract.RuntimeWorkResult{}, answerError(processResult, err)
 			}
@@ -412,6 +412,7 @@ func (t *task) workflow(ctx context.Context, root string, ws *workspace.Workspac
 			if produced != nil {
 				switch produced.Kind {
 				case contract.RuntimeReviewEvidenceSessionProfileStageBaseline:
+					produced.Coverage = coverFixedFiles(produced.Coverage, work.Snapshot.Files)
 					produced.ToolVersion = pointer(*t.opts.Readiness.AdrWriter)
 				case contract.RuntimeReviewEvidenceSessionProfileStageOntology:
 					produced.ToolVersion = pointer(*t.opts.Readiness.OntologyWriter)
