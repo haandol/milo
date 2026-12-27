@@ -205,3 +205,46 @@ func TestConnectionsArePolledSideBySide(t *testing.T) {
 		t.Fatalf("the pass stopped at the failing poll: %v", w.calls)
 	}
 }
+
+// A baseline invalidated without a new version, by a changed harness or a reconnected repository, is prepared
+// again although a run from before the invalidation read the same version; a run since then is not repeated.
+func TestABaselineInvalidatedAtItsOwnVersionIsPreparedAgain(t *testing.T) {
+	item := lpCase(t, "waits for an administrator after the repository was reconnected, even when only a Milo change is merged afterwards", "pass")
+	branch := lpText(lpList(item, "ports")[0], "answer", "branchSha")
+	if branch == "" {
+		t.Fatal("the recorded pass observes no branch")
+	}
+	for _, test := range []struct {
+		name     string
+		since    float64
+		prepares bool
+	}{
+		{"prepared before the invalidation", -1, true},
+		{"prepared since the invalidation", 1, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			w := newLoopWorld(t, item, func(set map[string]map[string]string) {
+				var invalidated float64
+				lpEach("baselines", func(baseline *jsjson.Object) {
+					baseline.Set("sourceSha", branch).Set("adoptedSha", branch).Set("invalidatedBy", "harness")
+					invalidated, _ = baseline.Number("updatedAt")
+				})(set)
+				lpEach("runs", func(run *jsjson.Object) {
+					if kind, _ := run.String("kind"); kind == "baseline" {
+						run.Set("sourceSha", branch).Set("createdAt", invalidated+test.since)
+					}
+				})(set)
+			})
+			if err := w.call(); err != nil {
+				t.Fatal(err)
+			}
+			prepared := slices.ContainsFunc(w.calls, func(call string) bool {
+				return strings.HasPrefix(call, "runs.enqueue") && strings.Contains(call, `"baseline"`)
+			})
+			if prepared != test.prepares {
+				t.Fatalf("prepared %v, want %v: %v", prepared, test.prepares, w.calls)
+			}
+		})
+	}
+}

@@ -364,7 +364,10 @@ func (l *Loop) refreshUnderstanding(ctx context.Context, projectID string) (bool
 		}
 		var refreshes []*cstore.RunsClass
 		for _, run := range values(runs) {
-			if run.Kind == cstore.RunKindBaseline && run.RequestID == nil && run.SourceSHA == source.BranchSHA {
+			// A run from before the baseline stopped holding prepared nothing for what invalidated it, such as a
+			// changed harness at the same version (see ticketshandler.BaselineAwaitsAdoption).
+			if run.Kind == cstore.RunKindBaseline && run.RequestID == nil && run.SourceSHA == source.BranchSHA &&
+				!(baseline.Value.Status == cstore.BaselineStatusStale && run.CreatedAt < baseline.Value.UpdatedAt) {
 				refreshes = append(refreshes, run)
 			}
 		}
