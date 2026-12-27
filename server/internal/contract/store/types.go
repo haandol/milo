@@ -3034,10 +3034,21 @@ type RoundStart struct {
 // The controller records actual available artifacts and executed checks, never a model's
 // claimed workflow trace.
 type WorkflowObservation struct {
-	Checks  []CheckResult `json:"checks"`
-	Inputs  []string      `json:"inputs"`
-	Outputs []string      `json:"outputs"`
-	StepID  string        `json:"stepId"`
+	Checks []CheckResult `json:"checks"`
+	// The values the step received and produced, by the digests the trusted runner computed;
+	// absent in older records.
+	InputArtifacts  []ArtifactBinding `json:"inputArtifacts,omitzero"`
+	Inputs          []string          `json:"inputs"`
+	OutputArtifacts []ArtifactBinding `json:"outputArtifacts,omitzero"`
+	Outputs         []string          `json:"outputs"`
+	// The digest of the source tree the step's checks ran on.
+	SourceDigest *string `json:"sourceDigest,omitzero"`
+	StepID       string  `json:"stepId"`
+}
+
+type ArtifactBinding struct {
+	Digest string `json:"digest"`
+	ID     string `json:"id"`
 }
 
 // Whether the round reused the request's cached workspace, and why it was made again.

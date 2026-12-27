@@ -457,3 +457,44 @@ func TestRefusedCandidatesChangeNothing(t *testing.T) {
 		t.Fatal("no refused calls recorded")
 	}
 }
+
+// The runtime binds each observation to the digests of what the step received, produced and checked. The
+// recorded calls predate those bindings, so they are added here: the run keeps them as its evidence.
+func TestARunKeepsTheArtifactBindingsOfItsObservations(t *testing.T) {
+	t.Parallel()
+	for _, value := range items(at(candidateCalls(), "cases")) {
+		item := value.(*jsjson.Object)
+		args, _ := at(item, "args").(*jsjson.Object)
+		result, _ := at(args, "result").(*jsjson.Object)
+		if text(item, "call") != "accept" || at(item, "failure") != nil || outsideContract(item) != "" || result == nil ||
+			len(items(member(result, "workflowObservations"))) == 0 {
+			continue
+		}
+		digest := strings.Repeat("d", 64)
+		bind := func(ids any) []any {
+			bound := []any{}
+			for _, id := range items(ids) {
+				bound = append(bound, jsjson.Obj("id", id, "digest", digest))
+			}
+			return bound
+		}
+		observations := []any{}
+		for _, observation := range items(member(result, "workflowObservations")) {
+			object := observation.(*jsjson.Object)
+			observations = append(observations, object.Clone().Set("inputArtifacts", bind(member(object, "inputs"))).
+				Set("outputArtifacts", bind(member(object, "outputs"))).Set("sourceDigest", digest))
+		}
+		bound := item.Clone().Set("args", args.Clone().Set("result", result.Clone().Set("workflowObservations", observations)))
+		r := newCandidateReplay(t, bound, nil)
+		if err := r.call(t, bound); err != nil {
+			t.Fatalf("%s: %v", text(item, "test"), err)
+		}
+		stored, _ := jsjson.Parse(r.records(t)["runs"][text(args, "id")])
+		run, _ := stored.(*jsjson.Object)
+		if run == nil || asJSON(member(run, "workflowObservations")) != asJSON(observations) {
+			t.Fatalf("%s: the run keeps %s", text(item, "test"), asJSON(member(run, "workflowObservations")))
+		}
+		return
+	}
+	t.Fatal("no recorded result with observations")
+}

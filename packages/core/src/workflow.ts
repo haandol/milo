@@ -185,4 +185,14 @@ export interface WorkflowObservation {
   inputs: readonly string[]
   outputs: readonly string[]
   checks: readonly CheckResult[]
+  /** The values the step received and produced, by the digests the trusted runner computed; absent in older records. */
+  inputArtifacts?: readonly ArtifactBinding[]
+  outputArtifacts?: readonly ArtifactBinding[]
+  /** The digest of the source tree the step's checks ran on. */
+  sourceDigest?: string
+}
+
+export interface ArtifactBinding {
+  id: string
+  digest: string
 }

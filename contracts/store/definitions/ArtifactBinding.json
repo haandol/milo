@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ArtifactBinding.json",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "digest": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "digest",
+    "id"
+  ]
+}

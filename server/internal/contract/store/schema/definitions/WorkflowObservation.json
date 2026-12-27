@@ -24,6 +24,23 @@
       "items": {
         "$ref": "CheckResult.json"
       }
+    },
+    "inputArtifacts": {
+      "description": "The values the step received and produced, by the digests the trusted runner computed; absent in older records.",
+      "type": "array",
+      "items": {
+        "$ref": "ArtifactBinding.json"
+      }
+    },
+    "outputArtifacts": {
+      "type": "array",
+      "items": {
+        "$ref": "ArtifactBinding.json"
+      }
+    },
+    "sourceDigest": {
+      "description": "The digest of the source tree the step's checks ran on.",
+      "type": "string"
     }
   },
   "additionalProperties": false,
