@@ -9,15 +9,8 @@ import * as s3 from 'aws-cdk-lib/aws-s3'
 import type { Construct } from 'constructs'
 import { REPOSITORY_NAME_PATTERN } from './ci-config.js'
 import { toolchainCommands } from './image-builder.js'
-import { TOOLCHAINS } from './toolchains.js'
+import { BROWSER_IMAGE, TOOLCHAINS } from './toolchains.js'
 
-/**
- * The official Playwright image of the `@playwright/test` version the repository locks, pinned by digest: the
- * browser checks run in it (scripts/browser-container.mjs), since Playwright installs no browser dependencies on
- * Amazon Linux.
- */
-export const BROWSER_IMAGE =
-  'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e'
 /** The verification report `pnpm verify` writes, which the pull request comment names the failed checks from. */
 const REPORT = '/tmp/milo-verify.json'
 const CACHE = '/root/.cache/milo-ci'

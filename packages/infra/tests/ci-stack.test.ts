@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs'
 import { Template } from 'aws-cdk-lib/assertions'
 import { describe, expect, it } from 'vitest'
 import { REPOSITORY_NAME_PATTERN } from '../src/ci-config.js'
-import { BROWSER_IMAGE, CiStack } from '../src/ci-stack.js'
-import { TOOLCHAINS } from '../src/toolchains.js'
+import { CiStack } from '../src/ci-stack.js'
+import { BROWSER_IMAGE, TOOLCHAINS } from '../src/toolchains.js'
 import { testApp } from './support/app.js'
 
 const stack = new CiStack(testApp('ci'), 'MiloCi')

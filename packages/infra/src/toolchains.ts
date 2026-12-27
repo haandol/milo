@@ -35,3 +35,10 @@ export const BASES = {
     'public.ecr.aws/docker/library/node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c',
   ],
 }
+/**
+ * The official Playwright image of the `@playwright/test` version the repository locks, pinned by digest: the
+ * CI runs the browser checks in it (scripts/browser-container.mjs), since Playwright installs no browser dependencies
+ * on Amazon Linux, and `pnpm verify` builds its check image from it (config/Checks.Dockerfile).
+ */
+export const BROWSER_IMAGE =
+  'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e'

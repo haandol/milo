@@ -1,0 +1,55 @@
+# The containers `pnpm verify` runs the checks in on a machine that cannot run them directly
+# (scripts/checks-container.mjs), over compose.yaml, as a project of its own that is removed afterwards. No service
+# publishes a port or receives a file, a credential or the Docker socket of the machine: the test services listen
+# inside the check container's network, at the loopback addresses the tests use.
+services:
+  checks:
+    image: milo-checks:local
+    platform: linux/arm64
+    build:
+      context: config
+      dockerfile: Checks.Dockerfile
+      args:
+        BROWSER_IMAGE: ${MILO_CHECKS_BROWSER_IMAGE:?run pnpm verify}
+        NODE_URL: ${MILO_CHECKS_NODE_URL:?run pnpm verify}
+        NODE_SHA256: ${MILO_CHECKS_NODE_SHA256:?run pnpm verify}
+        GO_URL: ${MILO_CHECKS_GO_URL:?run pnpm verify}
+        GO_SHA256: ${MILO_CHECKS_GO_SHA256:?run pnpm verify}
+        PACKAGE_MANAGER: ${MILO_CHECKS_PACKAGE_MANAGER:?run pnpm verify}
+    environment:
+      # Where this machine takes Go modules from, which go.sum verifies; empty is Go's default.
+      GOPROXY: ${MILO_CHECKS_GOPROXY:-}
+    # Each check runs in it with `docker compose exec`.
+    command: [sleep, infinity]
+    init: true
+    cap_drop: ['ALL']
+    security_opt: ['no-new-privileges:true']
+    # Chromium's shared memory.
+    shm_size: 1gb
+    volumes: ['check-cache:/cache']
+  dynamodb-test:
+    command: [-Xmx1g, -jar, DynamoDBLocal.jar, -sharedDb, -inMemory, -disableTelemetry, -port, '8007']
+    network_mode: service:checks
+    networks: !reset null
+    ports: !reset []
+    healthcheck:
+      test: [CMD, curl, -s, -o, /dev/null, -m, '2', 'http://127.0.0.1:8007/']
+    # A service that stops fails the checks; it does not come back unnoticed.
+    restart: 'no'
+  objects:
+    command:
+      [--port, ':9006', --health, /health, --quiet, posix, --versioning-dir, /data/versions, /data/buckets]
+    network_mode: service:checks
+    networks: !reset null
+    ports: !reset []
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:9006/health']
+    restart: 'no'
+  # The native gate's image of this working tree, apart from the local stack's `milo-agentcore:local`.
+  runtime:
+    image: milo-agentcore:${COMPOSE_PROJECT_NAME}
+volumes:
+  # pnpm's store and Go's caches, kept between runs.
+  check-cache:
+    name: milo-checks-cache
+    external: true

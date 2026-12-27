@@ -1,5 +1,12 @@
 # Decision log
 
+## 2026-12-27 — Without a prepared ARM64 Linux machine the full checks run in containers
+
+- **Current ADR**: [server-language](./0001-server-language.md)
+- **Change type**: requirement rule change
+- **What**: The full checks can run in the local environment, with no rule for a machine that lacks what they need → they run directly on ARM64 Linux with the declared tools, and in linux/arm64 containers on any other ARM64 Linux machine and on ARM64 macOS. The command decides once per run, never mixes the two ways, gives the same verdicts either way, and keeps the machine's credentials out of the containers and its Git hooks in force.
+- **Why**: The full check command could not pass on a maintainer's Mac. The server code uses Linux-only system calls, and some checks depended on the machine's Git hooks and on how the browser behaves on macOS, although the same commit passed them on Linux. A Linux machine with a missing or different tool has the same problem, so the rule follows what the machine has and not its operating system.
+
 ## 2026-12-25 — Two local checks, and DynamoDB in place of PostgreSQL
 
 - **Current ADR**: [server-language](./0001-server-language.md)

@@ -2,7 +2,7 @@
 
 ## Running locally
 
-You need Node.js 26.14 or later but below 27, pnpm 11, Git, and Docker Compose that can run ARM64 Linux images. Run the Codex isolation check on a host that allows Linux user namespaces and bubblewrap mounts.
+You need Node.js 26.14 or later but below 27, pnpm 11, Git, and Docker Compose that can run ARM64 Linux images. Run the Codex isolation check on a host that allows Linux user namespaces and bubblewrap mounts. `pnpm verify` runs all checks in containers on a machine without these tools or on macOS ([where the checks run](#where-the-checks-run)).
 
 ```sh
 pnpm install --frozen-lockfile
@@ -49,7 +49,20 @@ Builds and verification use a native ARM64 host. Cloud image preparation also ch
 engine is ARM64 and does not proceed with x86 emulation. All Lambdas and the Runtime are
 ARM64.
 
-The checks that `pnpm verify` runs and their order (which checks run concurrently and which run one at a time) are in `scripts/verify.mjs`. `pnpm verify --report <path>` writes each check's result and time as JSON.
+The checks that `pnpm verify` runs and their order (which checks run concurrently and which run one at a time) are in `scripts/verify.mjs`. `pnpm verify --report <path>` writes each check's result, time and place as JSON.
+
+### Where the checks run
+
+`pnpm verify` decides once, before any check starts, and prints its choice with the reasons (`scripts/checks-container.mjs`).
+
+- **Directly** on ARM64 Linux that has the Node.js, pnpm and Go versions the repository declares, Git, `/usr/bin/bwrap`, `/usr/bin/unshare`, and Playwright's Chromium or a `MILO_BROWSER_IMAGE`. The CI runs this way. Start the test services with `pnpm local:up` first.
+- **In linux/arm64 containers** on any other ARM64 Linux machine and on macOS (`compose.checks.yaml`, `config/Checks.Dockerfile`). You need only Node.js 22.18 or later, pnpm, Git and Docker, and `pnpm local:up` is not needed: the run starts its own test services and can run beside the local stack. A machine that is not ARM64 is refused.
+
+A run in containers judges a copy of the working tree as it is at the start: tracked files and new files that Git does not ignore, with uncommitted changes. Go modules come from where the machine's `GOPROXY` says, unless that address holds a credential. Files that Git ignores, `.env` and credentials do not go into the containers, no port is published, and no container gets the Docker socket. `test:runtime` and `verify:tla:protocols` use containers of their own, which the machine starts. For `test:runtime` the run builds the development image from the same copy, so it does not change `milo-agentcore:local`. The containers are removed at the end, and only the `milo-checks:local` image and the `milo-checks-cache` volume (pnpm store and Go caches) stay; removing them only makes the next run slower.
+
+The isolation checks fail in containers where Docker blocks their namespaces, which includes Docker on macOS. Put `MILO_LOCAL_SANDBOX=unconfined` in `.env` to allow them, as described below. It loosens only the check container and the execution service.
+
+A failed check is never repeated the other way. To run one check by itself, run its command directly on a machine that can (for example `pnpm test`).
 
 `pnpm test:e2e` runs the built console (`packages/web/dist` from `pnpm --filter @milo/web build`) and the Go application on a separate DynamoDB table, and checks project preparation, permission revocation, duplicate event intake, ADR review, stop and resume, PR delivery and policy merge. Playwright builds the browser fixture server (`server/internal/api/browserfixture`) once, and each test starts its own server and store on its worker's port (from 4312 upward), so spec files run in parallel and one test's control pass runs only that test's projects. This server serves every API path and the console from the same origin; the source provider, tracker I/O and Code Runtime are controlled stand-ins, and it has `/__fixture/` controls with which a spec sets up provider state. The results are not acceptance by a real provider. `pnpm test:browser` runs the same checks without reading `.env` and also needs a local DynamoDB (`MILO_TEST_DYNAMODB_ENDPOINT`, by default the test one of `local:up`). Both commands create a browser context per test, and you can narrow the scope like `pnpm test:e2e tests/browser/project-permissions.spec.ts`. Change the number of workers with `MILO_BROWSER_WORKERS` (default 3) and the starting port with `MILO_BROWSER_BASE_PORT`. vitest runs as many files in parallel as there are CPU cores.
 
@@ -61,7 +74,7 @@ This check must be able to create a user namespace, a mount namespace and a new 
 - Docker's default AppArmor profile blocks bubblewrap's mount propagation change.
 - The `/proc` paths that Docker masks block a new proc mount. This alone also stops the check with Docker on macOS.
 
-On such a host, set the kernel setting `kernel.apparmor_restrict_unprivileged_userns` to 0 and put `MILO_LOCAL_SANDBOX=unconfined` in `.env`. `pnpm local` then adds `compose.unconfined.yaml` and gives `apparmor=unconfined` and `systempaths=unconfined` to the execution service only. `cap_drop ALL`, `no-new-privileges` and the repository's `config/agentcore-seccomp.json` stay as they are. The AgentCore microVM does not have these Docker constraints. Check the actual readiness of the production Code Runtime by calling the `probe` action. If it fails, `failure.stage` in the response tells you the stage where it stopped.
+On such a host, set the kernel setting `kernel.apparmor_restrict_unprivileged_userns` to 0 and put `MILO_LOCAL_SANDBOX=unconfined` in `.env`. `pnpm local` then adds `compose.unconfined.yaml` and gives `apparmor=unconfined` and `systempaths=unconfined` to the execution service only. `pnpm verify` in containers also gives them, with the repository's seccomp profile, to the check container (`compose.checks.unconfined.yaml`). `cap_drop ALL`, `no-new-privileges` and the repository's `config/agentcore-seccomp.json` stay as they are. The AgentCore microVM does not have these Docker constraints. Check the actual readiness of the production Code Runtime by calling the `probe` action. If it fails, `failure.stage` in the response tells you the stage where it stopped.
 
 ## Milo CI
 
@@ -82,7 +95,7 @@ The CodeBuild project (ARM64 Amazon Linux 2023 standard image, privileged Docker
 
 The list of checks is that of `scripts/verify.mjs`, and no check is skipped. The tool archives, the Go module and build caches and the pnpm store are cached in the stack's S3 bucket. The keys are the tool versions, `server/go.sum` and `pnpm-lock.yaml`.
 
-- `test:e2e`: Playwright cannot install browser dependencies on Amazon Linux. So the build sets `MILO_BROWSER_IMAGE` to the official Playwright arm64 image pinned by digest (`BROWSER_IMAGE` in `ci-stack.ts`, the same version as the locked `@playwright/test`). When this variable is set, `scripts/verify-browser.ts` runs the same Playwright checks inside that image (`scripts/browser-container.mjs`). It mounts the repository, the running Node.js and Go, and the Go cache at the same paths, and reaches the loopback DynamoDB over the host network. It passes only `MILO_` and Go variables and does not pass AWS credentials. You can run it the same way locally with `MILO_BROWSER_IMAGE=<image> pnpm test:e2e`.
+- `test:e2e`: Playwright cannot install browser dependencies on Amazon Linux. So the build sets `MILO_BROWSER_IMAGE` to the official Playwright arm64 image pinned by digest (`BROWSER_IMAGE` in `packages/infra/src/toolchains.ts`, the same version as the locked `@playwright/test`). When this variable is set, `scripts/verify-browser.ts` runs the same Playwright checks inside that image (`scripts/browser-container.mjs`). It mounts the repository, the running Node.js and Go, and the Go cache at the same paths, and reaches the loopback DynamoDB over the host network. It passes only `MILO_` and Go variables and does not pass AWS credentials. You can run it the same way locally with `MILO_BROWSER_IMAGE=<image> pnpm test:e2e`.
 - `test:runtime`: The CodeBuild host has no AppArmor restriction on user namespaces. The build uses `MILO_LOCAL_SANDBOX=unconfined` to lift only Docker's `/proc` masking, for the execution service, and `MILO_LOCAL_UID=1000` to run as the image's unprivileged user. The real `unshare` check of `server:verify` needs the same kernel features, so there is no flag that skips this check alone.
 
 A pull request build leaves the result (pass or fail, the failed check, the commit, and the build link `CODEBUILD_BUILD_URL`) as a comment on that pull request in `post_build`. The result of a branch push build is in the project's build history in the CodeBuild console (the project that `pnpm ci:deploy` prints), and logs are kept for 30 days in the printed CloudWatch log group. When you push to the source branch of a pull request, a push build and a pull request build each run on the same commit. Builds run repository code, so the role allows only reading that repository, commenting on pull requests, its own cache bucket and logs. All branch builds share the cache.
@@ -98,7 +111,7 @@ git remote set-url --add --push origin "$url"
 git remote -v
 ```
 
-The same checks locally are `pnpm verify` after `pnpm local:up` (see the verification commands above).
+The same checks locally are `pnpm verify` ([where the checks run](#where-the-checks-run)).
 
 ## Evidence and scope of changes
 
