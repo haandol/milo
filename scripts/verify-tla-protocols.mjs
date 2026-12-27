@@ -1,9 +1,10 @@
-// Model-checks the TLA+ models beside the run machine (specs/round-commit, external-write, merge-gate) with TLC.
+// Model-checks the TLA+ models beside the run machine (specs/round-commit, external-write, merge-gate,
+// session-share) with TLC.
 // `pass` explores every state in bounds; `violates` must stop at a counterexample to exactly that property: a
 // finding the model made (of the design before its fix, once fixed), the assumption a guarantee rests on, a broken
 // rule, or a state that must be reachable. TLC is the 1.7.4 release, whose jar is verified before every use.
 //
-//   node scripts/verify-tla-protocols.mjs [--only name[,name...]] [--traces]
+//   pnpm verify:tla:protocols [--only name[,name...]] [--traces]
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -52,6 +53,21 @@ const MODELS = {
     path: 'merge-gate/MergeGate.tla',
     constants: { Merges: '{m1, m2}', MaxHead: '2', Protect: '2', Enforced: 'TRUE', Mutation: '"none"' },
     invariants: ['CheckedHead', 'CheckedTarget', 'Authorized', 'ApprovedAtLanding', 'OneMergeSent'],
+  },
+  session: {
+    path: 'session-share/SessionShare.tla',
+    constants: {
+      Rounds: '3',
+      MaxLosses: '2',
+      MaxOvertakes: '2',
+      Lingers: 'FALSE',
+      PerUse: 'TRUE',
+      Retried: 'TRUE',
+      OwnStop: 'TRUE',
+      Mutation: '"none"',
+    },
+    invariants: ['RunningWorkKept', 'HeldSessionRetried', 'AnsweredStopFrees'],
+    properties: ['Completes'],
   },
 }
 
@@ -124,6 +140,17 @@ const CHECKS = [
     violates: 'OneMergeSent',
   },
   { name: 'merge-reachable-merge', constants: { Protect: '1' }, violates: 'NeverMerged' },
+  { name: 'session-code', expect: 'pass' },
+  { name: 'session-finding-one-token', constants: { PerUse: 'FALSE' }, violates: 'AnsweredStopFrees' },
+  { name: 'session-finding-held-session', constants: { Retried: 'FALSE' }, violates: 'HeldSessionRetried' },
+  { name: 'session-finding-overtaken-stop', constants: { OwnStop: 'FALSE' }, violates: 'RunningWorkKept' },
+  { name: 'session-assumption-late-stop', constants: { Lingers: 'TRUE' }, violates: 'RunningWorkKept' },
+  {
+    name: 'session-mutation-new-token-each-time',
+    constants: { Mutation: '"new_token_each_time"' },
+    violates: 'RunningWorkKept',
+  },
+  { name: 'session-reachable-refusal', violates: 'NeverRefused' },
 ]
 
 function configuration(model, check) {

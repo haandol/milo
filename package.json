@@ -27,6 +27,7 @@
     "operator": "tsx scripts/operator.ts",
     "tools:prepare": "tsx scripts/prepare-tools.ts",
     "verify:tla": "node scripts/verify-tla.mjs",
+    "verify:tla:protocols": "node scripts/verify-tla-protocols.mjs",
     "local:up": "pnpm local up -d --build --wait dynamodb dynamodb-test objects runtime && pnpm local:setup",
     "local:app": "pnpm local --app up -d --build --wait",
     "local:logs": "pnpm local --app logs -f api worker console runtime",

@@ -9,8 +9,8 @@ import { requireArm64 } from './architecture.mjs'
 
 const STAGES = [
   [
-    // `go test`, vitest and the native runtime gate each load every core, so none runs beside another.
-    ['server:verify', 'test', 'test:runtime'],
+    // `go test`, vitest, the native runtime gate and TLC each load every core, so none runs beside another.
+    ['server:verify', 'test', 'test:runtime', 'verify:tla:protocols'],
     // `build` writes the same `tsc -b` output as `typecheck`.
     ['typecheck', 'build'],
     ['format', 'lint', 'quality', 'infra:verify'],
