@@ -157,7 +157,8 @@ services:
     read_only: true
     tmpfs:
       - /tmp:mode=1777,size=512m
-      - /var/lib/milo-runtime:uid=${MILO_LOCAL_UID:-1000},gid=${MILO_LOCAL_GID:-1000},mode=0700,size=2g
+      # The declared language tools and the repository's own programs run from here, as they do in the cloud.
+      - /var/lib/milo-runtime:uid=${MILO_LOCAL_UID:-1000},gid=${MILO_LOCAL_GID:-1000},mode=0700,exec,size=2g
     init: true
     # No path to the canonical store: only to the objects its signed URLs name and the control services.
     networks: [execution]
