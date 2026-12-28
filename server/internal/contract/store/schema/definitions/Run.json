@@ -183,6 +183,10 @@
         "$ref": "FrozenDecision.json"
       }
     },
+    "redraft": {
+      "$ref": "DecisionRedraft.json",
+      "description": "Set on a decision run that redrafts a returned decision from its opinion."
+    },
     "basis": {
       "type": "string"
     },

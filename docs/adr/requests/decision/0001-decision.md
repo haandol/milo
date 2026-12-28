@@ -1,8 +1,10 @@
 # ADR 0001: User confirmation of the exact ADR revision
 
+Summary: The requirement owner confirms only an exact revision of the owning ADR; unrelated approvals are kept, model and profile adoption stay separate, and a returned candidate is redrafted from the owner's opinion.
+
 ## Status
 
-Proposed
+Accepted (2026-12-28)
 
 ## Purpose
 

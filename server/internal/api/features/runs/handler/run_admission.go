@@ -579,6 +579,13 @@ func (r *Runs) admit(ctx context.Context, actor *cstore.User, projectID string, 
 	if len(heads) > 0 {
 		latest = heads[0]
 	}
+	// Decision work on a request with a returned decision redrafts that decision from its opinion.
+	var redraft *requestshandler.Decision
+	if kind == cstore.TaskKindDecision && currentRequest != nil {
+		if redraft, err = requestshandler.RedraftTarget(ctx, c.Store, currentRequest.value, runValues(projectRuns)); err != nil {
+			return nil, err
+		}
+	}
 	// The allowance the new run continues: as a record keeps it, and as the rules read it.
 	var allowance any
 	var limits *cstore.Limits
@@ -629,7 +636,8 @@ func (r *Runs) admit(ctx context.Context, actor *cstore.User, projectID string, 
 			if origin == nil {
 				origin = latest
 			}
-			allowed := kind != cstore.TaskKindReview && profile.value.EvolutionID == nil
+			// A redraft never starts a new allowance, whoever starts it.
+			allowed := kind != cstore.TaskKindReview && profile.value.EvolutionID == nil && redraft == nil
 			if allowed {
 				role, err := c.Role(ctx, actor.ID, projectID)
 				if err != nil {
@@ -883,6 +891,9 @@ func (r *Runs) admit(ctx context.Context, actor *cstore.User, projectID string, 
 		Set("originalActorId", actor.ID).Set("resumedBy", []any{}).Set("status", string(cstore.RunStatusQueued)).Set("stage", "queued").
 		Set("reason", nil).Set("sourceSha", sourceSHA).Set("baselineId", baselineID).Set("ontologyId", ontologyID).
 		Set("profile", runProfile).Set("decisionIds", decisionIDs).Set("decisionRevisions", decisionRevisions)
+	if redraft != nil {
+		run.Set("redraft", jsjson.Obj("decisionId", redraft.Value.ID, "revision", redraft.Value.Revision))
+	}
 	basis, err := c.Basis(ctx, current, requestObject)
 	if err != nil {
 		return nil, err

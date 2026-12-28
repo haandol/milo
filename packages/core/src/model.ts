@@ -661,6 +661,11 @@ export interface WorkRequest extends Entity {
   /** Sibling subtasks whose change must merge, or end without one, before this subtask's code work starts. */
   dependsOn?: string[]
   decisionIds: string[]
+  /**
+   * The returned decision revision whose redraft the request's limits refused, so it is not tried again by itself.
+   * It says nothing once the decision has another revision or a later redraft started.
+   */
+  redraftRefused?: DecisionRedraft
   /** Source text before recorded answers were appended. Absent when no answer was recorded. */
   sourceBody?: string
   /** Answers by the request owner to clarification questions, carried into later source revisions. */
@@ -744,6 +749,15 @@ export interface DecisionAdoptionPrerequisite {
   digest: string
   impact: string
 }
+/** What the person who returned a decision revision asked for. It is input to the redraft, never an approval. */
+export interface DecisionOpinion {
+  action: 'request_changes' | 'reject'
+  body: string
+  actorId: string
+  at: number
+  /** The revision that was reviewed. */
+  revision: number
+}
 export interface Decision extends Entity {
   requestId: string
   title: string
@@ -760,6 +774,16 @@ export interface Decision extends Entity {
   requiredScenarios?: BusinessScenario[]
   owningContracts?: Evidence[]
   adoptionPrerequisites?: DecisionAdoptionPrerequisite[]
+  /**
+   * The opinion of the latest return, kept with the candidate that was redrafted from it. Absent before a return and
+   * on decisions returned without one, which Milo does not redraft by itself.
+   */
+  opinion?: DecisionOpinion
+}
+/** A returned decision and the revision its return made. */
+export interface DecisionRedraft {
+  decisionId: string
+  revision: number
 }
 export interface FrozenDecision {
   id: string
@@ -853,6 +877,8 @@ export interface Run extends Entity {
   profile: Profile
   decisionIds: string[]
   decisionRevisions: FrozenDecision[]
+  /** Set on a decision run that redrafts a returned decision from its opinion. */
+  redraft?: DecisionRedraft
   basis: string
   activeMs: number
   rounds: number

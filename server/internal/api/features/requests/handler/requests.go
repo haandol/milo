@@ -305,9 +305,9 @@ type reviewEntry struct {
 }
 
 // ReviewDecision reviews one decision revision (the input's revision, with the action approve,
-// request_changes or reject), as ReviewDecisions does for a bundle of it alone.
+// request_changes or reject and the opinion a return states), as ReviewDecisions does for a bundle of it alone.
 func (r *Requests) ReviewDecision(ctx context.Context, actor *cstore.User, projectID, id string, raw any) (Decision, error) {
-	object, ok := strictObject(raw, "revision", "action")
+	object, ok := strictObject(raw, "revision", "action", "opinion")
 	if !ok {
 		return Decision{}, invalid()
 	}
@@ -316,15 +316,20 @@ func (r *Requests) ReviewDecision(ctx context.Context, actor *cstore.User, proje
 	if !ok || !isAction {
 		return Decision{}, invalid()
 	}
-	reviewed, err := r.ReviewDecisions(ctx, actor, projectID, jsjson.Obj(
-		"decisions", []any{jsjson.Obj("id", id, "revision", revision)}, "action", action))
+	bundle := jsjson.Obj("decisions", []any{jsjson.Obj("id", id, "revision", revision)}, "action", action)
+	if opinion, stated := object.Get("opinion"); stated {
+		bundle.Set("opinion", opinion)
+	}
+	reviewed, err := r.ReviewDecisions(ctx, actor, projectID, bundle)
 	if err != nil {
 		return Decision{}, err
 	}
 	return reviewed[0], nil
 }
 
-// ReviewDecisions reviews a bundle of 1 to 50 decision revisions, each named once, with one action. The actor
+// ReviewDecisions reviews a bundle of 1 to 50 decision revisions, each named once, with one action. A return
+// (request_changes or reject) states an opinion for the whole bundle, which each returned decision keeps with the
+// project's secrets redacted and from which Milo redrafts it (see PendingRedraft); an approval states none. The actor
 // needs contributor access, and every decision belongs to the project (not_found). An approval needs the
 // project's adopted baseline to be the source's current version (not_ready). In one transaction, recorded as
 // the actor's decisions.reviewed, each member must be a decision whose request the actor owns, at the reviewed
@@ -334,13 +339,18 @@ func (r *Requests) ReviewDecision(ctx context.Context, actor *cstore.User, proje
 // so the bundle commits only after every member's authority and basis pass. The answer is in the bundle's
 // order.
 func (r *Requests) ReviewDecisions(ctx context.Context, actor *cstore.User, projectID string, raw any) ([]Decision, error) {
-	object, ok := strictObject(raw, "decisions", "action")
+	object, ok := strictObject(raw, "decisions", "action", "opinion")
 	if !ok {
 		return nil, invalid()
 	}
 	action, isAction := reviewAction(member(object, "action"))
 	list, isList := member(object, "decisions").([]any)
 	if !isAction || !isList || len(list) < 1 || len(list) > 50 {
+		return nil, invalid()
+	}
+	stated, isStated := object.Get("opinion")
+	opinion, ok := opinionOf(stated, isStated, action)
+	if !ok {
 		return nil, invalid()
 	}
 	entries := make([]reviewEntry, len(list))
@@ -457,7 +467,7 @@ func (r *Requests) ReviewDecisions(ctx context.Context, actor *cstore.User, proj
 		}
 		reviewed := map[string]Decision{}
 		for _, id := range ordered {
-			decision, err := r.recordReview(ctx, actor, projectID, id, selected[id].revision, action)
+			decision, err := r.recordReview(ctx, actor, projectID, id, selected[id].revision, action, opinion)
 			if err != nil {
 				return err
 			}
@@ -501,7 +511,7 @@ func frozenObjects(frozen []cstore.FrozenDecision) []any {
 	return out
 }
 
-func (r *Requests) recordReview(ctx context.Context, actor *cstore.User, projectID, id string, revision float64, action string) (Decision, error) {
+func (r *Requests) recordReview(ctx context.Context, actor *cstore.User, projectID, id string, revision float64, action, opinion string) (Decision, error) {
 	decision, request, project, err := r.reviewed(ctx, actor, id)
 	if err != nil {
 		return Decision{}, err
@@ -545,9 +555,18 @@ func (r *Requests) recordReview(ctx context.Context, actor *cstore.User, project
 	if action == Approve {
 		approvedBy = actor.ID
 	}
-	updated, err := putRecord[cstore.Decision](ctx, r.ctx.Store, "decisions", decision.Object.Clone().
+	next := decision.Object.Clone().
 		Set("status", string(status)).Set("approvedBy", approvedBy).Set("approvedPrerequisites", frozenObjects(prerequisites)).
-		Set("updatedAt", r.ctx.Now()), revision)
+		Set("updatedAt", r.ctx.Now())
+	if action != Approve {
+		redact, err := r.ctx.Store.Redactor(ctx, projectID)
+		if err != nil {
+			return Decision{}, err
+		}
+		next.Set("opinion", jsjson.Obj("action", action, "body", redact(opinion), "actorId", actor.ID, "at", r.ctx.Now(),
+			"revision", revision))
+	}
+	updated, err := putRecord[cstore.Decision](ctx, r.ctx.Store, "decisions", next, revision)
 	if err != nil {
 		return Decision{}, err
 	}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "DecisionRedraft.json",
+  "description": "A returned decision and the revision its return made.",
+  "type": "object",
+  "properties": {
+    "decisionId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "decisionId",
+    "revision"
+  ]
+}

@@ -913,6 +913,11 @@ export const runtimeWorkInputSchema = z
     plan: evaluationPlanSchema.nullable().optional(),
     evaluationFeedback: z.string().max(8000).nullable().optional(),
     planRejection: z.string().max(8000).nullable().optional(),
+    returnedDecision: z
+      .object({ ownerPath: text, action: z.enum(['request_changes', 'reject']), opinion: text })
+      .strict()
+      .nullable()
+      .optional(),
     previousBaseline: z
       .object({
         coverage: z.array(baselineCandidate.shape.coverage.element.extend({ digest: text.optional() })),

@@ -121,6 +121,10 @@
         "type": "string"
       }
     },
+    "redraftRefused": {
+      "$ref": "DecisionRedraft.json",
+      "description": "The returned decision revision whose redraft the request's limits refused, so it is not tried again by itself.\nIt says nothing once the decision has another revision or a later redraft started."
+    },
     "sourceBody": {
       "description": "Source text before recorded answers were appended. Absent when no answer was recorded.",
       "type": "string"

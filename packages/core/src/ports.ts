@@ -79,6 +79,11 @@ export interface WorkInput {
   evaluationFeedback?: string | null
   /** For a plan phase: why the control service did not adopt the previous plan; its own finding, not a model's. */
   planRejection?: string | null
+  /**
+   * Decision runs that redraft a returned decision: the owner path that names it among `decisions` and what the
+   * person who returned it asked for. Business input, never an approval.
+   */
+  returnedDecision?: { ownerPath: string; action: 'request_changes' | 'reject'; opinion: string } | null
   previousBaseline?: {
     coverage: Coverage[]
     changes: FileChange[]

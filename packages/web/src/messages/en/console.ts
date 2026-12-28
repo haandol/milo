@@ -819,7 +819,6 @@ export const console: Record<string, string> = {
     'The revisions of the reviewed decision and its prerequisite decisions were approved together.',
   '검토한 ADR 개정을 승인했습니다. 준비 조건이 맞으면 구현을 시작합니다.':
     'The reviewed ADR revision was approved. Implementation starts once it is ready.',
-  '판단을 기록했습니다.': 'Your judgment was recorded.',
   '새 제안 개정을 저장했습니다.': 'The new proposal revision was saved.',
   '새 요청': 'New request',
   '수정할 문제나 필요한 기능을 적어 주세요. 계약 변경은 ADR 확인을 거칩니다.':
@@ -878,6 +877,27 @@ export const console: Record<string, string> = {
   '요청을 선택하세요.': 'Select a request.',
   '분류 결과와 변경 근거, 필요한 결정을 확인합니다.':
     'See how it was classified, the evidence for the change and the decisions it needs.',
+  '남긴 의견으로 ADR을 다시 쓰지 못했습니다: {0}. ADR 후보 만들기로 다시 시도할 수 있습니다.':
+    'The ADR could not be redrafted from the opinion: {0}. You can try again with Create an ADR candidate.',
+  '티켓이 작업 상태로 돌아오면 ADR을 이어서 다시 씁니다.':
+    'The redraft of the ADR continues when the ticket is back in a working state.',
+  'ADR을 다시 쓰던 실행이 멈췄습니다: {0}. 실행 화면에서 이어가거나 취소해 주세요.':
+    'The run that redrafts the ADR stopped: {0}. Continue or cancel it in the runs screen.',
+  '남긴 의견으로 ADR을 다시 쓰고 있습니다: {0}': 'The ADR is being redrafted from the opinion: {0}',
+  '이 요청의 누적 한도가 남지 않아 ADR을 다시 쓰지 않았습니다. 돌려보낸 후보와 의견은 그대로 있습니다.':
+    "The ADR was not redrafted because nothing is left of this request's cumulative limit. The returned candidate and the opinion are kept.",
+  '남긴 의견으로 ADR을 한 번 다시 씁니다. 순서를 기다립니다.':
+    'The ADR will be redrafted once from the opinion. It is waiting for its turn.',
+  '의견을 기록했습니다. 같은 요청에서 의견을 반영해 ADR을 다시 씁니다.':
+    'The opinion was recorded. The ADR is redrafted from it for the same request.',
+  '개정 {0}에 남긴 의견 ({1})': 'Opinion of revision {0} ({1})',
+  'Milo가 이 의견을 반영해 다시 쓴 후보입니다. 의견은 승인이 아니므로 새 개정을 확인해 주세요.':
+    'Milo redrafted this candidate from the opinion. The opinion is not an approval, so please confirm the new revision.',
+  '수정 요청이나 거절에 남길 의견': 'Opinion for a change request or a rejection',
+  '이 의견으로 ADR을 한 번 다시 씁니다. 필수 시나리오와 완료 확인 기준은 티켓을 고쳐야 바뀝니다.':
+    'The ADR is redrafted once from this opinion. The required scenarios and completion criteria change only when the ticket is edited.',
+  '이 의견으로 ADR을 한 번 다시 씁니다. 필수 시나리오와 완료 확인 기준은 새 요청으로만 바뀝니다.':
+    'The ADR is redrafted once from this opinion. The required scenarios and completion criteria change only through a new request.',
   '결정 묶음 검토': 'Review the decision group',
   '묶음 검토 닫기': 'Close the group review',
   '새 개정이 있습니다. 이 묶음의 이전 승인은 새 개정에 적용되지 않습니다.':

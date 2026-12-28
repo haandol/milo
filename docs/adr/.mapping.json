@@ -99,7 +99,7 @@
       "adrs": [
         {
           "path": "docs/adr/requests/decision/0001-decision.md",
-          "status": "Proposed",
+          "status": "Accepted (2026-12-28)",
           "summary": "The requirement owner confirms only an exact revision of the owning ADR; unrelated approvals are kept, model and profile adoption stay separate, and a returned candidate is redrafted from the owner's opinion."
         }
       ],

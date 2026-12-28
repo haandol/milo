@@ -76,6 +76,8 @@ type gatedRunner struct {
 	running  chan struct{}
 	recovers []map[string]bool
 	followed []string
+	// inputs are the inputs of the executions it started, in order.
+	inputs []any
 }
 
 func newGatedRunner(result json.RawMessage) *gatedRunner {
@@ -88,7 +90,7 @@ func (r *gatedRunner) Readiness(context.Context) (runtimeplatform.ToolReadiness,
 	return runtimeplatform.ToolReadiness{}, nil
 }
 
-func (r *gatedRunner) Perform(ctx context.Context, _ any, lifecycle *runtimeplatform.Lifecycle) (*runtimeplatform.WorkResult, error) {
+func (r *gatedRunner) Perform(ctx context.Context, input any, lifecycle *runtimeplatform.Lifecycle) (*runtimeplatform.WorkResult, error) {
 	id := lifecycle.Attach
 	if id != "" {
 		r.mu.Lock()
@@ -119,6 +121,7 @@ func (r *gatedRunner) Perform(ctx context.Context, _ any, lifecycle *runtimeplat
 		}
 		r.mu.Lock()
 		r.started = append(r.started, id)
+		r.inputs = append(r.inputs, input)
 		r.known[id] = true
 		r.mu.Unlock()
 		r.running <- struct{}{}

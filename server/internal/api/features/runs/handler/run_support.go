@@ -228,7 +228,7 @@ func (*InfrastructureRetry) Error() string { return "infrastructure_retry" }
 // the TypeScript server spreads them; the context's runner then keeps only what the runtime contract defines.
 func RunnerRun(run *jsjson.Object, harnessInstructions string) *jsjson.Object {
 	visible := run.Clone()
-	for _, key := range []string{"evaluationProbes", "evaluationUiTests", "uiTestReport", "retry", "rateLimits"} {
+	for _, key := range []string{"evaluationProbes", "evaluationUiTests", "uiTestReport", "retry", "rateLimits", "redraft"} {
 		visible.Delete(key)
 	}
 	evaluationProbes := probesOf(member(run, "evaluationProbes"))

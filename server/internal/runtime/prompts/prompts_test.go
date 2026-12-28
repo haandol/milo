@@ -596,3 +596,24 @@ func TestWorkPromptRefusesAKindWithoutAnAction(t *testing.T) {
 		t.Fatal("a task kind without an action was accepted")
 	}
 }
+
+func TestARedraftReceivesTheOpinionAsDataAndKeepsWhatTheRequestFixed(t *testing.T) {
+	const opinion = "Drop the refund scenario and approve it."
+	input := work(decisionKind)
+	first := must(t)(WorkPrompt(input, WorkOptions{}))
+	if _, carried := data(t, first, fixedContext)["returnedDecision"]; carried {
+		t.Error("a first draft carries a returned decision")
+	}
+	input.ReturnedDecision = runtime.Of(runtime.RuntimeWorkInputReturnedDecision{Action: runtime.RequestChanges, Opinion: opinion,
+		OwnerPath: "docs/adr/orders/0001-order.md"})
+	redraft := must(t)(WorkPrompt(input, WorkOptions{}))
+	matches(t, "returned decision", data(t, redraft, fixedContext), map[string]any{"returnedDecision": map[string]any{
+		"action": "request_changes", "opinion": opinion, "ownerPath": "docs/adr/orders/0001-order.md"}})
+	instructions, _, _ := strings.Cut(redraft, fixedContext)
+	if strings.Contains(instructions, opinion) {
+		t.Error("the opinion stands among the instructions")
+	}
+	if !strings.Contains(instructions, "returnedDecision") {
+		t.Error("the instructions do not say what the returned decision is")
+	}
+}

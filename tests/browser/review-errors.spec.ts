@@ -62,8 +62,37 @@ test('preserves edited decision fields and the reviewed revision after save erro
   expect((await state(page, project.id)).decisions[0]).toEqual(current)
   expect((await state(page, project.id)).runs.filter((run) => run.kind === 'change')).toHaveLength(0)
   await enter(page, page.getByRole('button', { name: '최신 개정 열기' }))
-  await enter(page, page.getByRole('button', { name: '거절', exact: true }))
-  await expect.poll(async () => (await state(page, project.id)).decisions[0]!.status).toBe('rejected')
+  // Without an opinion a return cannot be sent; with one the same request is redrafted without a restart.
+  const reject = page.getByRole('button', { name: '거절', exact: true })
+  await expect(reject).toBeDisabled()
+  const opinion = '권한별 결과를 나눠 적어 주세요.'
+  const field = page.getByRole('textbox', { name: /수정 요청이나 거절에 남길 의견/ })
+  await field.fill(opinion)
+  await page.route(
+    `**${path}/review`,
+    async (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: { code: 'unavailable', message: '검증용 판단 실패' } }),
+      }),
+    { times: 1 }
+  )
+  await enter(page, reject)
+  await expect(page.getByRole('alert')).toContainText('검증용 판단 실패')
+  await expect(field).toHaveValue(opinion)
+  await enter(page, reject)
+  await expect
+    .poll(async () => {
+      const { revision, status, opinion } = (await state(page, project.id)).decisions[0]!
+      return { redrafted: revision > current.revision + 1, status, opinion: opinion?.body }
+    })
+    .toEqual({ redrafted: true, status: 'proposed', opinion })
+  await enter(page, page.getByRole('button', { name: '최신 개정 열기' }))
+  await expect(page.getByText(/이 의견을 반영해 다시 쓴 후보입니다/)).toBeVisible()
+  await expect(page.getByText(opinion)).toBeVisible()
+  const redrafts = (await state(page, project.id)).runs.filter((run) => run.redraft)
+  expect(redrafts).toHaveLength(1)
   expect((await state(page, project.id)).runs.filter((run) => run.kind === 'change')).toHaveLength(0)
 })
 

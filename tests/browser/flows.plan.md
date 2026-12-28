@@ -32,7 +32,7 @@ In `change-phases.spec.ts`, approve a change whose first plan revision's evaluat
 
 In `screen-evidence.spec.ts`, approve a change whose controlled runner captured both sides of `/` and only the base of `/orders`. The project state names the captures without their images. Open the run and its screen evidence with the keyboard: each route shows its before and after side by side, the captured images load from Milo, and the change side of `/orders` shows why it was not captured instead of an image.
 
-For review failures, edit an ADR with the keyboard, inject one failed save, and assert the body, verification criteria, and reviewed revision remain unchanged. Apply a concurrent server revision and retry the stale save; retain the newer server version and edited form, and start no code work. Open the current revision and reject it.
+For review failures, edit an ADR with the keyboard, inject one failed save, and assert the body, verification criteria, and reviewed revision remain unchanged. Apply a concurrent server revision and retry the stale save; retain the newer server version and edited form, and start no code work. Open the current revision: it cannot be rejected without an opinion. Reject it with one, keep the opinion through one failed call, and observe one redraft of the same request that waits for confirmation with that opinion, with no code work.
 
 For bundled review, create a prerequisite and dependent requirement, link their exact revisions, inspect both complete bodies, and approve them through the keyboard. Both stored decisions must be approved; the HTTP regression separately proves rollback on stale or unauthorized bundle members.
 

@@ -170,6 +170,7 @@ The analysis of a request that came from a ticket is the review of that ticket. 
 - After passing, the request proceeds by its classification: a bug fix goes straight to the plan, a new feature or a contract change to decision confirmation, and no change needed to the end.
 - A ticket that passed gets the `milo-ticket-reviewed` label and a review section, and the same content is not reviewed again. Removing the label makes Milo review the current content again.
 - In decision confirmation, an administrator, or the person who started or was assigned the requirement, approves the exact decision revision in `02`. Code work does not start before the approval ([requests/decision ADR](adr/requests/decision/0001-decision.md)).
+- Whoever requests changes to a decision or rejects it states an opinion. Milo then redrafts that decision once for the same request, without analyzing the request again, and shows the new revision with the opinion for confirmation. The opinion approves nothing and does not change the required scenarios or completion criteria; for that, edit the ticket. The redraft uses the request's cumulative limit. When it fails or the limit does not allow it, the returned decision and the opinion stay, the request shows why, and `ADR 후보 만들기` in `02` starts another attempt within the limit.
 - A large request is split into at most 8 subrequests, and work found outside the scope becomes at most 3 discovery requests.
 
 ### 6. Orchestration: dispatcher passes and conductor steps

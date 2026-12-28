@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "DecisionOpinion.json",
+  "description": "What the person who returned a decision revision asked for. It is input to the redraft, never an approval.",
+  "type": "object",
+  "properties": {
+    "action": {
+      "enum": [
+        "reject",
+        "request_changes"
+      ],
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "actorId": {
+      "type": "string"
+    },
+    "at": {
+      "type": "number"
+    },
+    "revision": {
+      "description": "The revision that was reviewed.",
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "action",
+    "actorId",
+    "at",
+    "body",
+    "revision"
+  ]
+}

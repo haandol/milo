@@ -1376,6 +1376,18 @@ func (r *Runs) execInput(ctx context.Context, run *runRecord, project *entry[cst
 			"turtle", member(ontology.object, "turtle"), "businessModel", member(ontology.object, "businessModel"))
 	}
 	input.Set("decisions", decisions).Set("ontology", model)
+	if run.value.Redraft != nil {
+		// A decision approved, revised or returned again since the redraft was admitted needs no redraft of it.
+		returned, err := requireEntry[cstore.Decision](ctx, r.ctx, "decisions", run.value.Redraft.DecisionID)
+		if err != nil {
+			return nil, err
+		}
+		if err := check(requestshandler.Redrafts(run.value, returned.value) && returned.value.Scope != nil, domain.Conflict); err != nil {
+			return nil, err
+		}
+		input.Set("returnedDecision", jsjson.Obj("ownerPath", returned.value.Scope.Owner.Path,
+			"action", string(returned.value.Opinion.Action), "opinion", returned.value.Opinion.Body))
+	}
 	if run.value.Kind == cstore.RunKindOntology {
 		var previous any
 		if previousOntology != nil {

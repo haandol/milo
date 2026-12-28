@@ -327,8 +327,10 @@ func (r *CandidateResults) fixedInputsCurrent(ctx context.Context, run *entry[cs
 // recorded; a new owner or branch owns no baselined path; owners asking the same question at the same boundary
 // are one path or one's branch. Prerequisites are distinct decisions of the project that form no cycle, and
 // adoption references are fingerprinted, earlier ones kept. A decision whose fields stay the same is kept as it
-// is; a changed one is proposed again, invalidating its dependents, and the request waits for a decision. The
-// writes are the caller's transaction's.
+// is; a changed one is proposed again, invalidating its dependents, and the request waits for a decision. A
+// redraft is recorded on the returned decision it was admitted for, which keeps the opinion it was returned with
+// and is proposed again even when nothing else changed; a decision approved, revised or returned again since then
+// is not overwritten (conflict). The writes are the caller's transaction's.
 func (r *CandidateResults) acceptDecision(ctx context.Context, run *entry[cstore.RunsClass], candidate *jsjson.Object,
 	project *cstore.Project) (string, error) {
 	c := r.ctx
@@ -378,12 +380,16 @@ func (r *CandidateResults) acceptDecision(ctx context.Context, run *entry[cstore
 		return "", err
 	}
 	var owners []*entry[cstore.Decision]
+	var returned *entry[cstore.Decision]
 	for _, raw := range stored {
 		decision, err := parseEntry[cstore.Decision]("decisions", raw)
 		if err != nil {
 			return "", err
 		}
-		if jsjson.Truthy(member(decision.object, "scope")) {
+		if run.value.Redraft != nil && decision.value.ID == run.value.Redraft.DecisionID {
+			// The opinion may ask for another owner, so the returned decision itself never conflicts with its redraft.
+			returned = decision
+		} else if jsjson.Truthy(member(decision.object, "scope")) {
 			owners = append(owners, decision)
 		}
 	}
@@ -393,6 +399,13 @@ func (r *CandidateResults) acceptDecision(ctx context.Context, run *entry[cstore
 		if item.value.RequestID == request.value.ID && item.value.Scope.Owner.Path == owner.Path {
 			matches = append(matches, item)
 		}
+	}
+	if run.value.Redraft != nil {
+		if err := check(returned != nil && requestshandler.Redrafts(run.value, returned.value) && len(matches) == 0,
+			domain.Conflict); err != nil {
+			return "", err
+		}
+		matches = append(matches, returned)
 	}
 	if err := check(len(matches) <= 1, domain.Conflict); err != nil {
 		return "", err
@@ -486,7 +499,7 @@ func (r *CandidateResults) acceptDecision(ctx context.Context, run *entry[cstore
 		fields.Set(key, value)
 	}
 	fields.Set("adoptionPrerequisites", adoptions.values)
-	if existing != nil && !slices.ContainsFunc(fields.Keys(), func(key string) bool {
+	if existing != nil && returned == nil && !slices.ContainsFunc(fields.Keys(), func(key string) bool {
 		value, _ := fields.Get(key)
 		return platform.Hash(value) != platform.Hash(orNull(member(existing.object, key)))
 	}) {

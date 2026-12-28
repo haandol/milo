@@ -1259,6 +1259,7 @@ type RuntimeWorkInput struct {
 	RemainingTokens     *float64                                   `json:"remainingTokens,omitzero"`
 	RepairEvidence      Nullable[RuntimeWorkInputRepairEvidence]   `json:"repairEvidence,omitzero"`
 	Request             *RuntimeWorkInputRequest                   `json:"request"`
+	ReturnedDecision    Nullable[RuntimeWorkInputReturnedDecision] `json:"returnedDecision,omitzero"`
 	Review              *RuntimeReviewEvidence                     `json:"review,omitzero"`
 	ReviewGuidance      *ReviewAssessment                          `json:"reviewGuidance,omitzero"`
 	Run                 RuntimeWorkInputRun                        `json:"run"`
@@ -1482,6 +1483,12 @@ type RuntimeWorkInputRepairEvidenceScenarioProbe struct {
 type RuntimeWorkInputRequest struct {
 	Body  string `json:"body"`
 	Title string `json:"title"`
+}
+
+type RuntimeWorkInputReturnedDecision struct {
+	Action    RuntimeWorkInputReturnedDecisionAction `json:"action"`
+	Opinion   string                                 `json:"opinion"`
+	OwnerPath string                                 `json:"ownerPath"`
 }
 
 type RuntimeReviewEvidence struct {
@@ -3156,6 +3163,13 @@ type RuntimeWorkInputRepairEvidenceStatus string
 const (
 	RuntimeWorkInputRepairEvidenceStatusFailed  RuntimeWorkInputRepairEvidenceStatus = "failed"
 	RuntimeWorkInputRepairEvidenceStatusUnknown RuntimeWorkInputRepairEvidenceStatus = "unknown"
+)
+
+type RuntimeWorkInputReturnedDecisionAction string
+
+const (
+	Reject         RuntimeWorkInputReturnedDecisionAction = "reject"
+	RequestChanges RuntimeWorkInputReturnedDecisionAction = "request_changes"
 )
 
 type RuntimeReviewEvidenceKind string

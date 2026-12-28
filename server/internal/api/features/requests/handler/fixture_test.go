@@ -257,6 +257,16 @@ func replaceIDs(text string, mapping map[string]string) string {
 	return text
 }
 
+// returnsWithoutOpinion reports whether the case is an answered review that returns decisions without an opinion.
+func returnsWithoutOpinion(t *testing.T, c fixtureCase) bool {
+	if c.Failure != nil || !strings.HasPrefix(c.Call, "reviewDecision") {
+		return false
+	}
+	body, _ := object(t, c.Args).Object("body")
+	action, _ := body.String("action")
+	return action != Approve && !body.Has("opinion")
+}
+
 // TestServicesAnswerAndWriteAsTypeScript runs every case of testdata/typescript-requests.json on the Go services
 // against a store holding the same records, and compares the answer or failure, every record afterwards (its
 // JSON, keys in order) and the audit entries the call recorded.
@@ -265,6 +275,12 @@ func TestServicesAnswerAndWriteAsTypeScript(t *testing.T) {
 	for _, c := range f.Cases {
 		t.Run(c.Name, func(t *testing.T) {
 			t.Parallel()
+			if returnsWithoutOpinion(t, c) {
+				// Contract change (requests/decision: a person who returns a candidate states their opinion). The
+				// TypeScript service took a return without one; Go refuses it and writes nothing.
+				refusal := string(domain.InvalidInput)
+				c.Failure, c.After, c.Audits = &refusal, &c.Before, nil
+			}
 			h := newHarness(t, f, c)
 			var result any
 			err := h.store.Atomic(t.Context(), func(ctx context.Context) error {

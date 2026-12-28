@@ -16,6 +16,7 @@ const title = ref(''),
   editing = ref(false),
   editedBody = ref(''),
   verification = ref(''),
+  opinion = ref(''),
   answer = ref(''),
   feedback = ref('')
 const request = computed(() => state.value?.requests.find((item) => item.id === selected.value))
@@ -38,6 +39,40 @@ const ticketRequest = computed(
     !request.value.origin &&
     !['direct', 'cloudwatch'].includes(request.value.source.provider)
 )
+const isReturned = (decision: Decision) => ['changes_requested', 'rejected'].includes(decision.status)
+// The latest run that redrafts the decision from the opinion of its latest return.
+function redraftOf(decision: Decision) {
+  const returnedAt = (decision.opinion?.revision ?? 0) + 1
+  return state.value?.runs
+    .filter((run) => run.redraft?.decisionId === decision.id && run.redraft.revision === returnedAt)
+    .sort((a, b) => b.createdAt - a.createdAt)[0]
+}
+// What becomes of a returned decision: Milo redrafts it once, and says why when it could not.
+function redraftState(decision: Decision) {
+  if (!isReturned(decision) || !decision.opinion) return null
+  const run = redraftOf(decision),
+    refused = request.value?.redraftRefused
+  // Work held with its ticket is cancelled with this stage and goes on by itself when the ticket comes back.
+  if (run?.status === 'cancelled' && run.stage === 'held')
+    return { error: false, text: t`티켓이 작업 상태로 돌아오면 ADR을 이어서 다시 씁니다.` }
+  if (run && ['failed', 'cancelled'].includes(run.status))
+    return {
+      error: true,
+      text: t`남긴 의견으로 ADR을 다시 쓰지 못했습니다: ${label(run.reason ?? run.stage)}. ADR 후보 만들기로 다시 시도할 수 있습니다.`,
+    }
+  if (run && !['queued', 'running'].includes(run.status))
+    return {
+      error: true,
+      text: t`ADR을 다시 쓰던 실행이 멈췄습니다: ${label(run.reason ?? run.status)}. 실행 화면에서 이어가거나 취소해 주세요.`,
+    }
+  if (run) return { error: false, text: t`남긴 의견으로 ADR을 다시 쓰고 있습니다: ${label(run.status)}` }
+  if (refused?.decisionId === decision.id && refused.revision === decision.revision)
+    return {
+      error: true,
+      text: t`이 요청의 누적 한도가 남지 않아 ADR을 다시 쓰지 않았습니다. 돌려보낸 후보와 의견은 그대로 있습니다.`,
+    }
+  return { error: false, text: t`남긴 의견으로 ADR을 한 번 다시 씁니다. 순서를 기다립니다.` }
+}
 async function submitAnswer() {
   if (!request.value) return
   const result = await c.action<WorkRequest>(
@@ -75,6 +110,7 @@ function openDecision(decision: Decision) {
   reviewedGroup.value = []
   reviewed.value = snapshot(decision)
   editing.value = false
+  opinion.value = ''
   editedBody.value = decision.body
   verification.value = decision.verification.join('\n')
 }
@@ -107,10 +143,14 @@ async function review(action: 'approve' | 'request_changes' | 'reject') {
   if (!reviewed.value) return
   const result = await c.action<Decision>(
     `decisions/${reviewed.value.id}/review`,
-    { revision: reviewed.value.revision, action },
+    {
+      revision: reviewed.value.revision,
+      action,
+      ...(action === 'approve' ? {} : { opinion: opinion.value }),
+    },
     action === 'approve'
       ? t`검토한 ADR 개정을 승인했습니다. 준비 조건이 맞으면 구현을 시작합니다.`
-      : t`판단을 기록했습니다.`
+      : t`의견을 기록했습니다. 같은 요청에서 의견을 반영해 ADR을 다시 씁니다.`
   )
   if (result) openDecision(result)
 }
@@ -324,6 +364,9 @@ function selectRequest(id: string) {
           >
             <strong>{{ decision.title }}</strong
             ><small>{{ t`${label(decision.status)} · 개정 ${decision.revision}` }}</small>
+            <small v-if="redraftState(decision)" :class="{ error: redraftState(decision)!.error }">{{
+              redraftState(decision)!.text
+            }}</small>
           </button>
         </div></template
       >
@@ -385,6 +428,22 @@ function selectRequest(id: string) {
       </button>
     </p>
     <template v-if="!editing">
+      <div v-if="reviewed.opinion" class="notice">
+        <strong>{{
+          t`개정 ${reviewed.opinion.revision}에 남긴 의견 (${label(reviewed.opinion.action === 'reject' ? 'rejected' : 'changes_requested')})`
+        }}</strong>
+        <pre class="prose">{{ reviewed.opinion.body }}</pre>
+        <p v-if="redraftState(reviewed)" :class="{ error: redraftState(reviewed)!.error }">
+          {{ redraftState(reviewed)!.text }}
+        </p>
+        <p
+          v-else-if="
+            redraftOf(reviewed)?.status === 'completed' && reviewed.revision === reviewed.opinion.revision + 2
+          "
+        >
+          {{ t`Milo가 이 의견을 반영해 다시 쓴 후보입니다. 의견은 승인이 아니므로 새 개정을 확인해 주세요.` }}
+        </p>
+      </div>
       <pre class="prose document">{{ reviewed.body }}</pre>
       <DecisionScopeDetails :decision="reviewed" />
       <h3>{{ t`완료 확인 기준` }}</h3>
@@ -394,11 +453,21 @@ function selectRequest(id: string) {
       <p v-if="reviewed.prerequisites.length" class="small">
         {{ t`선행 결정: ${reviewed.prerequisites.join(', ')}` }}
       </p>
+      <label v-if="canWrite"
+        >{{ t`수정 요청이나 거절에 남길 의견` }}
+        <span class="muted small">{{
+          ticketRequest
+            ? t`이 의견으로 ADR을 한 번 다시 씁니다. 필수 시나리오와 완료 확인 기준은 티켓을 고쳐야 바뀝니다.`
+            : t`이 의견으로 ADR을 한 번 다시 씁니다. 필수 시나리오와 완료 확인 기준은 새 요청으로만 바뀝니다.`
+        }}</span
+        ><textarea v-model="opinion" rows="3" maxlength="4000" />
+      </label>
       <div v-if="canWrite" class="actions">
         <button class="primary" :disabled="busy || reviewed.status === 'approved'" @click="review('approve')">
           {{ t`이 개정 승인` }}</button
-        ><button :disabled="busy" @click="review('request_changes')">{{ t`수정 요청` }}</button
-        ><button :disabled="busy" @click="review('reject')">{{ t`거절` }}</button
+        ><button :disabled="busy || !opinion.trim()" @click="review('request_changes')">
+          {{ t`수정 요청` }}</button
+        ><button :disabled="busy || !opinion.trim()" @click="review('reject')">{{ t`거절` }}</button
         ><button :disabled="busy" @click="editing = true">{{ t`후보 수정` }}</button>
       </div></template
     >

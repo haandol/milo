@@ -121,6 +121,10 @@
         "$ref": "DecisionAdoptionPrerequisite.json"
       }
     },
+    "opinion": {
+      "$ref": "DecisionOpinion.json",
+      "description": "The opinion of the latest return, kept with the candidate that was redrafted from it. Absent before a return and\non decisions returned without one, which Milo does not redraft by itself."
+    },
     "id": {
       "type": "string"
     },

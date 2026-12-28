@@ -2940,6 +2940,37 @@
         }
       ]
     },
+    "returnedDecision": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "ownerPath": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string",
+              "enum": [
+                "request_changes",
+                "reject"
+              ]
+            },
+            "opinion": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ownerPath",
+            "action",
+            "opinion"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "previousBaseline": {
       "anyOf": [
         {

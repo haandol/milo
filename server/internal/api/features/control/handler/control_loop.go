@@ -453,7 +453,8 @@ func (b *branches) of(ctx context.Context, projectID, userID string) *string {
 }
 
 // admitRequests admits each request's due work: analysis of a received request, decision drafting of one that
-// needs decisions without any, and code work of a ready one, checking first, for work that stopped or decisions
+// needs decisions without any, the redraft of a returned decision, once per return, and code work of a ready one,
+// checking first, for work that stopped or decisions
 // that wait for review, the premises it rests on.
 func (l *Loop) admitRequests(ctx context.Context) error {
 	c := l.c
@@ -611,6 +612,14 @@ func (l *Loop) admitRequests(ctx context.Context) error {
 					continue
 				}
 				task = cstore.TaskKind(outcome)
+			} else if reviewing {
+				returned, err := requestshandler.PendingRedraft(ctx, c.Store, request, requestRuns)
+				if err != nil {
+					return err
+				}
+				if returned != nil {
+					task = cstore.TaskKindDecision
+				}
 			}
 		}
 		// A replaced input revision starts no further work; its newer revision is analysed instead. A subtask of a
@@ -684,7 +693,16 @@ func (l *Loop) admitRequests(ctx context.Context) error {
 		}
 		// Missing current authority or prerequisites leaves the request visible for review.
 		requestID := request.ID
-		_, _ = l.s.Runs.Enqueue(ctx, user, project.ID, task, &requestID, runshandler.EnqueueOptions{})
+		_, err = l.s.Runs.Enqueue(ctx, user, project.ID, task, &requestID, runshandler.EnqueueOptions{})
+		if err != nil && domain.Safe(err).Code == domain.BudgetExhausted && task == cstore.TaskKindDecision {
+			// A refused or conflicting write is tried again at a later pass, as the redraft then is.
+			_ = c.Store.Atomic(ctx, func(ctx context.Context) error {
+				if err := c.CheckControl(ctx); err != nil {
+					return err
+				}
+				return requestshandler.RecordRefusedRedraft(ctx, c, request.ID)
+			})
+		}
 	}
 	return nil
 }

@@ -397,13 +397,17 @@ type Decision struct {
 	Body                  string                         `json:"body"`
 	CreatedAt             float64                        `json:"createdAt"`
 	ID                    string                         `json:"id"`
-	OriginalRequest       *DecisionOriginalRequest       `json:"originalRequest,omitzero"`
-	OwningContracts       []Evidence                     `json:"owningContracts,omitzero"`
-	Prerequisites         []string                       `json:"prerequisites"`
-	ProjectID             string                         `json:"projectId"`
-	RequestID             string                         `json:"requestId"`
-	RequiredScenarios     []BusinessScenario             `json:"requiredScenarios,omitzero"`
-	Revision              float64                        `json:"revision"`
+	// The opinion of the latest return, kept with the candidate that was redrafted from it.
+	// Absent before a return and
+	// on decisions returned without one, which Milo does not redraft by itself.
+	Opinion           *DecisionOpinion         `json:"opinion,omitzero"`
+	OriginalRequest   *DecisionOriginalRequest `json:"originalRequest,omitzero"`
+	OwningContracts   []Evidence               `json:"owningContracts,omitzero"`
+	Prerequisites     []string                 `json:"prerequisites"`
+	ProjectID         string                   `json:"projectId"`
+	RequestID         string                   `json:"requestId"`
+	RequiredScenarios []BusinessScenario       `json:"requiredScenarios,omitzero"`
+	Revision          float64                  `json:"revision"`
 	// Absent on historical records; missing validated scope cannot authorize new execution.
 	Scope        *DecisionScope `json:"scope,omitzero"`
 	Status       DecisionStatus `json:"status"`
@@ -425,6 +429,21 @@ type DecisionAdoptionPrerequisite struct {
 type FrozenDecision struct {
 	Digest   string  `json:"digest"`
 	ID       string  `json:"id"`
+	Revision float64 `json:"revision"`
+}
+
+// The opinion of the latest return, kept with the candidate that was redrafted from it.
+// Absent before a return and
+// on decisions returned without one, which Milo does not redraft by itself.
+//
+// What the person who returned a decision revision asked for. It is input to the redraft,
+// never an approval.
+type DecisionOpinion struct {
+	Action  DecisionOpinionAction `json:"action"`
+	ActorID string                `json:"actorId"`
+	At      float64               `json:"at"`
+	Body    string                `json:"body"`
+	// The revision that was reviewed.
 	Revision float64 `json:"revision"`
 }
 
@@ -2592,11 +2611,15 @@ type WorkRequest struct {
 	Origin Nullable[WorkRequestOrigin] `json:"origin,omitzero"`
 	// The request this one was split from or discovered in; depth is 1, so such a request has
 	// no children.
-	ParentID      Nullable[string]  `json:"parentId,omitzero"`
-	PredecessorID *string           `json:"predecessorId"`
-	ProjectID     string            `json:"projectId"`
-	Revision      float64           `json:"revision"`
-	Source        WorkRequestSource `json:"source"`
+	ParentID      Nullable[string] `json:"parentId,omitzero"`
+	PredecessorID *string          `json:"predecessorId"`
+	ProjectID     string           `json:"projectId"`
+	// The returned decision revision whose redraft the request's limits refused, so it is not
+	// tried again by itself.
+	// It says nothing once the decision has another revision or a later redraft started.
+	RedraftRefused *DecisionRedraft  `json:"redraftRefused,omitzero"`
+	Revision       float64           `json:"revision"`
+	Source         WorkRequestSource `json:"source"`
 	// Source text before recorded answers were appended. Absent when no answer was recorded.
 	SourceBody *string `json:"sourceBody,omitzero"`
 	// `split`: the analysis divided the request into child requests and it waits for them;
@@ -2655,6 +2678,18 @@ type WorkRequestCanary struct {
 type WorkRequestHold struct {
 	Reason WorkRequestHoldReason `json:"reason"`
 	Since  float64               `json:"since"`
+}
+
+// The returned decision revision whose redraft the request's limits refused, so it is not
+// tried again by itself.
+// It says nothing once the decision has another revision or a later redraft started.
+//
+// A returned decision and the revision its return made.
+//
+// Set on a decision run that redrafts a returned decision from its opinion.
+type DecisionRedraft struct {
+	DecisionID string  `json:"decisionId"`
+	Revision   float64 `json:"revision"`
 }
 
 type WorkRequestSource struct {
@@ -3242,14 +3277,16 @@ type RunsClass struct {
 	// was admitted for.
 	PullTask *RunPullTask `json:"pullTask,omitzero"`
 	// The latest rate-limit windows Codex reported during the run.
-	RateLimits        Nullable[RateLimitSnapshot] `json:"rateLimits,omitzero"`
-	Reason            *string                     `json:"reason"`
-	RequestID         *string                     `json:"requestId"`
-	RequestSnapshot   Nullable[FrozenRequest]     `json:"requestSnapshot,omitzero"`
-	RequiredScenarios []BusinessScenario          `json:"requiredScenarios,omitzero"`
-	ResultID          *string                     `json:"resultId"`
-	ResultRevision    *float64                    `json:"resultRevision,omitzero"`
-	ResumedBy         []string                    `json:"resumedBy"`
+	RateLimits Nullable[RateLimitSnapshot] `json:"rateLimits,omitzero"`
+	Reason     *string                     `json:"reason"`
+	// Set on a decision run that redrafts a returned decision from its opinion.
+	Redraft           *DecisionRedraft        `json:"redraft,omitzero"`
+	RequestID         *string                 `json:"requestId"`
+	RequestSnapshot   Nullable[FrozenRequest] `json:"requestSnapshot,omitzero"`
+	RequiredScenarios []BusinessScenario      `json:"requiredScenarios,omitzero"`
+	ResultID          *string                 `json:"resultId"`
+	ResultRevision    *float64                `json:"resultRevision,omitzero"`
+	ResumedBy         []string                `json:"resumedBy"`
 	// An infrastructure failure (runtime not ready, connection lost) the scheduler retries
 	// after `dueAt`:
 	// 10 s × 2^(failures − 1), capped by the profile's retry wait. It consumes neither rounds
@@ -4344,6 +4381,13 @@ type DecisionAdoptionPrerequisiteKind string
 const (
 	DecisionAdoptionPrerequisiteKindOntology DecisionAdoptionPrerequisiteKind = "ontology"
 	DecisionAdoptionPrerequisiteKindProfile  DecisionAdoptionPrerequisiteKind = "profile"
+)
+
+type DecisionOpinionAction string
+
+const (
+	Reject         DecisionOpinionAction = "reject"
+	RequestChanges DecisionOpinionAction = "request_changes"
 )
 
 type RequestSourceProvider string
