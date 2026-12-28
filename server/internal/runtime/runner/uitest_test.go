@@ -9,12 +9,14 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	contract "github.com/haandol/milo/server/internal/contract/runtime"
 	"github.com/haandol/milo/server/internal/domain"
 	"github.com/haandol/milo/server/internal/runtime/hooks"
 	"github.com/haandol/milo/server/internal/runtime/process"
 	"github.com/haandol/milo/server/internal/runtime/sandbox"
+	"github.com/haandol/milo/server/internal/runtime/uitest"
 	"github.com/haandol/milo/server/internal/runtime/uitest/browsertest"
 )
 
@@ -165,7 +167,13 @@ type uiStand struct {
 
 func newUIStand(t *testing.T, actions []modelAction) *uiStand {
 	t.Helper()
-	s := &uiStand{phaseHarness: newPhaseHarness(t, actions, ""), fail: map[string]map[string]bool{}, early: map[string]process.Result{}, unconfirmed: map[string]bool{}}
+	return newUIStandWith(t, actions, harnessOptions{})
+}
+
+// newUIStandWith is newUIStand over a runner made with options.
+func newUIStandWith(t *testing.T, actions []modelAction, options harnessOptions) *uiStand {
+	t.Helper()
+	s := &uiStand{phaseHarness: newPhaseHarnessWith(t, actions, options), fail: map[string]map[string]bool{}, early: map[string]process.Result{}, unconfirmed: map[string]bool{}}
 	probe := s.iso.commandFn
 	s.iso.commandFn = func(ctx context.Context, call commandCall) (process.Result, error) {
 		switch {
@@ -173,6 +181,8 @@ func newUIStand(t *testing.T, actions []modelAction) *uiStand {
 			s.mu.Lock()
 			s.hooks = append(s.hooks, call)
 			s.mu.Unlock()
+			return s.iso.host(ctx, call)
+		case call.argv[0] == s.mise:
 			return s.iso.host(ctx, call)
 		case call.argv[0] == "bash" && len(call.opts.ExtraFiles) == 2:
 			return s.side(call), nil
@@ -452,6 +462,47 @@ func TestEachSidePreparesItsOwnWorkspaceWithAfterCreateOutsideTheRoundHooks(t *t
 	// Both sides captured the same pages: each capture is carried once.
 	if len(report.Screens) != 2 {
 		t.Fatalf("screens = %d", len(report.Screens))
+	}
+}
+
+func TestEachSideRunsWithTheDeclaredToolsAndTheSeedsDefaultTimeLimit(t *testing.T) {
+	t.Parallel()
+	node := nodePath(t)
+	work := uiWork(t, node)
+	tools := contract.Record[string]{{Key: "fakepy", Value: "3.13"}}
+	work.Run.Profile.Factory.Tools = tools
+	s := newUIStandWith(t, []modelAction{writeUI(t, node, uiFiles(t))}, harnessOptions{mise: true})
+	if report := uiReportOf(t, s.perform(work)); report.Status != contract.Ran {
+		t.Fatalf("report = %s", text(t, report))
+	}
+	want := &sandbox.Tools{Source: s.toolsRoot(), Path: []string{binPath("fakepy", "3.13")}}
+	sides := s.sideCalls()
+	if len(sides) != 2 {
+		t.Fatalf("sides = %d", len(sides))
+	}
+	for _, side := range sides {
+		equal(t, side.side+" tools", side.opts.Tools, want)
+	}
+	prepared := 0
+	for _, call := range s.hookCalls() {
+		if call.argv[4] == "touch hook-ran" {
+			prepared++
+			equal(t, "afterCreate tools", call.opts.Tools, want)
+		}
+	}
+	if prepared != 2 {
+		t.Fatalf("afterCreate ran %d times", prepared)
+	}
+
+	settings := *work.Run.Profile.Factory.UITest
+	settings.SeedSeconds = nil
+	lane := uiLane{preview: *work.Run.Profile.Factory.Preview, test: settings}
+	if seconds := lane.launch().SeedSeconds; seconds != 60 {
+		t.Fatalf("a seed without a time limit gets %d seconds", seconds)
+	}
+	// A side's steps take at most five minutes.
+	if uitest.SideSteps != 5*time.Minute {
+		t.Fatalf("side steps = %v", uitest.SideSteps)
 	}
 }
 

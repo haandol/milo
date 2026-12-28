@@ -1,0 +1,17 @@
+# `bun run test:flow` over compose.yaml and compose.gate.yaml: the delivery flows run in the runtime image beside the
+# test services, with the runtime they start themselves on the container's loopback.
+services:
+  runtime:
+    entrypoint: ['/opt/milo/bin/fixtureserver', '-flow', all]
+    command: !reset []
+    working_dir: /repo
+    environment: !override
+      MILO_TEST_DYNAMODB_ENDPOINT: http://dynamodb-test:${MILO_FLOW_TABLE_PORT:-8000}
+      MILO_FLOW_OBJECT_ENDPOINT: http://objects:${MILO_FLOW_OBJECT_PORT:-9000}
+    volumes: !override ['./tests/fixtures:/repo/tests/fixtures:ro']
+    ports: !reset []
+    healthcheck: { disable: true }
+    networks: [control, execution]
+    depends_on: !override
+      dynamodb-test: { condition: service_healthy }
+      objects: { condition: service_healthy }

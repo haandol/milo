@@ -1,9 +1,9 @@
 // One commit's Lambda zip: the component's Go command, from the executables build-go.mjs built from the
 // verified source context, packed as its `bootstrap` so that the same commit always gives the same bytes. The
 // installation builder and a local build run this same script:
-//   node scripts/cloud/context.mjs --out <context> --revision <commit>
-//   node scripts/cloud/build-go.mjs --context <context> --revision <commit> --components go-api --out <executables>
-//   node scripts/cloud/build-zip.mjs --context <context> --executables <executables> --component go-api \
+//   bun scripts/cloud/context.mjs --out <context> --revision <commit>
+//   bun scripts/cloud/build-go.mjs --context <context> --revision <commit> --components go-api --out <executables>
+//   bun scripts/cloud/build-zip.mjs --context <context> --executables <executables> --component go-api \
 //     --revision <commit> --out <zip> --proof <proof.json>
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'

@@ -1,10 +1,10 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FACTORY_LOOP_PATH, FACTORY_PATH } from '@milo/core'
 import { main } from '../plugins/milo/scripts/definitions/check.mjs'
-import { checkDefinition } from '../plugins/milo/scripts/definitions/parser.mjs'
+import { checkDefinition, type DefinitionCheck } from '../plugins/milo/scripts/definitions/checker.mjs'
 import { gitAt } from './support/git.js'
 import { PLUGIN_ROOT, cleanTemporary, temp } from './support/setup-plugin.js'
 
@@ -21,7 +21,31 @@ checks:
 ---
 Work on {{ issue.title }}.
 `
+/** What the definition check was recorded to answer (the server's own test reads the same file). */
+const recorded = JSON.parse(
+  readFileSync(
+    join(
+      import.meta.dirname,
+      '../server/internal/api/features/profile/domain/definitioncheck/testdata/typescript-definition-check.json'
+    ),
+    'utf8'
+  )
+) as { cases: { label: string; path: string; text: string; check: DefinitionCheck }[] }
+/** The polling interval's lower bound, which was lower when the check was recorded. */
+const POLL_FLOOR = 60_000
+
 describe('checking a definition before it is pushed', () => {
+  it('judges the recorded definitions as the server does', () => {
+    expect(recorded.cases.length).toBeGreaterThan(0)
+    for (const { label, path, text, check } of recorded.cases) {
+      const adjusted = check.adjusted.map(({ key, value }) => ({
+        key,
+        value: key === 'polling.interval_ms' ? Math.max(Number(value), POLL_FLOOR) : value,
+      }))
+      expect(checkDefinition(path, Buffer.from(text)), label).toEqual({ ...check, adjusted })
+    }
+  })
+
   it('reads a file that is no UTF-8 text, or none at all, as the source snapshot does', () => {
     expect(checkDefinition(FACTORY_PATH, new Uint8Array([0x2d, 0x00, 0x2d]))).toMatchObject({
       status: 'invalid',
@@ -43,7 +67,7 @@ describe('checking a definition before it is pushed', () => {
       try {
         return {
           code: 0,
-          out: execFileSync('node', [join(PLUGIN_ROOT, 'scripts/definitions/check.mjs'), ...args], {
+          out: execFileSync('bun', [join(PLUGIN_ROOT, 'scripts/definitions/check.mjs'), ...args], {
             cwd: repo,
             encoding: 'utf8',
             stdio: ['ignore', 'pipe', 'pipe'],
@@ -82,7 +106,7 @@ describe('checking a definition before it is pushed', () => {
     // A commit the repository does not have is no answer, and a subdirectory checks the root's files.
     expect(run('check', '--commit', 'f'.repeat(40)).code).toBe(2)
     mkdirSync(join(repo, 'docs'))
-    const nested = spawnSync('node', [join(PLUGIN_ROOT, 'scripts/definitions/check.mjs'), 'check'], {
+    const nested = spawnSync('bun', [join(PLUGIN_ROOT, 'scripts/definitions/check.mjs'), 'check'], {
       cwd: join(repo, 'docs'),
       encoding: 'utf8',
     })
@@ -90,7 +114,7 @@ describe('checking a definition before it is pushed', () => {
     expect(JSON.parse(nested.stdout).checks[1]).toMatchObject({ path: FACTORY_LOOP_PATH, status: 'invalid' })
   })
 
-  describe('a UI test the bundle predates', () => {
+  describe('a UI test', () => {
     const uiTest = (password: string, extra = '') => `---
 preview:
   command: [node, app.mjs]
@@ -141,15 +165,11 @@ Work on {{ issue.title }}.
       return { code: check.code, checks: JSON.parse(check.out).checks, push }
     }
 
-    it('reports the key as checked by Milo after merge and passes local fixture values', () => {
+    it('passes local fixture values', () => {
       const { code, checks, push } = judged({ [FACTORY_PATH]: uiTest('local-only-pass') })
       expect(code).toBe(0)
-      expect(checks[0]).toMatchObject({ path: FACTORY_PATH, status: 'valid', ignored: ['uiTest'] })
-      expect(push.code).toBe(0)
-      expect(push.err).toContain(
-        `${FACTORY_PATH} at refs/heads/main: key uiTest is checked by Milo after merge`
-      )
-      expect(push.err).not.toContain('key uiTest is ignored')
+      expect(checks[0]).toMatchObject({ path: FACTORY_PATH, status: 'valid', ignored: [] })
+      expect(push).toMatchObject({ code: 0, err: '' })
     })
 
     it.each([

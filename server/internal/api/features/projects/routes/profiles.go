@@ -85,7 +85,20 @@ func check() routes.Rule {
 	return routes.Object(
 		routes.Field("name", routes.String(1, 200)),
 		routes.Field("command", routes.Array(routes.String(-1, 4000), 1, 100)),
-		routes.Field("kind", routes.Optional(routes.Enum(domain.CheckKindNames()...))))
+		routes.Field("kind", routes.Optional(routes.Enum(domain.CheckKindNames()...))),
+		routes.Field("timeoutMs", routes.Optional(checkTimeout())))
+}
+
+// checkTimeout is a registered check's own time limit in milliseconds, within domain.CheckTimeoutMS.
+func checkTimeout() routes.Rule {
+	positive := routes.PositiveInt()
+	return func(value any, present bool) (any, bool, bool) {
+		parsed, set, ok := positive(value, present)
+		if number, _ := parsed.(float64); ok && !domain.CheckTimeoutMS.Within(int64(number)) {
+			return nil, false, false
+		}
+		return parsed, set, ok
+	}
 }
 
 // limits is core's execution limits: positive safe integers, and optionally the tokens, at most

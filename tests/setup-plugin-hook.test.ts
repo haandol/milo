@@ -56,7 +56,8 @@ describe('the pre-push definition check', () => {
     expect(plan.plan!.changes.map((change) => [change.action, change.target])).toEqual([
       ['create', hook],
       ['create', join(repo.dir, '.git/milo/check.mjs')],
-      ['create', join(repo.dir, '.git/milo/parser.mjs')],
+      ['create', join(repo.dir, '.git/milo/checker.mjs')],
+      ['create', join(repo.dir, '.git/milo/checker.wasm.br')],
     ])
     expect(existsSync(hook)).toBe(false)
     for (const refused of [
@@ -70,8 +71,8 @@ describe('the pre-push definition check', () => {
     expect(applied.failure).toBeNull()
     expect(applied.changed.map((change) => change.target)).toEqual(plan.plan!.changes.map((c) => c.target))
     expect(statSync(hook).mode & 0o111).not.toBe(0)
-    expect(readFileSync(join(repo.dir, '.git/milo/parser.mjs'))).toEqual(
-      readFileSync(join(PLUGIN_ROOT, 'scripts/definitions/parser.mjs'))
+    expect(readFileSync(join(repo.dir, '.git/milo/checker.wasm.br'))).toEqual(
+      readFileSync(join(PLUGIN_ROOT, 'scripts/definitions/checker.wasm.br'))
     )
     // Nothing tracked and no git setting changed.
     expect(gitAt(repo.dir, 'status', '--porcelain')).toBe('')
@@ -154,6 +155,18 @@ describe('the pre-push definition check', () => {
     gitAt(repo.dir, 'checkout', '--quiet', '-b', 'again')
     expect(push(repo.dir, 'again').code).not.toBe(0)
     expect(remoteHead('again')).toBe('')
+  })
+
+  it('runs nothing the pushed repository configures for Bun', async () => {
+    const { repo } = await installed()
+    const mark = join(repo.dir, '.git/ran')
+    commit(repo.dir, 'configure bun', {
+      'bunfig.toml': 'preload = ["./preload.mjs"]\n',
+      'preload.mjs': `import { writeFileSync } from 'node:fs'\nwriteFileSync(${JSON.stringify(mark)}, '')\n`,
+      [FACTORY_PATH]: VALID,
+    })
+    expect(push(repo.dir, 'main').code).toBe(0)
+    expect(existsSync(mark)).toBe(false)
   })
 
   it('refuses the push when the checker cannot run', async () => {

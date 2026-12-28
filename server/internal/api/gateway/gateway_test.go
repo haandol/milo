@@ -44,7 +44,7 @@ func (e *echo) Serve(_ context.Context, r *httpapp.Request) httpapp.Result {
 }
 
 // event is the Function URL event CloudFront's signed call to /echo with the body makes: a request with a body
-// states its hash, as the console and the installation agent send it.
+// states its hash, as a management screen and the installation agent send it.
 func event(body []byte, base64Body bool) *jsjson.Object {
 	method := "GET"
 	headers := jsjson.Obj("host", "abcdefghijklmnopqrstuvwxyz012345.lambda-url.ap-northeast-1.on.aws",

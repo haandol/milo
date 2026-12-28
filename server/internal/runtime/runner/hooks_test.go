@@ -337,6 +337,36 @@ func TestRecordsAFailedAfterRunOrBeforeRemoveWithoutChangingTheResult(t *testing
 	})
 }
 
+func TestRecordsTheHooksOfARoundThatRanOutOfTimeOrWasCancelledAsNotRun(t *testing.T) {
+	hooks := map[string]any{"afterRun": "printf done > after-run.txt", "beforeRemove": "true"}
+	for _, name := range []string{"out of time", "cancelled"} {
+		t.Run(name, func(t *testing.T) {
+			input := hookWork(t, hooks, hookWorkOptions{})
+			clock := &fakeClock{}
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			f := hookHarness(t, input, func(workspace string) {
+				write(t, filepath.Join(workspace, "answer.txt"), "after")
+				if name == "cancelled" {
+					cancel()
+				} else {
+					clock.set(float64(input.RemainingMS) + 1)
+				}
+			}, "")
+			f.runner.now = clock.now
+			result, err := f.run(ctx, contract.RuntimeInput{Kind: contract.Perform, Work: &input})
+			if err != nil || result.Work == nil {
+				t.Fatalf("result %+v, %v", result, err)
+			}
+			equal(t, "events", f.iso.recorded(), []string{"model"})
+			matches(t, "result", result.Work, map[string]any{"interrupted": true, "hooks": []any{
+				map[string]any{"hook": "afterRun", "status": "timed_out", "durationMs": 0, "output": "", "notRun": true},
+				map[string]any{"hook": "beforeRemove", "status": "timed_out", "durationMs": 0, "output": "", "notRun": true},
+			}})
+		})
+	}
+}
+
 func TestRoundHooksReachAPublicNameOnlyThroughTheFilteringProxyAndTheChecksReadWhatTheyFetched(t *testing.T) {
 	node := nodePath(t)
 	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("registry-ok")) }))

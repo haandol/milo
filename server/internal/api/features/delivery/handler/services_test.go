@@ -772,8 +772,7 @@ func TestDeliveryServicesAsTypeScript(t *testing.T) {
 }
 
 // agedForSettlement makes the unknown receipt that the recorded call settled as not applied old enough to be
-// settled: the TypeScript service settled one at once, which the contract no longer allows (2026-12-24,
-// docs/adr/execution/operations/0001-operations.md). Everything else about the call is still compared. Nil for
+// settled: the TypeScript service settled one at once, which the contract no longer allows. Everything else about the call is still compared. Nil for
 // any other call.
 func agedForSettlement(item *jsjson.Object) func(kind string, record *jsjson.Object) {
 	if text(item, "call") != "settleWrite" || at(item, "failure") != nil {

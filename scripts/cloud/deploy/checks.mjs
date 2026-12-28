@@ -1,15 +1,32 @@
 // The checks of a deployment: the Code Runtime's readiness and the operating Region.
-// A local Bedrock-backed installation (`pnpm local:bedrock`) makes the same inference profile check.
+// A local Bedrock-backed installation (`bun run local:bedrock`) makes the same inference profile check.
 import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { requireValue } from '../common.mjs'
 import { command } from './shell.mjs'
 
+/**
+ * The account's CDK environment in a Region, shared with its other applications: created only when CloudFormation
+ * answers that there is none, and otherwise used as it is. A read that fails for any other reason stops the
+ * command, since bootstrapping then could change an environment that exists.
+ */
+export async function ensureCdkEnvironment({ find, cdk, account, region, context = [] }) {
+  const existing = await find(
+    'cloudformation',
+    'describe-stacks',
+    '--stack-name',
+    'CDKToolkit',
+    '--region',
+    region
+  )
+  if (existing === null) await cdk('bootstrap', `aws://${account}/${region}`, ...context)
+}
+
 /** Probe the Code Runtime at the expected revision; anything but a ready answer fails the release. */
-export async function probeRuntime({ env, platform, region, revision, expectedRevision }) {
+export async function probeRuntime({ env, platform, region, revision, expectedRevision, run = command }) {
   const answer = join(tmpdir(), `milo-probe-${revision}.json`)
-  await command(
+  await run(
     'aws',
     [
       'bedrock-agentcore',

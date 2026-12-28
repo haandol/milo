@@ -130,6 +130,8 @@ type check struct {
 	Command []string
 	// Kind is what the check verifies; empty when it declares none.
 	Kind string
+	// TimeoutMS is the check's own time limit; 0 when it declares none.
+	TimeoutMS int64
 }
 
 func checksField(target *[]check, maximum int) func(any) error {
@@ -166,6 +168,17 @@ func checksField(target *[]check, maximum int) func(any) error {
 						return invalid()
 					}
 					parsed.Kind = kind
+					return nil
+				},
+				"timeoutMs": func(value any) error {
+					if absent(value) {
+						return nil
+					}
+					limit, ok := value.(float64)
+					if !ok || limit != math.Trunc(limit) || math.Abs(limit) > maxSafeInteger || !domain.CheckTimeoutMS.Within(int64(limit)) {
+						return invalid()
+					}
+					parsed.TimeoutMS = int64(limit)
 					return nil
 				},
 			})

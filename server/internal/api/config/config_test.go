@@ -314,7 +314,7 @@ func TestThePricesAreTheOperatorsSettings(t *testing.T) {
 	}
 }
 
-// Production serves the console over https only, exports telemetry as its component and writes its alarm
+// Production serves the installation over https only, exports telemetry as its component and writes its alarm
 // metrics to its own log.
 func TestProductionRefusesAPlainPublicURL(t *testing.T) {
 	for name, values := range map[string]map[string]string{"default": {}, "http": {"MILO_PUBLIC_URL": "http://milo.example"}} {
@@ -347,7 +347,7 @@ func TestProductionRefusesAPlainPublicURL(t *testing.T) {
 	}
 }
 
-// The API, which the distribution fronts, reads the console's address from the record its deployment names.
+// The API, which the distribution fronts, reads the installation's address from the record its deployment names.
 func TestTheConsoleAddressMayComeFromItsRecord(t *testing.T) {
 	var reads []string
 	p, err := assembledWith(t, map[string]string{"MILO_PUBLIC_URL_PARAMETER": "/milo/console/public-url"}, true,
@@ -373,61 +373,4 @@ func TestTelemetryFailuresAreLoggedByEventAndCode(t *testing.T) {
 	if got := output.String(); got != `{"log":"milo_operations","event":"telemetry.rejected","at":1700000000123,"code":"traces.400"}`+"\n" {
 		t.Fatalf("line %q", got)
 	}
-}
-
-// Every key the runtime contract defines is sent only to a development runtime bound to one build: without the
-// setting the release projection is sent; `current` needs development and a build's own revision, not the
-// placeholder every development build shares; any other value, and any value in production, is not ready.
-func TestRuntimeInputsAreDeclaredOnlyForASameBuildDevelopmentRuntime(t *testing.T) {
-	t.Parallel()
-	placeholder := strings.Repeat("0", 40)
-	for _, c := range []struct {
-		name       string
-		values     map[string]string
-		production bool
-		want       runtimeplatform.InputProjection
-		refused    bool
-	}{
-		{"unset", map[string]string{"MILO_RUNTIME_REVISION": revision}, false, runtimeplatform.ReleaseInputs, false},
-		{"empty", map[string]string{"MILO_RUNTIME_CONTRACT": " ", "MILO_RUNTIME_REVISION": revision}, false, runtimeplatform.ReleaseInputs, false},
-		{"unset in production", map[string]string{"MILO_RUNTIME_REVISION": revision}, true, runtimeplatform.ReleaseInputs, false},
-		{"current of a build", map[string]string{"MILO_RUNTIME_CONTRACT": "current", "MILO_RUNTIME_REVISION": revision}, false, runtimeplatform.CurrentInputs, false},
-		{"current of the placeholder", map[string]string{"MILO_RUNTIME_CONTRACT": "current", "MILO_RUNTIME_REVISION": placeholder}, false, runtimeplatform.ReleaseInputs, true},
-		{"current of no revision", map[string]string{"MILO_RUNTIME_CONTRACT": "current"}, false, runtimeplatform.ReleaseInputs, true},
-		{"current of no build's revision", map[string]string{"MILO_RUNTIME_CONTRACT": "current", "MILO_RUNTIME_REVISION": strings.ToUpper(revision)}, false, runtimeplatform.ReleaseInputs, true},
-		{"another value", map[string]string{"MILO_RUNTIME_CONTRACT": "yes", "MILO_RUNTIME_REVISION": revision}, false, runtimeplatform.ReleaseInputs, true},
-		{"current in production", map[string]string{"MILO_RUNTIME_CONTRACT": "current", "MILO_RUNTIME_REVISION": revision}, true, runtimeplatform.ReleaseInputs, true},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			got, err := RuntimeInputs(environment(c.values), c.production)
-			if c.refused {
-				refused(t, c.name, err)
-			} else if err != nil {
-				t.Fatal(err)
-			}
-			if got != c.want {
-				t.Fatalf("inputs %+v, want %+v", got, c.want)
-			}
-		})
-	}
-}
-
-// The assembled component's runner is sent what the setting declares, and a component the setting refuses is not
-// assembled.
-func TestTheAssembledRunnerIsSentWhatTheSettingDeclares(t *testing.T) {
-	p, err := assembled(t, map[string]string{}, false, Options{Component: telemetry.API})
-	if err != nil || p.Dependencies.RuntimeInputs != runtimeplatform.ReleaseInputs {
-		t.Fatalf("inputs without the setting %+v: %v", p, err)
-	}
-	p, err = assembled(t, map[string]string{"MILO_RUNTIME_CONTRACT": "current", "MILO_RUNTIME_REVISION": revision}, false,
-		Options{Component: telemetry.Dispatcher, Worker: true})
-	if err != nil || p.Dependencies.RuntimeInputs != runtimeplatform.CurrentInputs {
-		t.Fatalf("inputs of a same-build runtime %+v: %v", p, err)
-	}
-	_, err = assembled(t, map[string]string{"MILO_RUNTIME_CONTRACT": "current"}, false, Options{Component: telemetry.API})
-	refused(t, "current of the placeholder revision", err)
-	_, err = assembled(t, map[string]string{"MILO_RUNTIME_CONTRACT": "current", "MILO_PUBLIC_URL": "https://milo.example"}, true,
-		Options{Component: telemetry.API})
-	refused(t, "current in production", err)
 }

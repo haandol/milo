@@ -138,11 +138,12 @@ func TestCitesTheRequestTitleAndBodyAsItsStatement(t *testing.T) {
 
 func TestKeepsTheRuntimeSettingBounds(t *testing.T) {
 	bounds := map[string][2]Bounds{
-		"turns":         {FactoryTurns, {20, 1, 50}},
-		"stall":         {FactoryStallMS, {300_000, 60_000, 1_800_000}},
-		"read timeout":  {FactoryReadTimeoutMS, {5_000, 1_000, 60_000}},
-		"hook timeout":  {FactoryHookTimeoutMS, {60_000, 1_000, 600_000}},
-		"check timeout": {CheckTimeoutMS, {900_000, 1_000, 3_600_000}},
+		"turns":           {FactoryTurns, {20, 1, 50}},
+		"stall":           {FactoryStallMS, {300_000, 60_000, 1_800_000}},
+		"read timeout":    {FactoryReadTimeoutMS, {5_000, 1_000, 60_000}},
+		"hook timeout":    {FactoryHookTimeoutMS, {60_000, 1_000, 600_000}},
+		"ui seed seconds": {UITestSeedSeconds, {60, 1, 300}},
+		"check timeout":   {CheckTimeoutMS, {900_000, 1_000, 3_600_000}},
 	}
 	for name, pair := range bounds {
 		if pair[0] != pair[1] {

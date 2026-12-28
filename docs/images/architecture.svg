@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1106 764" width="1106" height="764" role="img" aria-labelledby="title desc">
   <title id="title">Milo architecture</title>
-  <desc id="desc">Milo runs in your AWS account. The control plane polls Linear, runs each task in the Code Runtime, opens pull requests on GitHub and reports back to Linear. Your team confirms decisions in the web console.</desc>
+  <desc id="desc">Milo runs in your AWS account. The control plane polls Linear, runs each task in the Code Runtime, opens pull requests on GitHub and reports back to Linear. Your team confirms decisions through the management API.</desc>
   <!-- The icons are AWS Architecture Icons (https://aws.amazon.com/architecture/icons/), release 07312026. -->
   <style>
     text { font-family: Arial, Helvetica, sans-serif; fill: #232F3E; }
@@ -39,7 +39,7 @@
   <!-- Outside AWS -->
   <use href="#users" x="66" y="92" width="48" height="48"/>
   <text class="name" x="90" y="160">Your team</text>
-  <text class="sub" x="90" y="178">web console</text>
+  <text class="sub" x="90" y="178">your own screen</text>
   <use href="#ticket" x="66" y="282" width="48" height="48"/>
   <text class="name" x="90" y="350">Linear</text>
   <text class="sub" x="90" y="368">issue labeled milo</text>
@@ -47,10 +47,10 @@
   <text class="name" x="90" y="472">GitHub</text>
   <text class="sub" x="90" y="490">pull request, CI</text>
 
-  <!-- Console and API -->
+  <!-- Your screen and the API -->
   <use href="#cloudfront" x="350" y="84" width="64" height="64"/>
   <text class="name" x="382" y="168">Amazon CloudFront</text>
-  <text class="sub" x="382" y="186">console</text>
+  <text class="sub" x="382" y="186">your screen, API</text>
   <use href="#lambda" x="540" y="84" width="64" height="64"/>
   <text class="name" x="572" y="168">AWS Lambda</text>
   <text class="sub" x="572" y="186">API</text>

@@ -11,7 +11,7 @@ import (
 
 const dtTicketsOfRunningWork = "the tickets of running work at their project polling interval > "
 
-// dtFloorIntervalMS is the shortest polling interval (docs/adr/projects/profile/0001-profile.md). The TypeScript
+// dtFloorIntervalMS is the shortest polling interval. The TypeScript
 // cases poll their projects every 10 to 30 seconds; an interval stored under the earlier bounds is read as this
 // floor, and a scheduled pass runs no tick after its first, so such a project ticks once a scheduled pass.
 const dtFloorIntervalMS = 60_000

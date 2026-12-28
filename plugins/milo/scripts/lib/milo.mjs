@@ -98,20 +98,20 @@ function unconfirmedCapabilities(run, project) {
   for (const name of unconfirmed)
     run.remain(
       `capability_${name}`,
-      `Milo has not confirmed the connection's ${name} capability; see the project's connection in the console (01).`
+      `Milo has not confirmed the connection's ${name} capability; see the project's connection capabilities (GET /api/projects/{projectId}/state).`
     )
   return { unconfirmed, reasons: capabilities.reasons ?? [] }
 }
 
 /** Remaining work only people do, whatever the agent did. */
-function peoplesWork(run, consoleUrl) {
+function peoplesWork(run, address) {
   run.remain(
     'people_reviewers',
-    `Register the project's reviewers in the console (01) at ${consoleUrl}; the installation agent cannot.`
+    `Register the project's reviewers on your management screen at ${address}; the installation agent cannot. Milo ships no screen: have your agent build one from Milo's SPEC.md and contracts/http/openapi.yaml.`
   )
   run.remain(
     'people_decisions',
-    'Request decisions, code work, the ontology, automation policies and the review mode stay with people in the console.'
+    'Request decisions, code work, the ontology, automation policies and the review mode stay with people, on your management screen.'
   )
 }
 
@@ -152,12 +152,12 @@ const isAdmin = (state, userId) =>
   (state?.members ?? []).some((member) => member.userId === userId && member.role === 'admin')
 
 /** Make the operator an administrator once they have signed in; otherwise leave it as remaining work. */
-async function assignAdmin(run, api, projectId, email, consoleUrl) {
+async function assignAdmin(run, api, projectId, email, address) {
   const person = await signedInPerson(api, email)
   if (!person) {
     run.remain(
       'operator_sign_in',
-      `${email} has not signed in to Milo yet: sign in once at ${consoleUrl}, then rerun the setup skill so it makes you an administrator. Until a person administers the project, Milo's own background work for it waits.`
+      `${email} has not signed in to Milo yet: sign in once at ${address}/api/auth/login (the page after it stays empty until you have a management screen), then rerun the setup skill so it makes you an administrator. Until a person administers the project, Milo's own background work for it waits.`
     )
     return
   }
@@ -340,7 +340,7 @@ async function setup(run, ctx, api) {
       run.result.baselineRun = started?.id ?? null
     } else if (change.action === 'assign-admin') await assignAdmin(run, api, project.id, email, api.base)
   }
-  run.result.project = { id: project?.id ?? null, consoleUrl: api.base }
+  run.result.project = { id: project?.id ?? null, address: api.base }
   if (project) unconfirmedCapabilities(run, (await api.get(`/projects/${project.id}/state`)).project)
   run.remain('wait_baseline', 'Wait for the baseline with milo wait, then review its verification.')
   peoplesWork(run, api.base)
@@ -380,7 +380,7 @@ function verified(view) {
   if (['incomplete', 'stale'].includes(view.candidate.status))
     return {
       category: 'baseline_incomplete',
-      message: `the baseline candidate is ${view.candidate.status}; see its conflicts in the console (01) and run the setup skill again`,
+      message: `the baseline candidate is ${view.candidate.status}; see its conflicts in the project state and run the setup skill again`,
     }
   return null
 }
@@ -391,7 +391,7 @@ async function status(run, ctx, api, wait) {
   for (;;) {
     const { project, state } = await connected(run, ctx, api)
     const view = baselineView(state)
-    run.result.project = { id: project.id, name: state.project.name, consoleUrl: api.base }
+    run.result.project = { id: project.id, name: state.project.name, address: api.base }
     run.result.baseline = view
     run.result.capabilities = unconfirmedCapabilities(run, state.project)
     if (!view.run)
@@ -537,7 +537,7 @@ async function finish(run, ctx, api) {
     } else if (change.action === 'activate-profile') await activateMerged(run, api, project.id)
   }
   ;({ state } = await connected(run, ctx, api))
-  run.result.project = { id: project.id, profileId: state.project.profileId, consoleUrl: api.base }
+  run.result.project = { id: project.id, profileId: state.project.profileId, address: api.base }
   unconfirmedCapabilities(run, state.project)
 }
 
@@ -589,7 +589,7 @@ async function activateMerged(run, api, projectId) {
     )
       throw new SetupError(
         'definition_changed',
-        'MILO.md on the default branch is no longer the one the initialization PR merged; review it in the console'
+        'MILO.md on the default branch is no longer the one the initialization PR merged; review it on your management screen'
       )
     if (run.io.now() >= deadline) {
       run.remain(
@@ -613,7 +613,7 @@ export async function miloStep(run, ctx) {
     throw new SetupError('invalid_input', `milo takes one of ${OPERATIONS.join(', ')}`)
   const api = ctx.installation.exists && ctx.installation.agent ? agentClient(run, ctx.installation) : null
   if (!api && operation !== 'setup') agentClient(run, ctx.installation)
-  if (api) run.result.consoleUrl = api.base
+  if (api) run.result.address = api.base
   if (operation === 'setup') return await setup(run, ctx, api)
   if (operation === 'status') return await status(run, ctx, api, false)
   if (operation === 'wait') return await status(run, ctx, api, true)

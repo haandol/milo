@@ -25,7 +25,7 @@ import (
 	"github.com/haandol/milo/server/internal/store/table"
 )
 
-// localEndpoint is the test DynamoDB pnpm local:up starts, which keeps its tables in memory.
+// localEndpoint is the test DynamoDB bun run local:up starts, which keeps its tables in memory.
 const localEndpoint = "http://127.0.0.1:8007"
 
 // Document is an entity document, or one of its revisions, as the table holds it.
@@ -84,7 +84,7 @@ var local struct {
 	err    error
 }
 
-// Endpoint is the loopback test DynamoDB: MILO_TEST_DYNAMODB_ENDPOINT, or the one pnpm local:up starts.
+// Endpoint is the loopback test DynamoDB: MILO_TEST_DYNAMODB_ENDPOINT, or the one bun run local:up starts.
 func Endpoint(t testing.TB) string {
 	value := os.Getenv("MILO_TEST_DYNAMODB_ENDPOINT")
 	if value == "" {
@@ -121,7 +121,7 @@ func Named(t testing.TB) *Table {
 	})
 	if local.err != nil {
 		if os.Getenv("MILO_TEST_DYNAMODB_ENDPOINT") == "" {
-			t.Skip("the local DynamoDB is not running (pnpm local:up)")
+			t.Skip("the local DynamoDB is not running (bun run local:up)")
 		}
 		t.Fatal(local.err)
 	}

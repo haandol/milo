@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { compileFunction } from 'node:vm'
 import { test } from 'vitest'
 import { rewriteTemplate } from '../connections.mjs'
-import { CHECKS, refusals } from './checks.mjs'
+import { CHECKS, brokenConnections, refusals, requireConnections } from './checks.mjs'
 import { emulatorEnvironment } from './emulator.mjs'
 import { FUNCTION_URL, forwarding } from './functions.mjs'
 import { ADJUSTMENTS, adjust } from './template.mjs'
@@ -89,6 +89,27 @@ test('a refused call is reported once, and other log lines are not', () => {
   })
   assert.deepEqual(refusals([refused, 'starting', refused, ''].join('\n')), ['StartExecution (states)'])
   assert.deepEqual(refusals('starting\n'), [])
+})
+
+test('a broken connection fails the command and is named', async () => {
+  const reported = []
+  const broken = await brokenConnections(
+    [
+      { connection: 'schedule to dispatcher', run: async () => {} },
+      {
+        connection: 'alarm to topic',
+        run: async () => {
+          throw Object.assign(new Error('no message'), { errors: ' AccessDenied ' })
+        },
+      },
+    ],
+    {},
+    (connection, failure) => reported.push([connection, Boolean(failure)])
+  )
+  assert.deepEqual(broken, [{ connection: 'alarm to topic', failure: 'no message\nAccessDenied' }])
+  assert.deepEqual(Object.fromEntries(reported), { 'schedule to dispatcher': false, 'alarm to topic': true })
+  assert.throws(() => requireConnections(broken), /alarm to topic/)
+  requireConnections([])
 })
 
 test('every check names a connection of its own', () => {

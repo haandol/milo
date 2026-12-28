@@ -461,7 +461,7 @@ func (i *Identity) Complete(ctx context.Context, code, state, cookieState string
 	if iss != i.issuer || aud != i.clientID || !sameOpaque(claims.nonce, nonce) || !safeInteger(claims.exp*1000) {
 		return Session{}, domain.NewError(domain.Unauthenticated)
 	}
-	// The installation agent may sign in on the managed login page, but that never becomes a console session.
+	// The installation agent may sign in on the managed login page, but that never becomes a person's session.
 	if i.agent != nil && claims.sub == i.agent.Subject {
 		return Session{}, domain.NewError(domain.Unauthenticated)
 	}

@@ -125,7 +125,7 @@ func (a ImprovementActions) Object() *jsjson.Object {
 	return jsjson.Obj("end", a.End, "recompare", a.Recompare, "leaveOut", stringList(a.LeaveOut))
 }
 
-// Actions are what the actor may do with the batch now, for the console to offer exactly those controls: End
+// Actions are what the actor may do with the batch now, for a management screen to offer exactly those controls: End
 // when End would accept it, Recompare when a merged batch's default branch holds a MILO.md other than the
 // compared one, so Recompare without points would start a comparison, and LeaveOut the points a redo of its
 // open pull request may leave out (empty when no redo is possible). A member who is not an administrator may do
@@ -694,7 +694,7 @@ func (m *Improvements) batchRun(ctx context.Context, input batchInput) (*jsjson.
 		Set("logicalKey", "improvement:"+project.ID).Set("actorId", input.actor.ID).Set("originalActorId", input.actor.ID).
 		Set("resumedBy", []any{}).Set("status", "queued").Set("stage", "queued").Set("reason", nil).
 		Set("sourceSha", source.BranchSHA).Set("baselineId", orNil(project.BaselineID)).Set("ontologyId", ontologyID).
-		Set("profile", factoryLoopProfile(product, settings)).Set("decisionIds", []any{}).Set("decisionRevisions", []any{}).
+		Set("profile", factoryloopdomain.FactoryLoopProfile(product, settings)).Set("decisionIds", []any{}).Set("decisionRevisions", []any{}).
 		Set("basis", basis).Set("budget", jsjson.Obj("id", input.budgetID, "limits", limits)).
 		Set("requestSnapshot", jsjson.Obj("id", input.id, "title", title, "body", body,
 			"source", jsjson.Obj("provider", "direct", "objectId", input.reviewID, "revision", "1", "url", nil))).
@@ -702,71 +702,6 @@ func (m *Improvements) batchRun(ctx context.Context, input batchInput) (*jsjson.
 		Set("phase", "planning").Set("activeMs", 0.0).Set("rounds", 0.0).Set("activeSince", nil).Set("cancelRequested", false).
 		Set("predecessorId", orNil(input.predecessor)).Set("changes", []any{}).Set("checks", []any{}).Set("attempts", []any{}).
 		Set("model", nil).Set("toolVersion", nil).Set("usage", nil).Set("resultId", nil), nil
-}
-
-// factoryLoopProfile is the profile a run of the factory loop works under, in the TypeScript key order: the
-// product's active profile (as stored), whose registered checks every improvement build still runs, with the
-// factory loop settings' allowance, added checks, turn and retry limits, workspace hooks and language tools over
-// the product's, and work template (see factoryloopdomain.FactoryLoopProfile). settings is the active definition
-// as stored, or the default settings.
-func factoryLoopProfile(product, settings *jsjson.Object) *jsjson.Object {
-	own := objects(member(product, "checks"))
-	var added []any
-	for _, check := range objects(member(settings, "checks")) {
-		if !slices.ContainsFunc(own, func(item *jsjson.Object) bool { return member(item, "name") == member(check, "name") }) {
-			added = append(added, check)
-		}
-	}
-	profile := product.Clone()
-	// The added checks are required wherever the product workflow's change work requires its own.
-	if workflow := memberObject(product, "workflow"); workflow != nil {
-		steps := []any{}
-		for _, step := range objects(member(workflow, "steps")) {
-			if member(step, "stage") == "change" && slices.Contains(stringsOf(member(step, "outputs")), "change_candidate") {
-				required := slices.Clone(elements(step, "requiredChecks"))
-				for _, check := range added {
-					required = append(required, clone(check))
-				}
-				step = step.Clone().Set("requiredChecks", required)
-			}
-			steps = append(steps, step)
-		}
-		profile.Set("workflow", workflow.Clone().Set("steps", steps))
-	}
-	instructions := member(settings, "instructions")
-	if !jsjson.Truthy(instructions) {
-		instructions = factoryloopdomain.DefaultFactoryLoopInstructions
-	}
-	checks := append(slices.Clone(elements(product, "checks")), added...)
-	factory := jsjson.NewObject()
-	productFactory := memberObject(product, "factory")
-	if productFactory != nil {
-		factory = productFactory.Clone()
-	}
-	factory.Set("agent", member(settings, "agent"))
-	productHooks := member(productFactory, "hooks")
-	settingsHooks := member(settings, "hooks")
-	var hooks any = jsjson.Undefined{}
-	if jsjson.Truthy(settingsHooks) || jsjson.Truthy(productHooks) {
-		merged := jsjson.NewObject()
-		for _, source := range []any{productHooks, settingsHooks} {
-			if object, ok := source.(*jsjson.Object); ok && object != nil {
-				for _, key := range object.Keys() {
-					value, _ := object.Get(key)
-					merged.Set(key, value)
-				}
-			}
-		}
-		hooks = merged
-	}
-	factory.Set("hooks", hooks)
-	tools := member(settings, "tools")
-	if isUndefined(tools) || tools == nil {
-		tools = member(productFactory, "tools")
-	}
-	factory.Set("tools", tools)
-	return profile.Set("limits", member(settings, "limits")).Set("checks", checks).Set("harnessInstructions", instructions).
-		Set("instructionsTemplate", true).Set("factory", factory)
 }
 
 // improvementAnalysis is the fixed analysis an improvement request works from, in the TypeScript key order

@@ -1,8 +1,8 @@
 name: milo-local
-# The full local stack (`pnpm local:app`, profile `app`) runs every Milo component after the tracker in
-# containers: the services below without a profile, which `pnpm local:up` and the tests use, and the control
+# The full local stack (`bun run local:app`, profile `app`) runs every Milo component after the tracker in
+# containers: the services below without a profile, which `bun run local:up` and the tests use, and the control
 # services of the profile, all on the local control image (server/Control.Dockerfile's `local` stage) that `api`
-# builds. Run it through `pnpm local --app`, which builds the executables and the console first and binds the
+# builds. Run it through `bun run local --app`, which builds the executables first and binds the
 # control services to the runtime of the same build (MILO_LOCAL_REVISION); `docker compose --profile app` alone
 # gives them the placeholder revision, which they refuse to start with.
 x-milo-control: &milo-control
@@ -38,13 +38,11 @@ x-milo-settings: &milo-settings
   MILO_OUTPUT_TOKEN_PRICE:
   MILO_RUNTIME_HOUR_PRICE:
   MILO_CANARY_PROJECT:
-# The Code Runtime of this same build: the runtime refuses every control of another revision, so the control
-# services may send it every input key its contract defines, the UI test lane included (MILO_RUNTIME_CONTRACT).
+# The Code Runtime of this same build: the runtime refuses every control of another revision.
 x-milo-runtime-client: &milo-runtime-client
   MILO_RUNTIME_CONTROL_TOKEN_FILE: /run/secrets/runtime-token
   MILO_RUNTIME_URL: http://runtime:8080
   MILO_RUNTIME_REVISION: ${MILO_LOCAL_REVISION:-0000000000000000000000000000000000000000}
-  MILO_RUNTIME_CONTRACT: current
 # Each private file alone, read-only; a missing one fails the start instead of becoming a directory.
 x-data-key: &data-key
   type: bind
@@ -119,15 +117,16 @@ services:
   runtime:
     image: milo-agentcore:local
     user: '${MILO_LOCAL_UID:-1000}:${MILO_LOCAL_GID:-1000}'
-    # The release image with the development assembly and the native gate (`pnpm test:runtime`), from the
-    # executables `pnpm local` builds into .milo/executables with the release's Go settings and flags.
+    # The release image with the development assembly, the native gate (`bun run test:runtime`) and the delivery
+    # flows (`bun run test:flow`), from the
+    # executables `bun run local` builds into .milo/executables with the release's Go settings and flags.
     build:
       context: .
       dockerfile: packages/runner/AgentCore.Dockerfile
       target: development
       additional_contexts:
-        # `pnpm local` names the checkout of the tools tools.lock.json pins.
-        milo-tools: ${MILO_TOOLS_CONTEXT:-./.milo/tools/run-pnpm-local}
+        # `bun run local` names the checkout of the tools tools.lock.json pins.
+        milo-tools: ${MILO_TOOLS_CONTEXT:-./.milo/tools/run-bun-local}
         milo-executables: ./.milo/executables
       args:
         # The placeholder, except in the full stack, whose control services expect this build's revision.
@@ -139,7 +138,7 @@ services:
       MILO_MODEL_SECRET_FILE: /run/secrets/model-secret
       MILO_MODEL: ${MILO_MODEL:-}
       # `bedrock-runtime` calls Bedrock as in production with the short-lived credentials and region
-      # `pnpm local up` writes for the supervisor; empty uses the key in model-secret.json.
+      # `bun run local up` writes for the supervisor; empty uses the key in model-secret.json.
       MILO_MODEL_PROVIDER: ${MILO_MODEL_PROVIDER:-}
       MILO_JOB_S3_ORIGIN: http://objects:9000
       MILO_ARTIFACT_BUCKET: milo-local
@@ -183,7 +182,6 @@ services:
       target: local
       additional_contexts:
         milo-executables: ./.milo/executables
-        milo-web: ./packages/web/dist
     # The API runs in the network namespace `console` owns and listens on its loopback, which only the console's
     # proxy reaches. The stateless console owns the namespace because a container that joins another one keeps
     # the namespace it joined when that one's owner is restarted: the API, which exits on any startup failure,
@@ -208,7 +206,8 @@ services:
     restart: unless-stopped
   console:
     <<: *milo-control
-    # Serves the built console and sends the API's paths to the API on the shared loopback. Its listener is on
+    # Serves the user's own screen, the files of .milo/web (none until there is one), and sends the API's paths to
+    # the API on the shared loopback. Its listener is on
     # both networks, so the runtime's supervisor reaches the whole API surface at console:4311 too; the API's own
     # authentication guards it, and the runtime's egress filter keeps repository commands off private addresses.
     command:
@@ -221,11 +220,12 @@ services:
       - --api
       - http://127.0.0.1:4310
     ports: ['127.0.0.1:${MILO_CONSOLE_PORT:-4311}:4311']
+    volumes: ['./.milo/web:/opt/milo/web:ro']
     # The API's networks: the store's and the runtime's.
     networks: [control, execution]
-    # Healthy when it serves the console itself; `api` has its own healthcheck, and it starts after this one.
+    # Healthy when it answers, with or without a screen; `api` has its own healthcheck, and it starts after this one.
     healthcheck:
-      test: ['CMD', 'curl', '-fsS', '-m', '2', '-o', '/dev/null', 'http://127.0.0.1:4311/']
+      test: ['CMD', 'curl', '-sS', '-m', '2', '-o', '/dev/null', 'http://127.0.0.1:4311/']
       interval: 5s
       timeout: 3s
       retries: 10

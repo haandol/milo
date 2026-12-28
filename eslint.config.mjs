@@ -1,11 +1,9 @@
 import js from '@eslint/js'
 import tsParser from '@typescript-eslint/parser'
 import ts from '@typescript-eslint/eslint-plugin'
-import vue from 'eslint-plugin-vue'
-import vueParser from 'vue-eslint-parser'
 import prettier from 'eslint-config-prettier'
 
-// The globals of the Node.js runtime, beyond the language's own.
+// The globals of Bun's Node.js interface, beyond the language's own.
 const NODE_GLOBALS = Object.fromEntries(
   [
     'AbortController',
@@ -35,18 +33,6 @@ const NODE_GLOBALS = Object.fromEntries(
   ].map((name) => [name, 'readonly'])
 )
 
-const AS_TEXT = 'Render untrusted content as text: bind it with {{ }} or textContent, never as markup.'
-// The properties that turn a string into markup.
-const MARKUP = [
-  ...['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'createContextualFragment'].map((property) => ({
-    property,
-    message: AS_TEXT,
-  })),
-  ...['write', 'writeln'].map((property) => ({ object: 'document', property, message: AS_TEXT })),
-]
-const REQUESTS =
-  'Components do not call the API: emit the intent, and let the console client (console.ts) or a composable make the request.'
-
 const NODE_SCRIPT_RULES = {
   ...js.configs.recommended.rules,
   'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
@@ -54,15 +40,7 @@ const NODE_SCRIPT_RULES = {
 
 export default [
   {
-    // The plugin's bundled definition parser is generated, and kept as it was built.
-    ignores: [
-      '**/dist/**',
-      '**/node_modules/**',
-      '**/.local/**',
-      '**/cdk.out/**',
-      '**/cdk.out.ci/**',
-      'plugins/milo/scripts/definitions/parser.mjs',
-    ],
+    ignores: ['**/dist/**', '**/node_modules/**', '**/.local/**', '**/cdk.out/**', '**/cdk.out.ci/**'],
   },
   {
     files: ['**/*.ts'],
@@ -77,7 +55,7 @@ export default [
     },
   },
   {
-    // The build, cloud and verification scripts and the runner's assets run on Node.js.
+    // The build, cloud and verification scripts and the runner's assets use Node.js's interface.
     files: ['**/*.mjs', '**/*.cjs'],
     ignores: ['plugins/**'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: NODE_GLOBALS },
@@ -92,50 +70,19 @@ export default [
     },
   },
   {
-    // The setup plugin's helper runs on the operator's Node.js with its standard library only.
+    // The setup plugin's helper runs on the operator's Bun with its standard library only.
     files: ['plugins/**/*.mjs'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
       globals: Object.fromEntries(
-        ['process', 'console', 'Buffer', 'URL', 'fetch', 'setTimeout', 'clearTimeout', 'Response'].map(
-          (name) => [name, 'readonly']
-        )
+        [
+          ...['process', 'console', 'Buffer', 'URL', 'fetch', 'setTimeout', 'clearTimeout', 'Response'],
+          'WebAssembly',
+        ].map((name) => [name, 'readonly'])
       ),
     },
     rules: NODE_SCRIPT_RULES,
-  },
-  ...vue.configs['flat/recommended'],
-  {
-    files: ['**/*.vue'],
-    languageOptions: { parser: vueParser, parserOptions: { parser: tsParser } },
-    rules: { 'vue/multi-word-component-names': 'off' },
-  },
-  {
-    // The console renders untrusted content (tickets, repository files, model output) as text, never as markup.
-    files: ['packages/web/src/**/*.ts', 'packages/web/src/**/*.vue'],
-    rules: { 'vue/no-v-html': 'error', 'no-restricted-properties': ['error', ...MARKUP] },
-  },
-  {
-    // Components render state and emit intent; the console client (console.ts) and composables own HTTP access.
-    files: ['packages/web/src/**/*.vue'],
-    rules: {
-      'no-restricted-globals': [
-        'error',
-        ...['fetch', 'XMLHttpRequest', 'EventSource', 'WebSocket'].map((name) => ({
-          name,
-          message: REQUESTS,
-        })),
-      ],
-      // A later block replaces a rule's options, so the components' list repeats the markup one.
-      'no-restricted-properties': [
-        'error',
-        ...MARKUP,
-        ...['window', 'globalThis', 'navigator'].flatMap((object) =>
-          ['fetch', 'sendBeacon'].map((property) => ({ object, property, message: REQUESTS }))
-        ),
-      ],
-    },
   },
   prettier,
 ]

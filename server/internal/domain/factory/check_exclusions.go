@@ -8,7 +8,7 @@ import cstore "github.com/haandol/milo/server/internal/contract/store"
 var CheckExclusions = []cstore.FactoryCheckVerificationReason{cstore.ToolMissing, cstore.Network,
 	cstore.FactoryCheckVerificationReasonFailed, cstore.FactoryCheckVerificationReasonTimedOut}
 
-// CheckExclusionLabels are how each exclusion reads in the candidate definition and on the console.
+// CheckExclusionLabels are how each exclusion reads in the candidate definition and on a management screen.
 var CheckExclusionLabels = map[cstore.FactoryCheckVerificationReason]string{
 	cstore.ToolMissing: "도구 없음",
 	cstore.Network:     "네트워크·외부 서비스 필요",

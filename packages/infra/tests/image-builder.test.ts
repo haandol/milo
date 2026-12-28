@@ -28,7 +28,7 @@ describe('the release image builder', () => {
 
   it('builds the Go executables once and runs the verified local build of each requested image from them', () => {
     const goBuild = build.indexOf(
-      'node context/scripts/cloud/build-go.mjs --context context --revision "$MILO_REVISION" --components "$MILO_COMPONENTS $MILO_ZIPS" --out executables'
+      'bun context/scripts/cloud/build-go.mjs --context context --revision "$MILO_REVISION" --components "$MILO_COMPONENTS $MILO_ZIPS" --out executables'
     )
     expect(goBuild).toBeGreaterThan(build.indexOf('test -n "$MILO_COMPONENTS$MILO_ZIPS"'))
     // One Go build in the whole build, before any image or zip.
@@ -78,7 +78,7 @@ describe('the release image builder', () => {
   it('runs pinned toolchains and keeps them and the Go caches in its own bucket, keyed by go.sum', () => {
     const install = (phases.install.commands as string[]).join('\n')
     for (const { url, sha256, bin } of Object.values(TOOLCHAINS)) {
-      expect(url).toMatch(/^https:\/\/(?:nodejs\.org|go\.dev)\//)
+      expect(url).toMatch(/^https:\/\/(?:registry\.npmjs\.org|go\.dev)\//)
       expect(install).toContain(`${url.slice(url.lastIndexOf('/') + 1)} ${sha256} ${url} || exit 1`)
       expect(build).toContain(bin)
     }
@@ -109,7 +109,7 @@ describe('the release image builder', () => {
     expect(build).toContain('for component in $MILO_ZIPS; do lambda_zip "$component" || exit 1; done')
     // The same script a local build runs, from the verified context and executables.
     expect(build).toContain(
-      'node context/scripts/cloud/build-zip.mjs --context context --executables executables --component "$1" --revision "$MILO_REVISION"'
+      'bun context/scripts/cloud/build-zip.mjs --context context --executables executables --component "$1" --revision "$MILO_REVISION"'
     )
     expect(build).toContain('key="lambda/$1/$MILO_REVISION.zip"')
     // S3 checks the zip's SHA-256 as it stores it, refuses to replace an existing zip, and a rebuild must match.

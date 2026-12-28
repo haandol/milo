@@ -81,7 +81,7 @@ export function agentClient(run, installation) {
       'the installation has no installation agent; install with --agent enabled'
     )
   if (!/^https:\/\//.test(base))
-    throw new SetupError('installation_missing', 'the installation has no https console address')
+    throw new SetupError('installation_missing', 'the installation has no https address')
   const region = installation.region
   /** @type {{ token: string, until: number } | null} */
   let session = null

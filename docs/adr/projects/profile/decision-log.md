@@ -34,6 +34,13 @@ optional for understanding the current decision.
     not start with NNNN-).
   - Replace the example entry below with real content when recording the first major transition. -->
 
+## 2026-12-28 — An improvement build keeps the product's hook time limit
+
+- **Current ADR**: [profile](./0001-profile.md)
+- **Change type**: requirement rule change
+- **What**: The hook time limit of an improvement build, unrecorded → the product Milo loop's active value unless the factory Milo loop definition states one other than the default.
+- **Why**: The definitions Milo writes state every default, so a stated default cannot be told from a choice, and it must not shorten the time the product's own hooks need.
+
 ## 2026-12-16 — UI test configuration keys
 
 - **Current ADR**: [profile](./0001-profile.md)

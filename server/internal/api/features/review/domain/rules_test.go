@@ -146,7 +146,7 @@ func TestRubricContentAsTypeScript(t *testing.T) {
 }
 
 // tests/review-rubric-validation.test.ts, tests/review-rubric-under-tier.test.ts and tests/automation.test.ts:
-// the reasons a revision cannot be activated, exactly as the console shows them.
+// the reasons a revision cannot be activated, exactly as a management screen shows them.
 func TestActivationProblemsAsTypeScript(t *testing.T) {
 	for _, item := range ruleCases(t).Activation {
 		t.Run(item.Name, func(t *testing.T) {

@@ -250,6 +250,42 @@ func TestARefusedRemovalWaitsWithoutCounting(t *testing.T) {
 	}
 }
 
+// A reopened pull request works on in the same request: once that work ended too, its cache is removed again,
+// whatever became of the earlier removal, and only once.
+func TestRemovesAgainTheCacheOfWorkThatWentOnAfterTheRemoval(t *testing.T) {
+	for _, earlier := range []struct {
+		name      string
+		discarded any
+		attempts  int
+	}{{"removed", true, 1}, {"given up", nil, 3}} {
+		t.Run(earlier.name, func(t *testing.T) {
+			marked := func(kind string, record *jsjson.Object) {
+				if kind == "requests" {
+					record.Set("workspaceDiscard", jsjson.Obj("attempts", earlier.attempts, "at", now-2_000, "discarded", earlier.discarded, "hook", nil))
+				}
+			}
+			worked := func(at int) func(kind string, record *jsjson.Object) {
+				return changeRun(func(run *jsjson.Object) { run.Set("updatedAt", at) })
+			}
+			before := newWorld(t, edits(pullState("merged"), marked, worked(now-3_000)))
+			discard(t, before)
+			if len(before.runner.calls) != 0 {
+				t.Fatalf("removed without later work: %d calls", len(before.runner.calls))
+			}
+			w := newWorld(t, edits(pullState("merged"), marked, worked(now-1_000)))
+			for range 2 {
+				discard(t, w)
+			}
+			if len(w.runner.calls) != 1 {
+				t.Fatalf("%d calls", len(w.runner.calls))
+			}
+			if got := w.marker(t); got != `{"attempts":1,"at":1900000000000,"discarded":true,"hook":null}` {
+				t.Fatalf("marker %s", got)
+			}
+		})
+	}
+}
+
 // Work of the request that may still run keeps its cache.
 func TestKeepsTheCacheWhileWorkMayStillRun(t *testing.T) {
 	for _, status := range []string{"queued", "running", "awaiting_user", "awaiting_external", "unknown"} {

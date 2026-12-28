@@ -1,9 +1,11 @@
-// The Go server's gate: the generated contract files match the schemas that define them, the Go code is
+// The Go server's gate: the generated contract files match the schemas that define them, the plugin's definition
+// checker is the one this Go code builds, the Go code is
 // formatted as gofmt formats it, go vet passes, no module or standard-library vulnerability the code reaches is
 // known (govulncheck), and go test passes against the local DynamoDB and object store.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { connect } from 'node:net'
+import { basename, delimiter } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseEnv } from 'node:util'
 
@@ -41,7 +43,7 @@ try {
 }
 const setting = (name) => process.env[name] ?? local[name]
 if (setting('MILO_ENVIRONMENT') === 'production') fail('The server gate requires local test services.')
-// The store and artifact tests run against the services pnpm local:up starts, or the loopback ones these
+// The store and artifact tests run against the services bun run local:up starts, or the loopback ones these
 // variables name. With the variables set, a test that cannot reach its service fails instead of skipping.
 const services = {
   MILO_TEST_DYNAMODB_ENDPOINT: process.env.MILO_TEST_DYNAMODB_ENDPOINT ?? 'http://127.0.0.1:8007',
@@ -53,10 +55,11 @@ for (const [name, value] of Object.entries(services)) {
     fail(`${name} must name a loopback test service.`)
   // go test caches a passing package, so the gate checks the services itself: a cached pass is no evidence
   // that they run now.
-  if (!(await reachable(value))) fail(`${name} (${value}) is not reachable; start it with pnpm local:up.`)
+  if (!(await reachable(value))) fail(`${name} (${value}) is not reachable; start it with bun run local:up.`)
 }
 
-run('pnpm', ['contracts', '--check'], root)
+run('bun', ['run', 'contracts', '--check'], root)
+run('bun', ['run', 'plugin:checker', '--check'], root)
 const unformatted = execFileSync('gofmt', ['-l', '.'], { cwd: server, encoding: 'utf8' }).trim()
 if (unformatted) fail(`Go files gofmt would change:\n${unformatted}`)
 run('go', ['vet', './...'], server)
@@ -85,6 +88,12 @@ try {
   )
 }
 
+// The Code Runtime's tests run hooks and checks with the machine's Node.js, as its image does. Bun puts itself on
+// PATH under that name for the scripts it runs (bunfig.toml), which these tests must not take for it.
+const path = process.env.PATH.split(delimiter)
+  .filter((directory) => !/^bun-node/.test(basename(directory)))
+  .join(delimiter)
+
 // The control plane's package alone runs for several minutes, past go test's default ten-minute limit on a slower
 // machine; a hung test still ends the run.
-run('go', ['test', '-timeout', '30m', './...'], server, { ...process.env, ...services })
+run('go', ['test', '-timeout', '30m', './...'], server, { ...process.env, PATH: path, ...services })

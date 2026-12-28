@@ -182,6 +182,26 @@ func TestUsedUpAllowanceAtAdmissionLeavesTheFailureToPeople(t *testing.T) {
 	}
 }
 
+// The tokens the request's work recorded count for its CI repairs too: at the request's token limit no repair round
+// opens although its rounds and active time are left; while tokens are left one does.
+func TestARequestAtItsTokenLimitOpensNoRepairRound(t *testing.T) {
+	item := recordedCase(t, "traces a CI repair round in the repair run's trace", "consider")
+	changeID := text(item, "args", "pull", "runId")
+	for used, rounds := range map[float64]int{domain.DefaultTokenLimit: 0, 1_000: 1} {
+		w := newEditedWorld(t, item, func(kind string, record *jsjson.Object) {
+			if kind == "runs" && text(record, "id") == changeID {
+				record.Set("usage", jsjson.Obj("inputTokens", used-1, "outputTokens", 1.0, "totalTokens", used))
+			}
+		})
+		if err := w.consider(item); err != nil {
+			t.Fatal(err)
+		}
+		if opened := w.runsOf(cstore.PullRepair); len(opened) != rounds {
+			t.Errorf("%d repair rounds after %v tokens, want %d", len(opened), used, rounds)
+		}
+	}
+}
+
 // The single CI re-run is recorded before it is sent: after a restart that lost everything past that write,
 // the next pass sends no second re-run, and since the head still shows the replaced execution the unclear
 // re-run counts as none and the head gets its repair round.

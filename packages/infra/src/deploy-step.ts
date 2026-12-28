@@ -1,53 +1,56 @@
-import { mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import * as cdk from 'aws-cdk-lib'
 import * as lambda from 'aws-cdk-lib/aws-lambda'
 import * as logs from 'aws-cdk-lib/aws-logs'
-import { buildSync } from 'esbuild'
+import type * as s3 from 'aws-cdk-lib/aws-s3'
+import type { Construct } from 'constructs'
+
+/** A Lambda zip the installation builder made: where it is and the digest it must have. */
+export type LambdaZip = { bucket: s3.IBucket; key: string; codeSha256: string }
 
 /**
- * A deploy-time step: a CloudFormation custom resource whose handler is `assets/<name>/index.cjs`, bundled
- * with the SDK clients it uses so it never depends on the Lambda runtime's own SDK version.
+ * A deploy-time step: a CloudFormation custom resource that runs one step of the Go deploy-step executable
+ * (`server/internal/deploystep`) in a function of its own, which holds only that step's permissions. The resource
+ * names the function and not a version, because CloudFormation refuses to change the function of an existing
+ * resource; it runs only after Lambda published a version with exactly the digest of the builder's zip.
  */
 export function deployStep(
   stack: cdk.Stack,
   id: string,
-  options: { asset: string; description: string; timeout: cdk.Duration; properties: Record<string, unknown> }
+  options: {
+    step: 'runtime-logs' | 'operator-bootstrap' | 'installation-agent' | 'shared-observability'
+    zip: LambdaZip
+    description: string
+    timeout: cdk.Duration
+    properties: Record<string, unknown>
+  }
 ) {
-  const directory = mkdtempSync(join(tmpdir(), `milo-${options.asset}-`))
-  buildSync({
-    entryPoints: [fileURLToPath(new URL(`../assets/${options.asset}/index.cjs`, import.meta.url))],
-    outfile: join(directory, 'index.js'),
-    bundle: true,
-    minify: true,
-    platform: 'node',
-    target: 'node26',
-    format: 'cjs',
-    legalComments: 'none',
-  })
   const group = new logs.LogGroup(stack, `${id}Logs`, {
     retention: logs.RetentionDays.ONE_MONTH,
     removalPolicy: cdk.RemovalPolicy.DESTROY,
   })
   const handler = new lambda.Function(stack, `${id}Function`, {
-    // aws-cdk-lib names no Node.js 26 runtime yet; Lambda supports nodejs26.x.
-    runtime: new lambda.Runtime('nodejs26.x', lambda.RuntimeFamily.NODEJS, { supportsInlineCode: true }),
+    runtime: lambda.Runtime.PROVIDED_AL2023,
     architecture: lambda.Architecture.ARM_64,
-    handler: 'index.handler',
-    code: lambda.Code.fromAsset(directory),
+    handler: 'bootstrap',
+    code: lambda.Code.fromBucket(options.zip.bucket, options.zip.key),
+    environment: { MILO_DEPLOY_STEP: options.step },
     timeout: options.timeout,
-    memorySize: 256,
+    memorySize: 128,
     description: options.description,
     // A group of its own, kept as long as the installation's component logs and deleted with the stack; the
     // group Lambda would create by itself would never expire.
     logGroup: group,
+  })
+  const version = new lambda.CfnVersion(stack, `${id}Version`, {
+    functionName: handler.functionName,
+    codeSha256: options.zip.codeSha256,
   })
   const resource = new cdk.CustomResource(stack, id, {
     serviceToken: handler.functionArn,
     resourceType: `Custom::Milo${id}`,
     properties: options.properties,
   })
-  return { handler, resource, logs: group }
+  resource.node.addDependency(version)
+  const parts: Construct[] = [group, handler, handler.role!, version, resource]
+  return { handler, resource, parts }
 }

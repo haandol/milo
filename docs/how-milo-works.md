@@ -6,12 +6,13 @@ This document is the overall picture a developer new to Milo needs in order to b
 
 Milo is a software factory harness that you install in an AWS account. It implements the model of [OpenAI Symphony](https://github.com/openai/symphony) (an orchestration loop that picks tickets from a tracker, runs a coding agent in an isolated workspace and hands the result to a person) on AWS managed services.
 
-- An operator installs Milo in the account with a single `pnpm cloud:deploy`.
-- An administrator connects a repository (AWS CodeCommit or GitHub) and a tracker (Linear, Jira Cloud, GitHub Issues, CloudWatch Alarm) in the console.
+- An operator installs Milo in the account with a single `bun run cloud:deploy`.
+- An administrator connects a repository (AWS CodeCommit or GitHub) and a tracker (Linear, Jira Cloud, GitHub Issues, CloudWatch Alarm) on your management screen.
 - A ticket with the required label becomes a request, and the request becomes a PR through isolated runs.
+- People connect, decide and configure through a management screen they had built from [SPEC.md](../SPEC.md) and the [OpenAPI document](../contracts/http/openapi.yaml). Milo ships the API and no screen; until you have one, whatever needs a person's judgment waits.
 - People review and merge the PR. Milo merges in their place only when an administrator has configured it so and both the human approvals for the review tier and the required CI are in place.
 
-Milo is not tied to a particular account, Region or repository. Installation-specific values come only from deployment options and console connections. A shared resource that exists once per account or Region is created only when it is missing, and used without changes when it exists ([platform/runtime ADR](adr/platform/runtime/0001-managed-platform.md)).
+Milo is not tied to a particular account, Region or repository. Installation-specific values come only from deployment options and connections. A shared resource that exists once per account or Region is created only when it is missing, and used without changes when it exists ([platform/runtime ADR](adr/platform/runtime/0001-managed-platform.md)).
 
 ```mermaid
 flowchart TD
@@ -60,7 +61,7 @@ Login uses Cognito in production and the token in `.milo/admin-token` locally. C
 | Business model (ontology) | Business boundaries, rules and processes. The ontology is on by default, and while it is on, a ticket review waits for an adopted model                                 |
 | Factory definition        | The repository's `MILO.md` (product loop) and `.milo/factory/MILO.md` (factory loop)                                                                                    |
 | Profile                   | The execution conditions an administrator activated (checks, limits, hooks, guidance). Keys of the definition that need adoption apply only through a profile candidate |
-| Request                   | One piece of work created from a ticket or console input                                                                                                                |
+| Request                   | One piece of work created from a ticket or entered directly                                                                                                             |
 | Run and round             | The unit of work that processes a request, and one fix attempt within it. By default 20 rounds and 240 minutes of cumulative active time per request                    |
 | Turn                      | One turn of the Codex conversation within a round. By default 20 turns per round                                                                                        |
 | tick                      | One orchestration cycle of a project at its polling interval (default 60 seconds)                                                                                       |
@@ -73,7 +74,7 @@ Login uses Cognito in production and the token in `.milo/admin-token` locally. C
 
 ### 1. Installation: three stacks
 
-`pnpm cloud:deploy` builds an installation from one clean commit, and the same command updates it. There is no resident process; all orchestration runs on events, schedules and a state machine per run.
+`bun run cloud:deploy` builds an installation from one clean commit, and the same command updates it. There is no resident process; all orchestration runs on events, schedules and a state machine per run.
 
 | Stack (default namespace) | Region           | Contents                                                                                                                                                                                   |
 | ------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -87,14 +88,14 @@ The command does the following in order ([installation.md](installation.md), [in
 2. Checks with read calls that DynamoDB, AgentCore Runtime and the working model (`MILO_MODEL`, default Bedrock `global.openai.gpt-6.1-sol`) are available in the operating Region. If any one is not, it stops without creating anything.
 3. Prepares the CDK environments of the two Regions and deploys Foundation and Edge.
 4. An ARM64 CodeBuild builder in the installation account builds only the changed images and Lambda zips. The operator's machine needs neither Docker nor Go.
-5. Deploys Platform and publishes the console. From the second deployment on, four core alarms are attached as rollback triggers.
+5. Deploys Platform, with an empty place for your management screen. From the second deployment on, four core alarms are attached as rollback triggers.
 6. Initializes the schema and checks that Code Runtime is ready.
 
 If a change set would replace or delete a retained data resource, the command stops without executing it. To have a coding agent (Claude Code, Codex) in the target repository handle everything from installation to connection, use the [installation plugin](../plugins/milo/skills/setup/SKILL.md) ([projects/onboarding ADR](adr/projects/onboarding/0001-onboarding.md)).
 
 ### 2. Project connection and baseline
 
-The installation operator connects a repository in the console's **Projects and baselines** area (`01`) to create a project. For each connection, Milo confirms five capabilities separately (reading, publishing, CI queries, requesting reviewers and checking approvals, conditional merge). A capability it could not confirm stays unconfirmed, and that action is left to people ([projects/connection ADR](adr/projects/connection/0001-connection.md)).
+The installation operator connects a repository in the **Projects and baselines** area of your management screen to create a project. For each connection, Milo confirms five capabilities separately (reading, publishing, CI queries, requesting reviewers and checking approvals, conditional merge). A capability it could not confirm stays unconfirmed, and that action is left to people ([projects/connection ADR](adr/projects/connection/0001-connection.md)).
 
 - CodeCommit: instead of a long-lived key, Milo assumes a delegated role in the repository's account with an external ID. Required CI is the result of a registered CodeBuild project building the PR head commit.
 - GitHub: enter a token that has only the permissions the repository needs, and register the names of the required checks that actually run on PRs.
@@ -117,11 +118,11 @@ An administrator or a designated domain expert adopts the business model ([proje
 
 Keys fall into three groups by how they take effect.
 
-| Group              | Keys                                                                                                                                                         | Effect                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| Operating settings | `polling.interval_ms`, `agent.max_concurrent_agents`, `agent.max_concurrent_agents_by_state`, `codex.*_timeout_ms`                                           | From the next poll, assignment or run, without administrator adoption                        |
-| Need adoption      | The other keys (`checks`, `limits`, `tracker`, `hooks`, `tools`, `landing`, `preview`, `uiTest`, `metrics` …) and the body                                   | Become a profile candidate and apply to new work after an administrator activates it in `01` |
-| Not accepted       | `tracker.kind`, `provider`, `endpoint`, `api_key` and `project_slug`, `workspace`, `codex.command` and the approval and sandbox policies, `server`, `worker` | Ignored without effect; the console shows the list of ignored keys                           |
+| Group              | Keys                                                                                                                                                         | Effect                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Operating settings | `polling.interval_ms`, `agent.max_concurrent_agents`, `agent.max_concurrent_agents_by_state`, `codex.*_timeout_ms`                                           | From the next poll, assignment or run, without administrator adoption                                              |
+| Need adoption      | The other keys (`checks`, `limits`, `tracker`, `hooks`, `tools`, `landing`, `preview`, `uiTest`, `metrics` …) and the body                                   | Become a profile candidate and apply to new work after an administrator activates it in **Projects and baselines** |
+| Not accepted       | `tracker.kind`, `provider`, `endpoint`, `api_key` and `project_slug`, `workspace`, `codex.command` and the approval and sandbox policies, `server`, `worker` | Ignored without effect; your management screen shows the list of ignored keys                                      |
 
 These are the commonly used keys and their defaults. The full table is in [configuration.md](configuration.md).
 
@@ -146,31 +147,31 @@ Remember these rules.
 
 - The definition cannot change permissions, approvals, review tiers or the merge policy. A definition that contains a token is rejected.
 - An omitted key that needs adoption keeps the value of the active profile, and an empty value (`~`, `[]`, `{}`) clears that setting.
-- When the definition has an error, Milo keeps working with the last valid settings and shows the reason in the console.
+- When the definition has an error, Milo keeps working with the last valid settings and shows the reason on your management screen.
 - The body is a strict template. The only variables are `issue` and `attempt`, and an unknown variable or filter is a definition error.
-- Before pushing, run `node <plugin>/scripts/definitions/check.mjs check` in the target repository to check both files without credentials. The plugin is `plugins/milo` in the Milo repository.
+- Before pushing, run `bun --no-env-file --config=/dev/null <plugin>/scripts/definitions/check.mjs check` in the target repository to check both files without credentials. The plugin is `plugins/milo` in the Milo repository.
 
 `.milo/factory/MILO.md` uses the same format to define the [factory loop](#11-the-factory-loop-milo-improves-how-it-works). It mainly uses `schedule` (the pattern review interval; off when absent), limits, additional `checks` and `metrics`. Keys for ticket selection, polling and concurrency are ignored in this file.
 
 ### 4. How tickets come in
 
-Create a tracker connection under "Ticket and notification connections" in the console's **Projects and baselines** area. The orchestration loop reads each connection with an authenticated query at the project's polling interval. Milo accepts no provider webhooks ([requests/intake ADR](adr/requests/intake/0001-intake.md)).
+Create a tracker connection under "Ticket and notification connections" in the **Projects and baselines** area of your management screen. The orchestration loop reads each connection with an authenticated query at the project's polling interval. Milo accepts no provider webhooks ([requests/intake ADR](adr/requests/intake/0001-intake.md)).
 
 - Only a ticket that is in an active state, is not in a terminal state and has every required label starts work. Receiving the same ticket several times still maps to one logical task and one active PR.
 - A ticket being worked on is read again on every tick. In a terminal state, the work stops. When the ticket is moved out of the active states, a required label is removed or the ticket disappears, Milo holds the work with its work branch, PR and usage preserved, and continues when the ticket comes back.
 - Moving between active states, such as Todo and In Progress, does not stop the work. To pause, move the ticket to an inactive state such as Backlog; to give it up, move it to a terminal state.
-- You can also enter a request directly in the console.
+- You can also enter a request directly on your management screen.
 
 ### 5. Ticket review, analysis, decision confirmation
 
 The analysis of a request that came from a ticket is the review of that ticket. The working model reads the repository in Code Runtime, classifies the request, and decides the required scenarios and how each is checked before the merge. The API and the control steps do not call the model ([requests/ticket-review ADR](adr/requests/ticket-review/0001-ticket-review.md), [requests/analysis ADR](adr/requests/analysis/0001-analysis.md)).
 
 - The ticket must state a business intent and a goal. The review does not invent either, so when one is missing it leaves the ticket as needing more information and posts its questions as a comment. Answer by editing the ticket body.
-- The questions of a ticket that needs more information contain only what the requester can answer by editing the ticket. When only causes on Milo's side remain, such as no adopted business model or Milo failing to confirm the classification evidence, the affected targets or the importance evidence in the pinned source, Milo records no judgment and reviews again within the remaining limits. When the limits are exceeded, it ends as a review failure, and the reason stays in the console's run record. A ticket that earlier became one needing more information for such causes alone is reviewed again without edits once the preconditions are met.
+- The questions of a ticket that needs more information contain only what the requester can answer by editing the ticket. When only causes on Milo's side remain, such as no adopted business model or Milo failing to confirm the classification evidence, the affected targets or the importance evidence in the pinned source, Milo records no judgment and reviews again within the remaining limits. When the limits are exceeded, it ends as a review failure, and the reason stays on your management screen's run record. A ticket that earlier became one needing more information for such causes alone is reviewed again without edits once the preconditions are met.
 - After passing, the request proceeds by its classification: a bug fix goes straight to the plan, a new feature or a contract change to decision confirmation, and no change needed to the end.
 - A ticket that passed gets the `milo-ticket-reviewed` label and a review section, and the same content is not reviewed again. Removing the label makes Milo review the current content again.
-- In decision confirmation, an administrator, or the person who started or was assigned the requirement, approves the exact decision revision in `02`. Code work does not start before the approval ([requests/decision ADR](adr/requests/decision/0001-decision.md)).
-- Whoever requests changes to a decision or rejects it states an opinion. Milo then redrafts that decision once for the same request, without analyzing the request again, and shows the new revision with the opinion for confirmation. The opinion approves nothing and does not change the required scenarios or completion criteria; for that, edit the ticket. The redraft uses the request's cumulative limit. When it fails or the limit does not allow it, the returned decision and the opinion stay, the request shows why, and `ADR 후보 만들기` in `02` starts another attempt within the limit.
+- In decision confirmation, an administrator, or the person who started or was assigned the requirement, approves the exact decision revision in **Requests and ADR decisions**. Code work does not start before the approval ([requests/decision ADR](adr/requests/decision/0001-decision.md)).
+- Whoever requests changes to a decision or rejects it states an opinion. Milo then redrafts that decision once for the same request, without analyzing the request again, and shows the new revision with the opinion for confirmation. The opinion approves nothing and does not change the required scenarios or completion criteria; for that, edit the ticket. The redraft uses the request's cumulative limit. When it fails or the limit does not allow it, the returned decision and the opinion stay, the request shows why, and `ADR 후보 만들기` in **Requests and ADR decisions** starts another attempt within the limit.
 - A large request is split into at most 8 subrequests, and work found outside the scope becomes at most 3 discovery requests.
 
 ### 6. Orchestration: dispatcher passes and conductor steps
@@ -226,7 +227,7 @@ Code work repeats rounds ([execution/change ADR](adr/execution/change/0001-chang
 2. **Build**: Codex edits the code. The registered checks run after every turn, and when they fail only the failure evidence is sent to the same conversation. A build that changes code must leave a test file that was not in the base commit before it goes to evaluation.
 3. **Evaluation**: an evaluator that has not seen the code writes probes from the plan alone. The runner executes the probes on both the base commit and the candidate, and accepts them as execution evidence for a changed behavior only when they fail on the base and pass on the candidate. The evaluator chooses re-build or re-plan (at most 3 per request).
 
-In a project that declares `preview`, the evaluation step starts the app of the base commit and of the candidate change and captures the declared paths. If the project also declares `uiTest`, the evaluator writes declarative UI steps for each scenario in the same call in which it writes the probes. After the judgment is finished, the runner prepares a new workspace for each side with `after_create` and executes those steps in an app where the seed command has created the test accounts. A test that names an account first performs the login that the administrator declared. Both results are kept only in Milo and shown in the console's `03` as before and after the change; the PR body gives only their count and location. Both are for reporting only, so they do not change scenario judgments, the next step after evaluation, eligibility for a regular PR or the review tier ([configuration.md](configuration.md#ui-tests-uitest)).
+In a project that declares `preview`, the evaluation step starts the app of the base commit and of the candidate change and captures the declared paths. If the project also declares `uiTest`, the evaluator writes declarative UI steps for each scenario in the same call in which it writes the probes. After the judgment is finished, the runner prepares a new workspace for each side with `after_create` and executes those steps in an app where the seed command has created the test accounts. A test that names an account first performs the login that the administrator declared. Both results are kept only in Milo and shown in the **Runs and PRs** area of your management screen as before and after the change; the PR body gives only their count and location. Both are for reporting only, so they do not change scenario judgments, the next step after evaluation, eligibility for a regular PR or the review tier ([configuration.md](configuration.md#ui-tests-uitest)).
 
 A change that satisfies every registered check and scenario becomes a regular PR. When the same failure evidence continues for 3 rounds or a limit is exhausted, the result is a Draft PR or failure evidence. A change in a project without any registered check is a bootstrap change: it is published only as a Draft PR titled `[부트스트랩]` ("bootstrap"), and Milo does not merge it.
 
@@ -238,10 +239,10 @@ A PR is reviewed from four perspectives: business importance, complexity, differ
 
 - The tier is high when a perspective is unconfirmed or there are no active tier criteria. A PR that changes a fixed escalation category, such as a new external dependency, a new package path, or permissions, CI, the harness or infrastructure, is also high.
 - A change that weakens permissions, CI, execution guidance or the automation policy is high, and Milo does not merge it.
-- A PR with a remaining suspected defect from the review is not low. A defect counts as pre-existing only when the review marks it as "present before this change" and the control service confirms that all of its cited evidence appears verbatim both in that file on the head and in the file at the same path in the base commit. A pre-existing defect does not change the tier, is shown separately from suspected defects, and becomes a discovery request left by that PR's request (at most 3 across all PR reviews of one request; PRs of subrequests, discovery requests and canary requests create none). A pre-existing mark that could not be confirmed stays a suspected defect of this change, and the console and the PR comment say that it was not confirmed.
+- A PR with a remaining suspected defect from the review is not low. A defect counts as pre-existing only when the review marks it as "present before this change" and the control service confirms that all of its cited evidence appears verbatim both in that file on the head and in the file at the same path in the base commit. A pre-existing defect does not change the tier, is shown separately from suspected defects, and becomes a discovery request left by that PR's request (at most 3 across all PR reviews of one request; PRs of subrequests, discovery requests and canary requests create none). A pre-existing mark that could not be confirmed stays a suspected defect of this change, and your management screen and the PR comment say that it was not confirmed.
 - When a person adds a commit, the PR is reviewed again.
 
-In the **Automation policies** area (`04`), tier criteria are drafted from real PRs whose tier a person has set, and an administrator can activate only a revision with 0 under-tiered verification cases. There are three processing modes ([automation/policy ADR](adr/automation/policy/0001-policy.md)).
+In the **Automation policies** area, tier criteria are drafted from real PRs whose tier a person has set, and an administrator can activate only a revision with 0 under-tiered verification cases. There are three processing modes ([automation/policy ADR](adr/automation/policy/0001-policy.md)).
 
 | Processing mode         | What Milo does                                                                                |
 | ----------------------- | --------------------------------------------------------------------------------------------- |
@@ -256,7 +257,7 @@ In apply mode, Milo brings the PR to a mergeable state ([automation/merge ADR](a
 - **Integration**: a PR that is behind the target branch is updated with an integration commit that preserves history. A conflict in the same file is resolved with one isolated fix round. Milo never force-pushes, and when a person's commit follows the head Milo published, it leaves the PR to people.
 - **CI reruns and fixes**: when required CI fails on the current head, it is rerun once per head. If it still fails, one CI fix round opens on the same PR with the failure text, with secrets removed. A fix that changed the CI definition or a test file is treated as a weakening change and is not merged.
 - **Merge**: Milo counts the approvals for the tier on the current head (low 0, medium 1, high 2, or the protection rule's number when it is larger) per member, and merges when the required CI passes. On GitHub, Milo does not merge when the protection rule's required approvals are fewer than the tier's required approvals. A new head goes through checks, tier and approvals again.
-- **Settling outcomes**: a merge or publish with an uncertain outcome is settled by a remote query, and if that does not decide it, an administrator settles it in the console, as not applied only 16 minutes after its last record. While the same head has a merge receipt with an uncertain outcome, no new merge is sent.
+- **Settling outcomes**: a merge or publish with an uncertain outcome is settled by a remote query, and if that does not decide it, an administrator settles it on your management screen, as not applied only 16 minutes after its last record. While the same head has a merge receipt with an uncertain outcome, no new merge is sent.
 
 When the PR is merged, the request ends, the ticket moves to its done state, and the cached workspace is deleted after the `before_remove` hook. The execution evidence scenarios of a merged request are kept as evaluation cases of the factory loop.
 
@@ -270,7 +271,7 @@ While the product loop fixes product code, the factory loop fixes the factory (`
 4. The result is one PR. Milo does not merge this PR, whatever its tier. An administrator merges it, and activates it when it equals the definition that was compared.
 5. If the same cause appears again in 2 or more different requests after the activation, Milo proposes returning to the previous profile.
 
-The console and the API call this bundle of changes `evolutions`. It is the unit that its owners confirm and activate together.
+The API calls this bundle of changes `evolutions`. It is the unit that its owners confirm and activate together.
 
 ### 12. Reflecting progress in tickets
 
@@ -279,26 +280,28 @@ By default, Jira, Linear and GitHub Issues connections write progress to the ori
 - Each ticket has one Milo status comment, which is updated in place. The comment never contains the request body, secrets or model output.
 - The status moves forward only, when work starts, the PR is in review and the PR is merged. The names follow `tracker.states`; without it, Milo chooses them by the provider's state category. On GitHub Issues, progress is reflected with the `milo: in progress` and `milo: in review` labels and by closing the issue.
 - Transitions, comments and labels that Milo wrote are not treated as a new request revision or a person's change.
-- Milo writes only to connections whose permission it confirmed by a query. Turn writing off per connection in the console, or for the whole project with `tracker.writeBack: false`.
+- Milo writes only to connections whose permission it confirmed by a query. Turn writing off per connection on your management screen, or for the whole project with `tracker.writeBack: false`.
 
-### 13. Console, dashboard, telemetry, alarms
+### 13. Management screen, dashboard, telemetry, alarms
 
-| Console area                          | What it shows                                                                                                                                                                                           |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Projects and baselines** (`01`)     | Repository connections and capabilities, ticket and notification connections, members and reviewers, baselines, the ontology, the profile and what Milo observed in the repository's factory definition |
-| **Requests and ADR decisions** (`02`) | New requests, analysis and decision confirmation                                                                                                                                                        |
-| **Runs and PRs** (`03`)               | Run steps, checks, limits and screen evidence, PRs and remote results, pattern reviews and improvement requests                                                                                         |
-| **Automation policies** (`04`)        | Tier examples and tier criteria, the processing mode                                                                                                                                                    |
-| **Factory dashboard** (`05`)          | The workflow canvas, the run list, the activity log, five headline metrics, the tension metrics of the two loops                                                                                        |
+Milo offers the management API and no screen ([platform/management-api ADR](adr/platform/management-api/0001-management-api.md)). [SPEC.md](../SPEC.md) describes one complete screen with the areas below; a screen you build can have all of them, some of them, or another form. This document names the areas in bold.
 
-- The console is available in Korean and English. It opens in the browser's language, and each member can switch it on the sign-in screen or in the sidebar. What people and agents wrote is shown as written. Text that Milo writes outside the console, such as PR bodies and ticket comments, is in Korean.
+| Area                           | What it shows                                                                                                                                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Projects and baselines**     | Repository connections and capabilities, ticket and notification connections, members and reviewers, baselines, the ontology, the profile and what Milo observed in the repository's factory definition |
+| **Requests and ADR decisions** | New requests, analysis and decision confirmation                                                                                                                                                        |
+| **Runs and PRs**               | Run steps, checks, limits and screen evidence, PRs and remote results, pattern reviews and improvement requests                                                                                         |
+| **Automation policies**        | Tier examples and tier criteria, the processing mode                                                                                                                                                    |
+| **Factory dashboard**          | The workflow canvas, the run list, the activity log, five headline metrics, the tension metrics of the two loops                                                                                        |
+
+- The text Milo itself writes, such as API messages, reasons, PR bodies and ticket comments, is in Korean. A screen in another language translates what it shows; what people and agents wrote stays as written.
 - The canvas, run list and activity are read from Milo's canonical state and refresh every 2 seconds.
 - `GET /api/projects/:id/dashboard/state` answers running, retry-waiting and held work, cumulative tokens and run time, and the latest rate limits (members only).
 - The headline metrics (in progress, waiting for a person, merged in the last 24 hours, CI first-pass rate over the last 7 days, spans in the last 24 hours) are computed only with CloudWatch PromQL, and when they cannot be queried they show as unconfirmed, not as 0.
 - The API, the dispatcher and the conductor step send metrics and spans to CloudWatch over OTLP, and the conductor step sends an agent trace, with secrets removed, for every round. View the traces in a CloudWatch Omni space.
 - Alarms go to the SNS topic `<namespace>-alarms`. They cover conductor, dispatcher, scheduler and API errors, 3 hours without progress, 15 minutes of waiting for result confirmation, 6 repeated infrastructure failures, dispatcher silence and more. Alarms do not block or change work.
 
-The factory canary is an installation option. When you name a project with `--canary-project <project ID>` at installation (off by default), a scheduled dispatcher pass creates one fixed direct request, titled `팩토리 카나리 · <date>` ("factory canary · date"), in that project for each UTC date. The request goes through the same analysis, plan, build, evaluation and publishing path as a person's request, under that project's limits and approval rules. It passes when it becomes a regular PR that passed its registered checks (including required external CI) within 6 hours. After the judgment, Milo closes that PR without merging it and deletes the work branch. When it fails or cannot start, the `canary-failing` alarm goes off. The canary does not write to the tracker, and the console's request list marks it as a canary. Canary work also counts in that project's metrics, so use a project dedicated to the canary ([operations.md](operations.md#factory-canary)).
+The factory canary is an installation option. When you name a project with `--canary-project <project ID>` at installation (off by default), a scheduled dispatcher pass creates one fixed direct request, titled `팩토리 카나리 · <date>` ("factory canary · date"), in that project for each UTC date. The request goes through the same analysis, plan, build, evaluation and publishing path as a person's request, under that project's limits and approval rules. It passes when it becomes a regular PR that passed its registered checks (including required external CI) within 6 hours. After the judgment, Milo closes that PR without merging it and deletes the work branch. When it fails or cannot start, the `canary-failing` alarm goes off. The canary does not write to the tracker, and your management screen's request list marks it as a canary. Canary work also counts in that project's metrics, so use a project dedicated to the canary ([operations.md](operations.md#factory-canary)).
 
 The detailed metric and alarm tables are in [operations.md](operations.md) and the [platform/observability ADR](adr/platform/observability/0001-observability.md).
 
@@ -324,7 +327,7 @@ What model output can never do:
 
 Secrets are handled as follows.
 
-- Provider tokens are kept only in the console's connections and encrypted with the installation's data key (Secrets Manager). CodeCommit uses a delegated role and an external ID instead of a long-lived key.
+- Provider tokens are kept only in the project's connections and encrypted with the installation's data key (Secrets Manager). CodeCommit uses a delegated role and an external ID instead of a long-lived key.
 - Hooks and checks run without secrets, and CI failure text and trace messages are used only after the project's secrets are removed.
 - Logs and external errors are recorded only as fixed categories; the provider's original text is not copied.
 - Task output objects hold model call records from before secrets are removed, so an S3 lifecycle rule deletes every version within 7 days of creation.
@@ -345,7 +348,7 @@ Secrets are handled as follows.
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | AWS account          | Credentials that can run CDK bootstrap, deploy CloudFormation and create IAM roles                                                                                          |
 | Operating Region     | A Region where AgentCore Runtime V2 and the working model are available (`MILO_REGION`, default `ap-northeast-1`). With CodeCommit, the repository's own Region is simplest |
-| Installation machine | Node.js 26 (26.14 or later and below 27), pnpm 11, Git, AWS CLI v2. Docker and Go are not needed                                                                            |
+| Installation machine | Bun 1.4.2 or later in version 1, Git, AWS CLI v2. Node.js, Docker and Go are not needed                                                                                     |
 | Local development    | In addition, the Go version of `server/go.mod` and Docker Compose able to run ARM64 Linux images                                                                            |
 | Providers            | A GitHub token or a CodeCommit delegated role, and a tracker token                                                                                                          |
 
@@ -353,14 +356,14 @@ Secrets are handled as follows.
 
 ```sh
 git clone https://github.com/haandol/milo.git && cd milo
-pnpm install --frozen-lockfile
+bun install --frozen-lockfile
 export MILO_REGION=ap-northeast-1
-pnpm cloud:deploy --operator you@example.com --alarm-email you@example.com
+bun run cloud:deploy --operator you@example.com --alarm-email you@example.com
 ```
 
 - If you will use CodeCommit, also pass `--source-roles arn:aws:iam::<account>:role/<role>`. The role does not have to exist yet; you create it in the next step.
 - If you use Jira, pass the site address together with the existing addresses (`https://api.github.com,https://api.linear.app`) in `--provider-origins`. A list option replaces the deployed list as a whole.
-- At the end, the command prints the console address and the two roles the delegated role must trust (`ApiRoleArn`, `WorkerRoleArn`).
+- At the end, the command prints the installation address, the place of your management screen and the two roles the delegated role must trust (`ApiRoleArn`, `WorkerRoleArn`).
 - The first operator's temporary password is in Parameter Store.
 
 ```sh
@@ -383,17 +386,19 @@ codex plugin add milo@milo
 
 ### 3. Repository access and PR CI
 
-- **GitHub**: enter a token in the console connection. Register the names of the required checks that run on PRs as required external CI. Rerunning CI needs the Actions write permission.
+- **GitHub**: enter a token in the connection. Register the names of the required checks that run on PRs as required external CI. Rerunning CI needs the Actions write permission.
 - **CodeCommit**: create a delegated role in the repository's account, and put the two roles and the external ID in its trust policy. Copy the permission list from [step 4 of installation.md](installation.md#4-codecommit-delegated-role) as it is.
 - **CodeCommit PR CI**: the registered CodeBuild project must build the PR head commit. Add an EventBridge rule that starts CodeBuild on the `pullRequestCreated` and `pullRequestSourceBranchUpdated` events ([step 5 of installation.md](installation.md#5-ci-that-builds-the-repositorys-prs)). If you register a CI that builds only `main`, PRs wait for CI forever.
 
-### 4. Connect in the console
+### 4. Build your management screen and connect
+
+Have your coding agent build a screen from [SPEC.md](../SPEC.md) and the [OpenAPI document](../contracts/http/openapi.yaml), and put it at the installation address ([SPEC.md section 6](../SPEC.md#6-where-the-screen-goes)). The steps below are done on it.
 
 1. Log in with the operator email and the temporary password, set a new password and register an authenticator app (TOTP). After that, enter the authenticator app's code at every login.
-2. Connect the repository in **Projects and baselines** (`01`). In the connection entry, check that the reading, publishing, CI, reviewer and merge capabilities are confirmed.
+2. Connect the repository in **Projects and baselines**. In the connection entry, check that the reading, publishing, CI, reviewer and merge capabilities are confirmed.
 3. Add members and give them roles. In production, create the user in Cognito (self sign-up is off) and give the role after that person has logged in once. Register reviewers.
 4. Review and adopt the baseline candidate that Milo created. If you leave the ontology on (the default), you must also adopt the business model before ticket reviews start.
-5. Create a tracker connection under "Ticket and notification connections" in **Projects and baselines** (`01`). Linear needs a team key and an API key; Jira a project key, an account email and an API token; GitHub Issues a repository and a token. You do not need to register a webhook on the tracker side.
+5. Create a tracker connection under "Ticket and notification connections" in **Projects and baselines**. Linear needs a team key and an API key; Jira a project key, an account email and an API token; GitHub Issues a repository and a token. You do not need to register a webhook on the tracker side.
 
 ### 5. The first `MILO.md`
 
@@ -427,10 +432,10 @@ hooks:
 ```
 
 - The `checks` commands must pass without an external network (a loopback server that the check starts is fine). `timeoutMs` sets a time limit of 1 second to 60 minutes per check (default 15 minutes). The `after_create` hook installs dependencies.
-- `kind` is what the check verifies (`type`, `lint`, `test`, `architecture`, `build`, `other`); when omitted it is `other`. It does not change how the check runs. Whether there are both a static check (`type` or `lint`) and a `test` is shown as the project's verification strength in `01` and in the PR tier evidence. If even one check declares a kind, the verification evidence perspective of a PR is not low while a static check or a test is missing; if no check declares a kind, it is only shown.
+- `kind` is what the check verifies (`type`, `lint`, `test`, `architecture`, `build`, `other`); when omitted it is `other`. It does not change how the check runs. Whether there are both a static check (`type` or `lint`) and a `test` is shown as the project's verification strength in **Projects and baselines** and in the PR tier evidence. If even one check declares a kind, the verification evidence perspective of a PR is not low while a static check or a test is missing; if no check declares a kind, it is only shown.
 - State names and labels must actually exist in the tracker. The comparison ignores case and surrounding spaces.
-- About a minute after the commit, a profile candidate appears in `01`; activate it. Operating settings such as polling and concurrency take effect without activation.
-- Keys that were ignored or adjusted appear in what `01` observed in the definition.
+- About a minute after the commit, a profile candidate appears in **Projects and baselines**; activate it. Operating settings such as polling and concurrency take effect without activation.
+- Keys that were ignored or adjusted appear in what **Projects and baselines** observed in the definition.
 
 ### 6. The first ticket
 
@@ -438,61 +443,61 @@ hooks:
 2. Add the required label (`milo`) and put the ticket in an active state (Todo).
 3. At the next query (every 60 seconds by default) it becomes a request and the ticket review starts. The ticket gets a Milo status comment and a review section and, once it passes, the `milo-ticket-reviewed` label.
 4. If the ticket needs more information, edit its body to answer the questions in the comment.
-5. If it is classified as a new feature, review and approve the decision in `02`.
+5. If it is classified as a new feature, review and approve the decision in **Requests and ADR decisions**.
 
 ### 7. Watch progress
 
-- **Runs and PRs** (`03`): the run's current step (plan, build, evaluation), check results, remaining limits, preview screens, the PR and remote results.
-- **Factory dashboard** (`05`): the workflow canvas and metrics. If the headline metrics are unconfirmed, turn on OTLP metric ingestion and PromQL queries in CloudWatch in the operating Region.
+- **Runs and PRs**: the run's current step (plan, build, evaluation), check results, remaining limits, preview screens, the PR and remote results.
+- **Factory dashboard**: the workflow canvas and metrics. If the headline metrics are unconfirmed, turn on OTLP metric ingestion and PromQL queries in CloudWatch in the operating Region.
 - The ticket: the status comment is updated at every step, and the status moves forward according to `tracker.states`.
 
 ### 8. PR review and merge
 
 At first, the processing mode is manual review. Milo creates PRs and shows the tier only in Milo, and a person merges in the provider.
 
-1. Read the PR body and the diff in the provider, and look at the tier's evidence and the check and scenario evidence in `03`.
+1. Read the PR body and the diff in the provider, and look at the tier's evidence and the check and scenario evidence in **Runs and PRs**.
 2. Review and merge by the provider's rules. After the merge, the ticket moves to its done state.
-3. When you are used to it, create and activate tier criteria in **Automation policies** (`04`) and change the processing mode to display only or apply. Without active criteria, every PR is high (2 reviewers). Turning on apply mode with CodeCommit needs at least one active reviewer.
+3. When you are used to it, create and activate tier criteria in **Automation policies** and change the processing mode to display only or apply. Without active criteria, every PR is high (2 reviewers). Turning on apply mode with CodeCommit needs at least one active reviewer.
 
 > [!WARNING]
 > If merging into the base branch starts a deployment, check before you change to apply that it is acceptable for a low-tier PR (0 approvals) to be deployed.
 
 ### 9. How to tell it is working
 
-| What to check                   | When it is healthy                                                                                     |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| The installation command        | It prints the console address and finishes without failure, including the Code Runtime readiness check |
-| Connection capabilities in `01` | Reading, publishing, CI, reviewers and merging show as confirmed                                       |
-| The observed definition in `01` | There is no definition error, and you activated the profile candidate made from your `MILO.md`         |
-| The ticket                      | It has a status comment, a review section and the `milo-ticket-reviewed` label                         |
-| The run in `03`                 | It moves through plan → build → evaluation and the registered checks pass                              |
-| The provider                    | A PR that is not a Draft is open, and the required CI runs on its head                                 |
-| Alarms                          | You approved the SNS confirmation email and the alarms are normal (`OK`)                               |
-| The canary (if on)              | That day's factory canary request is judged as passed and its PR is closed                             |
+| What to check                                         | When it is healthy                                                                                          |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| The installation command                              | It prints the installation address and finishes without failure, including the Code Runtime readiness check |
+| Connection capabilities in **Projects and baselines** | Reading, publishing, CI, reviewers and merging show as confirmed                                            |
+| The observed definition in **Projects and baselines** | There is no definition error, and you activated the profile candidate made from your `MILO.md`              |
+| The ticket                                            | It has a status comment, a review section and the `milo-ticket-reviewed` label                              |
+| The run in **Runs and PRs**                           | It moves through plan → build → evaluation and the registered checks pass                                   |
+| The provider                                          | A PR that is not a Draft is open, and the required CI runs on its head                                      |
+| Alarms                                                | You approved the SNS confirmation email and the alarms are normal (`OK`)                                    |
+| The canary (if on)                                    | That day's factory canary request is judged as passed and its PR is closed                                  |
 
 ### Common problems
 
-| Symptom                                                             | Cause and action                                                                                                                                                                                                                                                                  |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A ticket does not become a request                                  | Check the required labels and the active state, check for a comment from the ticket review asking for more information, and check that the Jira site is in `--provider-origins`                                                                                                   |
-| The review keeps asking for more information                        | The body lacks an intent and a goal. Answers in the console are rejected; edit the ticket body                                                                                                                                                                                    |
-| A ticket is stuck waiting for its ticket review                     | The ontology is on but there is no adopted business model. Adopt a model or turn the ontology off in `01`, and the review starts without any edit to the ticket                                                                                                                   |
-| PRs come out only as Drafts                                         | Without registered checks, they are bootstrap Drafts. An exhausted limit or the same failure 3 times also gives a Draft                                                                                                                                                           |
-| A PR keeps waiting for CI                                           | Check that CodeBuild builds the PR head commit. Milo does not start the first build itself                                                                                                                                                                                        |
-| The CodeCommit connection fails because assuming the role is denied | Check that the role ARN is in `--source-roles` and that the two roles and the external ID in the trust policy are correct                                                                                                                                                         |
-| A connection capability is unconfirmed                              | A permission is missing from the delegated role; outside the operating Region, add the CodeCommit and CodeBuild addresses to `--provider-origins`                                                                                                                                 |
-| GitHub automatic merge does not work                                | With a token whose scopes cannot be confirmed by a query, the write capability is unconfirmed and automatic merge is not allowed                                                                                                                                                  |
-| Publishing rejected · commit limit exceeded                         | CodeCommit allows up to 100 files per commit and 6 MB per file. Split the request                                                                                                                                                                                                 |
-| A hook cannot download packages                                     | A hook's network goes through the proxy. A tool that does not follow `HTTP(S)_PROXY` cannot use the network                                                                                                                                                                       |
-| No profile candidate appears                                        | See the reason in what `01` observed in the definition. A format error, an unknown template variable or filter, or a definition that contains a secret creates no candidate. A definition that changed only operating settings also takes effect immediately, without a candidate |
-| Dashboard metrics are unconfirmed                                   | Turn on OTLP metric ingestion and PromQL queries in CloudWatch in the operating Region                                                                                                                                                                                            |
-| An update stops before it starts                                    | A rollback trigger alarm is already in alarm. Fix the cause, or for an unrelated fix deploy with `--no-rollback-triggers`                                                                                                                                                         |
-| Local `pnpm test:runtime` reports `tool_unavailable`                | The host blocks user namespaces or mounts. Follow the `MILO_LOCAL_SANDBOX=unconfined` instructions in [development.md](development.md)                                                                                                                                            |
+| Symptom                                                             | Cause and action                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A ticket does not become a request                                  | Check the required labels and the active state, check for a comment from the ticket review asking for more information, and check that the Jira site is in `--provider-origins`                                                                                                                         |
+| The review keeps asking for more information                        | The body lacks an intent and a goal. Answers on your management screen are rejected; edit the ticket body                                                                                                                                                                                               |
+| A ticket is stuck waiting for its ticket review                     | The ontology is on but there is no adopted business model. Adopt a model or turn the ontology off in **Projects and baselines**, and the review starts without any edit to the ticket                                                                                                                   |
+| PRs come out only as Drafts                                         | Without registered checks, they are bootstrap Drafts. An exhausted limit or the same failure 3 times also gives a Draft                                                                                                                                                                                 |
+| A PR keeps waiting for CI                                           | Check that CodeBuild builds the PR head commit. Milo does not start the first build itself                                                                                                                                                                                                              |
+| The CodeCommit connection fails because assuming the role is denied | Check that the role ARN is in `--source-roles` and that the two roles and the external ID in the trust policy are correct                                                                                                                                                                               |
+| A connection capability is unconfirmed                              | A permission is missing from the delegated role; outside the operating Region, add the CodeCommit and CodeBuild addresses to `--provider-origins`                                                                                                                                                       |
+| GitHub automatic merge does not work                                | With a token whose scopes cannot be confirmed by a query, the write capability is unconfirmed and automatic merge is not allowed                                                                                                                                                                        |
+| Publishing rejected · commit limit exceeded                         | CodeCommit allows up to 100 files per commit and 6 MB per file. Split the request                                                                                                                                                                                                                       |
+| A hook cannot download packages                                     | A hook's network goes through the proxy. A tool that does not follow `HTTP(S)_PROXY` cannot use the network                                                                                                                                                                                             |
+| No profile candidate appears                                        | See the reason in what **Projects and baselines** observed in the definition. A format error, an unknown template variable or filter, or a definition that contains a secret creates no candidate. A definition that changed only operating settings also takes effect immediately, without a candidate |
+| Dashboard metrics are unconfirmed                                   | Turn on OTLP metric ingestion and PromQL queries in CloudWatch in the operating Region                                                                                                                                                                                                                  |
+| An update stops before it starts                                    | A rollback trigger alarm is already in alarm. Fix the cause, or for an unrelated fix deploy with `--no-rollback-triggers`                                                                                                                                                                               |
+| Local `bun run test:runtime` reports `tool_unavailable`             | The host blocks user namespaces or mounts. Follow the `MILO_LOCAL_SANDBOX=unconfined` instructions in [development.md](development.md)                                                                                                                                                                  |
 
 ### Updating and removing
 
-- **Update**: run `pnpm cloud:deploy` again with the same `--namespace`. The command does not remember the namespace. Options you do not give keep their deployed values, and only changed images are built. If a core alarm goes off within 10 minutes of the update, Platform returns to the previous deployment.
-- **Remove**: `pnpm cloud:destroy --namespace <name>` deletes only the stacks and leaves retained data such as the canonical table, S3, secrets, ECR and the user pool. `--delete-data`, confirmed by typing the namespace again, also deletes the retained data. To install again with the same namespace, first delete the data with `--delete-data`.
+- **Update**: run `bun run cloud:deploy` again with the same `--namespace`. The command does not remember the namespace. Options you do not give keep their deployed values, and only changed images are built. If a core alarm goes off within 10 minutes of the update, Platform returns to the previous deployment.
+- **Remove**: `bun run cloud:destroy --namespace <name>` deletes only the stacks and leaves retained data such as the canonical table, S3, secrets, ECR and the user pool. `--delete-data`, confirmed by typing the namespace again, also deletes the retained data. To install again with the same namespace, first delete the data with `--delete-data`.
 - Removal does not delete the connected repositories, PRs and tickets, the delegated role and PR CI in the repository's account, or the Region's shared observability resources ([installation.md](installation.md#removal)).
 
 ## Local development and verification
@@ -500,19 +505,19 @@ At first, the processing mode is manual review. Milo creates PRs and shows the t
 To change Milo itself or run it locally, follow these steps. The detailed conditions are in [development.md](development.md).
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm tools:prepare
-pnpm run setup        # creates .env and .milo/; existing values are not overwritten
-pnpm local:up     # DynamoDB Local, the object store, the development Code Runtime
-pnpm dev          # Go API (4310), local Worker, console (4311)
-# or pnpm local:app alone runs every component of the two lines above in containers (docs/local.md)
-pnpm verify       # all formatting, lint, type, contract, Go, infrastructure, browser and isolation checks
+bun install --frozen-lockfile
+bun run tools:prepare
+bun run setup        # creates .env and .milo/; existing values are not overwritten
+bun run local:up     # DynamoDB Local, the object store, the development Code Runtime
+bun run dev          # Go API (4310), local Worker
+# or bun run local:app alone runs every component of the two lines above in containers (docs/local.md)
+bun run verify       # all formatting, lint, type, contract, Go, infrastructure and isolation checks
 ```
 
-- The console is at `http://127.0.0.1:4311` and the API at `http://127.0.0.1:4310`; log in with `.milo/admin-token`. Real work needs `MILO_MODEL` in `.env` and `.milo/model-secret.json`.
-- To call only the model on Amazon Bedrock and run everything else locally, run `pnpm local:bedrock --model <inference profile> --region <region>` after `pnpm run setup`. The local stand-in for each AWS component, the permissions needed, connecting a test repository and what cannot be verified locally are in [Running end to end in local Docker](local.md).
-- To narrow the scope, use `pnpm exec vitest run <test-file>`, `pnpm server:verify` for Go and `pnpm test:runtime` for the real isolation. Run `pnpm exec playwright install chromium` before the first browser check.
-- CI for the Milo repository is the `MiloCi` stack, separate from an installation. Deploy it with `pnpm ci:deploy --repository <CodeCommit repository name>`, and CodeBuild runs `pnpm verify` on every push and PR ([development.md](development.md#milo-ci)).
+- The API is at `http://127.0.0.1:4310`. To run a management screen with it, see [SPEC.md section 6](../SPEC.md#6-where-the-screen-goes); its sign-in takes the token in `.milo/admin-token`. Real work needs `MILO_MODEL` in `.env` and `.milo/model-secret.json`.
+- To call only the model on Amazon Bedrock and run everything else locally, run `bun run local:bedrock --model <inference profile> --region <region>` after `bun run setup`. The local stand-in for each AWS component, the permissions needed, connecting a test repository and what cannot be verified locally are in [Running end to end in local Docker](local.md).
+- To narrow the scope, use `bunx vitest run <test-file>`, `bun run server:verify` for Go, `bun run test:runtime` for the real isolation and `bun run test:flow` for a ticket's whole way.
+- CI for the Milo repository is the `MiloCi` stack, separate from an installation. Deploy it with `bun run ci:deploy --repository <CodeCommit repository name>`, and CodeBuild runs `bun run verify` on every push and PR ([development.md](development.md#milo-ci)).
 - Passing with local stand-ins, checking in real containers and acceptance with real providers are different kinds of evidence.
 
 ## Where the code is
@@ -526,16 +531,16 @@ pnpm verify       # all formatting, lint, type, contract, Go, infrastructure, br
 | Provider connections (source, tracker, event) | `server/internal/connectors`                                                                      |
 | Canonical store (DynamoDB)                    | `server/internal/store`                                                                           |
 | Shared record types and contracts             | `packages/core`, `packages/runner`, `contracts/`                                                  |
-| Console                                       | `packages/web`                                                                                    |
+| Management screen specification               | `SPEC.md`, `contracts/http/openapi.yaml`                                                          |
 | AWS installation (CDK)                        | `packages/infra`                                                                                  |
 | Installation plugin                           | `plugins/milo`                                                                                    |
 
 ## Further reading
 
-- [installation.md](installation.md): installation values, the CodeCommit delegated role, PR CI, console connections, the first ticket
+- [installation.md](installation.md): installation values, the CodeCommit delegated role, PR CI, your management screen, connections, the first ticket
 - [configuration.md](configuration.md): all `MILO.md` keys, templates, hooks, language tools, tracker adapters
 - [operations.md](operations.md): authentication, provider connections, PR landing, the factory loop, recovery, telemetry, alarms
-- [local.md](local.md): call only Bedrock on AWS and run everything else end to end in local Docker (`pnpm local:app`)
+- [local.md](local.md): call only Bedrock on AWS and run everything else end to end in local Docker (`bun run local:app`)
 - [development.md](development.md): running locally, verification commands, Milo CI
 - [architecture.md](architecture.md): architecture and trust boundaries
 - [ADR index](adr/.mapping.json): all implementation contracts

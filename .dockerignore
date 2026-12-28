@@ -6,5 +6,4 @@
 .milo
 .local
 test-results
-playwright-report
 **/*.sqlite*

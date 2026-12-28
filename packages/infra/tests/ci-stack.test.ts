@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs'
 import { Template } from 'aws-cdk-lib/assertions'
 import { describe, expect, it } from 'vitest'
 import { REPOSITORY_NAME_PATTERN } from '../src/ci-config.js'
 import { CiStack } from '../src/ci-stack.js'
-import { BROWSER_IMAGE, TOOLCHAINS } from '../src/toolchains.js'
+import { RUNTIME_NODE, TOOLCHAINS } from '../src/toolchains.js'
 import { testApp } from './support/app.js'
 
 const stack = new CiStack(testApp('ci'), 'MiloCi')
@@ -98,54 +97,48 @@ describe('the Milo CI stack', () => {
     })
   })
 
-  it('runs pnpm verify itself after the compose services, the dependencies and the pinned tools', () => {
+  it('runs bun run verify itself after the compose services, the dependencies and the pinned tools', () => {
     // The checks are verify's own; the build lists none of them.
-    const pnpm = build.match(/(?<![\w-])pnpm [\w:-]+(?: [\w:-]+)?/g)
-    expect(pnpm).toEqual([
-      'pnpm --version',
-      'pnpm install --frozen-lockfile',
-      'pnpm tools:prepare',
-      'pnpm run setup',
-      'pnpm verify --report',
+    const commands = build.match(/(?<![\w-])bun (?:--version|install [\w-]+|run [\w:-]+(?: --[\w-]+)?)/g)
+    expect(commands).toEqual([
+      'bun --version',
+      'bun install --frozen-lockfile',
+      'bun run tools:prepare',
+      'bun run setup',
+      'bun run verify --report',
     ])
-    expect(build.indexOf('pnpm verify')).toBeGreaterThan(build.indexOf('wait "$services"'))
+    expect(build.indexOf('bun run verify')).toBeGreaterThan(build.indexOf('wait "$services"'))
     expect(build).toContain('docker compose up -d --build --wait dynamodb-test objects')
     // verify runs as an unprivileged user, since the Code Runtime sandbox refuses root.
-    expect(build).toContain('runuser -u "$checker" -- env PATH="$PATH" pnpm verify --report')
+    expect(build).toContain('runuser -u "$checker" -- env PATH="$PATH" bun run verify --report')
     // The sandbox tests need bubblewrap on the build host, installed before verify.
     expect(build.indexOf('dnf install -y --quiet bubblewrap')).toBeGreaterThan(-1)
-    expect(build.indexOf('dnf install -y --quiet bubblewrap')).toBeLessThan(build.indexOf('pnpm verify'))
-    // The release's toolchains, each by its pinned digest, first on PATH before verify.
-    for (const { url, sha256, bin } of Object.values(TOOLCHAINS)) {
+    expect(build.indexOf('dnf install -y --quiet bubblewrap')).toBeLessThan(build.indexOf('bun run verify'))
+    // The release's toolchains and the Code Runtime's Node.js, each by its pinned digest, first on PATH before verify.
+    for (const { url, sha256, bin } of [...Object.values(TOOLCHAINS), RUNTIME_NODE]) {
       expect(build).toContain(`${sha256} ${url} || exit 1`)
-      expect(build.lastIndexOf(bin)).toBeLessThan(build.indexOf('pnpm verify'))
+      expect(build.lastIndexOf(bin)).toBeLessThan(build.indexOf('bun run verify'))
     }
     expect(build).toContain('echo "$2  $1" | sha256sum -c --status 2>/dev/null && return 0')
     expect(build).not.toMatch(/qemu|binfmt|--platform linux\/amd64/)
   })
 
-  it('isolates the Code Runtime as a developer host does and runs the browser checks in the pinned Playwright image', () => {
+  it('isolates the Code Runtime as a developer host does and skips no check', () => {
     const variables = buildspec.env.variables
     expect(variables).toMatchObject({ MILO_LOCAL_SANDBOX: 'unconfined', GOTOOLCHAIN: 'local' })
     // No flag skips a check.
     expect(build).not.toMatch(/--skip|--serial/)
-    expect(variables.MILO_BROWSER_IMAGE).toBe(BROWSER_IMAGE)
-    expect(BROWSER_IMAGE).toMatch(/^mcr\.microsoft\.com\/playwright:v[\d.]+-noble@sha256:[0-9a-f]{64}$/)
-    const locked = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'))
-      .devDependencies['@playwright/test']
-    expect(BROWSER_IMAGE).toContain(`playwright:v${locked}-`)
   })
 
-  it('caches the toolchains, Go and pnpm in its own bucket, keyed by the toolchains, go.sum and the lockfile', () => {
+  it('caches the toolchains and the packages of Go and Bun in its own bucket, keyed by the toolchains, go.sum and the lockfile', () => {
     const { key, 'fallback-keys': fallbacks, paths } = buildspec.cache
-    for (const { version } of Object.values(TOOLCHAINS)) expect(key).toContain(version)
+    for (const { version } of [...Object.values(TOOLCHAINS), RUNTIME_NODE]) expect(key).toContain(version)
     expect(key).toContain('$(codebuild-hash-files server/go.sum)')
-    expect(key).toContain('$(codebuild-hash-files pnpm-lock.yaml)')
+    expect(key).toContain('$(codebuild-hash-files bun.lock)')
     for (const fallback of fallbacks) expect(key.startsWith(fallback)).toBe(true)
     const cached = (paths as string[])[0]!.replace(/\/\*\*\/\*$/, '/')
-    for (const name of ['GOMODCACHE', 'GOCACHE'])
+    for (const name of ['GOMODCACHE', 'GOCACHE', 'BUN_INSTALL_CACHE_DIR'])
       expect(buildspec.env.variables[name]).toMatch(new RegExp(`^${cached}`))
-    expect(build).toContain(`--store-dir ${cached}pnpm-store`)
     const [bucketId] = Object.keys(template.findResources('AWS::S3::Bucket'))
     expect(project.Properties.Cache).toEqual({
       Type: 'S3',

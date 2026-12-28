@@ -7,7 +7,7 @@ import (
 	"fmt"
 )
 
-// The schemas a model answers in, as `pnpm contracts` writes them from the TypeScript runtime: the shape of each
+// The schemas a model answers in, as `bun run contracts` writes them from the TypeScript runtime: the shape of each
 // answer without the contract rules a model's structured output does not take.
 //
 //go:embed answers/*.json

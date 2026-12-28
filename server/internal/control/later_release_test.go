@@ -9,7 +9,7 @@ import (
 	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
-// After a rollback the control steps run on records the next release wrote: a project with fields this release
+// After a rollback the control steps run on records the next release wrote: a project and runs with fields this release
 // does not know, at its top level and nested, is still listed, ticked and rewritten, and the rewrite carries
 // only this release's fields.
 func TestTheControlStepsWorkOnRecordsALaterReleaseWrote(t *testing.T) {
@@ -26,6 +26,16 @@ func TestTheControlStepsWorkOnRecordsALaterReleaseWrote(t *testing.T) {
 	revision, _ := later.Number("revision")
 	tw.database.Write(storetest.Document{Kind: "projects", ID: tw.project, ProjectID: tw.project, Revision: int64(revision),
 		Body: string(jsjson.MustStringify(later))})
+	runs := tw.list("runs")
+	if len(runs) == 0 {
+		t.Fatal("the project has no run")
+	}
+	for _, run := range runs {
+		revision, _ := run.Number("revision")
+		run.Set("forecast", jsjson.Obj("rounds", float64(2)))
+		tw.database.Write(storetest.Document{Kind: "runs", ID: textAt(run, "id"), ProjectID: tw.project, Revision: int64(revision),
+			Body: string(jsjson.MustStringify(run))})
+	}
 
 	// A project this process never ticked is due at once, so it is due before any instant after now.
 	due, err := DueProjects(ctx, tw.services, float64(tw.clock.Now())+1)
@@ -37,6 +47,19 @@ func TestTheControlStepsWorkOnRecordsALaterReleaseWrote(t *testing.T) {
 	}
 	if _, err := tw.pass(PassOptions{}); err != nil {
 		t.Fatal(err)
+	}
+
+	listed := tw.list("runs")
+	if len(listed) < len(runs) {
+		t.Fatalf("%d of %d runs are listed", len(listed), len(runs))
+	}
+	for _, run := range listed {
+		tw.edit("runs", textAt(run, "id"), func(record *jsjson.Object) { record.Set("updatedAt", float64(tw.clock.Now())) })
+	}
+	for _, stored := range storetest.Of(tw.database.State().Documents, "runs") {
+		if strings.Contains(stored.Body, "forecast") {
+			t.Fatalf("stored %s", stored.Body)
+		}
 	}
 
 	rewritten := tw.edit("projects", tw.project, func(record *jsjson.Object) { record.Set("name", "rolled back") })

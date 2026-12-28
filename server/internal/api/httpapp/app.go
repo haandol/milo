@@ -52,7 +52,7 @@ type Options struct {
 	// announces every successful unsafe request.
 	Changes func(ctx context.Context) (context.Context, func() bool)
 	// APINotFound answers an unknown /api/ path with the not_found failure, as the TypeScript application does
-	// when it also serves the console; otherwise Fastify's default not-found answer.
+	// when it also serves a management screen; otherwise Fastify's default not-found answer.
 	APINotFound bool
 	// Now is the clock of the Date header; time.Now when nil.
 	Now func() time.Time
@@ -182,9 +182,9 @@ func (r Result) Header(name string) (string, bool) {
 
 var bodyMethods = map[string]bool{"DELETE": true, "OPTIONS": true, "PATCH": true, "PUT": true, "POST": true}
 
-// errParser is a body Fastify has no parser for or cannot read, which its error handler answers as an
-// internal error.
-var errParser = errors.New("httpapp: unreadable body")
+// errBody is a body the application cannot read: of a type it takes none of, or past the limit. It is the
+// caller's to correct, so it is invalid input.
+var errBody = domain.NewError(domain.InvalidInput)
 
 // mediaType is the lower-case media type of a Content-Type header as Fastify's ContentType reads it, and ""
 // when the header is not a valid content type.
@@ -221,8 +221,8 @@ func mediaType(header string) string {
 	return kind + "/" + subtype
 }
 
-// readBody reads the request body as Fastify does for a method that has one: JSON and plain text are kept
-// as text (decoded as UTF-8); a body of another type, or past the limit, is unreadable.
+// readBody reads the request body of a method that has one: JSON and plain text are kept as text (decoded as
+// UTF-8); a body of another type, or past the limit, is refused.
 func readBody(r *Request) error {
 	if !bodyMethods[r.Method] {
 		return nil
@@ -237,7 +237,7 @@ func readBody(r *Request) error {
 		if r.notFound {
 			return nil
 		}
-		return errParser
+		return errBody
 	}
 	switch mediaType(contentType) {
 	case "application/json", "text/plain":
@@ -245,15 +245,15 @@ func readBody(r *Request) error {
 		if r.notFound {
 			return nil
 		}
-		return errParser
+		return errBody
 	}
 	if length, declared := r.Header["content-length"]; declared {
 		if n, err := strconv.ParseInt(length, 10, 64); err == nil && n > BodyLimit {
-			return errParser
+			return errBody
 		}
 	}
 	if len(r.Body) > BodyLimit {
-		return errParser
+		return errBody
 	}
 	r.parsed = jsjson.DecodeUTF8(r.Body)
 	return nil
@@ -264,10 +264,7 @@ func readBody(r *Request) error {
 func (a *App) failure(err error) (int, []byte) {
 	public := domain.Safe(err)
 	message := public.Code.Message()
-	if errors.Is(err, errParser) {
-		public = domain.NewError(domain.InternalError)
-		message = public.Code.Message()
-	} else if public.Code != domain.InternalError {
+	if public.Code != domain.InternalError {
 		var own PublicMessage
 		if errors.As(err, &own) {
 			message = own.PublicMessage()

@@ -3,10 +3,10 @@
 `RunMachine.tla` is a TLA+ model of the state of a run and of the orchestration that moves that state. What moves the state is the dispatcher's scheduled and notification passes, the per-run conductor (a Step Functions execution) and its steps (Lambda invocations), Code Runtime work, and a person who cancels or moves a ticket. TLC explores every state within the bounds and checks the contracts below.
 
 ```sh
-pnpm verify:tla                 # Every check: models that must pass, recorded findings, mutations
-pnpm verify:tla --list          # List of checks and expected results
-pnpm verify:tla --only model    # Only some of them (several, separated by commas)
-pnpm verify:tla --traces        # Also print the expected counterexamples
+bun run verify:tla                 # Every check: models that must pass, recorded findings, mutations
+bun run verify:tla --list          # List of checks and expected results
+bun run verify:tla --only model    # Only some of them (several, separated by commas)
+bun run verify:tla --traces        # Also print the expected counterexamples
 ```
 
 TLC runs in an Eclipse Temurin 21 JRE container pinned by digest. `tla2tools.jar` of release v1.7.4 is downloaded to `node_modules/.cache/tla/`, and its SHA-256 is checked every time it is used. The checks used v1.8.0 until 2026-12-28; the file at that release's URL is replaced in place, so its hash stopped matching more than once. Both are pinned in `scripts/verify-tla.mjs`, and you need only Docker. For each check, it creates a configuration from `RunMachine.cfg` with only the constants and the list of properties changed. An unexpected violation or deadlock fails, and the counterexample is printed with the variables that changed in each state.
@@ -81,7 +81,7 @@ These are the results of 2026-12-28 with TLC v1.7.4 and `-workers auto`, in a Do
 
 The state count of a passing check can also differ by about 0.1% from run to run when it has several conductor slots. A free slot is either never used or used and emptied, `Least` takes any of them, and which one it takes depends on the order in which TLC's workers reach a state. No behavior can tell the two apart, so this changes the count and not what is checked. In a reduced scope (3 conductors, 2 invocations, 1 execution) two runs of the same model gave 3,466,169 and 3,467,709 states, and the model before `Refusals` was added gave 3,467,709. In two other reduced scopes both models gave the same count in every run that finished.
 
-The whole set takes more than two hours, so it is not part of `pnpm verify`. Run it with `pnpm verify:tla` when you change the model or the run state machine. The counterexample checks alone finish in a little over 2 minutes with `--only finding-…,mutation-…`.
+The whole set takes more than two hours, so it is not part of `bun run verify`. Run it with `bun run verify:tla` when you change the model or the run state machine. The counterexample checks alone finish in a little over 2 minutes with `--only finding-…,mutation-…`.
 
 ## Findings
 

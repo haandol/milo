@@ -87,6 +87,7 @@ export function deployedCommits(parameters) {
     worker: parameters.WorkerSourceCommit ?? null,
     runtime: parameters.RuntimeSourceCommit ?? null,
     'go-api': parameters.GoApiSourceCommit ?? null,
+    'deploy-steps': parameters.DeployStepsSourceCommit ?? null,
     configuration: parameters.ConfigurationSourceCommit ?? null,
   }
 }
@@ -118,7 +119,7 @@ export async function installation(run, region) {
     providerOrigins: parameters.ProviderOrigins
       ? listParameter(parameters.ProviderOrigins)
       : DEFAULT_PROVIDER_ORIGINS,
-    consoleUrl: outputs.PublicUrl ?? null,
+    address: outputs.PublicUrl ?? null,
     outputs,
     foundation: foundation?.outputs ?? {},
   }

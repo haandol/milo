@@ -28,6 +28,9 @@ import (
 // supersededReason is why project preparation waiting for a user on an older source version was replaced.
 const supersededReason = "현재 코드 버전의 준비로 대체했습니다."
 
+// supersededInputReason is why a request's work waiting for a user on an earlier input revision was replaced.
+const supersededInputReason = "요청의 새 입력 개정으로 대체했습니다."
+
 // pullSupersededReason is why a queued pull request task for an older state of its pull request was cancelled.
 const pullSupersededReason = "PR의 현재 상태가 바뀌어 이 작업의 결과를 쓰지 않습니다."
 
@@ -38,7 +41,7 @@ var admissionKinds = []cstore.TaskKind{cstore.TaskKindBaseline, cstore.TaskKindO
 // Enqueue queues work under the actor's current authority, or answers the active run of the same logical work.
 // Work on a request (analysis, decision drafting, code work) needs current contributor access and must be
 // started by the request's requester, its assignee or a project administrator, whether the request came from a
-// ticket event or was typed into the console. Project preparation needs an administrator, and model generation
+// ticket event or was entered directly. Project preparation needs an administrator, and model generation
 // an administrator or designated domain expert who, for generation tied to a request, also owns that request. A
 // cancelled request answers cancelled; a request revision that a newer ticket revision or answer replaced starts
 // no work except reviews of what it already produced (conflict); the project must be active with a validated
@@ -371,8 +374,8 @@ func (r *Runs) queueing(ctx context.Context, actor *cstore.User, projectID, acti
 // admit admits new work inside the caller's transaction under the actor's current authority, or answers the
 // active run of the same logical work. Nil when analysis must first wait for its baseline's model
 // re-evaluation, which may have been queued for it. Otherwise nothing is written before every admission check
-// passed, so a rejection leaves the caller's transaction unchanged. The runs it ends, preparation of an older
-// source version it replaces, go to ended for the caller to count once its transaction holds.
+// passed, so a rejection leaves the caller's transaction unchanged. The runs it ends, waiting work of an older
+// source version or input revision it replaces, go to ended for the caller to count once its transaction holds.
 func (r *Runs) admit(ctx context.Context, actor *cstore.User, projectID string, kind cstore.TaskKind, request *entry[cstore.WorkRequest],
 	review *entry[cstore.Review], options EnqueueOptions, source *sourceport.ProbeResult, ended *[]*runRecord) (*runRecord, error) {
 	c := r.ctx
@@ -463,11 +466,21 @@ func (r *Runs) admit(ctx context.Context, actor *cstore.User, projectID string, 
 		}
 	}
 	slices.SortStableFunc(existing, newestFirst)
-	// Project preparation without a request belongs to one source version. A run on an older version that only
-	// waits for a user can never resume there, so it is superseded once this admission succeeds; one whose
-	// execution or termination is unconfirmed keeps blocking.
+	// Project preparation without a request belongs to one source version, and a request's work to one input
+	// revision. A run on an older one that only waits for a user can never resume there, so it is superseded once
+	// this admission succeeds; one whose execution or termination is unconfirmed keeps blocking.
 	superseded := func(run *runRecord) bool {
-		return currentRequest == nil && review == nil && run.value.Status == cstore.AwaitingUser && run.value.SourceSHA != source.BranchSHA
+		if review != nil || run.value.Status != cstore.AwaitingUser {
+			return false
+		}
+		if currentRequest != nil {
+			return kind != cstore.TaskKindReview && !sameOptional(run.value.RequestID, requestID)
+		}
+		return run.value.SourceSHA != source.BranchSHA
+	}
+	replaced := supersededReason
+	if currentRequest != nil {
+		replaced = supersededInputReason
 	}
 	supersede := func() error {
 		for _, run := range existing {
@@ -475,7 +488,7 @@ func (r *Runs) admit(ctx context.Context, actor *cstore.User, projectID string, 
 				continue
 			}
 			cancelled, err := r.putRun(ctx, run.object.Clone().Set("status", string(cstore.RunStatusCancelled)).Set("stage", "superseded").
-				Set("reason", supersededReason).Set("cancelRequested", true).Set("updatedAt", r.nowMS()), run.value.Revision)
+				Set("reason", replaced).Set("cancelRequested", true).Set("updatedAt", r.nowMS()), run.value.Revision)
 			if err != nil {
 				return err
 			}
@@ -988,12 +1001,9 @@ func admissionWorkflow(profile *jsjson.Object) (*rt.Workflow, error) {
 	return &workflow, nil
 }
 
-// admissionLoopProfile is the profile a run of the factory loop works under, as a record keeps it (see
-// factoryloopdomain.FactoryLoopProfile): the product's active profile as stored, with the active factory loop
-// definition's allowance, added checks (those whose names the product's checks lack, required wherever the
-// product workflow's change work requires its own), turn and retry limits, workspace hooks over the product's,
-// language tools (the product's when the loop names none) and work template. Without an active definition the
-// default settings apply.
+// admissionLoopProfile is the profile a run of the factory loop works under, as a record keeps it: the product's
+// active profile as stored under the active factory loop definition, or under the default settings without one (see
+// factoryloopdomain.FactoryLoopProfile).
 func (r *Runs) admissionLoopProfile(ctx context.Context, project *cstore.Project, product *jsjson.Object) (*jsjson.Object, error) {
 	var settings *jsjson.Object
 	if id, ok := project.FactoryLoopDefinitionID.Get(); ok && id != "" {
@@ -1007,65 +1017,7 @@ func (r *Runs) admissionLoopProfile(ctx context.Context, project *cstore.Project
 	} else {
 		settings, _ = jsonValue(factoryloopdomain.FactoryLoopSettingsOf(nil)).(*jsjson.Object)
 	}
-	names := map[string]bool{}
-	for _, check := range items(member(product, "checks")) {
-		names[textOf(field(check, "name"))] = true
-	}
-	var added []any
-	for _, check := range items(member(settings, "checks")) {
-		if !names[textOf(field(check, "name"))] {
-			added = append(added, check)
-		}
-	}
-	profile := product.Clone()
-	// The added checks are required wherever the product workflow's change work requires its own.
-	if workflow, ok := member(product, "workflow").(*jsjson.Object); ok && jsjson.Truthy(workflow) {
-		steps := mapped(items(member(workflow, "steps")), func(value any) any {
-			step, ok := value.(*jsjson.Object)
-			if !ok || textOf(member(step, "stage")) != string(cstore.TaskKindChange) ||
-				!slices.Contains(items(member(step, "outputs")), any("change_candidate")) {
-				return value
-			}
-			required := append(slices.Clone(items(member(step, "requiredChecks"))), added...)
-			return step.Clone().Set("requiredChecks", required)
-		})
-		profile.Set("workflow", workflow.Clone().Set("steps", steps))
-	}
-	instructions := member(settings, "instructions")
-	if !jsjson.Truthy(instructions) {
-		instructions = factoryloopdomain.DefaultFactoryLoopInstructions
-	}
-	checks := append(slices.Clone(items(member(product, "checks"))), added...)
-	if checks == nil {
-		checks = []any{}
-	}
-	profile.Set("limits", member(settings, "limits")).Set("checks", checks).Set("harnessInstructions", instructions).
-		Set("instructionsTemplate", true)
-	// The improvement build runs the product's registered checks, so it is prepared as the product's work is:
-	// each workspace hook and the language tools the factory loop definition leaves out are the product's.
-	factory := jsjson.NewObject()
-	if own, ok := member(product, "factory").(*jsjson.Object); ok && own != nil {
-		factory = own.Clone()
-	}
-	factory.Set("agent", member(settings, "agent"))
-	productHooks := field(product, "factory", "hooks")
-	loopHooks := member(settings, "hooks")
-	var hooks any = jsjson.Undefined{}
-	if jsjson.Truthy(loopHooks) || jsjson.Truthy(productHooks) {
-		merged := jsjson.NewObject()
-		for _, part := range []any{productHooks, loopHooks} {
-			if object, ok := part.(*jsjson.Object); ok && object != nil {
-				spread(merged, object)
-			}
-		}
-		hooks = merged
-	}
-	tools := member(settings, "tools")
-	if nullish(tools) {
-		tools = field(product, "factory", "tools")
-	}
-	factory.Set("hooks", hooks).Set("tools", tools)
-	return profile.Set("factory", factory), nil
+	return factoryloopdomain.FactoryLoopProfile(product, settings), nil
 }
 
 // checkAdmission checks a run's current authority, project state, budget and fixed basis, before queued work

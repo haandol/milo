@@ -10,8 +10,8 @@
 | [session-share](session-share/SessionShare.tla)          | The work session that a request's modifying rounds share: starts, stops and their tokens, retries, and overtaken steps                                   |
 
 ```sh
-pnpm verify:tla              # run-machine: more than two hours, run when you change it
-pnpm verify:tla:protocols    # The other five, part of `pnpm verify` (--only name,… / --traces)
+bun run verify:tla              # run-machine: more than two hours, run when you change it
+bun run verify:tla:protocols    # The other five, part of `bun run verify` (--only name,… / --traces)
 ```
 
 A `pass` check must explore every state in the configured scope and find no violation; the others must produce a counterexample to the property in their name. `finding-*` is a counterexample of a defect found with the model (for a fixed one, the design before the fix), `assumption-*` is a premise that a guarantee depends on, `mutation-*` is a check that deliberately breaks one rule, `limitation-*` is something the design does not guarantee, and `reachable-*` is a check that the model is not vacuous. The models are abstractions of the design, so passing is not a proof of the Go implementation.

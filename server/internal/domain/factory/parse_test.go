@@ -46,7 +46,7 @@ const symphony = "---\ntracker:\n  kind: linear\n  endpoint: https://api.linear.
 	"  max_concurrent_agents: 4\n  max_concurrent_agents_by_state: { \"In Progress\": 2 }\n  max_turns: 12\n" +
 	"  max_retry_backoff_ms: 120000\ncodex:\n  command: codex app-server\n  approval_policy: never\n" +
 	"  stall_timeout_ms: 600000\n  turn_timeout_ms: 900000\n  read_timeout_ms: 8000\nhooks:\n" +
-	"  after_create: pnpm install --frozen-lockfile\n  before_run: git status\n  timeout_ms: 120000\nserver:\n" +
+	"  after_create: bun install --frozen-lockfile\n  before_run: git status\n  timeout_ms: 120000\nserver:\n" +
 	"  port: 4000\n---\nWork on {{ issue.identifier }}: {{ issue.title }}{% if attempt %} (attempt {{ attempt }}){% endif %}\n"
 
 func parse(t *testing.T, text string, goal ...cstore.FactoryGoal) *factory.Parsed {
@@ -131,6 +131,7 @@ func TestRejectsADefinitionWithAProblemThatNamesIt(t *testing.T) {
 		{"an alias", "---\na: &x [1]\nname: *x\n---\n", "YAML"},
 		{"an unclosed front matter", "---\nname: x\n", "닫히지"},
 		{"a relative route", "---\npreview:\n  command: [x]\n  port: 4000\n  routes: [orders]\n---\n", "routes"},
+		{"more preview routes than the bound", "---\npreview:\n  command: [x]\n  port: 4000\n  routes: [/, /a, /b, /c, /d, /e]\n---\n", "routes"},
 		{"a tool with a backend prefix", "---\ntools:\n  'asdf:python': '3.13'\n---\n", "tools.asdf:python"},
 		{"a tool from a repository", "---\ntools:\n  'ubi:cli/cli': '2.0'\n---\n", "tools.ubi:cli/cli"},
 		{"a tool from a plugin address", "---\ntools:\n  'https://example.com/plugin.git': '1.0'\n---\n", "tools.https://example.com/plugin.git"},
@@ -146,6 +147,14 @@ func TestRejectsADefinitionWithAProblemThatNamesIt(t *testing.T) {
 				t.Errorf("problems %q do not name %q", problems, c.problem)
 			}
 		})
+	}
+}
+
+func TestAPreviewNamesUpToFiveRoutes(t *testing.T) {
+	parsed := parse(t, "---\npreview:\n  command: [x]\n  port: 4000\n  routes: [/, /a, /b, /c, /d]\n---\n")
+	preview, _ := parsed.Definition.Preview.Get()
+	if routes, _ := preview.Routes.Get(); !slices.Equal(routes, []string{"/", "/a", "/b", "/c", "/d"}) {
+		t.Fatalf("routes %v", routes)
 	}
 }
 
@@ -198,7 +207,7 @@ func TestReadsTheSymphonyKeysMiloHonoursAndSplitsOperationalSettings(t *testing.
 		Tracker: &cstore.ProfileFactoryTracker{ActiveStates: []string{"Todo", "In Progress"},
 			TerminalStates: []string{"Done", "Cancelled"}, RequiredLabels: []string{"Agent"}},
 		Agent: &cstore.ProfileFactoryAgent{MaxTurns: ptr(12.0), RetryBackoffMaxMS: ptr(120_000.0)},
-		Hooks: &cstore.ProfileFactoryHooks{AfterCreate: ptr("pnpm install --frozen-lockfile"), BeforeRun: ptr("git status"),
+		Hooks: &cstore.ProfileFactoryHooks{AfterCreate: ptr("bun install --frozen-lockfile"), BeforeRun: ptr("git status"),
 			TimeoutMS: ptr(120_000.0)},
 	}
 	if !reflect.DeepEqual(settings, wantSettings) {
@@ -479,6 +488,15 @@ func TestMetricsKeysLeftOutTakeTheDefault(t *testing.T) {
 	_, settings := factory.FactoryDefinitionParts(parsed.Definition, cstore.ProfileFactory{})
 	if !reflect.DeepEqual(settings.Metrics, &cstore.ProfileFactoryMetrics{Goal: cstore.CompletionRate, Tension: cstore.Rounds, WindowDays: 14}) {
 		t.Errorf("metrics %+v", settings.Metrics)
+	}
+}
+
+func TestTheMetricsWindowIsOneToNinetyDays(t *testing.T) {
+	for _, days := range []string{"1", "90"} {
+		parse(t, "---\nmetrics:\n  window_days: "+days+"\n---\n", cstore.Factory)
+	}
+	for _, days := range []string{"0", "91"} {
+		refused(t, "---\nmetrics:\n  window_days: "+days+"\n---\n", cstore.Factory)
 	}
 }
 

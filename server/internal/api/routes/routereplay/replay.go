@@ -366,8 +366,7 @@ func reset(t *testing.T, f *Fixture, c Case, s *store.Store, db *apitest.Databas
 }
 
 // settledNotApplied is the id of the write the recorded request settled as not applied, or "". The TypeScript
-// application settled one whose answer was lost at once, which the contract no longer allows (2026-12-24,
-// docs/adr/execution/operations/0001-operations.md), so its receipt is replayed old enough to be settled (see
+// application settled one whose answer was lost at once, which the contract no longer allows, so its receipt is replayed old enough to be settled (see
 // agedReceipt). Everything else about the request is still compared.
 func settledNotApplied(t *testing.T, c Case) string {
 	if c.Route != "POST /api/projects/:projectId/operations/:id/settle" || c.Response.Status != 200 || c.Request.Payload == nil {

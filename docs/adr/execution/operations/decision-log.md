@@ -34,6 +34,13 @@ optional for understanding the current decision.
     not start with NNNN-).
   - Replace the example entry below with real content when recording the first major transition. -->
 
+## 2026-12-28 — Measure the display of a state change without a built-in screen
+
+- **Current ADR**: [operations](./0001-operations.md)
+- **Change type**: requirement rule change
+- **What**: the 5 seconds at p95 end when Milo's screen shows a change → they end when a screen that reads as the specification says shows it.
+- **Why**: The user decided that Milo ships no management screen and that each user has one built from the API's document and specification.
+
 ## 2026-12-24 — A write whose response was lost is not confirmed as not applied right away
 
 - **Current ADR**: [operations](./0001-operations.md)

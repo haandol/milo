@@ -1,4 +1,4 @@
-// `pnpm git:push <git push arguments>`: runs `git push` in this checkout's Git-only devcontainer (.devcontainer),
+// `bun run git:push <git push arguments>`: runs `git push` in this checkout's Git-only devcontainer (.devcontainer),
 // never on the machine itself. The arguments go to `git push` unchanged. Commit on the machine first.
 import { spawnSync } from 'node:child_process'
 import { statSync } from 'node:fs'
@@ -28,7 +28,7 @@ const running = () =>
 let container = running()
 if (!container) {
   // Starts the stopped container, or builds it on first use. Its output is progress, not the push's result.
-  output('npx', ['--yes', DEVCONTAINER_CLI, 'up', '--workspace-folder', root], ['ignore', 2, 2])
+  output('bunx', ['--bun', DEVCONTAINER_CLI, 'up', '--workspace-folder', root], ['ignore', 2, 2])
   container = running()
 }
 if (!container) refuse(`no devcontainer runs for ${root}; do not push from the machine instead.`)

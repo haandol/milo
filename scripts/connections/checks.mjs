@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { requireValue } from '../cloud/common.mjs'
 import { clients, pause } from '../cloud/deploy/shell.mjs'
 
-/** The page the test publishes as the console. */
+/** The page the test puts in the place of the user's screen. */
 export const PAGE = '<!doctype html><title>Milo connection test</title>'
 /** An event reaches its function within this many seconds, or the connection is broken. */
 const ARRIVES = 60
@@ -84,17 +84,17 @@ async function served(relay, name, match, what) {
  */
 export const CHECKS = [
   {
-    connection: 'CloudFront → console bucket',
+    connection: "CloudFront → bucket of the user's screen",
     async run({ platform, ca }) {
       for (const path of ['/', '/requests/1']) {
         const answer = await get(platform.PublicUrl + path, ca)
         expectStatus(answer, 200, path)
-        requireValue(answer.body === PAGE, `${path} did not answer the console's page`)
+        requireValue(answer.body === PAGE, `${path} did not answer the page put there`)
       }
     },
   },
   {
-    connection: 'console bucket is closed to everyone else',
+    connection: "the screen's bucket is closed to everyone else",
     async run({ emulator, platform, ca }) {
       expectStatus(
         await get(`${emulator.endpoint}/${platform.WebBucket}/index.html`, ca),
@@ -412,6 +412,32 @@ export const CHECKS = [
     },
   },
 ]
+
+/** Why a check failed, or null: what it threw, what the AWS CLI said included. */
+export const outcome = (check) =>
+  check.then(
+    (failure) => failure ?? null,
+    (error) => `${error.message}${error.errors ? `\n${error.errors.trim()}` : ''}`
+  )
+
+/** Run the checks side by side, report each as it ends, and answer the broken connections with their failure. */
+export async function brokenConnections(checks, installation, report) {
+  const results = await Promise.all(
+    checks.map(async ({ connection, run }) => {
+      const failure = await outcome(run(installation))
+      report(connection, failure)
+      return { connection, failure }
+    })
+  )
+  return results.filter((one) => one.failure)
+}
+
+/** The command fails, naming them, when any connection is broken. */
+export const requireConnections = (broken) =>
+  requireValue(
+    broken.length === 0,
+    `${broken.length} broken: ${broken.map((one) => one.connection).join('; ')}`
+  )
 
 /**
  * The operations IAM refused, from the emulator's log, which does not name the caller: an installation whose

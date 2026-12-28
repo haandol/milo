@@ -11,7 +11,7 @@ import { validateImage, buildArguments } from './build-image.mjs'
 import { prepareTools, verifyTools } from './tools-context.mjs'
 import { assemblyManifest } from './synth-manifest.mjs'
 import { operatorCommands, verifyRelease } from './verify-release.mjs'
-import { platformCreated, preflightRegion } from './deploy/checks.mjs'
+import { ensureCdkEnvironment, platformCreated, preflightRegion, probeRuntime } from './deploy/checks.mjs'
 
 const local = fileURLToPath(new URL('./.local/', import.meta.url))
 mkdirSync(local, { recursive: true })
@@ -57,17 +57,15 @@ test('filtered build context excludes user configuration and rejects modified/ex
   ])
     assert.equal(buildInput(file), false)
   // Every image and zip is built from the Go module and the Code Runtime's own files: no Node.js workspace,
-  // package source or console enters the context.
+  // or package source enters the context.
   for (const file of [
     'package.json',
-    'pnpm-lock.yaml',
-    'pnpm-workspace.yaml',
+    'bun.lock',
+    'bunfig.toml',
     'tsconfig.base.json',
     'packages/core/src/model.ts',
     'packages/runner/src/remote-contract.ts',
     'packages/runner/package.json',
-    'packages/web/src/App.vue',
-    'packages/web/index.html',
   ])
     assert.equal(buildInput(file), false, file)
   for (const file of [
@@ -1267,6 +1265,37 @@ test('release acceptance requires active Transaction Search, 90-day spans and th
   assert.throws(() => verifyRelease(unnamed, evidence), /Omni space name is required/)
 })
 
+test('a release whose records the deployed one refuses is named before anything is deployed', async () => {
+  const { recordBreaks } = await import('./release-plan.mjs')
+  const revision = 'b'.repeat(40)
+  const deployed = { worker: 'a'.repeat(40), 'go-api': 'a'.repeat(40) }
+  const path = 'contracts/store/definitions/Item.json'
+  const schema = (fields, required) => ({
+    type: 'object',
+    properties: { items: { type: 'array', items: { type: 'object', properties: fields, required } } },
+    required: ['items'],
+  })
+  const text = { type: 'string' }
+  const breaks = (previous, next, paths = [path]) =>
+    recordBreaks({
+      revision,
+      deployed,
+      changed: () => paths,
+      show: (commit) => JSON.stringify(commit === revision ? next : previous),
+    })
+  const before = schema({ id: text }, ['id'])
+  const optional = schema({ id: text, note: text }, ['id'])
+  const required = schema({ id: text, note: text }, ['id', 'note'])
+  assert.deepEqual(breaks(before, optional), [])
+  assert.deepEqual(breaks(optional, required), [])
+  assert.match(breaks(before, required).join(), /Item\.json.*note/)
+  assert.match(breaks(required, before).join(), /Item\.json.*note/)
+  assert.deepEqual(breaks(optional, before), [])
+  // A record kind of its own has no earlier records, and other files are not records.
+  assert.deepEqual(breaks(null, required), [])
+  assert.deepEqual(breaks(before, required, ['contracts/runtime/hookResult.json']), [])
+})
+
 test('a release rebuilds only components whose inputs changed and leaves the others deployed', async () => {
   const { releasePlan } = await import('./release-plan.mjs')
   const revision = 'b'.repeat(40),
@@ -1274,13 +1303,14 @@ test('a release rebuilds only components whose inputs changed and leaves the oth
       worker: 'a'.repeat(40),
       runtime: 'a'.repeat(40),
       'go-api': 'a'.repeat(40),
+      'deploy-steps': 'a'.repeat(40),
       configuration: 'c'.repeat(40),
     }
-  const zips = ['go-api']
-  const zipCommits = ['GoApiSourceCommit']
+  const zips = ['go-api', 'deploy-steps']
+  const zipCommits = ['GoApiSourceCommit', 'DeployStepsSourceCommit']
   const plan = (paths) => releasePlan({ revision, deployed, changed: () => paths })
-  // A web-only change updates no image, no zip and no stack parameter.
-  assert.deepEqual(plan(['packages/web/src/App.vue']), {
+  // A change of the documents alone updates no image, no zip and no stack parameter.
+  assert.deepEqual(plan(['SPEC.md']), {
     revision,
     images: [],
     zips: [],
@@ -1288,17 +1318,17 @@ test('a release rebuilds only components whose inputs changed and leaves the oth
       WorkerSourceCommit: deployed.worker,
       RuntimeSourceCommit: deployed.runtime,
       GoApiSourceCommit: deployed['go-api'],
+      DeployStepsSourceCommit: deployed['deploy-steps'],
       ConfigurationSourceCommit: deployed.configuration,
     },
     stack: false,
   })
-  // No image or zip is built from the TypeScript packages, the workspace manifests or the console.
+  // No image or zip is built from the TypeScript packages, or the workspace manifests.
   for (const path of [
     'packages/core/src/model.ts',
     'packages/runner/src/remote-contract.ts',
-    'packages/web/src/console.ts',
     'package.json',
-    'pnpm-lock.yaml',
+    'bun.lock',
   ]) {
     const untouched = plan([path])
     assert.deepEqual([path, untouched.images, untouched.zips, untouched.stack], [path, [], [], false])
@@ -1355,7 +1385,7 @@ test('a release rebuilds only components whose inputs changed and leaves the oth
   const unknown = releasePlan({ revision, deployed, changed: () => null })
   assert.deepEqual([unknown.images, unknown.zips], [['worker', 'runtime'], zips])
   const { 'go-api': _never, ...before } = deployed
-  const first = releasePlan({ revision, deployed: before, changed: () => ['packages/web/src/App.vue'] })
+  const first = releasePlan({ revision, deployed: before, changed: () => ['SPEC.md'] })
   assert.deepEqual(
     [first.images, first.zips, first.parameters.GoApiSourceCommit, first.parameters.WorkerSourceCommit],
     [[], ['go-api'], revision, deployed.worker]
@@ -1386,7 +1416,7 @@ test('the control image holds the release executables of the Go control steps an
   const { CONTROL_COMMANDS: functions } = await import('../../packages/infra/src/lambda-packages.ts')
   assert.doesNotMatch(
     readFileSync(join(ROOT, 'server/Control.Dockerfile'), 'utf8'),
-    /go build|golang|\bnode\b|npm|pnpm/
+    /go build|golang|\bnode\b|npm|\bbun\b/
   )
   // The executables of the release's one Go build; each function's command is one of them.
   assert.deepEqual(Object.keys(CONTROL_COMMANDS), COMMANDS.worker)
@@ -1401,7 +1431,7 @@ test('the Code Runtime release image compiles nothing and holds no development e
   assert.doesNotMatch(file, /go build|golang/)
   assert.doesNotMatch(
     file.slice(0, file.indexOf('FROM runtime AS development')),
-    /runtime-development|runtime-verify/
+    /runtime-development|runtime-verify|fixtureserver/
   )
 })
 
@@ -2094,7 +2124,7 @@ test('a deployment refuses to start, or to deploy Platform, while another operat
         error.message.includes(`TeamAPlatform (ap-northeast-1): ${status}`) &&
         !error.message.includes('TeamAFoundation') &&
         error.message.includes('--stack-name TeamAPlatform --region ap-northeast-1') &&
-        error.message.includes('run pnpm cloud:deploy again') &&
+        error.message.includes('use bun run cloud:deploy again') &&
         error.message.includes('Nothing was built or changed.')
     )
   // Every busy stack is named with its Region; the check before Platform says what the run already did.
@@ -2116,7 +2146,7 @@ test('the deployment checks every stack before it builds and Platform again just
   const start = source.indexOf('requireSettledStacks([')
   const platform = source.indexOf("step('Deploying Platform')")
   assert.ok(start > source.indexOf("step('Checking the installation')"))
-  assert.ok(start < source.indexOf("step('Building the console"))
+  assert.ok(start < source.indexOf("step('Preparing the CDK environments"))
   for (const name of ['names.foundation', 'names.edge', 'names.platform'])
     assert.ok(source.slice(start, source.indexOf('])', start)).includes(name), name)
   const recheck = source.indexOf('requireSettledStacks(', platform)
@@ -2260,7 +2290,7 @@ test('Platform rolls back on its core alarms that exist, and an alarm already in
  * A fake AWS CLI and CDK CLI for one stack deployment: `statuses` are the stack statuses the waiter reads in turn,
  * `alarms` what CloudWatch describes.
  */
-function deployment({ statuses, alarms = [], stack = 'MiloPlatform' }) {
+function deployment({ statuses, alarms = [], stack = 'MiloPlatform', changes = [], template = '{}' }) {
   const calls = []
   const written = []
   let read = -1
@@ -2269,8 +2299,9 @@ function deployment({ statuses, alarms = [], stack = 'MiloPlatform' }) {
   const aws = async (...parts) => {
     calls.push(parts)
     const action = parts.slice(0, 2).join(' ')
-    if (action === 'cloudformation describe-change-set') return { Status: 'CREATE_COMPLETE', Changes: [] }
-    if (action === 'cloudformation get-template') return { TemplateBody: '{}' }
+    if (action === 'cloudformation describe-change-set')
+      return { Status: 'CREATE_COMPLETE', Changes: changes }
+    if (action === 'cloudformation get-template') return { TemplateBody: template }
     if (action === 'cloudformation execute-change-set') return null
     if (action === 'cloudformation describe-stacks') {
       read += 1
@@ -2288,6 +2319,44 @@ function deployment({ statuses, alarms = [], stack = 'MiloPlatform' }) {
   const cdk = async (...parts) => cdkCalls.push(parts)
   return { aws, cdk, calls, cdkCalls, written, write: (text) => written.push(text) }
 }
+
+test('a change set that would replace or delete retained data is never executed', async () => {
+  const { stacks } = await import('./deploy/stacks.mjs')
+  const run = async (options) => {
+    const fake = deployment({ statuses: ['UPDATE_COMPLETE'], stack: 'MiloFoundation', ...options })
+    const result = await stacks({ ...fake, revision, elapsed: () => '+0s', wait: async () => {} })
+      .deploy('MiloFoundation', 'ap-northeast-1')
+      .catch((error) => error)
+    return { result, executed: fake.calls.some((parts) => parts[1] === 'execute-change-set') }
+  }
+  const change = (Action, ResourceType, Replacement) => ({
+    ResourceChange: { Action, LogicalResourceId: 'Canonical', ResourceType, Replacement },
+  })
+  for (const lost of [
+    change('Modify', 'AWS::DynamoDB::Table', 'True'),
+    change('Modify', 'AWS::DynamoDB::Table', 'Conditional'),
+    change('Remove', 'AWS::DynamoDB::Table'),
+  ]) {
+    const { result, executed } = await run({ changes: [lost] })
+    assert.ok(result instanceof Error, JSON.stringify(lost))
+    assert.match(result.message, /Canonical \(AWS::DynamoDB::Table\)/)
+    assert.equal(executed, false, JSON.stringify(lost))
+  }
+  // A change in place, and a table the deployed template retains when it leaves the stack, lose nothing.
+  for (const options of [
+    { changes: [change('Modify', 'AWS::DynamoDB::Table', 'False')] },
+    {
+      changes: [change('Remove', 'AWS::DynamoDB::Table')],
+      template: JSON.stringify({
+        Resources: { Canonical: { Type: 'AWS::DynamoDB::Table', DeletionPolicy: 'Retain' } },
+      }),
+    },
+  ]) {
+    const { result, executed } = await run(options)
+    assert.ok(!(result instanceof Error), result?.message)
+    assert.equal(executed, true)
+  }
+})
 
 test('a Platform update carries its rollback triggers and waits for the stack to complete', async () => {
   const { stacks } = await import('./deploy/stacks.mjs')
@@ -2476,6 +2545,7 @@ test('a change to the verified image build rebuilds every image, and only the im
     worker: 'a'.repeat(40),
     runtime: 'a'.repeat(40),
     'go-api': 'a'.repeat(40),
+    'deploy-steps': 'a'.repeat(40),
     configuration: 'c'.repeat(40),
   }
   const plan = (paths) => releasePlan({ revision, deployed, changed: () => paths })
@@ -3348,8 +3418,13 @@ test('the builder builds with the Go release the executables require, and a deve
   const { goEnvironment } = await import('./build-go.mjs')
   const { ZIPS } = await import('./build-zip.mjs')
   const { LAMBDA_PACKAGES } = await import('../../packages/infra/src/lambda-packages.ts')
-  const { TOOLCHAINS } = await import('../../packages/infra/src/toolchains.ts')
+  const { BASES, RUNTIME_NODE, TOOLCHAINS } = await import('../../packages/infra/src/toolchains.ts')
   assert.equal(`go${TOOLCHAINS.go.version}`, GO_VERSION)
+  const { engines, packageManager } = JSON.parse(
+    readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
+  )
+  assert.deepEqual([engines.bun, packageManager], [TOOLCHAINS.bun.version, `bun@${TOOLCHAINS.bun.version}`])
+  assert.ok(BASES.runtime[0].includes(`/node:${RUNTIME_NODE.version}-`))
   assert.deepEqual(Object.keys(ZIPS), Object.keys(LAMBDA_PACKAGES))
   // A developer's own Go settings cannot change what is built; where modules come from may.
   const environment = goEnvironment({
@@ -3378,9 +3453,14 @@ test('a release pins each Lambda zip by the digest S3 checked, and only changed 
   const { builderVariables } = await import('./deploy/images.mjs')
   const { platformParameters, templateParameters } = await import('./deploy/rules.mjs')
   const commit = 'd'.repeat(40)
+  const stepsCommit = 'e'.repeat(40)
   const digest = `${'Q'.repeat(42)}w=`
   const plan = {
-    parameters: { WorkerSourceCommit: revision, GoApiSourceCommit: commit },
+    parameters: {
+      WorkerSourceCommit: revision,
+      GoApiSourceCommit: commit,
+      DeployStepsSourceCommit: stepsCommit,
+    },
   }
   const calls = []
   const aws = async (...parts) => {
@@ -3389,7 +3469,7 @@ test('a release pins each Lambda zip by the digest S3 checked, and only changed 
   }
   const code = await packageDigests({ aws, bucket: 'builds', region, plan })
   // Each zip by the commit the plan pins it at.
-  assert.deepEqual(code, { GoApiCodeSha256: digest })
+  assert.deepEqual(code, { GoApiCodeSha256: digest, DeployStepsCodeSha256: digest })
   const head = (key) => [
     's3api',
     'head-object',
@@ -3402,7 +3482,10 @@ test('a release pins each Lambda zip by the digest S3 checked, and only changed 
     '--region',
     region,
   ]
-  assert.deepEqual(calls, [head(`lambda/go-api/${commit}.zip`)])
+  assert.deepEqual(calls, [
+    head(`lambda/go-api/${commit}.zip`),
+    head(`lambda/deploy-steps/${stepsCommit}.zip`),
+  ])
   // A missing zip, or one stored without its SHA-256, stops the release.
   for (const answer of [
     () => Promise.reject(new Error('404')),
@@ -3416,7 +3499,7 @@ test('a release pins each Lambda zip by the digest S3 checked, and only changed 
   assert.equal(pinned.GoApiCodeSha256, digest)
   const moved = platformParameters({
     plan,
-    code: { GoApiCodeSha256: `${'R'.repeat(42)}w=` },
+    code: { ...code, GoApiCodeSha256: `${'R'.repeat(42)}w=` },
     webAcl,
     deployed: pinned,
   })
@@ -3449,17 +3532,24 @@ test('a release pins each Lambda zip by the digest S3 checked, and only changed 
   ])
 })
 
-/** A CI deployment against recorded AWS and CDK calls; `stack` is the deployed MiloCi stack, or null. */
-async function ciDeployment({ argv, repositoryExists, stack = null }) {
+/**
+ * A CI deployment against recorded AWS and CDK calls; `stack` is the deployed MiloCi stack, or null, and
+ * `environment` answers the read of the account's CDK environment.
+ */
+async function ciDeployment({
+  argv,
+  repositoryExists,
+  stack = null,
+  unreadable = false,
+  environment = async () => ({ Stacks: [{}] }),
+}) {
   const { ciDeploy } = await import('./ci-deploy.mjs')
   const calls = []
   let deployed = stack
   const aws = async (...parts) => {
     calls.push(['aws', ...parts])
     const [service, action] = parts
-    const name = parts[parts.indexOf('--stack-name') + 1]
     if (service === 'sts') return { Account: account }
-    if (action === 'describe-stacks' && name === 'CDKToolkit') return { Stacks: [{}] }
     if (action === 'describe-stacks') {
       if (!deployed) throw new Error('Stack with id MiloCi does not exist')
       return { Stacks: [deployed] }
@@ -3481,6 +3571,11 @@ async function ciDeployment({ argv, repositoryExists, stack = null }) {
   }
   const find = async (...parts) => {
     calls.push(['find', ...parts])
+    if (parts.includes('CDKToolkit')) return environment()
+    if (parts[1] === 'describe-stacks') {
+      if (unreadable) throw new Error('Unable to reach CloudFormation')
+      return deployed && { Stacks: [deployed] }
+    }
     assert.deepEqual(parts.slice(0, 2), ['codecommit', 'get-repository'])
     return repositoryExists ? { repositoryMetadata: {} } : null
   }
@@ -3488,7 +3583,7 @@ async function ciDeployment({ argv, repositoryExists, stack = null }) {
     calls.push([program, ...args])
     if (program === 'git') return revision + '\n'
     const deploy = args.indexOf('deploy')
-    if (program === 'pnpm' && deploy > 0)
+    if (program === 'bun' && deploy > 0)
       calls.cdkParameters = Object.fromEntries(
         args.flatMap((value, index) => (args[index - 1] === '--parameters' ? [value.split('=')] : []))
       )
@@ -3564,7 +3659,7 @@ test('the CI deployment checks the repository read-only and passes the decision 
     assert.ok(!(result instanceof Error), result?.message)
     assert.deepEqual(parameters, { RepositoryName: 'milo-source', CreateRepository: expected })
     assert.deepEqual(
-      calls.find((call) => call[0] === 'find'),
+      calls.find((call) => call[0] === 'find' && call[1] === 'codecommit'),
       ['find', 'codecommit', 'get-repository', '--repository-name', 'milo-source', '--region', region]
     )
     // No AWS call but the change set's own writes changes anything; the repository is never written to.
@@ -3577,8 +3672,8 @@ test('the CI deployment checks the repository read-only and passes the decision 
     )
     assert.ok(!calls.some((call) => call.includes('codecommit') && call[2] !== 'get-repository'))
     // The CI assembly, synthesized by its own app, deploys as MiloCi through a change set.
-    const synth = calls.findIndex((call) => call.join(' ') === 'pnpm --filter @milo/infra synth:ci')
-    const deploy = calls.findIndex((call) => call[0] === 'pnpm' && call.includes('deploy'))
+    const synth = calls.findIndex((call) => call.join(' ') === 'bun --bun run --cwd packages/infra synth:ci')
+    const deploy = calls.findIndex((call) => call[0] === 'bun' && call.includes('deploy'))
     assert.ok(synth >= 0 && synth < deploy)
     const cdk = calls[deploy]
     assert.deepEqual(cdk.slice(cdk.indexOf('deploy'), cdk.indexOf('deploy') + 6), [
@@ -3607,11 +3702,22 @@ test('the CI deployment keeps the repository it created and refuses to move it b
     stack: ciStack({ RepositoryName: 'milo', CreateRepository: 'true' }),
   })
   assert.match(moved.result.message, /created and holds repository milo/)
-  assert.ok(!moved.calls.some((call) => call[0] === 'pnpm'))
+  assert.ok(!moved.calls.some((call) => call[0] === 'bun'))
   // An invalid name stops the command before any call.
   const invalid = await ciDeployment({ argv: ['--repository', 'milo.git'], repositoryExists: false })
   assert.match(invalid.result.message, /--repository/)
   assert.deepEqual(invalid.calls, [])
+})
+
+test('a CI deployment that cannot read its stack stops before it decides who owns the repository', async () => {
+  const { result, calls } = await ciDeployment({
+    argv: ['--repository', 'milo'],
+    repositoryExists: true,
+    stack: ciStack({ RepositoryName: 'milo', CreateRepository: 'true' }),
+    unreadable: true,
+  })
+  assert.match(result.message, /CloudFormation/)
+  assert.ok(!calls.some((call) => call[0] === 'bun'))
 })
 
 test('a CI repository is data: the deployment refuses to replace it and detaches a retained one', async () => {
@@ -3685,4 +3791,257 @@ test('a retried release keeps the images already published under its commit and 
     unpublishedImages({ find, foundation: {}, region: 'ap-northeast-1', revision, images: ['worker'] }),
     /names no worker repository/
   )
+})
+
+test('the CDK environment is created only when CloudFormation answers that there is none', async () => {
+  const run = async (find) => {
+    const cdkCalls = []
+    const result = await ensureCdkEnvironment({
+      find,
+      cdk: async (...parts) => cdkCalls.push(parts),
+      account,
+      region,
+      context: ['-c', 'milo:namespace=milo'],
+    }).catch((error) => error)
+    return { result, cdkCalls }
+  }
+  assert.deepEqual((await run(async () => ({ Stacks: [{}] }))).cdkCalls, [])
+  assert.deepEqual((await run(async () => null)).cdkCalls, [
+    ['bootstrap', `aws://${account}/${region}`, '-c', 'milo:namespace=milo'],
+  ])
+  // A denied or throttled read says nothing about the environment, so an existing one is never bootstrapped over.
+  const denied = await run(async () => {
+    throw new Error('AccessDenied')
+  })
+  assert.match(denied.result.message, /AccessDenied/)
+  assert.deepEqual(denied.cdkCalls, [])
+})
+
+test('the CI deployment stops when it cannot read the CDK environment', async () => {
+  const { result, calls } = await ciDeployment({
+    argv: ['--repository', 'milo'],
+    repositoryExists: true,
+    environment: async () => {
+      throw new Error('AccessDenied')
+    },
+  })
+  assert.match(result.message, /AccessDenied/)
+  assert.ok(!calls.some((call) => call.includes('bootstrap') || call.includes('execute-change-set')))
+})
+
+test('the Code Runtime check passes only a ready answer at the expected revision', async () => {
+  const probe = async (answer) => {
+    let sent
+    const result = await probeRuntime({
+      env: {},
+      platform: { CodeRuntimeArn: 'runtime-arn' },
+      region,
+      revision,
+      expectedRevision: configurationRevision,
+      run: async (program, args) => {
+        sent = JSON.parse(args[args.indexOf('--payload') + 1])
+        writeFileSync(args.at(-1), JSON.stringify(answer))
+        return ''
+      },
+    }).catch((error) => error)
+    return { result, sent }
+  }
+  const ready = await probe({ error: null, readiness: { runtime: true } })
+  assert.equal(ready.result, undefined)
+  assert.equal(ready.sent.operation, 'probe')
+  assert.equal(ready.sent.expectedRevision, configurationRevision)
+  for (const answer of [
+    { error: null, readiness: { runtime: false } },
+    { error: null },
+    { error: 'revision_mismatch', readiness: { runtime: true } },
+    {},
+  ])
+    assert.match((await probe(answer)).result.message, /Code Runtime is not ready/, JSON.stringify(answer))
+})
+
+/**
+ * An update of an installation whose every component already runs the commit, against recorded AWS, CDK and local
+ * calls, so nothing is built. `dirty` is what git reports as changed, `alarms` the described rollback alarms,
+ * `table` the DynamoDB table to adopt, `ready` whether the Code Runtime answers ready.
+ */
+async function installationUpdate({
+  argv = [],
+  dirty = '',
+  alarms = [],
+  table = null,
+  ready = true,
+  changes = {},
+} = {}) {
+  const { deploy } = await import('./deploy.mjs')
+  const { COMMIT_PARAMETERS } = await import('./deploy/rules.mjs')
+  const calls = []
+  const output = []
+  const deployed = {
+    MiloFoundation: { Outputs: { BuildSourceBucket: 'sources', CanonicalTableName: 'canonical' } },
+    MiloEdge: { Outputs: { WebAclArn: 'web-acl-arn' } },
+    MiloPlatform: {
+      Parameters: Object.fromEntries(Object.values(COMMIT_PARAMETERS).map((key) => [key, revision])),
+      Outputs: { PublicUrl: 'https://milo.example', CodeRuntimeArn: 'runtime-arn' },
+    },
+  }
+  const answer = async (...parts) => {
+    calls.push(parts)
+    const action = parts.slice(0, 2).join(' ')
+    const name = parts[parts.indexOf('--stack-name') + 1]
+    if (action === 'sts get-caller-identity') return { Account: account }
+    if (action === 'cloudformation describe-stacks') {
+      if (name === 'CDKToolkit') return { Stacks: [{}] }
+      const { Parameters = {}, Outputs = {} } = deployed[name]
+      return {
+        Stacks: [
+          {
+            StackName: name,
+            StackStatus: 'UPDATE_COMPLETE',
+            Parameters: Object.entries(Parameters).map(([ParameterKey, ParameterValue]) => ({
+              ParameterKey,
+              ParameterValue,
+            })),
+            Outputs: Object.entries(Outputs).map(([OutputKey, OutputValue]) => ({ OutputKey, OutputValue })),
+          },
+        ],
+      }
+    }
+    if (action === 'cloudformation get-template')
+      return {
+        TemplateBody: {
+          Resources: {
+            CodeRuntime: {
+              Type: 'AWS::BedrockAgentCore::Runtime',
+              Properties: { EnvironmentVariables: { MILO_MODEL: 'deployed-model' } },
+            },
+          },
+        },
+      }
+    if (action === 'cloudformation describe-change-set')
+      return { Status: 'CREATE_COMPLETE', Changes: changes[name] ?? [] }
+    if (action === 'cloudformation execute-change-set') return null
+    if (action === 'dynamodb list-tables' || action === 'bedrock-agentcore-control list-agent-runtimes')
+      return {}
+    if (action === 'bedrock get-inference-profile') return { status: 'ACTIVE' }
+    if (action === 'dynamodb describe-table') return table && { Table: table }
+    if (action === 'dynamodb describe-continuous-backups') return {}
+    if (action === 'cloudwatch describe-alarms') return { MetricAlarms: alarms }
+    if (action === 's3api head-object') return { ChecksumSHA256: `${'A'.repeat(43)}=` }
+    throw new Error(`unexpected aws ${parts.join(' ')}`)
+  }
+  const run = async (program, args) => {
+    calls.push([program, ...args])
+    if (program === 'git') return args[0] === 'status' ? dirty : revision + '\n'
+    if (program === 'aws')
+      writeFileSync(args.at(-1), JSON.stringify({ error: null, readiness: { runtime: ready } }))
+    return ''
+  }
+  const result = await deploy(argv, {
+    makeClients: () => ({
+      env: {},
+      aws: answer,
+      probe: answer,
+      find: answer,
+      cdk: async (...parts) => calls.push(['cdk', ...parts]),
+    }),
+    run,
+    read: () => alarmTemplate(),
+    wait: async () => {},
+    write: (text) => output.push(text),
+  }).catch((error) => error)
+  const executed = calls
+    .filter((parts) => parts[1] === 'execute-change-set')
+    .map((parts) => parts[parts.indexOf('--stack-name') + 1])
+  return { result, calls, executed, output: output.join('') }
+}
+const at = (calls, match) => calls.findIndex((parts) => match(parts.join(' ')))
+
+test('an installation update deploys Foundation and Edge before Platform and checks the Code Runtime last', async () => {
+  const { result, calls, executed } = await installationUpdate({
+    alarms: [described('milo-go-api-errors')],
+  })
+  assert.ok(!(result instanceof Error), result?.stack)
+  assert.deepEqual(executed.slice(0, 2).toSorted(), ['MiloEdge', 'MiloFoundation'])
+  assert.deepEqual(executed.slice(2), ['MiloPlatform'])
+  const platform = at(calls, (call) => call.startsWith('cdk deploy MiloPlatform'))
+  // The app is synthesized before any stack changes; the readiness check follows Platform.
+  assert.ok(
+    at(calls, (call) => call.startsWith('cdk synth')) < at(calls, (call) => call.startsWith('cdk deploy'))
+  )
+  assert.ok(platform < at(calls, (call) => call.includes('invoke-agent-runtime')))
+  assert.ok(calls[platform].includes(described('milo-go-api-errors').AlarmArn))
+  assert.ok(!calls.some((parts) => parts.includes('bootstrap')))
+})
+
+test('an installation update stops before it changes any stack when a precondition fails', async () => {
+  for (const [name, options, message] of [
+    ['uncommitted changes', { dirty: ' M server/go.mod\n' }, /Commit or stash/],
+    [
+      'a rollback alarm in ALARM',
+      { alarms: [described('milo-dispatcher-errors', 'ALARM')] },
+      /milo-dispatcher-errors is already in ALARM/,
+    ],
+    [
+      'a table to adopt that does not exist',
+      { argv: ['--canonical-table', 'restored'] },
+      /no DynamoDB table of that name/,
+    ],
+    [
+      'a table to adopt that is not canonical',
+      {
+        argv: ['--canonical-table', 'restored'],
+        table: {
+          TableName: 'restored',
+          TableArn: `arn:aws:dynamodb:ap-northeast-1:${account}:table/restored`,
+          TableStatus: 'ACTIVE',
+          KeySchema: [{ AttributeName: 'id', KeyType: 'HASH' }],
+          AttributeDefinitions: [{ AttributeName: 'id', AttributeType: 'S' }],
+        },
+      },
+      /restored/,
+    ],
+  ]) {
+    const { result, calls, executed } = await installationUpdate(options)
+    assert.ok(result instanceof Error, name)
+    assert.match(result.message, message, name)
+    assert.deepEqual(executed, [], name)
+    assert.ok(!calls.some((parts) => parts[0] === 'cdk' && parts[1] === 'deploy'), name)
+  }
+})
+
+test('an update that would lose Foundation data leaves Platform unchanged', async () => {
+  const { result, executed } = await installationUpdate({
+    changes: {
+      MiloFoundation: [
+        {
+          ResourceChange: {
+            Action: 'Modify',
+            LogicalResourceId: 'Canonical',
+            ResourceType: 'AWS::DynamoDB::Table',
+            Replacement: 'True',
+          },
+        },
+      ],
+    },
+  })
+  assert.match(result.message, /MiloFoundation would lose retained data/)
+  assert.ok(!executed.includes('MiloFoundation') && !executed.includes('MiloPlatform'))
+})
+
+test('--no-rollback-triggers deploys Platform while an alarm fires and names it', async () => {
+  const { result, calls, executed, output } = await installationUpdate({
+    argv: ['--no-rollback-triggers'],
+    alarms: [described('milo-dispatcher-errors', 'ALARM')],
+  })
+  assert.ok(!(result instanceof Error), result?.stack)
+  assert.ok(executed.includes('MiloPlatform'))
+  const platform = calls.find((parts) => parts.slice(0, 3).join(' ') === 'cdk deploy MiloPlatform')
+  assert.ok(!platform.some((part) => String(part).startsWith('arn:aws:cloudwatch')))
+  assert.match(output, /in ALARM before it: milo-dispatcher-errors/)
+})
+
+test('an update whose Code Runtime does not answer ready is reported as failed', async () => {
+  const { result, output } = await installationUpdate({ ready: false })
+  assert.match(result.message, /Code Runtime is not ready/)
+  assert.ok(!output.includes('address: '))
 })

@@ -1,5 +1,5 @@
 // One command removes a Milo installation of one namespace:
-//   pnpm cloud:destroy [--namespace <name>] [--delete-data [--confirm <name>]]
+//   bun run cloud:destroy [--namespace <name>] [--delete-data [--confirm <name>]]
 // It deletes the namespace's stacks: Platform, then Foundation in the operating Region (MILO_REGION, default
 // Tokyo), then Edge in us-east-1. What the stacks retain stays, and the command lists what is left. With
 // --delete-data, after the operator typed the namespace again (or gave it as --confirm), it also deletes the
@@ -193,7 +193,7 @@ export async function destroy(
       `  ${resource.type} ${resource.physicalId} (${resource.stack}, ${resource.region})${resource.reason ? `: ${resource.reason}` : ''}`
     )
   if (!args.deleteData && left.length)
-    write(`Delete them with pnpm cloud:destroy --namespace ${namespace} --delete-data`)
+    write(`Delete them with bun run cloud:destroy --namespace ${namespace} --delete-data`)
   requireValue(
     refused.length === 0,
     `${refused.length} retained resource(s) could not be deleted with these credentials; they are listed above`

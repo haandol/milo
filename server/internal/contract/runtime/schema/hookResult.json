@@ -24,6 +24,9 @@
     "output": {
       "type": "string",
       "maxLength": 8192
+    },
+    "notRun": {
+      "type": "boolean"
     }
   },
   "required": [

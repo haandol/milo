@@ -1,4 +1,4 @@
-// The Git-only container of this checkout: `pnpm git:push` runs `git push` in it (docs/development.md).
+// The Git-only container of this checkout: `bun run git:push` runs `git push` in it (docs/development.md).
 // It publishes no port and reads the SSH keys of the machine without being able to change them.
 {
   "name": "Milo (git, Alpine)",

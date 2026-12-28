@@ -127,7 +127,7 @@ Choose one Linear team for work on this repository and create the `milo` label. 
 5. **Check the baseline result**: look at which checks passed or were excluded, and why. If an exclusion reason differs from what 2.5 and 2.6 expect, fix that reason first.
 6. **Merge the initialization PR**: a person merges the manual review initialization PR in CodeCommit. A dev deployment happens with it.
 7. **Run the skill again**: after the merge, run the skill again to adopt the baseline and activate the profile of the merged definition.
-8. **Reviewers and members**: decide the reviewers (IAM users or Identity Center sessions of the same account) and members in the console.
+8. **Reviewers and members**: decide the reviewers (IAM users or Identity Center sessions of the same account) and members on your management screen.
 9. **First ticket**: write one small change as a Linear ticket. Write the intent and the goal in the body and add the `milo` label. On the first Milo PR, check that `milo-pr-orders` builds the PR head and that `history-check` passes.
 
 ## 4. Remaining risks

@@ -31,7 +31,7 @@ test.each([
   "bash <<'EOF'\ngit push\nEOF",
   "cat <<'EOF' | /bin/sh\ngit push\nEOF",
 ])('a push from the machine is refused and names the container push: %j', (command) => {
-  assert.match(violation(command) ?? '', /pnpm git:push/)
+  assert.match(violation(command) ?? '', /bun run git:push/)
 })
 
 test.each([
@@ -40,10 +40,10 @@ test.each([
   "git commit -nm 'x'",
   "git commit --amend -n -m 'x'",
   'git merge --no-verify topic',
-  'pnpm git:push --no-verify origin main',
-  'node scripts/container-push.mjs --no-verify origin main',
+  'bun run git:push --no-verify origin main',
+  'bun scripts/container-push.mjs --no-verify origin main',
   'docker exec abc git push --no-verify origin main',
-  'npx --yes @devcontainers/cli@0.90.0 exec --workspace-folder . git push --no-verify',
+  'bunx --bun @devcontainers/cli@0.90.0 exec --workspace-folder . git push --no-verify',
   'git -c core.hooksPath=/dev/null commit -m x',
   'git -c CORE.HOOKSPATH= commit -m x',
   'git config core.hooksPath /tmp/none',
@@ -54,8 +54,8 @@ test.each([
 })
 
 test.each([
-  'pnpm git:push origin main',
-  'node scripts/container-push.mjs --dry-run origin main',
+  'bun run git:push origin main',
+  'bun scripts/container-push.mjs --dry-run origin main',
   'docker exec abc git push origin main',
   'rg -n "git push" AGENTS.md',
   "git commit -m 'route git push through the container'",
@@ -87,7 +87,7 @@ test('Claude Code runs the guard before each shell command, and exit 2 refuses t
     })
   const refused = call(JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'git push' } }))
   assert.equal(refused.status, 2)
-  assert.match(refused.stderr, /pnpm git:push/)
+  assert.match(refused.stderr, /bun run git:push/)
   assert.equal(call(JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'git status' } })).status, 0)
   assert.equal(call(JSON.stringify({ tool_name: 'Read', tool_input: { file_path: 'x' } })).status, 0)
   assert.equal(call('not JSON').status, 0)

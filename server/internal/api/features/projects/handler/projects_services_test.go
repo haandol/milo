@@ -156,7 +156,7 @@ func callProjects(t *testing.T, c replaytest.Case, w *replaytest.World) (any, er
 			return nil, err
 		}
 		// The polling interval's bounds and default rose to 60 s - 10 min, 60 s by default, after the TypeScript
-		// answers were recorded (docs/adr/projects/profile/0001-profile.md), and an interval applied under the old ones
+		// answers were recorded, and an interval applied under the old ones
 		// is read within the new ones: the recorded interval is expected as the new bounds read it.
 		want := replaytest.Value(t, c.Result).(*jsjson.Object).Clone()
 		if interval, ok := want.Number("pollIntervalMs"); ok {

@@ -106,7 +106,7 @@ func TestAChangeRunOfADisabledPerformerPublishesNothing(t *testing.T) {
 }
 
 // tests/automation.test.ts (merges a low PR ... becomes one evaluation case) and tests/delivery-contract.test.ts
-// (records a person's merge of it that a read from the console finds, once, with who made it): delivery's read
+// (records a person's merge of it that a read from a management screen finds, once, with who made it): delivery's read
 // of a merged pull request follows the merge through the composition — the factory telemetry counts it, review
 // automation records who merged it, and its executed scenario is kept as an evaluation case.
 func TestAMergeReachesTelemetryTheMergeRecordAndEvaluationCases(t *testing.T) {

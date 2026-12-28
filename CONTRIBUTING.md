@@ -17,12 +17,11 @@ Issues and PRs are welcome. Report vulnerabilities privately as described in the
 Prerequisites and running locally are described in [Development and verification](docs/development.md). Make the following pass before you open a PR.
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm tools:prepare
-pnpm run setup
-pnpm local:up
-pnpm exec playwright install chromium
-pnpm verify
+bun install --frozen-lockfile
+bun run tools:prepare
+bun run setup
+bun run local:up
+bun run verify
 ```
 
 If your environment cannot run every check, state in the PR which checks you ran and which you could not run.

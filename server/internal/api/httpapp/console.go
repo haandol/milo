@@ -7,9 +7,10 @@ import (
 	"strings"
 )
 
-// ConsoleHandler serves the built console on the same origin as its API: /health, /api and every path under
+// ConsoleHandler serves the user's own screen on the same origin as the API: /health, /api and every path under
 // /api/ go to api, and any other path is the file under webRoot it names, or webRoot's index.html when it
-// names no file there, for the console routes its own paths. A path never names a file outside webRoot.
+// names no file there, for a screen may route its own paths. Without a screen in webRoot it is not found. A path
+// never names a file outside webRoot.
 func ConsoleHandler(api http.Handler, webRoot string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path

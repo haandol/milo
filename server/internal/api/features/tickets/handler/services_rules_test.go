@@ -61,6 +61,45 @@ func TestTicketViewShowsOnlyFixedTextLinksTiersAndCounts(t *testing.T) {
 	}
 }
 
+// A request planning returned waits for its ticket: the comment says why and what the requester does, also after a
+// newer revision's own planning, and a request that waits for a decision says that instead.
+func TestTicketViewTellsWhyPlanningReturnedTheRequest(t *testing.T) {
+	const reason = "the file the scenario edits does not exist"
+	change := func(requestID string, updatedAt float64, problems ...cstore.RunPlanReviewProblem) *cstore.RunsClass {
+		planning := cstore.RunPhasePlanning
+		return &cstore.RunsClass{ID: "run-" + requestID, RequestID: &requestID, Kind: cstore.RunKindChange,
+			Status: cstore.AwaitingUser, Stage: "scope_review", Phase: &planning, CreatedAt: updatedAt, UpdatedAt: updatedAt,
+			PlanReview: cstore.Of(cstore.RunPlanReview{At: 1, Problems: problems})}
+	}
+	disputed := cstore.RunPlanReviewProblem{ScenarioID: "s", Reason: reason}
+	latest := waitingRequest(cstore.NeedsDecision)
+	earlier := waitingRequest(cstore.WorkRequestStateCancelled)
+	earlier.ID, earlier.CreatedAt = "earlier", 0
+	for _, item := range []struct {
+		name     string
+		runs     []*cstore.RunsClass
+		labelled bool
+		reason   bool
+		label    bool
+	}{
+		{"while the label is on", []*cstore.RunsClass{change("r", 2, disputed)}, true, true, true},
+		{"without a label", []*cstore.RunsClass{change("r", 2, disputed)}, false, true, false},
+		{"an earlier revision's planning", []*cstore.RunsClass{change("earlier", 1, disputed)}, true, false, false},
+		{"a decision", nil, true, false, false},
+	} {
+		t.Run(item.name, func(t *testing.T) {
+			view := ViewTicket([]*cstore.WorkRequest{earlier, latest}, item.runs, nil, nil, TicketReviewState{Labelled: item.labelled}, false)
+			if view == nil {
+				t.Fatal("no view")
+			}
+			body := TicketBody(view)
+			if strings.Contains(body, reason) != item.reason || strings.Contains(body, "라벨을 떼면") != item.label {
+				t.Fatalf("body %q", body)
+			}
+		})
+	}
+}
+
 // landing is a periodic poll's pass: it writes each page's records through Apply, or refuses them.
 type landing struct {
 	refuse  error

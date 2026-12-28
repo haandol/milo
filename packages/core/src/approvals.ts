@@ -1,5 +1,3 @@
-import type { PullTierJudgment, RemotePull } from './model.js'
-
 /** What Milo counted for one head; a merge needs `approvers.length` at least the tier's required count. */
 export interface ApprovalCount {
   headSha: string
@@ -26,16 +24,4 @@ export interface SoloOperationCount {
   /** Whether the requester's own approval of the head could count as one qualified approval. */
   applies: boolean
   reason: string
-}
-
-/**
- * The qualified approvals a judged pull request needs: its tier's count, or the larger count the repository's
- * own protection requires of every pull request. A protection count the provider could not read adds nothing
- * here, and Milo never merges while it stays unknown (see `RemotePull.requiredApprovals`).
- */
-export function requiredApprovals(
-  judgment: Pick<PullTierJudgment, 'requiredApprovals'>,
-  remote: Pick<RemotePull, 'requiredApprovals'>
-): number {
-  return Math.max(judgment.requiredApprovals, remote.requiredApprovals ?? 0)
 }

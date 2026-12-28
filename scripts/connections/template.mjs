@@ -10,10 +10,39 @@ export const GO_FUNCTIONS = {
   DispatcherFunction: { command: 'dispatcher', streaming: false },
   ConductorStepFunction: { command: 'conductor-step', streaming: false },
 }
+/** The custom resources that run Milo's deploy-step executable, each through a function of its own. */
+const DEPLOY_STEPS = [
+  'OperatorBootstrap',
+  'InstallationAgentBootstrap',
+  'CodeRuntimeLogRetention',
+  'SharedObservability',
+]
 const FUNCTION_URL_STEP = 'ConnectionsFunctionUrl'
 
 const ofType = (template, type) =>
   Object.entries(template.Resources).filter(([, resource]) => resource.Type === type)
+
+/** The logical ID of the function a custom resource calls. */
+function functionOf(template, id) {
+  requireValue(template.Resources[id], `The Platform template has no ${id}`)
+  return template.Resources[id].Properties.ServiceToken['Fn::GetAtt'][0]
+}
+
+/** Every Go function of the adjusted Platform template by logical ID: its name and the executable it runs. */
+export const goFunctions = (template) => ({
+  ...Object.fromEntries(
+    Object.entries(GO_FUNCTIONS).map(([id, { command }]) => [
+      id,
+      { command, name: template.Resources[id].Properties.FunctionName },
+    ])
+  ),
+  ...Object.fromEntries(
+    DEPLOY_STEPS.map((step) => {
+      const id = functionOf(template, step)
+      return [id, { command: 'deploy-step', name: template.Resources[id].Properties.FunctionName }]
+    })
+  ),
+})
 
 /** A template parameter's default as the number CloudFormation would convert its reference to. */
 function numberOf(template, value) {
@@ -38,24 +67,6 @@ export const ADJUSTMENTS = [
       return tables.length
     },
   },
-  ...['foundation', 'platform'].map((stack) => ({
-    stack,
-    what: `the ${stack} deployment steps run with AWS_LAMBDA_NODEJS_NO_GLOBAL_AWSLAMBDA`,
-    why: "the AWS SDK adds to the global awslambda object, which the emulator's Node.js does not let it extend",
-    apply(template) {
-      const steps = ofType(template, 'AWS::Lambda::Function').filter(([, { Properties }]) =>
-        /^nodejs/.test(Properties.Runtime ?? '')
-      )
-      for (const [, { Properties }] of steps) {
-        Properties.Environment ??= {}
-        Properties.Environment.Variables = {
-          ...Properties.Environment.Variables,
-          AWS_LAMBDA_NODEJS_NO_GLOBAL_AWSLAMBDA: '1',
-        }
-      }
-      return steps.length
-    },
-  })),
   {
     stack: 'edge',
     what: 'the web ACL only counts requests to a loopback host',
@@ -93,7 +104,14 @@ export const ADJUSTMENTS = [
     what: "the Go functions pass each event to Milo's executable, which runs beside the emulator with the function's environment and role",
     why: 'the emulator runs only Node.js and Python functions, neither provided.al2023 nor container images',
     apply(template) {
-      for (const [id, { streaming }] of Object.entries(GO_FUNCTIONS)) {
+      const steps = DEPLOY_STEPS.map((step) => {
+        const id = functionOf(template, step)
+        // The relay finds a function's events by its name, which CloudFormation would choose.
+        template.Resources[id].Properties.FunctionName = `connections-${step}`
+        return [id, { streaming: false }]
+      })
+      const functions = [...Object.entries(GO_FUNCTIONS), ...steps]
+      for (const [id, { streaming }] of functions) {
         const properties = template.Resources[id]?.Properties
         requireValue(properties, `The Platform template has no ${id}`)
         delete properties.PackageType
@@ -103,7 +121,7 @@ export const ADJUSTMENTS = [
         properties.Code = { ZipFile: forwarding(streaming) }
       }
       for (const [, { Properties }] of ofType(template, 'AWS::Lambda::Version')) delete Properties.CodeSha256
-      return Object.keys(GO_FUNCTIONS).length
+      return functions.length
     },
   },
   {

@@ -49,7 +49,7 @@ func CodeRuntimeARN(ctx context.Context, getenv func(string) string, region stri
 }
 
 // Recorded is the setting name the deployment gives, from lookup: name directly, or name_PARAMETER naming the
-// deployment's record of it, which read reads once; fallback when neither is set. The API reads the console's
+// deployment's record of it, which read reads once; fallback when neither is set. The API reads a management screen's
 // address and sign-in client this way, since its distribution and that client are declared after it. Both
 // sources, a record name that is no absolute path, a failed read and an empty record are not_ready, and the
 // provider's error is never surfaced.

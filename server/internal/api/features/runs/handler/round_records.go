@@ -62,15 +62,21 @@ func StoredHook(ctx context.Context, store Redactor, projectID string, hook *rt.
 		Status:     cstore.HookResultStatus(hook.Status),
 		DurationMS: float64(hook.DurationMS),
 		Output:     js.PrefixUTF16(output, hookOutputMax),
+		NotRun:     hook.NotRun,
 	}, nil
 }
 
-// HookRecord is a stored hook as a record keeps it: hook, status, durationMs, output; null for none.
+// HookRecord is a stored hook as a record keeps it: hook, status, durationMs, output, and notRun when it was not
+// run; null for none.
 func HookRecord(hook *cstore.HookResult) any {
 	if hook == nil {
 		return nil
 	}
-	return jsjson.Obj("hook", string(hook.Hook), "status", string(hook.Status), "durationMs", hook.DurationMS, "output", hook.Output)
+	record := jsjson.Obj("hook", string(hook.Hook), "status", string(hook.Status), "durationMs", hook.DurationMS, "output", hook.Output)
+	if hook.NotRun != nil && *hook.NotRun {
+		record.Set("notRun", true)
+	}
+	return record
 }
 
 // HookRecords are stored hooks as an attempt keeps them.

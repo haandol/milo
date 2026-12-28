@@ -466,7 +466,7 @@ func (d *Delivery) recordCommit(ctx context.Context, actor *cstore.User, project
 
 // Refresh reads the pull request id from its provider and records what the provider shows; a merge it records
 // first is followed up (see OnMerged). One Milo recorded closed that a later pull request of the same logical
-// change superseded has only an end recorded, whichever read it is — the control loop's, the console's, tier
+// change superseded has only an end recorded, whichever read it is — the control loop's, a management screen's, tier
 // processing's or a publication's: shown open again, as a person reopened it, it keeps its closed record, so it
 // never becomes the logical change's open pull request beside the later one and Milo sends nothing to it, while
 // a merge of it is recorded and followed up as by any read. A record the read leaves the same is not written

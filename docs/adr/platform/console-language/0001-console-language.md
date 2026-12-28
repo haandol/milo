@@ -4,7 +4,7 @@ Date: 2026-12-24
 
 ## Status
 
-Accepted (2026-12-24)
+Deprecated (2026-12-28)
 
 ## Purpose
 
@@ -79,5 +79,5 @@ Text Milo writes outside the console — PR bodies and comments, commit messages
 ## Related
 
 - [Factory dashboard and telemetry](../observability/0001-observability.md)
-- [Servers and installation tools that run on Go](../server-language/0001-server-language.md)
+- [Servers that run on Go, and tools that run on Bun](../server-language/0001-server-language.md)
 - [Ticket review](../../requests/ticket-review/0001-ticket-review.md)

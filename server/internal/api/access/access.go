@@ -6,6 +6,7 @@ package access
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"strings"
 	"time"
 
@@ -78,6 +79,18 @@ func New(options Options) *Access {
 // Allow lets the installation agent make the write "METHOD /route" when check admits it; the route still
 // makes its own permission, revision and input checks.
 func (a *Access) Allow(method, route string, check Check) { a.writes[method+" "+route] = check }
+
+// AgentRoutes are the routes the installation agent may call, as "METHOD /route".
+func (a *Access) AgentRoutes() []string {
+	var names []string
+	for route := range a.reads {
+		names = append(names, http.MethodGet+" "+route)
+	}
+	for route := range a.writes {
+		names = append(names, route)
+	}
+	return names
+}
 
 // IsAgentRequest reports whether the request claims to come from the installation agent; it is then
 // authenticated only as that.

@@ -155,20 +155,11 @@ export function stacks({
   /** A stack's outputs by key. */
   const outputs = async (stack, region) => outputsOf(await describe(stack, region))
 
-  /** A stack's deployed parameters by key, or null before its first deployment. */
-  const parameters = async (stack, region) => {
-    try {
-      return parametersOf(await describe(stack, region))
-    } catch {
-      return null
-    }
-  }
-
   /** A stack's outputs and deployed parameters (null without any) from one read; a failed read throws. */
   const state = async (stack, region) => {
     const described = await describe(stack, region)
     return { outputs: outputsOf(described), parameters: parametersOf(described) }
   }
 
-  return { deploy, outputs, parameters, state, template }
+  return { deploy, outputs, state, template }
 }

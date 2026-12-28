@@ -26,7 +26,7 @@ beforeAll(() => {
 
 const pools = () => Object.entries(resources).filter(([, r]) => r.Type === 'AWS::Cognito::UserPool')
 
-describe('the console user pool', () => {
+describe('the user pool', () => {
   it('requires a TOTP second factor of every user, with no SMS or email factor and no remembered device', () => {
     const [[, pool]] = pools() as [[string, Resource]]
     expect(pool.Properties.MfaConfiguration).toBe('ON')

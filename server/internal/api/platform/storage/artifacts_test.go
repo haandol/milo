@@ -546,7 +546,7 @@ func TestInitializesOnlyAPlainHTTPDevelopmentStore(t *testing.T) {
 	}
 }
 
-// The real S3-compatible checks run against the development object store (pnpm local:up), or
+// The real S3-compatible checks run against the development object store (bun run local:up), or
 // MILO_TEST_OBJECT_ENDPOINT; each makes its own bucket and removes only what it made.
 func realArtifacts(t *testing.T) *Artifacts {
 	t.Helper()

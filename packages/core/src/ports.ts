@@ -276,6 +276,8 @@ export interface HookResult {
   durationMs: number
   /** Combined output, truncated; secrets are never in the hook environment. */
   output: string
+  /** The round owed this hook and did not run it: its time ended or it was cancelled. Its status is `timed_out`. */
+  notRun?: boolean
 }
 /** One captured screen of a declared preview route, or why it could not be captured. */
 export interface PreviewCapture {
@@ -311,13 +313,6 @@ export interface UiReportResult {
   results: { scenarioId: string; digest: string; base: UiTestResult; candidate: UiTestResult }[]
   /** Distinct captures by digest, PNG bytes base64. */
   screens: { digest: string; png: string }[]
-}
-export interface ToolReadiness {
-  codex: string | null
-  adrWriter: string | null
-  ontologyWriter: string | null
-  runtime: boolean
-  modelConfigured: boolean
 }
 export interface ReviewTaskResult {
   review: PullReview

@@ -121,7 +121,7 @@ m:deliver-ticket a onto:Process ;
     onto:businessOutcome "The change the ticket asked for is part of the target branch after the review it needed, and the ticket is shown as done." ;
     onto:openScope "What the ticket shows, and who closes it, when the review concludes that no change is needed."^^onto:OpenPath ;
     onto:summary "From a ticket taken in to its change merged" ;
-    onto:status "Proposed" ;
+    onto:status "Accepted (2026-12-28)" ;
     onto:hasStep m:change.build-change, m:change.deliver-pull-request, m:change.evaluate-change, m:change.finish-draft, m:change.integrate-target, m:change.plan-change, m:change.preserve-draft, m:change.repair-required-check, m:requests.cancel-request, m:requests.change-ticket-state, m:requests.complete-request, m:requests.complete-ticket, m:requests.confirm-decision, m:requests.hold-request, m:requests.redraft-decision, m:requests.release-request, m:requests.review-ticket, m:requests.revise-ticket, m:requests.take-in-ticket, m:review.amend-pull-request, m:review.judge-tier, m:review.merge-by-hand, m:review.merge-change, m:review.request-reviewers, m:review.review-pull-request .
 
 m:requests.cancel-request a onto:Step ;

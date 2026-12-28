@@ -336,12 +336,8 @@ func password(user *url.Userinfo) string {
 	return value
 }
 
-// contractRunner sends the runner only what the runtime contract defines of each input, as its projection
-// allows; reads pass through. A runner without an optional capability answers errors.ErrUnsupported for it.
-type contractRunner struct {
-	runner runtimeplatform.Runner
-	inputs runtimeplatform.InputProjection
-}
+// contractRunner sends the runner only what the runtime contract defines of each input; reads pass through. A runner without an optional capability answers errors.ErrUnsupported for it.
+type contractRunner struct{ runner runtimeplatform.Runner }
 
 var (
 	_ runtimeplatform.Runner             = contractRunner{}
@@ -356,15 +352,15 @@ func (r contractRunner) Readiness(ctx context.Context) (runtimeplatform.ToolRead
 }
 
 func (r contractRunner) Perform(ctx context.Context, input any, lifecycle *runtimeplatform.Lifecycle) (*runtimeplatform.WorkResult, error) {
-	return r.runner.Perform(ctx, r.inputs.Work(input), lifecycle)
+	return r.runner.Perform(ctx, runtimeplatform.ContractWork(input), lifecycle)
 }
 
 func (r contractRunner) Assess(ctx context.Context, input *jsjson.Object, lifecycle *runtimeplatform.Lifecycle) (*rt.RuntimeReviewResult, error) {
-	return r.runner.Assess(ctx, r.inputs.Review(input), lifecycle)
+	return r.runner.Assess(ctx, runtimeplatform.ContractReview(input), lifecycle)
 }
 
 func (r contractRunner) Check(ctx context.Context, input *jsjson.Object, lifecycle *runtimeplatform.Lifecycle) (*rt.RuntimeCheckResult, error) {
-	return r.runner.Check(ctx, r.inputs.Check(input), lifecycle)
+	return r.runner.Check(ctx, runtimeplatform.ContractCheck(input), lifecycle)
 }
 
 func (r contractRunner) Recover(ctx context.Context, followed map[string]bool, collected runtimeplatform.CollectedRounds) (runtimeplatform.Recovery, error) {
@@ -400,5 +396,5 @@ func (r contractRunner) DiscardWorkspace(ctx context.Context, owner runtimeplatf
 	if !ok {
 		return nil, errors.ErrUnsupported
 	}
-	return discarder.DiscardWorkspace(ctx, owner, r.inputs.DiscardHook(hook))
+	return discarder.DiscardWorkspace(ctx, owner, runtimeplatform.ContractDiscardHook(hook))
 }

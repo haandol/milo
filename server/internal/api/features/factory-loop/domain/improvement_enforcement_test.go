@@ -9,8 +9,8 @@ import (
 	cstore "github.com/haandol/milo/server/internal/contract/store"
 )
 
-// The enforcement of improvement points (docs/adr/projects/evolution: every profile improvement point has one
-// enforcement kind, derived from what its batch changes; a cause a guidance fix did not stop needs a check).
+// The enforcement of improvement points: every profile improvement point has one
+// enforcement kind, derived from what its batch changes; a cause a guidance fix did not stop needs a check.
 
 func enforcementBase() string {
 	return definition("checks:\n  - name: guide\n    command: [node, scripts/guide-check.mjs]")

@@ -8,7 +8,7 @@ Accepted (2026-12-08)
 
 ## Purpose
 
-An operator wants to prepare a factory for any software project by handing the task to a coding agent in that repository. Even when one installation command puts Milo on AWS, everything after that must be done by hand while reading several documents: the source delegated role, the CI that builds PRs, the project, repository and tracker connections in the console, and writing `MILO.md` (the repository's factory definition). Moreover, when a check in `MILO.md` fails in Milo's isolated environment, all work of that project fails. Symphony also documents a way to hand installation to a coding agent from the repository.
+An operator wants to prepare a factory for any software project by handing the task to a coding agent in that repository. Even when one installation command puts Milo on AWS, everything after that must be done by hand while reading several documents: the source delegated role, the CI that builds PRs, the project, repository and tracker connections in Milo, and writing `MILO.md` (the repository's factory definition). Moreover, when a check in `MILO.md` fails in Milo's isolated environment, all work of that project fails. Symphony also documents a way to hand installation to a coding agent from the repository.
 
 With one plugin, Milo carries on from the repository through installation and connection to a factory definition draft. Of the checks in the draft, only those that Milo confirmed in the real isolated environment are used. What the agent does does not change permission, approval or budget boundaries, and people make the business decisions.
 
@@ -16,7 +16,7 @@ With one plugin, Milo carries on from the repository through installation and co
 
 - Installation values are received only through deployment parameters and connections. The plugin must not assume a particular account, repository or ecosystem, and must judge from the evidence in the repository.
 - Whether a check passes is settled only with Milo's runtime image and isolation conditions (network, Docker, no secrets). Passing on the operator's machine is not evidence of that.
-- The agent also handles the console steps, but with Cognito administrator authentication (server-side authentication called with the AWS credentials of the installation account), without a new login path (user decision). The agent authenticates as an installation agent user that is not a person, so it does not handle a person's password (user decision).
+- The agent also handles the steps in Milo, but with Cognito administrator authentication (server-side authentication called with the AWS credentials of the installation account), without a new login path (user decision). The agent authenticates as an installation agent user that is not a person, so it does not handle a person's password (user decision).
 - An IAM principal that can deploy or change Milo in the installation account can already change the whole installation. An agent that authenticates with a secret only that principal reads creates no new permission. Assumption: the agent password is readable only with IAM permissions of the installation account — if a principal without deployment permission becomes able to read it, the agent authentication method is decided again.
 - Before production use, the operator decided to require MFA in the user pool ([platform/runtime](../../platform/runtime/0001-managed-platform.md)). MFA is a setting of the whole user pool, so the agent user is also asked for a TOTP in administrator authentication.
 - Before production use, the operator decided that the CodeCommit delegated role must not be able to write directly to the base branch or to any branch other than Milo's working branches. With only the branch name check in Milo's code, the single boundary that prevents direct writes to the base branch is Milo's code.
@@ -77,7 +77,7 @@ sequenceDiagram
 | When the session ends before the initialization PR is merged, the skill reports running it again after the merge as remaining work. When run again, it activates only the exact profile candidate made from the `MILO.md` of that merge commit.                                                                                                               | The report of a session that ended before the merge lists running again as remaining work, and after the rerun the active profile equals the definition of the merge commit.                                                           |
 | The skill adopts the baseline only after it shows the operator the baseline's passed and excluded lists.                                                                                                                                                                                                                                                      | The skill output before adoption has pass or exclusion per check and the exclusion reasons.                                                                                                                                            |
 | The skill does not change the capabilities that the connection determined, and reports unconfirmed capabilities as remaining work.                                                                                                                                                                                                                            | The report for a connection whose merge capability is unconfirmed lists that capability as remaining work.                                                                                                                             |
-| At the end, the skill reports what it created and changed, the work left to people (decision confirmation, designating reviewers, merging the initialization PR and so on), and the console address.                                                                                                                                                          | The skill's final report has the list of changes, the remaining work and the console address.                                                                                                                                          |
+| At the end, the skill reports what it created and changed, the work left to people (decision confirmation, designating reviewers, merging the initialization PR and so on), the installation's address, and that people do this work with a management screen of their own built from `SPEC.md`.                                                              | The skill's final report has the list of changes, the remaining work, the installation's address and the reference to `SPEC.md`.                                                                                                       |
 
 #### Source access and PR CI
 
@@ -137,15 +137,15 @@ sequenceDiagram
 
 #### Prohibitions
 
-| Contract                                                                   | Observable evidence                                                                               |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| The agent cannot confirm a request's decisions.                            | A decision confirmation sent with an agent token is rejected and the decision state is unchanged. |
-| The agent cannot start or resume a request's code work.                    | Starting or resuming code work with an agent token is rejected and no run is created.             |
-| The agent cannot adopt an ontology.                                        | Adopting an ontology with an agent token is rejected and the active business model is unchanged.  |
-| The agent cannot activate an automation policy.                            | Activating a policy with an agent token is rejected and the active policy is unchanged.           |
-| The agent cannot change the processing mode to apply.                      | Switching to apply mode with an agent token is rejected and the processing mode is unchanged.     |
-| The agent cannot register itself as a reviewer.                            | A request to register the agent as a reviewer is rejected.                                        |
-| The agent user cannot enter the console with the browser login for people. | Attempting a browser login as the agent user creates no Milo session.                             |
+| Contract                                                         | Observable evidence                                                                               |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| The agent cannot confirm a request's decisions.                  | A decision confirmation sent with an agent token is rejected and the decision state is unchanged. |
+| The agent cannot start or resume a request's code work.          | Starting or resuming code work with an agent token is rejected and no run is created.             |
+| The agent cannot adopt an ontology.                              | Adopting an ontology with an agent token is rejected and the active business model is unchanged.  |
+| The agent cannot activate an automation policy.                  | Activating a policy with an agent token is rejected and the active policy is unchanged.           |
+| The agent cannot change the processing mode to apply.            | Switching to apply mode with an agent token is rejected and the processing mode is unchanged.     |
+| The agent cannot register itself as a reviewer.                  | A request to register the agent as a reviewer is rejected.                                        |
+| The agent user cannot sign in with the browser login for people. | Attempting a browser login as the agent user creates no Milo session.                             |
 
 #### Failure guarantees
 
@@ -167,7 +167,7 @@ All three figures are monitoring metrics and not conditions that block work.
 
 ## Alternatives
 
-The user did not choose the approach of performing the console steps through a dedicated operations function that only IAM principals of the installation account call. It opens no new entrance on the network, but it creates a path different from the console, so the same permission confirmation must be implemented twice. Cognito administrator authentication lets the agent use the same API and permission confirmation as the console.
+The user did not choose the approach of performing the steps in Milo through a dedicated operations function that only IAM principals of the installation account call. It opens no new entrance on the network, but it creates a path different from the management API, so the same permission confirmation must be implemented twice. Cognito administrator authentication lets the agent use the same API and permission confirmation as the console.
 
 Authenticating as the human operator in person was not adopted. Giving the password to the agent leaves a person's secret in the conversation record. Logging in with IAM proof alone through Cognito custom authentication triggers needs no password, but it adds a lot of configuration, and the activity log cannot distinguish the agent's changes from the person's changes.
 
@@ -187,7 +187,7 @@ The operator prepares a factory by handing the task to an agent once in the repo
 
 The installation agent user is an identity that is not a person. An IAM principal that can read its password and TOTP secret can act as the agent, so managing IAM permissions in the installation account is what protects this identity. Milo cannot verify whether the operator confirmed in the session. Instead, it records the installation agent as the actor in the activity log and limits the agent's actions to an allowlist.
 
-The plugin's checker is Milo's definition parser bundled into one file, so when the parser changes, it must be rebuilt in the same release. The hook can be skipped, so an invalid definition can be merged, and in that case, as now, the last valid settings remain and the console shows the definition error.
+The plugin's checker is Milo's definition parser built into one file, so when the parser changes, it must be rebuilt in the same release. The hook can be skipped, so an invalid definition can be merged, and in that case, as now, the last valid settings remain and the management API gives the definition error.
 
 The agent's TOTP is in the same secret as the password, so it is not an independent second factor like a person's MFA. It exists to satisfy the user pool's MFA requirement, and the basis of agent authentication is still the single IAM permission to read that secret. The agent is a non-interactive identity without an authenticator app, so the skill makes the TOTP code from that secret, and authenticates only once per TOTP time step (30 seconds) so that the same code is not used again.
 

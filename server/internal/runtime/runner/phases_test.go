@@ -160,7 +160,13 @@ type phaseCommand struct {
 
 func newPhaseHarness(t *testing.T, actions []modelAction, workspaceCache string) *phaseHarness {
 	t.Helper()
-	f := &phaseHarness{harness: newHarness(t, harnessOptions{workspaceCache: workspaceCache})}
+	return newPhaseHarnessWith(t, actions, harnessOptions{workspaceCache: workspaceCache})
+}
+
+// newPhaseHarnessWith is newPhaseHarness over a runner made with options.
+func newPhaseHarnessWith(t *testing.T, actions []modelAction, options harnessOptions) *phaseHarness {
+	t.Helper()
+	f := &phaseHarness{harness: newHarness(t, options)}
 	f.iso.codexFn = func(ctx context.Context, call codexCall) (process.Result, error) {
 		model := modelCall{workspace: call.workspace, opts: call, files: listing(t, call.workspace)}
 		f.mu.Lock()

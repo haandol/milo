@@ -112,7 +112,7 @@ func bootstrap(ctx context.Context, lookup func(string) (string, bool)) (*applic
 				subjects = append(subjects, subject)
 			}
 		}
-		// The console's sign-in client is declared after the API, which reads it from its record.
+		// The sign-in client is declared after the API, which reads it from its record.
 		browserClient, err := runtimeplatform.Recorded(ctx, lookup, "MILO_COGNITO_CLIENT_ID", "", assembled.Records)
 		if err != nil {
 			return fail(err)

@@ -15,7 +15,7 @@ import (
 	"github.com/haandol/milo/server/internal/jsjson"
 )
 
-// Requests records requests typed into the console and their answers, and reviews and revises their
+// Requests records requests entered directly and their answers, and reviews and revises their
 // decisions.
 type Requests struct {
 	ctx       *platform.Context
@@ -80,7 +80,7 @@ func contractValue[T any](name string, value any) (T, bool) {
 	return out, runtime.Validate(name, encoded) == nil && json.Unmarshal(encoded, &out) == nil
 }
 
-// Create records a request typed into the console as the first input revision of a new logical request. The
+// Create records a request entered directly as the first input revision of a new logical request. The
 // actor needs current contributor access to the project and becomes its requester; an assignee, when named,
 // must be an enabled project member above viewer. Title and body are stored with known credentials redacted
 // and stay business input, never approval or authority. A retry with the same idempotency key (at most 200
@@ -129,7 +129,7 @@ func (r *Requests) Create(ctx context.Context, actor *cstore.User, projectID str
 		}
 		assignee, hasAssignee := input.AssigneeID.Get()
 		if hasAssignee && assignee != "" {
-			user, err := r.ctx.User(ctx, assignee)
+			user, err := r.ctx.Named(ctx, assignee)
 			if err != nil {
 				return err
 			}

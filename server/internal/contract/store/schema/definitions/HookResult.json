@@ -23,6 +23,10 @@
     "output": {
       "description": "Combined output, truncated; secrets are never in the hook environment.",
       "type": "string"
+    },
+    "notRun": {
+      "description": "The round owed this hook and did not run it: its time ended or it was cancelled. Its status is `timed_out`.",
+      "type": "boolean"
     }
   },
   "additionalProperties": false,

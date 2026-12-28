@@ -212,6 +212,9 @@ func checkObjects(checks []check) []any {
 		if item.Kind != "" {
 			items[i].(*jsjson.Object).Set("kind", item.Kind)
 		}
+		if item.TimeoutMS != 0 {
+			items[i].(*jsjson.Object).Set("timeoutMs", float64(item.TimeoutMS))
+		}
 	}
 	return items
 }
@@ -589,7 +592,7 @@ func (p *Projects) Member(ctx context.Context, actor *cstore.User, id, userID st
 		if err != nil {
 			return err
 		}
-		if _, err := c.User(ctx, userID); err != nil {
+		if _, err := c.Named(ctx, userID); err != nil {
 			return err
 		}
 		memberID := platform.MembershipID(id, userID)

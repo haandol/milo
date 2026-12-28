@@ -1,5 +1,19 @@
 # Decision log
 
+## 2026-12-28 — Serve only the user's own screen
+
+- **Current ADR**: [managed-platform](./0001-managed-platform.md)
+- **Change type**: requirement rule change
+- **What**: the installation serves the console Milo built → it serves the static files the user puts there, which Milo never writes.
+- **Why**: The user decided that Milo ships no management screen and that each user has one built from the API's document and specification.
+
+## 2026-12-28 — The connection check decides the criteria of a deployed installation
+
+- **Current ADR**: [managed-platform](./0001-managed-platform.md)
+- **Change type**: requirement rule change
+- **What**: Criteria that observe a deployed installation, met only by a deployment to AWS → met by the connection check on the AWS emulator, and by local tests for what the emulator does not do.
+- **Why**: The user decided that the emulator check counts as the deployment when a decision record is judged. It repeats on every change without an AWS account or its cost.
+
 ## 2026-12-26 — The stage decides the reasoning effort
 
 - **Current ADR**: [managed platform](./0001-managed-platform.md)

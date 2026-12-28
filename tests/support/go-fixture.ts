@@ -21,7 +21,7 @@ export interface GoFixture {
   close(): Promise<void>
 }
 
-const FIXTURE_PACKAGE = './internal/api/browserfixture'
+const FIXTURE_PACKAGE = './internal/api/fixtureserver'
 
 /** Builds the fixture server for this test process, so a test's own timeout never includes the build. */
 export function buildGoFixture(): void {

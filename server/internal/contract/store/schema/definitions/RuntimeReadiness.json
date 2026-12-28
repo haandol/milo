@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "RuntimeReadiness.json",
-  "description": "What the Code Runtime's probe last reported about its tools, the installation's one record: the probe that\nguards each execution records it, and the console's tool status reads it instead of probing. It holds for\nthe runtime image revision the probe answered for only.",
+  "description": "What the Code Runtime's probe last reported about its tools, the installation's one record: the probe that\nguards each execution records it, and the tool status in a project's state reads it instead of probing. It holds for\nthe runtime image revision the probe answered for only.",
   "type": "object",
   "properties": {
     "imageRevision": {

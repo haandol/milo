@@ -66,7 +66,7 @@ test('the executables revision refuses what is no regular file', () => {
   assert.throws(() => executablesRevision(linked))
 })
 
-/** Whether this host has Docker Compose, which resolves compose.yaml as `pnpm local` runs it. */
+/** Whether this host has Docker Compose, which resolves compose.yaml as `bun run local` runs it. */
 const compose = (() => {
   try {
     execFileSync('docker', ['compose', 'version'], { stdio: 'ignore' })
@@ -106,11 +106,9 @@ test.skipIf(!compose)('the full stack binds its control services to the runtime 
   assert.equal(services.runtime.build.args.MILO_REVISION, revision)
   const clients = runtimeClients(services)
   assert.deepEqual(clients.map(([name]) => name).sort(), ['api', 'worker'])
-  for (const [name, service] of clients) {
+  for (const [name, service] of clients)
     assert.equal(service.environment.MILO_RUNTIME_REVISION, revision, name)
-    assert.equal(service.environment.MILO_RUNTIME_CONTRACT, 'current', name)
-  }
-  // Without `pnpm local --app`'s revision both sides get the one placeholder, which the control services refuse.
+  // Without `bun run local --app`'s revision both sides get the one placeholder, which the control services refuse.
   const placeholder = resolvedServices()
   const unset = placeholder.runtime.build.args.MILO_REVISION
   assert.match(unset, /^[0-9a-f]{40}$/)

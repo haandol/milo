@@ -80,7 +80,7 @@
         "platform/runtime",
         "projects/ontology"
       ],
-      "realizes": ["requests.review-ticket"]
+      "realizes": ["requests.review-ticket", "requests.hold-request"]
     },
     "requests/analysis": {
       "feature": "Evidence-based request classification and impact analysis",
@@ -111,7 +111,7 @@
       "adrs": [
         {
           "path": "docs/adr/execution/change/0001-change.md",
-          "status": "Proposed",
+          "status": "Accepted (2026-12-28)",
           "summary": "Plan, build and independent evaluation in isolation: execution evidence from probes, re-build and re-plan, registered checks, language tools, UI tests, and the round, active-time and token limits."
         }
       ],
@@ -146,7 +146,7 @@
       "adrs": [
         {
           "path": "docs/adr/automation/classification/0001-classification.md",
-          "status": "Accepted (2026-12-02)",
+          "status": "Accepted (2026-12-28)",
           "summary": "Reviews a Milo PR from four perspectives and takes the highest tier; fixed escalation, weakening changes, execution evidence for low, discovery requests for existing defects, and re-review after a person's commit."
         }
       ],
@@ -175,7 +175,7 @@
       "adrs": [
         {
           "path": "docs/adr/projects/profile/0001-profile.md",
-          "status": "Proposed",
+          "status": "Accepted (2026-12-28)",
           "summary": "The reviewed profile and the MILO.md factory definitions of the product and factory loops: format, checks, limits and defaults, which settings apply at once and which an administrator activates."
         }
       ],
@@ -186,7 +186,7 @@
       "adrs": [
         {
           "path": "docs/adr/platform/runtime/0001-managed-platform.md",
-          "status": "Proposed",
+          "status": "Accepted (2026-12-28)",
           "summary": "The AWS platform for any account: Lambda, Step Functions, AgentCore and DynamoDB, installation and rollback, record compatibility and recovery, console login, and reasoning effort per stage."
         }
       ],
@@ -204,7 +204,7 @@
       "dependsOn": ["projects/ontology", "projects/profile", "execution/change"]
     },
     "platform/observability": {
-      "feature": "Software Factory dashboard and CloudWatch OpenTelemetry metrics",
+      "feature": "Factory dashboard data and CloudWatch OpenTelemetry metrics",
       "adrs": [
         {
           "path": "docs/adr/platform/observability/0001-observability.md",
@@ -233,13 +233,13 @@
       ]
     },
     "platform/server-language": {
-      "feature": "Servers and installation tools that run on Go",
+      "feature": "Servers that run on Go, and tools that run on Bun",
       "dependsOn": ["platform/runtime"],
       "adrs": [
         {
           "path": "docs/adr/platform/server-language/0001-server-language.md",
-          "status": "Proposed",
-          "summary": "Server components and the installation tool are Go; how each is packaged for arm64, one language-neutral contract definition, and the full set of checks in local Docker."
+          "status": "Accepted (2026-12-28)",
+          "summary": "Server components are Go for arm64, the plugin and the repository's tools run on Bun, the definition checker is the server's Go code as WebAssembly, and the full checks run in local Docker."
         }
       ]
     },
@@ -249,8 +249,19 @@
       "adrs": [
         {
           "path": "docs/adr/platform/console-language/0001-console-language.md",
-          "status": "Accepted (2026-12-24)",
+          "status": "Deprecated (2026-12-28)",
           "summary": "Each member reads the console in Korean or English by browser choice or language; records, API answers, text people and agents wrote, and PR and ticket text are not translated."
+        }
+      ]
+    },
+    "platform/management-api": {
+      "feature": "Management API and screen specification",
+      "dependsOn": ["platform/runtime"],
+      "adrs": [
+        {
+          "path": "docs/adr/platform/management-api/0001-management-api.md",
+          "status": "Accepted (2026-12-28)",
+          "summary": "Milo ships no management screen or command-line tool. It offers one management API with an OpenAPI document and a screen specification, from which each user has a screen built in the form they want."
         }
       ]
     }

@@ -61,10 +61,10 @@ func latestPeriod(periods []entry[cstore.PatternPeriod]) *entry[cstore.PatternPe
 // Start is an administrator starting a pattern review now, apart from the schedule: a period ending now opens
 // and evaluates the requests ended since the previous period, exactly like a scheduled one, under the active
 // factory loop definition's allowance. While a period still evaluates, that period is answered instead of a
-// second one. raw must be an empty object (nil stands for one).
+// second one. raw must be an empty object (nil and a request without a body stand for one).
 func (p *PatternPeriods) Start(ctx context.Context, actor *cstore.User, projectID string, raw any) (json.RawMessage, error) {
 	c := p.ctx
-	if raw != nil {
+	if _, absent := raw.(jsjson.Undefined); raw != nil && !absent {
 		if _, err := strictInput(raw); err != nil {
 			return nil, err
 		}

@@ -1,4 +1,4 @@
-pnpm-lock.yaml
+bun.lock
 docs/prd/
 docs/adr/concepts.md
 docs/adr/authoring-rules.md
@@ -10,13 +10,11 @@ dist/
 .milo/
 .local/
 test-results/
-playwright-report/
 .adr-review/
 **/cdk.out/
 **/cdk.out.ci/
 # CDK writes its context file itself (cdk acknowledge, lookups) in its own layout.
 **/cdk.context.json
-plugins/milo/scripts/definitions/parser.mjs
 contracts/
 server/internal/contract/runtime/schema/
 server/internal/contract/store/schema/

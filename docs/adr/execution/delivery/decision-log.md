@@ -34,6 +34,13 @@ optional for understanding the current decision.
     not start with NNNN-).
   - Replace the example entry below with real content when recording the first major transition. -->
 
+## 2026-12-28 — State what holds, cancellations and used-up limits do to a PR
+
+- **Current ADR**: [delivery](./0001-delivery.md)
+- **Change type**: requirement rule clarification
+- **What**: a held or canceled request and an open regular PR at the limit were described only by the contracts of other steps → nothing is published for a held or canceled request, and an open regular PR stays a regular PR at the limit and is left to people.
+- **Why**: The business process requires both, and the delivery contract must state them where a change is published.
+
 ## 2026-12-08 — The control service writes only to work branches
 
 - **Current ADR**: [delivery](./0001-delivery.md)

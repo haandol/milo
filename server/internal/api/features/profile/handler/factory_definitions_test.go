@@ -178,8 +178,7 @@ func masked(t *testing.T, raw json.RawMessage) string {
 	return asJSON(object)
 }
 
-// pollFloor is the polling interval's lower bound since the contract change that raised it from 10 to 60 seconds
-// (docs/adr/projects/profile/0001-profile.md).
+// pollFloor is the polling interval's lower bound since the contract change that raised it from 10 to 60 seconds.
 const pollFloor = 60_000.0
 
 // raisedPollFloor is a recorded observation as the raised floor changes it: the TypeScript server recorded it

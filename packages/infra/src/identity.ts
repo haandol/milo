@@ -3,7 +3,7 @@ import * as cognito from 'aws-cdk-lib/aws-cognito'
 import * as iam from 'aws-cdk-lib/aws-iam'
 import * as secrets from 'aws-cdk-lib/aws-secretsmanager'
 import { AGENT_PASSWORD_RESOURCE, AGENT_VALUES } from './config.js'
-import { deployStep } from './deploy-step.js'
+import { type LambdaZip, deployStep } from './deploy-step.js'
 import { optionalEmail } from './contracts.js'
 
 /**
@@ -11,7 +11,13 @@ import { optionalEmail } from './contracts.js'
  * installation agent is enabled, its user, dedicated client and password secret are created as well; `readers`
  * are Milo's own execution roles, which the secret's policy refuses outright.
  */
-export function identity(stack: cdk.Stack, namespace: string, publicUrl: string, readers: string[]) {
+export function identity(
+  stack: cdk.Stack,
+  namespace: string,
+  publicUrl: string,
+  readers: string[],
+  stepsZip: LambdaZip
+) {
   const domainPrefix = new cdk.CfnParameter(stack, 'CognitoDomainPrefix', {
     type: 'String',
     default: '',
@@ -83,7 +89,8 @@ export function identity(stack: cdk.Stack, namespace: string, publicUrl: string,
   )
   const passwordParameter = `/${namespace}/operator/initial-password`
   const operator = deployStep(stack, 'OperatorBootstrap', {
-    asset: 'operator-bootstrap',
+    step: 'operator-bootstrap',
+    zip: stepsZip,
     description: 'Creates the first Milo operator once and stores its temporary password in Parameter Store.',
     timeout: cdk.Duration.minutes(2),
     properties: {
@@ -106,7 +113,7 @@ export function identity(stack: cdk.Stack, namespace: string, publicUrl: string,
       ],
     })
   )
-  for (const node of [operator.resource, operator.handler, operator.handler.role!, operator.logs])
+  for (const node of operator.parts)
     for (const child of node.node.findAll())
       if (child instanceof cdk.CfnResource) child.cfnOptions.condition = bootstrapOperator
   const operatorSubject = cdk.Fn.conditionIf(
@@ -114,7 +121,7 @@ export function identity(stack: cdk.Stack, namespace: string, publicUrl: string,
     operator.resource.getAttString('Sub'),
     ''
   ).toString()
-  const agent = installationAgent(stack, namespace, pool, readers)
+  const agent = installationAgent(stack, namespace, pool, readers, stepsZip)
   return {
     pool,
     client,
@@ -140,7 +147,13 @@ export function identity(stack: cdk.Stack, namespace: string, publicUrl: string,
  * that writes it may put a value. The API receives the client and the user's subject and accepts the agent's ID
  * tokens only from them.
  */
-function installationAgent(stack: cdk.Stack, namespace: string, pool: cognito.UserPool, readers: string[]) {
+function installationAgent(
+  stack: cdk.Stack,
+  namespace: string,
+  pool: cognito.UserPool,
+  readers: string[],
+  stepsZip: LambdaZip
+) {
   const choice = new cdk.CfnParameter(stack, 'InstallationAgent', {
     type: 'String',
     allowedValues: [...AGENT_VALUES],
@@ -189,7 +202,8 @@ function installationAgent(stack: cdk.Stack, namespace: string, pool: cognito.Us
   // An email-shaped name under a reserved domain, as the pool requires: no person has it and no mail reaches it.
   const username = `installation-agent@${namespace}.invalid`
   const bootstrap = deployStep(stack, 'InstallationAgentBootstrap', {
-    asset: 'installation-agent',
+    step: 'installation-agent',
+    zip: stepsZip,
     description:
       'Creates the Milo installation agent without an invitation, registers its TOTP and writes its random password and TOTP secret to its secret only.',
     timeout: cdk.Duration.minutes(2),
@@ -219,15 +233,7 @@ function installationAgent(stack: cdk.Stack, namespace: string, pool: cognito.Us
   bootstrap.handler.addToRolePolicy(
     new iam.PolicyStatement({ actions: ['secretsmanager:PutSecretValue'], resources: [password.ref] })
   )
-  for (const node of [
-    client,
-    password,
-    policy,
-    bootstrap.resource,
-    bootstrap.handler,
-    bootstrap.handler.role!,
-    bootstrap.logs,
-  ])
+  for (const node of [client, password, policy, ...bootstrap.parts])
     for (const child of node.node.findAll())
       if (child instanceof cdk.CfnResource) child.cfnOptions.condition = enabled
   const output = (id: string, value: string, description: string) => {

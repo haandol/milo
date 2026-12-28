@@ -1,8 +1,8 @@
 // The Go executables of one release, built once from the verified source context of its commit: every Lambda
 // zip and both images take their executables from this one build, so a commit gives the same bytes in each and
 // the module compiles once per release. The installation builder and a local build run this same script:
-//   node scripts/cloud/context.mjs --out <context> --revision <commit>
-//   node scripts/cloud/build-go.mjs --context <context> --revision <commit> \
+//   bun scripts/cloud/context.mjs --out <context> --revision <commit>
+//   bun scripts/cloud/build-go.mjs --context <context> --revision <commit> \
 //     --components 'go-api worker runtime' --out <executables>
 import { createHash } from 'node:crypto'
 import {
@@ -42,16 +42,25 @@ export const GO_VERSION =
  */
 export const COMMANDS = {
   'go-api': ['api'],
+  'deploy-steps': ['deploy-step'],
   worker: ['dispatcher', 'conductor-step'],
   runtime: ['runtime', 'runtime-worker'],
 }
+/** A command that is not under `server/cmd/`: the test helper `bun run test:flow` runs in the runtime image. */
+const PACKAGES = { fixtureserver: './internal/api/fixtureserver' }
 /**
- * The local development runtime (Compose's `runtime`, `pnpm test:runtime`): the runtime image's commands with
- * the development assembly and the native gate, which the production image does not carry.
+ * The local development runtime (Compose's `runtime`, `bun run test:runtime`, `bun run test:flow`): the runtime image's
+ * commands with the development assembly, the native gate and the delivery flows, which the production image does
+ * not carry.
  */
-export const DEVELOPMENT_COMMANDS = [...COMMANDS.runtime, 'runtime-development', 'runtime-verify']
+export const DEVELOPMENT_COMMANDS = [
+  ...COMMANDS.runtime,
+  'runtime-development',
+  'runtime-verify',
+  'fixtureserver',
+]
 /**
- * The local full stack (`pnpm local:app`, Compose's `app` profile): the development runtime's commands and the
+ * The local full stack (`bun run local:app`, Compose's `app` profile): the development runtime's commands and the
  * control services' the local control image (`server/Control.Dockerfile`'s `local` stage) holds.
  */
 export const LOCAL_APP_COMMANDS = [
@@ -118,7 +127,8 @@ export const isArm64Elf = (bytes) =>
 
 /** One `go build` of `commands` of the module in `server` into the existing directory `out`. */
 export function goBuild({ server, commands, out, go = 'go' }) {
-  run(go, ['build', ...GO_BUILD_FLAGS, '-o', `${out}/`, ...commands.map((name) => `./cmd/${name}`)], {
+  const packages = commands.map((name) => PACKAGES[name] ?? `./cmd/${name}`)
+  run(go, ['build', ...GO_BUILD_FLAGS, '-o', `${out}/`, ...packages], {
     cwd: server,
     env: goEnvironment(),
     stdio: ['ignore', 'inherit', 'inherit'],

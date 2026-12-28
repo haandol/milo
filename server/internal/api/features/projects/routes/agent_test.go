@@ -487,6 +487,40 @@ func TestRegistersRequiredExternalCIOnlyByAddingToItAndNeverRemovesOrReplacesAny
 	}
 }
 
+// A check's own time limit survives a revision, the agent's included, which sends every setting back unchanged.
+func TestARevisionKeepsAChecksTimeLimitAndRefusesOneOutsideItsBounds(t *testing.T) {
+	f := agentSetup(t, true)
+	check := func(limit any) []any {
+		return []any{jsjson.Obj("name", "unit", "command", []any{"npm", "test"}, "kind", "test", "timeoutMs", limit)}
+	}
+	p := f.agent("/projects", "POST", agentProject(), "").Expect(201, "").Object()
+	id := text(t, p, "id")
+	f.agent("/projects/"+id+"/members/"+f.Actor.ID, "PUT", jsjson.Obj("role", "admin"), "").Expect(200, "")
+	kept := func(profile *jsjson.Object) {
+		t.Helper()
+		stored, _ := f.Record("profiles", text(t, profile, "id")).Get("checks")
+		if got, want := string(jsjson.MustStringify(stored)), string(jsjson.MustStringify(check(300_000))); got != want {
+			t.Fatalf("checks %s, want %s", got, want)
+		}
+	}
+	// The workflow of the project's defaults names no check, so the person's revision leaves it to the defaults.
+	withCheck := func(limit any) *jsjson.Object {
+		active, revision := f.activeProfile(id)
+		body := revisionOf(t, active, revision, []any{}, "checks", check(limit))
+		body.Delete("workflow")
+		return body
+	}
+	revised := f.Call("/projects/"+id+"/profiles", "POST", withCheck(300_000), "").Expect(200, "").Object()
+	kept(revised)
+	_, revision := f.activeProfile(id)
+	f.Call("/projects/"+id+"/profiles/"+text(t, revised, "id")+"/activate", "POST", jsjson.Obj("revision", revision), "").Expect(200, "")
+	active, revision := f.activeProfile(id)
+	kept(f.agent("/projects/"+id+"/profiles", "POST", revisionOf(t, active, revision, []any{"build"}), "").Expect(200, "").Object())
+	for _, limit := range []any{0, 999, 3_600_001, "300000"} {
+		f.Call("/projects/"+id+"/profiles", "POST", withCheck(limit), "").Expect(400, "invalid_input")
+	}
+}
+
 func TestRefusesSettingsAndWorkTheAllowlistDoesNotNameAndProjectsItDoesNotAdminister(t *testing.T) {
 	f := agentSetup(t, true)
 	human := f.CreateProject("Person project", "team/person")

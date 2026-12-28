@@ -106,6 +106,7 @@ func candLimitsSchema() *zSchema {
 	return zObject(
 		zField{"activeMs", candIntSchema(zPositive())},
 		zField{"rounds", candIntSchema(zPositive())},
+		zField{"tokens", zOptional(candWithin(domain.Bounds{Min: 1, Max: domain.MaxTokenLimit}))},
 	)
 }
 

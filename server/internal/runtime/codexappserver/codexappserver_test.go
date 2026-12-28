@@ -419,7 +419,10 @@ func TestKeepsTheReportedUsageWhenTheCheckAfterATurnFails(t *testing.T) {
 }
 
 func TestWaitsForASlowFirstStartBeyondTheResponseWait(t *testing.T) {
-	// The handshake answers after 3 s while the response wait is 2 s, as on a fresh session.
+	// The handshake answers after 3 s while the response wait is 2 s, as on a fresh session; it may take 30.
+	if StartupTimeout != 30*time.Second {
+		t.Fatalf("startup wait %v", StartupTimeout)
+	}
 	f := newFixture(t, []planTurn{{Write: [][2]string{{"answer.txt", "after"}}}}, fixtureOptions{initializeDelayMs: 3_000})
 	result, err := Converse(context.Background(), options(f, func(context.Context, Turn) (string, bool, error) { return "", false, nil }))
 	if err != nil {

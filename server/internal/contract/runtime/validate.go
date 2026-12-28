@@ -7,7 +7,7 @@ import (
 	"github.com/haandol/milo/server/internal/contract/schemaset"
 )
 
-// The contract's documents as `pnpm contracts` generates them from the schemas that define the runtime
+// The contract's documents as `bun run contracts` generates them from the schemas that define the runtime
 // contract. Validation reads these, so the Go runtime accepts exactly what the contract allows.
 //
 //go:embed schema/*.json

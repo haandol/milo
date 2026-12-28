@@ -568,7 +568,7 @@
       }
     },
     "uiTestReport": {
-      "description": "The latest evaluation's UI test report, as the pull request body and the console list show it; the steps are\nin its `uiTestReports` record. Removed when an evaluation reports none or a new build is accepted.",
+      "description": "The latest evaluation's UI test report, as the pull request body and a management screen show it; the steps are\nin its `uiTestReports` record. Removed when an evaluation reports none or a new build is accepted.",
       "type": "object",
       "properties": {
         "reportId": {

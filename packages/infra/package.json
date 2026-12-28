@@ -8,25 +8,18 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint src tests",
     "test": "vitest run --config vitest.config.ts",
-    "synth": "tsx src/app.ts",
-    "synth:ci": "tsx src/ci-app.ts",
-    "cdk": "cdk"
+    "synth": "bun src/app.ts",
+    "synth:ci": "bun src/ci-app.ts",
+    "cdk": "cdk",
+    "verify": "bun run typecheck && bun run test && bun run build && bun run synth && bun run synth:ci"
   },
   "dependencies": {
     "aws-cdk-lib": "2.275.0",
     "constructs": "10.8.1"
   },
   "devDependencies": {
-    "@aws-sdk/client-cloudwatch-logs": "3.1141.0",
-    "@aws-sdk/client-cloudwatchomni": "3.1141.0",
-    "@aws-sdk/client-cognito-identity-provider": "3.1141.0",
-    "@aws-sdk/client-secrets-manager": "3.1141.0",
-    "@aws-sdk/client-ssm": "3.1141.0",
-    "@aws-sdk/client-xray": "3.1141.0",
     "@types/node": "26.6.11",
     "aws-cdk": "2.1148.1",
-    "esbuild": "0.28.2",
-    "tsx": "4.23.0",
     "typescript": "5.9.3",
     "vitest": "4.1.12"
   }

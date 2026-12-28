@@ -3,7 +3,7 @@
 // mode 0600), disable-user <id> disables one so its sessions no longer authorize access, and check reports
 // whether the development operator's token is recorded and how many users there are. Production users sign in
 // through Cognito, so it creates no token there. runtime-check asks the Code Runtime's probe once, as the API
-// assembles it, which records the tools' readiness the console shows, and reports each tool's readiness, failing
+// assembles it, which records the tools' readiness a management screen shows, and reports each tool's readiness, failing
 // when the runtime is not ready; the probe runs no model and writes nothing outside the canonical store. Its
 // settings are the API's canonical store settings (see package persistence), and for runtime-check the API's
 // platform settings (see package config).
@@ -32,7 +32,7 @@ import (
 	"github.com/haandol/milo/server/internal/store"
 )
 
-const usage = "Usage: pnpm operator <create-user|disable-user|check|runtime-check> [arguments]"
+const usage = "Usage: bun run operator <create-user|disable-user|check|runtime-check> [arguments]"
 
 // randomUUID is a version 4 UUID, the identifier format of every record.
 func randomUUID() (string, error) {
@@ -51,7 +51,7 @@ func createUser(ctx context.Context, s *store.Store, settings *persistence.Setti
 		return errors.New("production users must sign in through Cognito; token creation is local only")
 	}
 	if name == "" {
-		return errors.New("usage: pnpm operator create-user <name>")
+		return errors.New("usage: bun run operator create-user <name>")
 	}
 	id, err := randomUUID()
 	if err != nil {
@@ -91,13 +91,13 @@ func createUser(ctx context.Context, s *store.Store, settings *persistence.Setti
 	}); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(out, "User ID: %s\nPrivate token file: %s\nAssign a project role in the console.\n", id, path)
+	_, err = fmt.Fprintf(out, "User ID: %s\nPrivate token file: %s\nAn administrator of a project gives the user a role on your management screen (PUT /api/projects/{projectId}/members/{id}).\n", id, path)
 	return err
 }
 
 func disableUser(ctx context.Context, s *store.Store, id string, out io.Writer) error {
 	if id == "" {
-		return errors.New("usage: pnpm operator disable-user <id>")
+		return errors.New("usage: bun run operator disable-user <id>")
 	}
 	if err := s.Atomic(ctx, func(ctx context.Context) error {
 		raw, err := s.Require(ctx, "users", id)

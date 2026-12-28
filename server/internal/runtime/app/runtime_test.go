@@ -243,6 +243,49 @@ func TestStopsWorkWhoseModelCallsUsedTheTokensLeftInItsAllowance(t *testing.T) {
 	})
 }
 
+// A stopped work's usage is never fewer than the tokens its model calls used: what Codex reported stands when it
+// is more, and what the gateway counted stands when it is more or when Codex reported none, whichever part of the
+// allowance ended the work.
+func TestAStoppedWorksUsageIsTheLargerOfWhatCodexAndTheGatewayCounted(t *testing.T) {
+	gateway := map[string]any{"inputTokens": 120, "outputTokens": 30, "totalTokens": 150}
+	more := map[string]any{"inputTokens": 200, "outputTokens": 50, "totalTokens": 250}
+	for _, c := range []struct {
+		name          string
+		reported, use any
+		tokens        bool
+	}{
+		{"Codex reported more", more, more, true},
+		{"Codex reported less", map[string]any{"inputTokens": 1, "outputTokens": 2}, gateway, true},
+		{"Codex reported none", nil, gateway, true},
+		{"the active time ended", nil, gateway, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			work := newFixtureTask(t)
+			work.outcome.Result = workResult(t, map[string]any{"usage": c.reported})
+			work.modelRequest = func(baseURL string) {
+				body := `{"model":"fixture-model","input":[{"type":"message","role":"user",` +
+					`"content":[{"type":"input_text","text":"Fix the guide."}]}],"tools":[]}`
+				if response, err := http.Post(baseURL+"/responses", "application/json", strings.NewReader(body)); err == nil {
+					_, _ = io.Copy(io.Discard, response.Body)
+					response.Body.Close()
+				}
+			}
+			payload := perform("change", 2_000)
+			if c.tokens {
+				payload = perform("change", 60_000)
+				payload["work"].(map[string]any)["remainingTokens"] = 100
+			}
+			h := fixture(t, fixtureOptions{task: work, payload: payload})
+			h.call(h.start)
+			h.settled()
+			expectMatch(t, h.output(), map[string]any{
+				"error": "budget_exhausted", "terminated": true, "result": map[string]any{"usage": c.use},
+			})
+		})
+	}
+}
+
 func TestUploadsOnlyATerminatedResultBoundToTheJobInputHashAndActualRevision(t *testing.T) {
 	work := newFixtureTask(t)
 	h := fixture(t, fixtureOptions{task: work})

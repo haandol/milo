@@ -60,3 +60,36 @@ func TestRoundHooksAreTheTypeScriptRecords(t *testing.T) {
 		})
 	}
 }
+
+// A round whose time ended or that was cancelled keeps the hooks it owed as not run, under a status the previous
+// release reads too.
+func TestAnInterruptedRoundKeepsTheHooksItDidNotRun(t *testing.T) {
+	t.Parallel()
+	for _, value := range items(at(candidateCalls(), "cases")) {
+		item := value.(*jsjson.Object)
+		args, _ := at(item, "args").(*jsjson.Object)
+		candidate, _ := at(args, "candidate").(*jsjson.Object)
+		result, _ := at(args, "result").(*jsjson.Object)
+		if text(item, "call") != "accept" || at(item, "failure") != nil || outsideContract(item) != "" || candidate == nil || result == nil ||
+			text(candidate, "kind") != "change" || len(items(member(result, "hooks"))) == 0 {
+			continue
+		}
+		owed := jsjson.Obj("hook", "afterRun", "status", "timed_out", "durationMs", float64(0), "output", "", "notRun", true)
+		item = item.Clone().Set("args", args.Clone().Set("result", result.Clone().Set("interrupted", true).Set("hooks", []any{owed})))
+		r := newCandidateReplay(t, item, nil)
+		if err := r.call(t, item); err != nil {
+			t.Fatalf("%s: %v", text(item, "test"), err)
+		}
+		stored, _ := jsjson.Parse(r.records(t)["runs"][text(args, "id")])
+		attempts := items(member(stored.(*jsjson.Object), "attempts"))
+		if len(attempts) == 0 {
+			t.Fatalf("%s: no attempt", text(item, "test"))
+		}
+		last := attempts[len(attempts)-1].(*jsjson.Object)
+		if got, want := asJSON(member(last, "hooks")), asJSON([]any{owed}); got != want {
+			t.Fatalf("%s: the round keeps %s, want %s", text(item, "test"), got, want)
+		}
+		return
+	}
+	t.Fatal("no recorded change round with hooks")
+}

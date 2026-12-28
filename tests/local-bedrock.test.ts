@@ -160,14 +160,14 @@ describe('local Bedrock bootstrap', () => {
     }
   })
 
-  it('asks for pnpm run setup and pnpm tools:prepare without creating anything', async () => {
+  it('asks for bun run setup and bun run tools:prepare without creating anything', async () => {
     const root = repository(null)
     rmSync(toolsCheckout(root), { recursive: true })
     const result = await bootstrapBedrock(options(root, host().run, { model: MODEL }))
     expect(failed(result).sort()).toEqual(['Local settings', 'Pinned tools'])
     expect(result.written).toBe(false)
     expect(existsSync(join(root, '.env'))).toBe(false)
-    expect(report(result)).toMatch(/pnpm run setup[\s\S]*pnpm tools:prepare/)
+    expect(report(result)).toMatch(/bun run setup[\s\S]*bun run tools:prepare/)
   })
 
   it('reports what it would change in a dry run and writes nothing', async () => {

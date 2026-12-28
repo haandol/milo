@@ -2,7 +2,6 @@ package factoryloopdomain
 
 import (
 	"encoding/json"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -200,73 +199,6 @@ func storeSchedule(schedule runtime.PatternSchedule) *cstore.FactoryLoopDefiniti
 		Unit: cstore.FactoryLoopDefinitionScheduleUnit(schedule.Unit), Time: schedule.Time, Timezone: schedule.Timezone,
 		Weekday: day(schedule.Weekday), MonthDay: day(schedule.MonthDay),
 	}
-}
-
-// FactoryLoopProfile is the profile a run of the factory loop works under: the product's active profile, whose
-// registered checks every improvement build still runs and whose definition the benchmark compares, with the
-// factory loop's allowance, added checks (those whose names the product's checks lack, required wherever the
-// product workflow's change work requires its own), turn and retry limits, workspace hooks over the
-// product's, language tools (the product's when the loop names none) and work template.
-func FactoryLoopProfile(product cstore.Profile, settings FactoryLoopSettings) cstore.Profile {
-	var added []cstore.DevelopmentCheck
-	for _, check := range settings.Checks {
-		if !slices.ContainsFunc(product.Checks, func(own cstore.DevelopmentCheck) bool { return own.Name == check.Name }) {
-			added = append(added, check)
-		}
-	}
-	profile := product
-	if product.Workflow != nil {
-		workflow := *product.Workflow
-		workflow.Steps = make([]cstore.ProfileWorkflowStep, len(product.Workflow.Steps))
-		for i, step := range product.Workflow.Steps {
-			if step.Stage == cstore.TaskKindChange && slices.Contains(step.Outputs, "change_candidate") {
-				required := slices.Clone(step.RequiredChecks)
-				for _, check := range added {
-					required = append(required, cstore.ProfileWorkflowStepRequiredCheck{
-						Name: check.Name, Command: slices.Clone(check.Command),
-					})
-				}
-				step.RequiredChecks = required
-			}
-			workflow.Steps[i] = step
-		}
-		profile.Workflow = &workflow
-	}
-	profile.Limits = settings.Limits
-	profile.Checks = append(slices.Clone(product.Checks), added...)
-	profile.HarnessInstructions = settings.Instructions
-	if profile.HarnessInstructions == "" {
-		profile.HarnessInstructions = DefaultFactoryLoopInstructions
-	}
-	template := true
-	profile.InstructionsTemplate = &template
-	var factory cstore.ProfileFactory
-	if product.Factory != nil {
-		factory = *product.Factory
-	}
-	factory.Agent = nil
-	if agent := settings.Agent; agent != nil {
-		factory.Agent = &cstore.ProfileFactoryAgent{MaxTurns: agent.MaxTurns, RetryBackoffMaxMS: agent.RetryBackoffMaxMS}
-	}
-	if settings.Hooks != nil || factory.Hooks != nil {
-		var hooks cstore.ProfileFactoryHooks
-		if factory.Hooks != nil {
-			hooks = *factory.Hooks
-		}
-		if own := settings.Hooks; own != nil {
-			hooks.AfterCreate = or(own.AfterCreate, hooks.AfterCreate)
-			hooks.BeforeRun = or(own.BeforeRun, hooks.BeforeRun)
-			hooks.AfterRun = or(own.AfterRun, hooks.AfterRun)
-			hooks.BeforeRemove = or(own.BeforeRemove, hooks.BeforeRemove)
-			hooks.TimeoutMS = or(own.TimeoutMS, hooks.TimeoutMS)
-		}
-		factory.Hooks = &hooks
-	}
-	if settings.Tools != nil {
-		factory.Tools = settings.Tools
-	}
-	profile.Factory = &factory
-	return profile
 }
 
 // or is value when it is set, otherwise fallback.

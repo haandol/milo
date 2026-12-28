@@ -80,6 +80,10 @@ func (d *Delivery) PublishRunOnce(ctx context.Context, actor *cstore.User, proje
 	if err := check(publishable && len(run.Value.Changes) > 0, domain.NotReady); err != nil {
 		return nil, err
 	}
+	// An improvement batch belongs to no request; PublishImprovement publishes it.
+	if err := check(run.Value.RequestID != nil, domain.NotFound); err != nil {
+		return nil, err
+	}
 	request, err := deliveryrecords.Require[cstore.WorkRequest](ctx, c, "requests", *run.Value.RequestID)
 	if err != nil {
 		return nil, err

@@ -50,7 +50,7 @@ export const textSchema = z.string().min(1).max(MAX_TEXT_LENGTH)
  */
 export const NOT_BLANK = { allOf: [{ pattern: '\\S' }] }
 /**
- * The keywords a schema's metadata adds to state its contract rules in JSON Schema (see `pnpm contracts`): a
+ * The keywords a schema's metadata adds to state its contract rules in JSON Schema (see `bun run contracts`): a
  * rule's JSON Schema form, or the names of rules implemented in code.
  */
 export const CONTRACT_RULE_KEYWORDS = [
@@ -412,8 +412,6 @@ export const probeReceiptSchema = z
 export const UI_TESTS_MAX = 5
 /** The most steps one UI test takes, the administrator's login steps not counted. */
 export const UI_TEST_STEPS_MAX = 30
-/** The most screenshot steps one UI test takes; a failed step's own capture is not one. */
-export const UI_TEST_SHOTS_MAX = 3
 /** The most steps the runner's declared login takes before a test signed in as an account. */
 export const UI_LOGIN_STEPS_MAX = 5
 /** An absolute path within the app, such as `/orders?status=open`: never a scheme, a host or a port. */

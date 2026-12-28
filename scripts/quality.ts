@@ -4,15 +4,7 @@ import assert from 'node:assert/strict'
 import { hash } from './cloud/common.mjs'
 
 /** Directories no check reads: dependencies, build and test output, and hidden local state. */
-const SKIPPED = new Set([
-  'node_modules',
-  'dist',
-  'coverage',
-  'test-results',
-  'playwright-report',
-  'cdk.out',
-  'cdk.out.ci',
-])
+const SKIPPED = new Set(['node_modules', 'dist', 'coverage', 'test-results', 'cdk.out', 'cdk.out.ci'])
 /** Every file of the repository outside `SKIPPED` and hidden directories, as a slash path from its root. */
 async function tree(directory = ''): Promise<string[]> {
   const result: string[] = []
@@ -41,7 +33,7 @@ refuse(
   'docs/adr/.mapping.json indexes a decision that is not a document under docs/adr',
   'Fix its path in the index, or record the decision with /adr-new.'
 )
-const CODE = /\.(?:ts|mts|cts|js|mjs|cjs|vue)$/
+const CODE = /\.(?:ts|mts|cts|js|mjs|cjs)$/
 const sources = new Map<string, string>()
 for (const path of repository.filter((path) => CODE.test(path)))
   sources.set(path, await readFile(path, 'utf8'))
@@ -107,7 +99,22 @@ for (const name of Object.keys(NEUTRAL)) {
   )
 }
 
-// File names: TypeScript and JavaScript in kebab-case, Vue components in PascalCase.
+// Dependencies: every package comes from the npm registry with its digest, never from a repository or a file's address.
+const lock = JSON.parse((await readFile('bun.lock', 'utf8')).replace(/,(\s*[}\]])/g, '$1')) as {
+  packages: Record<string, unknown[]>
+}
+refuse(
+  Object.entries(lock.packages)
+    .filter(
+      ([, [name, source, , digest]]) =>
+        !String(name).includes('@workspace:') && (source !== '' || !String(digest).startsWith('sha512-'))
+    )
+    .map(([name]) => name),
+  'bun.lock takes a package from elsewhere than the npm registry',
+  'Depend on a published version of it, which the registry gives with its digest.'
+)
+
+// File names: TypeScript and JavaScript in kebab-case.
 const kebab = (name: string) =>
   name
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
@@ -116,18 +123,10 @@ const kebab = (name: string) =>
 refuse(
   [...sources.keys()]
     .map((path) => [path, posix.basename(path)] as const)
-    .filter(([, name]) =>
-      name.endsWith('.vue')
-        ? !/^[A-Z][A-Za-z0-9]*\.vue$/.test(name)
-        : !/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*\.[cm]?[jt]s$/.test(name)
-    )
-    .map(([path, name]) =>
-      name.endsWith('.vue')
-        ? `${path} (name it ${name[0]!.toUpperCase()}${name.slice(1).replace(/[-_](\w)/g, (_, c: string) => c.toUpperCase())})`
-        : `${path} (name it ${kebab(name)})`
-    ),
+    .filter(([, name]) => !/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*\.[cm]?[jt]s$/.test(name))
+    .map(([path, name]) => `${path} (name it ${kebab(name)})`),
   'A file name breaks the naming rule',
-  'Name TypeScript and JavaScript files in kebab-case and Vue components in PascalCase, and update its imports.'
+  'Name TypeScript and JavaScript files in kebab-case, and update its imports.'
 )
 
 // Tests: every file named as a test runs under one of the runners, and no other file declares tests, which no
@@ -135,22 +134,18 @@ refuse(
 type Runner = { include?: string[]; exclude?: string[] }
 const vitest = ((await import('../vitest.config.js')).default as { test: Runner }).test
 const infra = ((await import('../packages/infra/vitest.config.js')).default as { test: Runner }).test
-const browser = (await import('../playwright.config.js')).default as { testDir: string; testMatch?: string }
-const browserDir = posix.normalize(browser.testDir)
 const matches = (path: string, runner: Runner) =>
   (runner.include ?? []).some((glob) => matchesGlob(path, glob)) &&
   !(runner.exclude ?? []).some((glob) => matchesGlob(path, glob))
 const collected = (path: string) =>
   matches(path, vitest) ||
-  (path.startsWith('packages/infra/') && matches(path.slice('packages/infra/'.length), infra)) ||
-  (path.startsWith(browserDir + '/') &&
-    matchesGlob(path.slice(browserDir.length + 1), browser.testMatch ?? '**/*.@(spec|test).?(c|m)[jt]s?(x)'))
+  (path.startsWith('packages/infra/') && matches(path.slice('packages/infra/'.length), infra))
 const TEST_NAME = /\.(?:test|spec)\.[cm]?[jt]s$/
 refuse(
   [...sources.keys()].filter((path) => TEST_NAME.test(path) && !collected(path)),
   'A test file no runner collects',
   'Vitest runs packages/**/*.test.ts, tests/**/*.test.ts and scripts/**/*.test.mjs (packages/infra: its ' +
-    `tests/**/*.test.ts), and Playwright ${browserDir}/**/*.spec.ts. Move the file there.`
+    'tests/**/*.test.ts). Move the file there.'
 )
 // The recorded behavior of the deleted TypeScript server, which Go replay tests match byte for byte. Nothing can
 // record it again, so the files never change.

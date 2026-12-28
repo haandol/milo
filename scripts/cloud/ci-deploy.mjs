@@ -1,11 +1,13 @@
 // Deploys Milo's own development CI (packages/infra/src/ci-stack.ts) into the current AWS account and Region:
-//   pnpm ci:deploy --repository <CodeCommit repository name>
-// The stack runs `pnpm verify` on every commit pushed to a branch of that repository and on every pull request
+//   bun run ci:deploy --repository <CodeCommit repository name>
+// The stack runs `bun run verify` on every commit pushed to a branch of that repository and on every pull request
 // created or updated in it. A repository of that name that exists is used as it is: the stack creates one only
-// when none exists, and keeps the one it created. It is no installation and `pnpm cloud:deploy` never deploys it;
+// when none exists, and keeps the one it created. It is no installation and `bun run cloud:deploy` never deploys it;
 // like that command, it deploys through a change set that is refused when it would lose data.
 import { REGION_NAME, main, requireValue } from './common.mjs'
 import { CI_ASSEMBLY, CI_STACK_NAME, REPOSITORY_NAME_PATTERN } from '../../packages/infra/src/ci-config.ts'
+import { ensureCdkEnvironment } from './deploy/checks.mjs'
+import { stackParameters } from './deploy/rules.mjs'
 import { clients, command } from './deploy/shell.mjs'
 import { stacks } from './deploy/stacks.mjs'
 
@@ -63,7 +65,7 @@ export async function ciDeploy(
   const region = await currentRegion(run, env)
   const { aws, find } = makeClients()
   const cdk = (...parts) =>
-    run('pnpm', ['--filter', '@milo/infra', 'exec', 'cdk', ...parts], {
+    run('bun', ['--bun', 'run', '--cwd', 'packages/infra', 'cdk', ...parts], {
       env: { AWS_REGION: region, AWS_PAGER: '' },
       capture: false,
     })
@@ -74,7 +76,16 @@ export async function ciDeploy(
   write(`account ${account}, region ${region}, repository ${repository}\n`)
 
   const stack = stacks({ aws, cdk, revision, elapsed, app: CI_ASSEMBLY, write, ...(wait ? { wait } : {}) })
-  const deployed = await stack.parameters(CI_STACK_NAME, region)
+  // A read that fails stops here: taken for "never deployed", it would let the stack give up its repository.
+  const described = await find(
+    'cloudformation',
+    'describe-stacks',
+    '--stack-name',
+    CI_STACK_NAME,
+    '--region',
+    region
+  )
+  const deployed = stackParameters(described?.Stacks?.[0])
   // A read-only check; the stack's condition creates the repository only when it is missing.
   const existing = await find(
     'codecommit',
@@ -91,10 +102,8 @@ export async function ciDeploy(
       : `repository ${repository}: exists, used as it is\n`
   )
   // The account's CDK environment in the Region, created only when it is missing, as the installation does.
-  await aws('cloudformation', 'describe-stacks', '--stack-name', 'CDKToolkit', '--region', region).catch(() =>
-    cdk('bootstrap', `aws://${account}/${region}`)
-  )
-  await run('pnpm', ['--filter', '@milo/infra', 'synth:ci'], { capture: false })
+  await ensureCdkEnvironment({ find, cdk, account, region })
+  await run('bun', ['--bun', 'run', '--cwd', 'packages/infra', 'synth:ci'], { capture: false })
   await stack.deploy(CI_STACK_NAME, region, { RepositoryName: repository, CreateRepository: create })
   const outputs = await stack.outputs(CI_STACK_NAME, region)
   write(

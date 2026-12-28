@@ -34,6 +34,13 @@ optional for understanding the current decision.
     not start with NNNN-).
   - Replace the example entry below with real content when recording the first major transition. -->
 
+## 2026-12-28 — State that a held or canceled request is not merged
+
+- **Current ADR**: [merge](./0001-merge.md)
+- **Change type**: requirement rule clarification
+- **What**: the merge conditions did not name the state of the request → no merge, target branch integration, CI rerun or round while the request is held or after it is canceled.
+- **Why**: The person who takes a ticket out of work must be able to rely on nothing being merged for it.
+
 ## 2026-12-23 — Merge only when the GitHub protection rule requires as many approvals as the tier
 
 - **Current ADR**: [merge](./0001-merge.md)

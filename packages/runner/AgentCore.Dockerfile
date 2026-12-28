@@ -1,5 +1,5 @@
 # The Code Runtime image. Supply the verified checkout of the tools tools.lock.json pins with --build-context
-# milo-tools=<checkout> (scripts/cloud/tools-context.mjs and pnpm tools:prepare check its plugin versions) and the
+# milo-tools=<checkout> (scripts/cloud/tools-context.mjs and bun run tools:prepare check its plugin versions) and the
 # executables scripts/cloud/build-go.mjs built with --build-context milo-executables=<directory>: Milo's
 # own code is those static linux/arm64 Go executables, built once per release with the zips' settings and flags;
 # nothing compiles in this image. The release builds the `runtime` target; `development` is the local one.
@@ -51,8 +51,8 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
     CMD node -e 'fetch("http://127.0.0.1:8080/ping").then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))'
 CMD ["/opt/milo/bin/runtime"]
 
-# Compose's development runtime and `pnpm test:runtime`: the production image with the development assembly and
-# the native gate, which the release image does not carry.
+# Compose's development runtime, `bun run test:runtime` and `bun run test:flow`: the production image with the
+# development assembly, the native gate and the delivery flows, which the release image does not carry.
 FROM runtime AS development
-COPY --from=milo-executables --chmod=0555 runtime-development runtime-verify /opt/milo/bin/
+COPY --from=milo-executables --chmod=0555 runtime-development runtime-verify fixtureserver /opt/milo/bin/
 CMD ["/opt/milo/bin/runtime-development"]

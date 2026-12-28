@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { basename } from 'node:path'
 
 const HOST_PUSH =
-  'Pushes run only in the devcontainer of this repository: `pnpm git:push <git push arguments>` (AGENTS.md, ' +
+  'Pushes run only in the devcontainer of this repository: `bun run git:push <git push arguments>` (AGENTS.md, ' +
   'Changes and Reviews). Never push from the machine itself or fall back to it.'
 const HOOK_BYPASS = 'Never bypass Git hooks; stop and show the hook output to the user.'
 
@@ -203,7 +203,7 @@ function judge(words) {
   }
   if (name === 'git') return judgeGit(words.slice(1), false)
   const wrapper = words.findIndex((word) => word === 'git:push' || basename(word) === 'container-push.mjs')
-  if (wrapper >= 0 && ['pnpm', 'node', 'container-push.mjs'].includes(name))
+  if (wrapper >= 0 && ['bun', 'node', 'container-push.mjs'].includes(name))
     return judgeGit(['push', ...words.slice(wrapper + 1)], true)
   if (
     name === 'docker' ||

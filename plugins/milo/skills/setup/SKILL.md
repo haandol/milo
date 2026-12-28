@@ -28,11 +28,12 @@ order, and to report honestly what happened and what is left to people.
 
 ## The helper
 
-Run every step with Node.js from the plugin directory, which is two levels above this file
-(`${CLAUDE_PLUGIN_ROOT}` in Claude Code):
+Run every step with [Bun](https://bun.sh) 1.4.2 or later from the plugin directory, which is two levels above this
+file (`${CLAUDE_PLUGIN_ROOT}` in Claude Code). Keep both flags: without them Bun loads the target repository's
+`.env` and runs what its `bunfig.toml` names. When Bun is missing, tell the operator and install nothing yourself:
 
 ```bash
-node "<plugin root>/scripts/milo-setup.mjs" <command> [options]
+bun --no-env-file --config=/dev/null "<plugin root>/scripts/milo-setup.mjs" <command> [options]
 ```
 
 Each command prints one JSON result: `plan` (`changes`, `digest`, or `blocked`), `changed`, `reused`,
@@ -55,7 +56,7 @@ Ask once, together, and reuse the answers on every command:
    project key, or `owner/name`), for Jira the site (`--tracker-origin https://<site>`) and the variable holding
    the account email (`--tracker-user-env`), and the variable holding the token (`--tracker-token-env`).
    Optionally the label tickets must carry (`--label`, default `milo`; it must exist in the tracker).
-5. Whether a person already connected this repository in the Milo console. If so, stop: the skill does not
+5. Whether a person already connected this repository to Milo. If so, stop: the skill does not
    create a second project.
 6. For a CodeCommit repository whose pull requests nothing builds yet, the build environment its buildspec
    needs (see [Pull request CI environment](#pull-request-ci-environment)).
@@ -91,8 +92,10 @@ Ask once, together, and reuse the answers on every command:
 7. **Publish.** `milo publish --plan`, show it with the verification again, get confirmation, then
    `milo publish --apply --confirmed <d>`. This opens the manual-review initialization PR (or adopts a
    candidate that changes nothing).
-8. **Report.** `report`, and present its changes, remaining work and console address. Make clear that a
-   person merges the initialization PR and that the skill must be run again after the merge.
+8. **Report.** `report`, and present its changes, remaining work and installation address. Make clear that a
+   person merges the initialization PR and that the skill must be run again after the merge. Say also that
+   Milo ships no management screen: people judge on one their agent builds from `SPEC.md` and
+   `contracts/http/openapi.yaml` of the Milo repository, and until then that work waits.
 9. **After the merge** (a rerun): preflight, then the plans of step 2 (they should change nothing), then
    `milo finish --plan`; show it with the verification, confirm, `milo finish --apply --confirmed <d>`. It
    makes the operator an administrator if they have signed in, adopts the baseline, and activates exactly the
@@ -125,8 +128,8 @@ a `core.hooksPath`, it installs nothing and says so in `remaining`; relay it. Wh
 definition, check it before committing or pushing, without any credential:
 
 ```bash
-node "<plugin root>/scripts/definitions/check.mjs" check            # the working tree's files
-node "<plugin root>/scripts/definitions/check.mjs" check --commit HEAD
+bun --no-env-file --config=/dev/null "<plugin root>/scripts/definitions/check.mjs" check            # the working tree's files
+bun --no-env-file --config=/dev/null "<plugin root>/scripts/definitions/check.mjs" check --commit HEAD
 ```
 
 It exits 1 when a file is invalid and prints each file's problems and the keys Milo ignores or adjusts. Whether

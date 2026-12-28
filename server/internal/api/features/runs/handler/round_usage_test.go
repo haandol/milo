@@ -17,24 +17,27 @@ func usageRun(t *testing.T) *runRecord {
 	return &runRecord{value: value, object: object}
 }
 
-// A plan or evaluation stopped for a stall that reported no usage ended without a model result: the run keeps
+// A round that stalled or was interrupted before it reported any usage ended without a model result: the run keeps
 // the usage it recorded instead of losing every earlier phase's tokens.
-func TestAStalledPhaseWithoutUsageKeepsTheRunsRecordedUsage(t *testing.T) {
+func TestARoundEndedWithoutAResultOrUsageKeepsTheRunsRecordedUsage(t *testing.T) {
 	t.Parallel()
-	run := usageRun(t)
-	got := roundUsage(run, jsjson.Obj("stalled", true, "usage", nil))
-	if asJSON(got) != asJSON(member(run.object, "usage")) {
-		t.Fatalf("usage %s, want %s", asJSON(got), asJSON(member(run.object, "usage")))
+	for _, ended := range []string{"stalled", "interrupted"} {
+		run := usageRun(t)
+		got := roundUsage(run, jsjson.Obj(ended, true, "usage", nil))
+		if asJSON(got) != asJSON(member(run.object, "usage")) {
+			t.Errorf("%s: usage %s, want %s", ended, asJSON(got), asJSON(member(run.object, "usage")))
+		}
 	}
 }
 
-// A stalled phase that did report usage adds it.
-func TestAStalledPhaseWithUsageAddsIt(t *testing.T) {
+// One that did report usage adds it.
+func TestARoundEndedWithoutAResultAddsTheUsageItReported(t *testing.T) {
 	t.Parallel()
-	run := usageRun(t)
-	got := roundUsage(run, jsjson.Obj("stalled", true, "usage", jsjson.Obj("inputTokens", 10.0, "outputTokens", 5.0, "totalTokens", 15.0)))
-	if total, _ := got.(*jsjson.Object).Number("totalTokens"); total != 1_515 {
-		t.Fatalf("usage %s, want a total of 1515", asJSON(got))
+	for _, ended := range []string{"stalled", "interrupted"} {
+		got := roundUsage(usageRun(t), jsjson.Obj(ended, true, "usage", jsjson.Obj("inputTokens", 10.0, "outputTokens", 5.0, "totalTokens", 15.0)))
+		if total, _ := got.(*jsjson.Object).Number("totalTokens"); total != 1_515 {
+			t.Errorf("%s: usage %s, want a total of 1515", ended, asJSON(got))
+		}
 	}
 }
 

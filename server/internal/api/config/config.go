@@ -10,14 +10,12 @@
 // the development host MILO_RUNTIME_URL (http://127.0.0.1:8086) with MILO_RUNTIME_CONTROL_TOKEN (its _FILE, or
 // runtime-token in the data directory). MILO_CONCURRENCY is the installation's concurrent work. Production
 // exports telemetry to CloudWatch as the component of MILO_NAMESPACE unless MILO_TELEMETRY=off. MILO_PUBLIC_URL,
-// or the record MILO_PUBLIC_URL_PARAMETER names, is the console's address, https in production.
+// or the record MILO_PUBLIC_URL_PARAMETER names, is the installation's address, https in production.
 // MILO_CANARY_PROJECT is the factory canary's project, empty for none. MILO_INPUT_TOKEN_PRICE, MILO_CACHED_INPUT_TOKEN_PRICE and MILO_OUTPUT_TOKEN_PRICE (USD per million tokens)
 // and MILO_RUNTIME_HOUR_PRICE (USD per hour of Code Runtime active time) are the prices a run's cost is
 // estimated at when it ends, each empty while unset; a price that is no non-negative decimal is not ready.
 // MILO_DAILY_TOKEN_LIMIT is the installation's rolling 24-hour token cap (400,000,000 when empty); one that is no
-// integer from 1 to 1,000,000,000,000 is not ready. MILO_RUNTIME_CONTRACT=current, development only, sends the
-// Code Runtime every input key its contract defines, which needs a MILO_RUNTIME_REVISION of the runtime's own
-// build (see RuntimeInputs); empty withholds what a previous runtime image may not know.
+// integer from 1 to 1,000,000,000,000 is not ready.
 package config
 
 import (
@@ -57,9 +55,6 @@ const DefaultProviderOrigins = "https://api.github.com,https://api.linear.app"
 
 // localRevision is the development host's image revision when none is given.
 var localRevision = strings.Repeat("0", 40)
-
-// buildRevision is a build's source revision: forty lowercase hexadecimal digits.
-var buildRevision = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
 func notReady() error { return domain.NewError(domain.NotReady) }
 
@@ -179,10 +174,6 @@ func Assemble(ctx context.Context, lookup persistence.Lookup, settings *persiste
 	if err != nil {
 		return nil, err
 	}
-	inputs, err := RuntimeInputs(lookup, production)
-	if err != nil {
-		return nil, err
-	}
 	var composed *services.Services
 	runner := runtimeplatform.NewAgentCoreRunner(canonical, artifacts, transport,
 		func(ctx context.Context, scope runtimeplatform.Scope) error {
@@ -196,8 +187,6 @@ func Assemble(ctx context.Context, lookup persistence.Lookup, settings *persiste
 		CanaryProject: strings.TrimSpace(lookup.Get("MILO_CANARY_PROJECT", "")),
 		// The installation's prices, which every component that ends runs freezes a run's cost estimate at.
 		Prices: prices, DailyTokenLimit: dailyTokens,
-		// What of each input the Code Runtime is sent: everything only for a development runtime of the same build.
-		RuntimeInputs: inputs,
 		// The installation's own alarms are named after its namespace.
 		Namespace: TelemetryResource(lookup, options.Component).Namespace,
 		// Operational log lines carry identifiers, closed-set codes and counts only, never request or model text.
@@ -310,24 +299,6 @@ func Transport(ctx context.Context, lookup persistence.Lookup, settings *persist
 		return nil, err
 	}
 	return runtimeplatform.NewAWSTransport(runtimeplatform.Target{ARN: arn, Qualifier: qualifier, Revision: revision}, settings.AWS)
-}
-
-// RuntimeInputs is what of each input the control service sends the Code Runtime. Without MILO_RUNTIME_CONTRACT
-// it is runtimeplatform.ReleaseInputs, which withholds what a previous runtime image may not know. `current`
-// is runtimeplatform.CurrentInputs, only in development and only for a runtime bound to one build: its
-// MILO_RUNTIME_REVISION must be a build's revision, which the runtime refuses every control of another build
-// for, and not the development host's placeholder, which every build shares. Any other value, and any value in
-// production, is not ready: production sends what every runtime image of a release knows.
-func RuntimeInputs(lookup persistence.Lookup, production bool) (runtimeplatform.InputProjection, error) {
-	value := strings.TrimSpace(lookup.Get("MILO_RUNTIME_CONTRACT", ""))
-	if value == "" {
-		return runtimeplatform.ReleaseInputs, nil
-	}
-	revision := lookup.Get("MILO_RUNTIME_REVISION", localRevision)
-	if production || value != "current" || !buildRevision.MatchString(revision) || revision == localRevision {
-		return runtimeplatform.ReleaseInputs, notReady()
-	}
-	return runtimeplatform.CurrentInputs, nil
 }
 
 var namespacePattern = regexp.MustCompile(`^[a-z][a-z0-9-]{1,29}$`)

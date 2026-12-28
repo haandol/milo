@@ -1435,6 +1435,10 @@ func rpReplay(t *testing.T, item *jsjson.Object) {
 		t.Skip("the TypeScript service merged what the contract now leaves to people (2026-12-23); " +
 			"TestAGitHubPullWhoseProtectionRequiresFewerApprovalsThanItsTierIsLeftToPeople covers it")
 	}
+	if rpReviewsFailedHead(item) {
+		t.Skip("the TypeScript service reviewed a head that failed its checks, which the contract no longer allows; " +
+			"TestAHeadThatFailsItsChecksWaitsForOneThatPasses covers it")
+	}
 	w := newReplayWorld(t, item)
 	result, err := w.call(item)
 	if errors.Is(err, errNoEntryPoint) {
@@ -1466,7 +1470,7 @@ func rpReplay(t *testing.T, item *jsjson.Object) {
 }
 
 // rpUnprotectedMerge reports whether the recorded call merged a GitHub pull request whose protection requires fewer
-// approvals than its tier, which Milo no longer does (docs/adr/automation/merge/0001-merge.md).
+// approvals than its tier, which Milo no longer does.
 func rpUnprotectedMerge(item *jsjson.Object) bool {
 	args := rpAt(item, "args")
 	if rpText(item, "call") != "merge" || !slices.ContainsFunc(rpList(item, "source"), func(entry any) bool {

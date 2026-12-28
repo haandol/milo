@@ -114,9 +114,9 @@ func TestLocalSessionSignIn(t *testing.T) {
 	}{
 		"text":            {map[string]string{"content-type": "text/plain"}, body, 200, ""},
 		"charset":         {map[string]string{"content-type": "Application/JSON; charset=utf-8"}, body, 200, ""},
-		"octet stream":    {map[string]string{"content-type": "application/octet-stream"}, body, 500, domain.InternalError},
-		"no content type": {nil, body, 500, domain.InternalError},
-		"empty type":      {map[string]string{"content-type": ""}, body, 500, domain.InternalError},
+		"octet stream":    {map[string]string{"content-type": "application/octet-stream"}, body, 400, domain.InvalidInput},
+		"no content type": {nil, body, 400, domain.InvalidInput},
+		"empty type":      {map[string]string{"content-type": ""}, body, 400, domain.InvalidInput},
 		"empty JSON":      {json, "", 400, domain.InvalidInput},
 		"invalid JSON":    {json, "{bad", 400, domain.InvalidInput},
 		"extra key":       {json, `{"token":"x","admin":true}`, 400, domain.InvalidInput},
@@ -128,7 +128,7 @@ func TestLocalSessionSignIn(t *testing.T) {
 		"lone surrogate":    {json, `{"token":"\ud800"}`, 401, domain.Unauthenticated},
 		"empty token":       {json, `{"token":""}`, 400, domain.InvalidInput},
 		"unknown token":     {json, `{"token":"unknown"}`, 401, domain.Unauthenticated},
-		"over the limit":    {json, `"` + strings.Repeat("a", httpapp.BodyLimit) + `"`, 500, domain.InternalError},
+		"over the limit":    {json, `"` + strings.Repeat("a", httpapp.BodyLimit) + `"`, 400, domain.InvalidInput},
 	} {
 		result := f.inject("POST", "/api/session", c.header, c.body)
 		want := ""

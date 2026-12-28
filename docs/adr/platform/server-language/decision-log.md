@@ -1,5 +1,33 @@
 # Decision log
 
+## 2026-12-28 — The plugin and the repository's tools run on Bun, and the checker is a WebAssembly module
+
+- **Current ADR**: [server-language](./0001-server-language.md)
+- **Change type**: requirement rule change
+- **What**: the plugin's helper and the definition checker are Go executables for four platforms, downloaded and checked by digest, while the repository's tools run on Node.js → the plugin and the repository's tools run on Bun, the checker is the server's Go code as one WebAssembly module in the plugin, and Node.js stays only inside the work runtime image and where that part is tested.
+- **Why**: The user wants no Node.js on an operator's or maintainer's machine. One module serves every platform without a download, and it comes from the server's own source.
+
+## 2026-12-28 — Remove the console from the languages that stay
+
+- **Current ADR**: [server-language](./0001-server-language.md)
+- **Change type**: requirement rule change
+- **What**: the console and the infrastructure definition stay outside Go, and the full checks include browser checks → only the infrastructure definition stays, and the delivery flows check the whole server.
+- **Why**: The user decided that Milo ships no management screen and that each user has one built from the API's document and specification.
+
+## 2026-12-28 — Keep the TypeScript definitions as a contract source
+
+- **Current ADR**: [server-language](./0001-server-language.md)
+- **Change type**: requirement rule change
+- **What**: the source of each contract moves to its language-neutral document when the TypeScript server component using it moves to Go → each contract keeps its one source, the hand-written documents or the TypeScript definitions the documents are generated from.
+- **Why**: No TypeScript server component is left, and moving the source would rewrite the console's types without changing any accepted value. The user chose to keep the present way.
+
+## 2026-12-28 — No Lambda@Edge function is left
+
+- **Current ADR**: [server-language](./0001-server-language.md)
+- **Change type**: requirement rule change
+- **What**: A Node.js origin-signing function on Lambda@Edge stays → removed, with every helper function under the Go rule.
+- **Why**: CloudFront signs with Origin Access Control, so the installation has no Lambda@Edge function.
+
 ## 2026-12-27 — Without a prepared ARM64 Linux machine the full checks run in containers
 
 - **Current ADR**: [server-language](./0001-server-language.md)

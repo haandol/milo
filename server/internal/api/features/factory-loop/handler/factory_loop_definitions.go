@@ -133,7 +133,14 @@ func scheduleObject(schedule rt.PatternSchedule) any {
 func checksArray(checks []rt.Check) any {
 	items := make([]any, len(checks))
 	for i, check := range checks {
-		items[i] = jsjson.Obj("name", check.Name, "command", stringList(check.Command))
+		item := jsjson.Obj("name", check.Name, "command", stringList(check.Command))
+		if check.Kind != nil {
+			item.Set("kind", string(*check.Kind))
+		}
+		if check.TimeoutMS != nil {
+			item.Set("timeoutMs", float64(*check.TimeoutMS))
+		}
+		items[i] = item
 	}
 	return items
 }

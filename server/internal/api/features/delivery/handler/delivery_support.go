@@ -238,7 +238,7 @@ func PublicationBody(request PublicationRequest, run *cstore.RunsClass, later *L
 			}
 		}
 		lines = append(lines, "", "화면 증거: 변경 전·후 캡처 "+jsjson.FormatNumber(float64(captured))+"장, 미확인 "+
-			jsjson.FormatNumber(float64(failed))+"장 · Milo 콘솔의 실행 "+run.ID+" 상세에서 확인")
+			jsjson.FormatNumber(float64(failed))+"장 · Milo 실행 "+run.ID+"에서 확인")
 	}
 	if run.UITestReport != nil {
 		lines = append(lines, "", UITestLine(run.ID, run.UITestReport, of))
@@ -267,7 +267,7 @@ var UITestSkipTexts = map[cstore.UITestReportSkipReason]string{
 // text, image or account value reaches the description.
 func UITestLine(runID string, report *cstore.RunUITestReport, of string) string {
 	head := "UI 테스트" + of + ": 라운드 " + jsjson.FormatNumber(report.Round)
-	where := "Milo 콘솔의 실행 " + runID + " 상세에서 확인"
+	where := "Milo 실행 " + runID + "에서 확인"
 	if report.Status != "ran" {
 		reason := ""
 		if report.SkipReason != nil {
@@ -323,7 +323,7 @@ func MaySettle(operation *cstore.Operation) bool {
 }
 
 // UnsettledWrites are the project's writes whose outcome is unclear and that an administrator may settle, as
-// the console shows them: what was written to which target, its state and revision, never its content. Each
+// a management screen shows them: what was written to which target, its state and revision, never its content. Each
 // is id, kind, targetId, state, revision, updatedAt.
 func UnsettledWrites(operations []*cstore.Operation) []*jsjson.Object {
 	return unsettled(operations, Settleable)

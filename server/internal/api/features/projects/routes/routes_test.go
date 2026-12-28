@@ -3,13 +3,16 @@ package projectsroutes_test
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 
 	runtimeplatform "github.com/haandol/milo/server/internal/api/platform/runtime"
 	"github.com/haandol/milo/server/internal/api/routes/routetest"
 	rt "github.com/haandol/milo/server/internal/contract/runtime"
+	"github.com/haandol/milo/server/internal/domain"
 	"github.com/haandol/milo/server/internal/jsjson"
 )
 
@@ -223,6 +226,79 @@ func TestReAddsARemovedMemberAtItsNextRevision(t *testing.T) {
 		}
 	}
 	t.Fatal("the member is back")
+}
+
+// A member is a user of the installation: an id that is none, or a disabled user's, is not found. It says nothing
+// about the administrator's own sign-in, and nothing changes.
+func TestAMemberWhoIsNoEnabledUserIsNotFound(t *testing.T) {
+	t.Parallel()
+	f := routetest.New(t, routetest.Options{})
+	id := text(t, f.CreateProject("Test project", "team/repository"), "id")
+	f.AddUser("left")
+	f.Put("users", f.Record("users", "left").Set("enabled", false))
+	before := f.Everything()
+	for _, user := range []string{"nobody", "left"} {
+		f.Call("/projects/"+id+"/members/"+user, "PUT", jsjson.Obj("role", "viewer"), "").Expect(404, "not_found")
+		f.Call("/projects/"+id+"/requests", "POST", jsjson.Obj("title", "Title", "body", "Body", "assigneeId", user), "").Expect(404, "not_found")
+	}
+	if f.Everything() != before {
+		t.Fatal("a refused change wrote something")
+	}
+}
+
+// An administrator sets the total tokens of a request on a profile as on MILO.md: within the same bounds, and the
+// stored profile holds it.
+func TestAProfileTakesATokenLimit(t *testing.T) {
+	t.Parallel()
+	f := routetest.New(t, routetest.Options{})
+	project := f.CreateProject("Test project", "team/repository")
+	id, active := text(t, project, "id"), text(t, project, "profileId")
+	create := func(limits *jsjson.Object) routetest.Response {
+		current := f.Record("projects", id)
+		return f.Call("/projects/"+id+"/profiles", "POST", jsjson.Obj("name", "Limited", "checks", []any{}, "requiredCi", []any{},
+			"limits", limits, "stages", []any{"baseline", "ontology", "analysis", "decision", "change"}, "harnessInstructions", "",
+			"extensions", []any{}, "parentId", active, "revision", number(t, current, "revision")), "")
+	}
+	for _, refused := range []any{0, 1.5, domain.MaxTokenLimit + 1, "1000"} {
+		create(jsjson.Obj("activeMs", 60000, "rounds", 3, "tokens", refused)).Expect(400, "invalid_input")
+	}
+	for _, tokens := range []any{1, domain.MaxTokenLimit} {
+		answer := create(jsjson.Obj("activeMs", 60000, "rounds", 3, "tokens", tokens)).Expect(200, "").Object()
+		stored := f.Record("profiles", text(t, answer, "id"))
+		limits, _ := stored.Get("limits")
+		if got := number(t, limits.(*jsjson.Object), "tokens"); fmt.Sprint(got) != fmt.Sprint(float64(tokens.(int))) {
+			t.Fatalf("stored tokens %v, want %v", got, tokens)
+		}
+	}
+}
+
+// Five people who read the state at once after each of ten changes all find that change in their next answer, so
+// how soon a screen shows it is only how often the screen asks.
+func TestTheNextStateHoldsTheChangeForEveryReader(t *testing.T) {
+	t.Parallel()
+	f := routetest.New(t, routetest.Options{})
+	id := text(t, f.CreateProject("Test project", "team/repository"), "id")
+	readers := []string{"one", "two", "three", "four", "five"}
+	for _, reader := range readers {
+		f.AddUser(reader)
+		f.Call("/projects/"+id+"/members/"+reader, "PUT", jsjson.Obj("role", "viewer"), "").Expect(200, "")
+	}
+	for change := range 10 {
+		title := fmt.Sprintf("Request %d", change)
+		f.Call("/projects/"+id+"/requests", "POST", jsjson.Obj("title", title, "body", "Body"), "").Expect(200, "")
+		answers := make([]routetest.Response, len(readers))
+		var reading sync.WaitGroup
+		for i, reader := range readers {
+			reading.Go(func() { answers[i] = f.Call("/projects/"+id+"/state", "GET", nil, "test-"+reader+"-token") })
+		}
+		reading.Wait()
+		for i, answer := range answers {
+			requests, _ := answer.Expect(200, "").Object().Get("requests")
+			if !slices.ContainsFunc(requests.([]any), func(item any) bool { return text(t, item.(*jsjson.Object), "title") == title }) {
+				t.Fatalf("%s does not see %q in the next state", readers[i], title)
+			}
+		}
+	}
 }
 
 // The state names every member by its user, read at once, in the members' order; a member whose user is gone

@@ -3,8 +3,6 @@ export interface PlatformConfig {
   region: string
   /** The Bedrock inference profile of an OpenAI model that Codex calls through the Responses API. */
   model: string
-  /** The built console (`packages/web/dist`) the installation command publishes; absent when only synthesizing. */
-  web?: string
 }
 
 export const DEFAULT_NAMESPACE = 'milo'
@@ -137,15 +135,10 @@ export function platformConfig(context: (key: string) => unknown): PlatformConfi
       'milo:model must be a Bedrock inference profile of an OpenAI model, such as global.openai.gpt-6.1-sol'
     )
   }
-  const web = context('milo:web')
-  if (web !== undefined && (typeof web !== 'string' || !web.startsWith('/'))) {
-    throw new Error('milo:web must be the absolute path of the built console')
-  }
   return {
     namespace,
     region,
     model,
-    ...(web ? { web } : {}),
   }
 }
 

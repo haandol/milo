@@ -31,7 +31,7 @@ import (
 const (
 	pbMinute = 60_000
 	// pbIntervalMS is every project's polling interval here. The recorded test polled them every 10 and 30 seconds;
-	// the polling interval is no shorter than 60 seconds now (docs/adr/projects/profile/0001-profile.md), and an
+	// the polling interval is no shorter than 60 seconds now, and an
 	// interval stored under the earlier bounds is read as that floor, so each scheduled pass reads each connection
 	// once.
 	pbIntervalMS = 60_000

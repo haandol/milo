@@ -5,7 +5,7 @@ import (
 	"github.com/haandol/milo/server/internal/runtime/sandbox"
 )
 
-// Only the stage decides the reasoning effort of a model process (docs/adr/platform/runtime 0001). High: the
+// Only the stage decides the reasoning effort of a model process. High: the
 // answer steers or gates later work directly. Medium: the runner or a person checks it before it takes effect.
 const (
 	planEffort        = sandbox.EffortHigh

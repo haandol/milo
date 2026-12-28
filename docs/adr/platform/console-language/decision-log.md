@@ -1,5 +1,12 @@
 # Decision log
 
+## 2026-12-28 — Retire the two-language console
+
+- **Current ADR**: [console-language](./0001-console-language.md)
+- **Change type**: retirement
+- **What**: a console that shows its own texts and the server's messages in Korean or English → no console. The server still records and answers in Korean, and a screen that needs another language translates.
+- **Why**: The user decided that Milo ships no management screen and that each user has one built from the API's document and specification.
+
 ## 2026-12-24 — The console supports Korean and English
 
 - **Current ADR**: [console-language](./0001-console-language.md)

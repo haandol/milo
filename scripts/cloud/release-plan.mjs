@@ -33,7 +33,7 @@ export const COMPONENT_INPUTS = {
     goModule(path),
   // The control image: the Go control steps built from the module, with git, on the Lambda OS-only runtime.
   worker: (path) => within([...BUILD, CONTROL_DOCKERFILE])(path) || goModule(path),
-  // The Lambda zip (the Go API) is built from the Go module alone.
+  // The Lambda zips (the Go API and the deployment steps) are built from the Go module alone.
   ...Object.fromEntries(ZIPS.map((zip) => [zip, (path) => within(ZIP_BUILD)(path) || goModule(path)])),
   configuration: within(['packages/infra/']),
 }
@@ -81,4 +81,47 @@ export function releasePlan({ revision, deployed, changed }) {
     // A release that changes no platform parameter needs no stack update at all.
     stack: Object.entries(PARAMETERS).some(([component, name]) => parameters[name] !== deployed[component]),
   }
+}
+
+/** The canonical record schemas, which the API and the control steps read and write their records by. */
+const RECORDS = (path) =>
+  path.startsWith('contracts/store/') && path.endsWith('.json') && path !== 'contracts/store/examples.json'
+
+/** What `next` writes that a release of `previous` refuses: a required field it does not know, or one it misses. */
+function refusedFields(previous, next, path) {
+  if (!previous || !next || typeof previous !== 'object' || typeof next !== 'object') return []
+  if (
+    Array.isArray(previous) !== Array.isArray(next) ||
+    (Array.isArray(next) && next.length !== previous.length)
+  )
+    return []
+  const found = []
+  if (previous.type === 'object' && next.type === 'object') {
+    const known = previous.properties ?? {}
+    const written = next.properties ?? {}
+    for (const name of next.required ?? [])
+      if (!Object.hasOwn(known, name)) found.push(`${path} requires the new field ${name}`)
+    for (const name of previous.required ?? [])
+      if (!Object.hasOwn(written, name))
+        found.push(`${path} drops the field ${name} the deployed release requires`)
+  }
+  return found.concat(...Object.keys(next).map((key) => refusedFields(previous[key], next[key], path)))
+}
+
+/**
+ * The record changes with which a rollback could not go back: Platform's rollback runs the deployed release on
+ * the records this one wrote, so a field becomes required, or goes away, only in the release after one that
+ * wrote it as optional. `show(commit, path)` answers a file of a commit, or null when it has none.
+ */
+export function recordBreaks({ revision, deployed, changed, show }) {
+  const commits = new Set(['worker', ...ZIPS].map((component) => deployed[component]))
+  const found = [...commits]
+    .filter((from) => COMMIT.test(from ?? '') && from !== revision)
+    .flatMap((from) =>
+      (changed(from) ?? []).filter(RECORDS).flatMap((path) => {
+        const [previous, next] = [from, revision].map((commit) => JSON.parse(show(commit, path) ?? 'null'))
+        return refusedFields(previous, next, path)
+      })
+    )
+  return [...new Set(found)]
 }

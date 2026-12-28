@@ -1,16 +1,15 @@
 import * as cdk from 'aws-cdk-lib'
 import * as iam from 'aws-cdk-lib/aws-iam'
-import * as logs from 'aws-cdk-lib/aws-logs'
-import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment'
 import * as ssm from 'aws-cdk-lib/aws-ssm'
 import type { Construct } from 'constructs'
 import { INSTALLATION_TAG, type PlatformConfig } from './config.js'
 import { alarms } from './alarms.js'
 import { RUNTIME_QUALIFIER } from './contracts.js'
-import { compute } from './compute.js'
+import { compute, lambdaZip } from './compute.js'
 import type { FoundationStack } from './foundation-stack.js'
 import { identity } from './identity.js'
 import { ingress } from './ingress.js'
+import { sharedObservability } from './observability.js'
 import { retainedBucket } from './retained-bucket.js'
 
 /** Account-neutral composition. Only the Edge stack's CloudFront web ACL crosses the Region boundary. */
@@ -30,17 +29,27 @@ export class PlatformStack extends cdk.Stack {
       description: 'CloudFront web ACL output from the us-east-1 Edge stack (WebAclArn).',
     })
     // OAC and its bucket policy share the distribution's stack, with no reverse foundation reference.
+    // The place of the user's own management screen. Milo never writes to it.
     const web = retainedBucket(this, 'WebAssets')
-    // The console's address is the distribution's, declared below once the API it fronts is.
+    // The installation's address is the distribution's, declared below once the API it fronts is.
     let edge: ReturnType<typeof ingress> | undefined
     const publicUrl = cdk.Lazy.string({ produce: () => edge!.publicUrl })
+    // The deploy-time steps run one executable of the builder's, each in a function of its own.
+    const steps = lambdaZip(this, 'deploy-steps', 'deployment steps', data.builder.sources).code
+    sharedObservability(this, namespace, data, steps)
     // Milo's own execution roles, which may never read the installation agent's password.
-    const auth = identity(this, namespace, publicUrl, [
-      data.roles.api.roleArn,
-      data.roles.worker.roleArn,
-      data.roles.runtime.roleArn,
-      data.builder.project.role!.roleArn,
-    ])
+    const auth = identity(
+      this,
+      namespace,
+      publicUrl,
+      [
+        data.roles.api.roleArn,
+        data.roles.worker.roleArn,
+        data.roles.runtime.roleArn,
+        data.builder.project.role!.roleArn,
+      ],
+      steps
+    )
     // The distribution depends on the API's Function URL, which depends on the API, so the API cannot be
     // configured with the distribution's address or with the sign-in client whose callback is on it: it reads
     // both from these records when it starts, as it reads the Code Runtime's. The control steps, which the
@@ -77,7 +86,8 @@ export class PlatformStack extends cdk.Stack {
         MILO_COGNITO_CLIENT_ID_PARAMETER: records.clientId,
       },
       auth.operatorSubject,
-      auth.agent.environment
+      auth.agent.environment,
+      steps
     )
     workloads.goApi.resource.node.addDependency(recordAccess)
     edge = ingress(this, namespace, web, workloads.goApi, webAclArn.valueAsString)
@@ -85,13 +95,13 @@ export class PlatformStack extends cdk.Stack {
       name: records.publicUrl,
       type: 'String',
       value: edge.publicUrl,
-      description: "The console's address, which the API reads when it starts.",
+      description: "The installation's address, which the API reads when it starts.",
     })
     new ssm.CfnParameter(this, 'ConsoleClientRecord', {
       name: records.clientId,
       type: 'String',
       value: clientId,
-      description: "The console's sign-in client, which the API reads when it starts.",
+      description: "The sign-in client of the installation's address, which the API reads when it starts.",
     })
     const alarming = alarms(this, namespace, {
       goApi: workloads.goApi.resource.ref,
@@ -102,22 +112,6 @@ export class PlatformStack extends cdk.Stack {
       dispatching: workloads.dispatching,
       canaryWatched: workloads.canaryWatched,
     })
-    // The installation command publishes the built console with the stack and invalidates the cached copy.
-    if (props.config.web)
-      new s3deploy.BucketDeployment(this, 'WebAssetsDeployment', {
-        sources: [s3deploy.Source.asset(props.config.web)],
-        destinationBucket: web,
-        distribution: edge.distribution,
-        distributionPaths: ['/*'],
-        prune: true,
-        memoryLimit: 512,
-        // A group of its own, kept as long as the installation's component logs; the group Lambda would create
-        // by itself for the publishing function would never expire.
-        logGroup: new logs.LogGroup(this, 'WebAssetsDeploymentLogs', {
-          retention: logs.RetentionDays.ONE_MONTH,
-          removalPolicy: cdk.RemovalPolicy.DESTROY,
-        }),
-      })
     const output = (id: string, value: string) => {
       const result = new cdk.CfnOutput(this, `${id}Output`, { value })
       result.overrideLogicalId(id)

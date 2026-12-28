@@ -1,8 +1,13 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_PROVIDER_ORIGINS, stackNames } from '../plugins/milo/scripts/lib/installation.mjs'
+import {
+  DEFAULT_PROVIDER_ORIGINS,
+  deployedCommits,
+  stackNames,
+} from '../plugins/milo/scripts/lib/installation.mjs'
 import { WORK_BRANCH_REFS, permissionPolicy } from '../plugins/milo/scripts/lib/source-role.mjs'
+import { COMPONENT_INPUTS } from '../scripts/cloud/release-plan.mjs'
 import { stackNames as installedStackNames } from '../packages/infra/src/config.js'
 import {
   ACCOUNT,
@@ -595,23 +600,28 @@ describe.concurrent('installing from the plugin’s commit', () => {
         WorkerSourceCommit: commits.worker!,
         RuntimeSourceCommit: commits.runtime!,
         GoApiSourceCommit: commits['go-api']!,
+        DeployStepsSourceCommit: commits['deploy-steps']!,
         ConfigurationSourceCommit: commits.configuration!,
         ...parameters,
       },
     })
 
+  it('reads the deployed commit of every component a release has', () => {
+    expect(Object.keys(deployedCommits({})).sort()).toEqual(Object.keys(COMPONENT_INPUTS).sort())
+  })
+
   it('plans a first installation, changes nothing unconfirmed, and installs exactly the plugin commit once confirmed', async () => {
     const milo = await miloCheckout()
     const repo = await repository({ 'buildspec.yml': 'version: 0.2\n' }, { remoteUrl: CODECOMMIT })
-    const pnpm: { args: string[]; cwd?: string; region?: string }[] = []
+    const bun: { args: string[]; cwd?: string; region?: string }[] = []
     const t = testIo({
-      pnpm: (args, options) => {
-        pnpm.push({ args, cwd: options.cwd, region: options.env?.MILO_REGION })
-        if (args[0] === 'cloud:deploy') {
+      bun: (args, options) => {
+        bun.push({ args, cwd: options.cwd, region: options.env?.MILO_REGION })
+        if (args[1] === 'cloud:deploy') {
           const head = milo.head
           deployed(
             t,
-            { worker: head, runtime: head, 'go-api': head, configuration: head },
+            { worker: head, runtime: head, 'go-api': head, 'deploy-steps': head, configuration: head },
             { SourceRoleArns: ROLE_ARN }
           )
         }
@@ -642,17 +652,18 @@ describe.concurrent('installing from the plugin’s commit', () => {
       },
     ])
     // Declining is planning without applying: nothing ran, nothing changed.
-    expect(pnpm).toEqual([])
+    expect(bun).toEqual([])
     expect(t.aws.mutations).toEqual([])
     expect((await cli('install', '--apply')).failure).toMatchObject({ category: 'not_confirmed' })
-    expect(pnpm).toEqual([])
+    expect(bun).toEqual([])
 
     const applied = await cli('install', '--apply', '--confirmed', plan.plan!.digest!)
     expect(applied.ok).toBe(true)
-    expect(pnpm).toEqual([
+    expect(bun).toEqual([
       { args: ['install', '--frozen-lockfile'], cwd: milo.dir, region: REGION },
       {
         args: [
+          'run',
           'cloud:deploy',
           '--namespace',
           'milo',
@@ -679,10 +690,10 @@ describe.concurrent('installing from the plugin’s commit', () => {
   it('stops before changing an installation of another commit, and updates it only when the operator allows', async () => {
     const milo = await miloCheckout()
     const repo = await repository({ 'package.json': '{}' })
-    const pnpm: string[][] = []
-    const t = testIo({ pnpm: (args) => (pnpm.push(args), { code: 0 }) })
+    const bun: string[][] = []
+    const t = testIo({ bun: (args) => (bun.push(args), { code: 0 }) })
     const old = milo.previous
-    deployed(t, { worker: old, runtime: old, 'go-api': old, configuration: old })
+    deployed(t, { worker: old, runtime: old, 'go-api': old, 'deploy-steps': old, configuration: old })
     const cli = (...argv: string[]) =>
       t.run(...argv, '--repo', repo.dir, '--region', REGION, '--milo-source', milo.dir)
     const plan = await cli('install', '--plan')
@@ -696,7 +707,7 @@ describe.concurrent('installing from the plugin’s commit', () => {
     expect(plan.result.installation).toMatchObject({ exists: true, runsPluginCommit: false })
     const refused = await cli('install', '--apply', '--confirmed', 'anything')
     expect(refused.failure).toMatchObject({ category: 'installation_commit_differs' })
-    expect(pnpm).toEqual([])
+    expect(bun).toEqual([])
     expect(t.aws.mutations).toEqual([])
 
     await cli('preflight')
@@ -707,7 +718,10 @@ describe.concurrent('installing from the plugin’s commit', () => {
     expect((await cli('install', '--apply', '--allow-update', '--confirmed', update.plan!.digest!)).ok).toBe(
       true
     )
-    expect(pnpm.map((args) => args[0])).toEqual(['install', 'cloud:deploy'])
+    expect(bun.map((args) => args.join(' '))).toEqual([
+      'install --frozen-lockfile',
+      expect.stringMatching(/^run cloud:deploy /),
+    ])
   })
 
   it('reuses an installation that already runs the plugin commit with what the project needs', async () => {
@@ -719,6 +733,7 @@ describe.concurrent('installing from the plugin’s commit', () => {
       worker: milo.head,
       runtime: milo.head,
       'go-api': milo.head,
+      'deploy-steps': milo.head,
       configuration: milo.previous,
     })
     const plan = await t.run(
@@ -744,6 +759,7 @@ describe.concurrent('installing from the plugin’s commit', () => {
       worker: milo.head,
       runtime: milo.head,
       'go-api': milo.head,
+      'deploy-steps': milo.head,
       configuration: milo.head,
     })
     const options = ['--repo', repo.dir, '--region', REGION, '--milo-source', milo.dir]
@@ -788,6 +804,7 @@ describe.concurrent('installing from the plugin’s commit', () => {
         worker: milo.head,
         runtime: milo.head,
         'go-api': milo.head,
+        'deploy-steps': milo.head,
         configuration: milo.head,
       },
       { SourceRoleArns: other, ProviderOrigins: 'https://api.github.com,https://example.atlassian.net' }
@@ -869,8 +886,8 @@ describe.concurrent('installing from the plugin’s commit', () => {
     for (const [name, checkout] of Object.entries({ lacking, extra })) {
       gitAt(checkout.dir, 'add', '-A')
       gitAt(checkout.dir, 'commit', '--quiet', '-m', 'another plugin')
-      const pnpm: string[][] = []
-      const t = testIo({ pnpm: (args) => (pnpm.push(args), { code: 0 }) })
+      const bun: string[][] = []
+      const t = testIo({ bun: (args) => (bun.push(args), { code: 0 }) })
       const plan = await t.run(
         'install',
         '--plan',
@@ -885,7 +902,7 @@ describe.concurrent('installing from the plugin’s commit', () => {
       )
       expect(plan.failure, name).toMatchObject({ category: 'milo_source_mismatch' })
       expect(plan.result.milo).toBeUndefined()
-      expect(pnpm).toEqual([])
+      expect(bun).toEqual([])
       expect(t.aws.mutations).toEqual([])
     }
   })
@@ -984,6 +1001,7 @@ describe.concurrent('installing from the plugin’s commit', () => {
       worker: release,
       runtime: release,
       'go-api': release,
+      'deploy-steps': release,
       configuration: release,
     })
     const cli = (...argv: string[]) =>
@@ -996,7 +1014,7 @@ describe.concurrent('installing from the plugin’s commit', () => {
     // A change to Milo's own Go API is still a release the installation does not run.
     const old = milo.previous
     const t2 = testIo()
-    deployed(t2, { worker: old, runtime: old, 'go-api': old, configuration: old })
+    deployed(t2, { worker: old, runtime: old, 'go-api': old, 'deploy-steps': old, configuration: old })
     const stale = await t2.run(
       'install',
       '--plan',
@@ -1065,7 +1083,7 @@ describe.concurrent('plans, confirmations and failures', () => {
       expect.objectContaining({ step: 'pr-ci', category: 'aws_access_denied' }),
     ])
     expect(report.remaining.map((item) => item.id)).toContain('after_failure')
-    expect(report.result.consoleUrl).toBe('https://milo.example.test')
+    expect(report.result.address).toBe('https://milo.example.test')
     for (const file of filesUnder(t.home)) expect(file.text).not.toContain('RAW PROVIDER TEXT')
 
     // A new session (preflight) runs again and reuses what the failed one made.
@@ -1092,7 +1110,7 @@ describe.concurrent('plans, confirmations and failures', () => {
         if (url.endsWith('/api/users')) return Response.json({ users: [] })
         throw new Error('unexpected request ' + url)
       },
-      pnpm: () => {
+      bun: () => {
         throw new Error('no installation command while planning')
       },
     })
@@ -1125,6 +1143,20 @@ describe.concurrent('plans, confirmations and failures', () => {
     expect(t.aws.mutations).toEqual([])
     expect(milos.every((request) => request.startsWith('GET '))).toBe(true)
     expect(t.aws.roles.size + t.aws.projects.size + t.aws.rules.size).toBe(0)
+  })
+
+  it.each([
+    ['1.4.2', true],
+    ['1.10.0', true],
+    ['1.4.1', false],
+    ['1.3.14', false],
+    ['2.0.0', false],
+  ])('names Bun %s as remaining work unless the setup can run on it', async (bunVersion, fits) => {
+    const t = testIo({ bunVersion })
+    const repo = await repository({ 'package.json': '{}' })
+    const output = await t.run('preflight', '--repo', repo.dir, '--region', REGION)
+    expect(output.result.tools).toMatchObject({ bun: { version: bunVersion, ok: fits } })
+    expect(output.remaining.some((item) => item.id === 'tool_bun')).toBe(!fits)
   })
 
   it('reads the repository and the installation in preflight without changing anything', async () => {

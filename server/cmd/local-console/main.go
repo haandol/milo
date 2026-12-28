@@ -1,11 +1,12 @@
-// Command local-console serves the local installation's console where the API runs in a container that joins
-// the console's network namespace: `local-console serve --listen <address> --web <built console> --api <API URL>` serves the
-// built console and sends /health, /api and every path under /api/ to the API (httpapp.ConsoleHandler), with the
-// request's Host, so the browser reaches both on one origin as it does through the deployment's distribution.
-// The API must be on this host's loopback: the API runs in the console's network namespace and listens on its
-// loopback, so the console's listener is the only way to it. That listener is open to every network the console
-// is on, the Code Runtime's included, so the API's own authentication, not the network, is what guards it. It is
-// a development helper, not a product entry point; its log holds addresses only.
+// Command local-console is the local installation's address, where the API runs in a container that joins this
+// one's network namespace: `local-console serve --listen <address> --web <directory> --api <API URL>` serves the
+// user's own screen, the files the directory holds, and sends /health, /api and every path under /api/ to the API
+// (httpapp.ConsoleHandler), with the request's Host, so the browser reaches both on one origin as it does through
+// the deployment's distribution. Milo ships no screen: while the directory is empty only the API answers. The API
+// must be on this host's loopback: it runs in this command's network namespace and listens on its loopback, so
+// this listener is the only way to it. The listener is open to every network the container is on, the Code
+// Runtime's included, so the API's own authentication, not the network, is what guards it. It is a development
+// helper, not a product entry point; its log holds addresses only.
 package main
 
 import (
@@ -45,7 +46,7 @@ func parse(args []string) (settings, error) {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	listen := flags.String("listen", "127.0.0.1:4311", "address to serve on")
-	web := flags.String("web", "", "built console directory")
+	web := flags.String("web", "", "directory of the built screen")
 	api := flags.String("api", "http://127.0.0.1:4310", "the API's loopback URL")
 	if err := flags.Parse(args[1:]); err != nil || flags.NArg() > 0 || *web == "" {
 		return settings{}, errors.New(usage)
@@ -75,7 +76,7 @@ func loopbackAPI(value string) (*url.URL, error) {
 	return target, nil
 }
 
-// handler serves the console and sends the API's paths to api with the request's Host.
+// handler serves the screen and sends the API's paths to api with the request's Host.
 func handler(s settings, log *slog.Logger) http.Handler {
 	proxy := &httputil.ReverseProxy{
 		Rewrite: func(out *httputil.ProxyRequest) {

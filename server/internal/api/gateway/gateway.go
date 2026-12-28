@@ -3,7 +3,7 @@
 //
 // The URL authenticates with IAM and only the installation's CloudFront distribution may invoke it, signing each
 // request through Origin Access Control, so an event's caller needs no check of its own. CloudFront replaces any
-// viewer Authorization with its signature; the console authenticates with its session cookie and the
+// viewer Authorization with its signature; a person is authenticated with its session cookie and the
 // installation agent with its token in AgentTokenHeader. A request with a body states the body's SHA-256 in
 // x-amz-content-sha256, which the signature covers. An event whose headers or body could be read two ways never
 // reaches the application.

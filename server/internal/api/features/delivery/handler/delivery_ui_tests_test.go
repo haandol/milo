@@ -77,7 +77,7 @@ func TestPublicationBodySummarizesTheUITestReport(t *testing.T) {
 				if later != nil {
 					head = "UI 테스트 (근거 head): "
 				}
-				if !strings.HasPrefix(line, head) || !strings.HasSuffix(line, "Milo 콘솔의 실행 "+run.ID+" 상세에서 확인") {
+				if !strings.HasPrefix(line, head) || !strings.HasSuffix(line, "Milo 실행 "+run.ID+"에서 확인") {
 					t.Errorf("%s %s: %q", text(item, "name"), c.name, line)
 				}
 				// In this order.

@@ -1,4 +1,4 @@
-# The containers `pnpm verify` runs the checks in on a machine that cannot run them directly
+# The containers `bun run verify` runs the checks in on a machine that cannot run them directly
 # (scripts/checks-container.mjs), over compose.yaml, as a project of its own that is removed afterwards. No service
 # publishes a port or receives a file, a credential or the Docker socket of the machine: the test services listen
 # inside the check container's network, at the loopback addresses the tests use.
@@ -10,12 +10,11 @@ services:
       context: config
       dockerfile: Checks.Dockerfile
       args:
-        BROWSER_IMAGE: ${MILO_CHECKS_BROWSER_IMAGE:?run pnpm verify}
-        NODE_URL: ${MILO_CHECKS_NODE_URL:?run pnpm verify}
-        NODE_SHA256: ${MILO_CHECKS_NODE_SHA256:?run pnpm verify}
-        GO_URL: ${MILO_CHECKS_GO_URL:?run pnpm verify}
-        GO_SHA256: ${MILO_CHECKS_GO_SHA256:?run pnpm verify}
-        PACKAGE_MANAGER: ${MILO_CHECKS_PACKAGE_MANAGER:?run pnpm verify}
+        NODE_IMAGE: ${MILO_CHECKS_NODE_IMAGE:?use bun run verify}
+        GO_URL: ${MILO_CHECKS_GO_URL:?use bun run verify}
+        GO_SHA256: ${MILO_CHECKS_GO_SHA256:?use bun run verify}
+        BUN_URL: ${MILO_CHECKS_BUN_URL:?use bun run verify}
+        BUN_SHA256: ${MILO_CHECKS_BUN_SHA256:?use bun run verify}
     environment:
       # Where this machine takes Go modules from, which go.sum verifies; empty is Go's default.
       GOPROXY: ${MILO_CHECKS_GOPROXY:-}
@@ -24,8 +23,10 @@ services:
     init: true
     cap_drop: ['ALL']
     security_opt: ['no-new-privileges:true']
-    # Chromium's shared memory.
-    shm_size: 1gb
+    # The delivery flows' container reaches the test services by these names (compose.flow.yaml).
+    networks:
+      default:
+      execution: { aliases: [dynamodb-test, objects] }
     volumes: ['check-cache:/cache']
   dynamodb-test:
     command: [-Xmx1g, -jar, DynamoDBLocal.jar, -sharedDb, -inMemory, -disableTelemetry, -port, '8007']
@@ -48,8 +49,10 @@ services:
   # The native gate's image of this working tree, apart from the local stack's `milo-agentcore:local`.
   runtime:
     image: milo-agentcore:${COMPOSE_PROJECT_NAME}
+    # Docker's default confinement, unless the developer chose otherwise (compose.gate.unconfined.yaml).
+    security_opt: !override ['no-new-privileges:true']
 volumes:
-  # pnpm's store and Go's caches, kept between runs.
+  # Bun's and Go's caches, kept between runs.
   check-cache:
     name: milo-checks-cache
     external: true

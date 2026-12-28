@@ -1,4 +1,4 @@
-// Package schemaset validates values against a contract's JSON Schema documents, as `pnpm contracts` generates
+// Package schemaset validates values against a contract's JSON Schema documents, as `bun run contracts` generates
 // them, and holds the value types its generated Go types use: Nullable for a field that may be absent or null,
 // and Record for an object whose keys are data.
 package schemaset

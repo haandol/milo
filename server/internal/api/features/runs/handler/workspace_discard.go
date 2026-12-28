@@ -69,8 +69,9 @@ func list[T any](ctx context.Context, c *platform.Context, kind store.Kind, proj
 // with. A removal that cannot be confirmed is tried again in a later pass, at most three times in all; one the
 // runner refuses as not ready (no free runtime session, or the runtime not ready) waits for a later pass
 // without counting. Each attempt is recorded on the request with the hook's result, redacted and truncated.
-// The cache is never reused either way, since a reopened ticket becomes a new request and session. Without a
-// runner that removes workspaces nothing happens.
+// A reopened ticket becomes a new request and session, so the cache is never reused either way; a reopened pull
+// request continues the same request, so work that used a cache after the recorded removal starts its removal
+// over. Without a runner that removes workspaces nothing happens.
 func DiscardEndedWorkspaces(ctx context.Context, c *platform.Context) error {
 	discarder, ok := c.Runner.(runtimeplatform.WorkspaceDiscarder)
 	if !ok {
@@ -118,10 +119,14 @@ func DiscardEndedWorkspaces(ctx context.Context, c *platform.Context) error {
 			return err
 		}
 		for _, request := range requests {
-			if marker, ok := request.WorkspaceDiscard.Get(); ok && (marker.Discarded != nil || marker.Attempts >= discardAttempts) {
+			own := byRequest[request.ID]
+			marker, tried := request.WorkspaceDiscard.Get()
+			if tried && cachedSince(own, marker.At) {
+				tried = false
+			}
+			if tried && (marker.Discarded != nil || marker.Attempts >= discardAttempts) {
 				continue
 			}
-			own := byRequest[request.ID]
 			if !cached(own) || slices.ContainsFunc(own, func(run storedRun) bool { return slices.Contains(ActiveStatuses, run.Status) }) {
 				continue
 			}
@@ -164,7 +169,7 @@ func DiscardEndedWorkspaces(ctx context.Context, c *platform.Context) error {
 					return err
 				}
 				attempts := 0.0
-				if marker, ok := current.WorkspaceDiscard.Get(); ok {
+				if marker, ok := current.WorkspaceDiscard.Get(); ok && tried {
 					attempts = marker.Attempts
 				}
 				object = object.Clone().Set("workspaceDiscard",
@@ -224,6 +229,11 @@ func cached(runs []storedRun) bool {
 		}
 	}
 	return false
+}
+
+// cachedSince reports whether the request's work in a cached workspace went on after at.
+func cachedSince(runs []storedRun, at float64) bool {
+	return slices.ContainsFunc(runs, func(run storedRun) bool { return run.UpdatedAt > at && cached([]storedRun{run}) })
 }
 
 // ended reports whether the request ended: cancelled or done, its pull request merged or closed, or its latest

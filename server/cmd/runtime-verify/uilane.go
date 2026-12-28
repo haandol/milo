@@ -72,8 +72,7 @@ func passDescriptors(ctx context.Context, isolation uitest.Commander, root strin
 	return strings.Join(seen, " ")
 }
 
-// uiRound runs the evaluation with the UI test lane on, from the runner directly (the control service still
-// withholds the lane from the runtime outside the local full stack), and checks what the lane must and must never do: both sides prepare with
+// uiRound runs the evaluation with the UI test lane on, and checks what the lane must and must never do: both sides prepare with
 // `afterCreate` alone, the seed gets the account once the app answers and the app never does, the declared
 // sign-in comes before the test's steps, the base fails the step only the candidate passes and is captured, no
 // account value is in the result, and the probes, receipts, verdict and model calls are those of an evaluation

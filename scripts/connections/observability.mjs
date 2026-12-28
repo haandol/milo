@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { requireValue } from '../cloud/common.mjs'
 
-export const SHARED_OBSERVABILITY = 'Foundation step → X-Ray, CloudWatch Logs and CloudWatch Omni'
+export const SHARED_OBSERVABILITY = 'Platform step → X-Ray, CloudWatch Logs and CloudWatch Omni'
 const STACK = 'MiloConnectionsObservability'
 const STEP = 'Custom::MiloSharedObservability'
 
@@ -35,10 +35,10 @@ export async function turnOnTransactionSearch(aws, { account, region }) {
   await aws('xray', 'update-trace-segment-destination', '--destination', 'CloudWatchLogs')
 }
 
-/** Run the installed step of the Foundation `stack` again, from a stack of its own, in a Region without it. */
-export async function sharedObservability({ aws, work, stack, template }) {
-  const [logicalId, step] = Object.entries(template.Resources).find(([, { Type }]) => Type === STEP)
-  const resource = async (id) =>
+/** Run the installed step of the Platform stack again, from a stack of its own, in a Region without it. */
+export async function sharedObservability({ aws, work, stacks, templates }) {
+  const [logicalId, step] = Object.entries(templates.platform.Resources).find(([, { Type }]) => Type === STEP)
+  const resource = async (stack, id) =>
     (
       await aws(
         'cloudformation',
@@ -49,11 +49,14 @@ export async function sharedObservability({ aws, work, stack, template }) {
         id
       )
     ).StackResourceDetail.PhysicalResourceId
-  const { account, partition, spaceName, domainName, dataAccessRoleArn, ServiceToken } = step.Properties
+  const { account, partition, spaceName, domainName, ServiceToken } = step.Properties
   requireValue(ServiceToken?.['Fn::GetAtt'], `${logicalId} does not name its function`)
+  const [roleId] = Object.entries(templates.foundation.Resources).find(
+    ([id, { Type }]) => Type === 'AWS::IAM::Role' && id.startsWith('OmniDataAccess')
+  )
   const [functionName, roleName, identity] = await Promise.all([
-    resource(ServiceToken['Fn::GetAtt'][0]),
-    resource(dataAccessRoleArn['Fn::GetAtt'][0]),
+    resource(stacks.platform, ServiceToken['Fn::GetAtt'][0]),
+    resource(stacks.foundation, roleId),
     aws('sts', 'get-caller-identity'),
   ])
   requireValue(account && partition && spaceName && domainName, `${logicalId} lost a property`)

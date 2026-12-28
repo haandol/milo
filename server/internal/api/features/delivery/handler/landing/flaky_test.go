@@ -9,7 +9,7 @@ import (
 	"github.com/haandol/milo/server/internal/jsjson"
 )
 
-// Flaky required CI (docs/adr/automation/merge): a required check whose failure Milo re-ran on a head and that
+// Flaky required CI: a required check whose failure Milo re-ran on a head and that
 // a later read of the same head shows passed is recorded flaky on that head; no CI repair round opens for it
 // there. A new head starts without records. Each case starts from the recorded pass that sends the head's single
 // re-run of its failed check "test" (execution run-1) and reads the pull request back as the provider shows it.

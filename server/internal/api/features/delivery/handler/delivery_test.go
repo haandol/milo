@@ -213,7 +213,8 @@ func TestConstants(t *testing.T) {
 }
 
 // tests/workflow.test.ts, tests/bootstrap-change.test.ts: the description puts the fixed decision revisions
-// and check evidence before the request text, and a bootstrap change says it is one.
+// and check evidence before the request text, and a bootstrap change says it is one. Milo ships no screen of its
+// own, so the line of the screen evidence names the run where the recorded one names a console.
 func TestPublicationBodyAndTitle(t *testing.T) {
 	for _, item := range list(recorded, "bodies") {
 		t.Run(text(item, "name"), func(t *testing.T) {
@@ -233,8 +234,9 @@ func TestPublicationBodyAndTitle(t *testing.T) {
 						later.Round = as[cstore.RunsClass](t, round)
 					}
 				}
-				if got := PublicationBody(request, run, later); got != text(body, "body") {
-					t.Errorf("later %s:\n%s\nwant\n%s", asJSON(at(body, "later")), got, text(body, "body"))
+				want := strings.Replace(text(body, "body"), "Milo 콘솔의 실행 "+run.ID+" 상세에서 확인", "Milo 실행 "+run.ID+"에서 확인", 1)
+				if got := PublicationBody(request, run, later); got != want {
+					t.Errorf("later %s:\n%s\nwant\n%s", asJSON(at(body, "later")), got, want)
 				}
 			}
 		})
@@ -266,7 +268,7 @@ func orNil(value *string) any {
 }
 
 // TestImprovementBody replays the recorded bodies. Since every point shows its enforcement and the body counts
-// the points only guidance enforces (docs/adr/projects/evolution, 2026-12-09), each recorded point line gains its
+// the points only guidance enforces, each recorded point line gains its
 // enforcement, which a point recorded without a kind or a registered check reads as guidance, and the count
 // follows the points; every other line is as recorded.
 func TestImprovementBody(t *testing.T) {

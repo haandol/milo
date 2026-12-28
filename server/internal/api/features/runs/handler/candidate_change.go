@@ -177,7 +177,17 @@ func (r *CandidateResults) AcceptPlan(ctx context.Context, id string, result *js
 		}
 		problems := items(field(output, "scenarioProblems"))
 		if jsjson.Truthy(output) && len(problems) > 0 {
-			review := jsjson.Obj("problems", field(output, "scenarioProblems"), "at", now)
+			// The ticket shows its requester these reasons, so a secret in one never reaches the record.
+			redact, err := c.Store.Redactor(ctx, run.value.ProjectID)
+			if err != nil {
+				return err
+			}
+			reported := make([]any, len(problems))
+			for i, problem := range problems {
+				object, _ := problem.(*jsjson.Object)
+				reported[i] = object.Clone().Set("reason", redact(textOf(field(problem, "reason"))))
+			}
+			review := jsjson.Obj("problems", reported, "at", now)
 			ended := budget.EndedActiveTime(common, run.value, now).Set("planReview", review).Set("phase", string(cstore.RunPhasePlanning))
 			unattended := run.value.Benchmark != nil || run.value.Improvement != nil
 			if unattended {

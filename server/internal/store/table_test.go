@@ -8,7 +8,7 @@ import (
 	"github.com/haandol/milo/server/internal/store/storetest"
 )
 
-// The store tests use the loopback DynamoDB pnpm local:up starts, or MILO_TEST_DYNAMODB_ENDPOINT. Each test owns
+// The store tests use the loopback DynamoDB bun run local:up starts, or MILO_TEST_DYNAMODB_ENDPOINT. Each test owns
 // one table and deletes only that table (storetest).
 type database struct {
 	*storetest.Table

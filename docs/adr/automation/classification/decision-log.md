@@ -34,6 +34,13 @@ optional for understanding the current decision.
     not start with NNNN-).
   - Replace the example entry below with real content when recording the first major transition. -->
 
+## 2026-12-28 — Skip the review of a head that fails its checks
+
+- **Current ADR**: [classification](./0001-classification.md)
+- **Change type**: requirement rule change
+- **What**: every new head goes through the development checks and the review → a head that fails the development checks is not reviewed; it stays high with the reason, and the head that passes is reviewed.
+- **Why**: Such a head cannot be merged, so a review of it only spends the request's tokens. The user chose to skip it.
+
 ## 2026-12-09 — A confirmed pre-existing defect does not block low and becomes a discovery request
 
 - **Current ADR**: [classification](./0001-classification.md)

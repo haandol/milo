@@ -1,4 +1,4 @@
-// The setup scripts' contact with the operator's machine: running the aws, git, gh and pnpm CLIs without a
+// The setup scripts' contact with the operator's machine: running the aws, git, gh and bun CLIs without a
 // shell, handing a secret to a CLI through a short-lived private file, and the failure categories every
 // subcommand reports. Nothing here prints a secret or a provider's error text.
 import { spawn } from 'node:child_process'
@@ -79,14 +79,15 @@ export function exec(program, args, { cwd, env, input, timeout = 300_000, log } 
 }
 
 /**
- * Start `node <args>` in its own process group, detached from this one; it writes its own log. The
- * installation takes longer than an agent's command may run, so it continues after this returns.
+ * Start `bun <args>` in its own process group, detached from this one; it writes its own log. The
+ * installation takes longer than an agent's command may run, so it continues after this returns. Like the skill's own
+ * command, it reads neither the .env nor the bunfig.toml of the repository it runs in.
  * @param {string[]} args
  * @param {{ env?: Record<string, string | undefined> }} [options]
  * @returns {Promise<number | undefined>}
  */
 export async function detach(args, { env } = {}) {
-  const child = spawn(process.execPath, args, {
+  const child = spawn('bun', ['--no-env-file', '--config=/dev/null', ...args], {
     detached: true,
     env: env ?? process.env,
     stdio: ['ignore', 'ignore', 'ignore'],

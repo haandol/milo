@@ -8,7 +8,7 @@
     "checkJs": true,
     "noImplicitAny": false,
     "noUncheckedIndexedAccess": false,
-    "lib": ["ES2023"]
+    "lib": ["ES2023", "DOM"]
   },
   "include": ["milo/scripts/**/*.mjs"]
 }

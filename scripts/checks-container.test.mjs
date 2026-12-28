@@ -15,7 +15,9 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, test } from 'vitest'
+import { requireArm64 } from './architecture.mjs'
 import { copyWorkingTree, imageSettings, moduleProxy, unmetConditions } from './checks-container.mjs'
+import { STAGES, chosenWay, runChecks } from './checks-run.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const directories = []
@@ -30,21 +32,21 @@ function temporary() {
 
 const read = (path) => readFileSync(join(ROOT, path), 'utf8')
 const declared = {
-  node: /(\d+\.\d+\.\d+)/.exec(JSON.parse(read('package.json')).engines.node)[1],
-  pnpm: JSON.parse(read('package.json')).packageManager.replace('pnpm@', ''),
+  node: /^FROM \S+ \S+\/node:(\d+\.\d+\.\d+)-/m.exec(read('packages/runner/AgentCore.Dockerfile'))[1],
+  bun: JSON.parse(read('package.json')).engines.bun,
   go: /^go (\S+)$/m.exec(read('server/go.mod'))[1],
 }
 /** A machine that has every declared tool, changed by `changes`. */
 function machine({ tools = {}, ...changes } = {}) {
   const answers = {
-    pnpm: declared.pnpm,
+    bun: declared.bun,
     go: `go${declared.go}`,
     git: 'git version 2.50.0',
     '/usr/bin/bwrap': 'bubblewrap 0.9.0',
     '/usr/bin/unshare': 'unshare from util-linux 2.39',
     ...tools,
   }
-  return { platform: 'linux', node: declared.node, tool: (name) => answers[name], browser: true, ...changes }
+  return { platform: 'linux', node: () => declared.node, tool: (name) => answers[name], ...changes }
 }
 
 test('a Linux machine with every declared tool runs the checks directly', () => {
@@ -55,15 +57,14 @@ test('one missing tool, another version, or another system takes the checks to c
   const [major, minor, patch] = declared.node.split('.').map(Number)
   for (const [changes, named] of [
     [{ platform: 'darwin' }, /macOS/],
-    [{ node: `${major}.${minor - 1}.${patch}` }, /Node\.js/],
-    [{ node: `${major + 1}.0.0` }, /Node\.js/],
-    [{ tools: { pnpm: '1.0.0' } }, /pnpm is 1\.0\.0/],
+    [{ node: () => `${major}.${minor - 1}.${patch}` }, /Node\.js/],
+    [{ node: () => null }, /Node\.js is missing/],
+    [{ tools: { bun: '1.0.0' } }, /Bun is 1\.0\.0/],
     [{ tools: { go: 'go1.0.1' } }, /Go is 1\.0\.1/],
     [{ tools: { go: null } }, /Go is missing/],
     [{ tools: { git: null } }, /Git/],
     [{ tools: { '/usr/bin/bwrap': null } }, /bubblewrap/],
     [{ tools: { '/usr/bin/unshare': null } }, /util-linux/],
-    [{ browser: false }, /Chromium/],
   ]) {
     const unmet = unmetConditions(ROOT, machine(changes))
     assert.equal(unmet.length, 1, String(named))
@@ -93,7 +94,16 @@ test('the copy holds tracked and new files as they are now, and nothing Git igno
   write('src/new file.ts', 'new')
   write('.env', 'KEY=secret')
   write('private/token', 'secret')
-  const index = readFileSync(join(root, '.git/index'))
+  git('update-ref', 'refs/tags/kept', git('hash-object', '-w', join(root, '.gitignore')).toString().trim())
+  git('config', 'core.hooksPath', 'hooks')
+  const repository = () => [
+    // Before the index, which it refreshes.
+    git('status', '--porcelain').toString(),
+    readFileSync(join(root, '.git/index')),
+    readFileSync(join(root, '.git/config'), 'utf8'),
+    git('for-each-ref').toString(),
+  ]
+  const before = repository()
 
   const copy = temporary()
   copyWorkingTree(root, copy)
@@ -102,16 +112,15 @@ test('the copy holds tracked and new files as they are now, and nothing Git igno
   assert.equal(readFileSync(join(copy, 'src/Tracked.ts'), 'utf8'), 'edited')
   assert.equal(readlinkSync(join(copy, 'link')), 'src/Tracked.ts')
   assert.equal(spawnSync(join(copy, 'run.sh')).status, 0)
-  assert.deepEqual(readFileSync(join(root, '.git/index')), index)
+  // Its branches, index, hooks and changes are as they were.
+  assert.deepEqual(repository(), before)
 })
 
 test('the check image is built from the versions the repository declares', async () => {
   const settings = await imageSettings(ROOT)
-  assert.equal(settings.MILO_CHECKS_PACKAGE_MANAGER, `pnpm@${declared.pnpm}`)
+  assert.ok(settings.MILO_CHECKS_BUN_URL.includes(`bun-linux-aarch64-${declared.bun}.`))
   assert.ok(settings.MILO_CHECKS_GO_URL.includes(`go${declared.go}.linux-arm64`))
-  assert.ok(settings.MILO_CHECKS_NODE_URL.includes(`v${declared.node}-linux-arm64`))
-  const playwright = JSON.parse(read('package.json')).devDependencies['@playwright/test']
-  assert.ok(settings.MILO_CHECKS_BROWSER_IMAGE.includes(`:v${playwright}-`))
+  assert.ok(settings.MILO_CHECKS_NODE_IMAGE.includes(`node:${declared.node}-`))
 })
 
 test('Go modules come from where this machine takes them, unless the address holds a credential', () => {
@@ -129,7 +138,10 @@ test('Go modules come from where this machine takes them, unless the address hol
 const compose = spawnSync('docker', ['compose', 'version'], { stdio: 'ignore' }).status === 0
 /** The check run's services as Compose resolves them. */
 async function resolved(...more) {
-  const files = ['compose.yaml', 'compose.checks.yaml', ...more].flatMap((file) => ['--file', file])
+  return services(['compose.yaml', 'compose.checks.yaml', ...more])
+}
+async function services(names) {
+  const files = names.flatMap((file) => ['--file', file])
   const empty = join(temporary(), 'empty.env')
   writeFileSync(empty, '')
   const output = execFileSync(
@@ -174,13 +186,111 @@ test.skipIf(!compose)(
   async () => {
     const loose = (service) =>
       (service.security_opt ?? []).filter((option) => option !== 'no-new-privileges:true')
-    assert.deepEqual(loose((await resolved()).checks), [])
-    const chosen = await resolved('compose.unconfined.yaml', 'compose.checks.unconfined.yaml')
-    assert.ok(loose(chosen.checks).length > 0)
-    assert.ok(chosen.checks.security_opt.includes('no-new-privileges:true'))
+    const kept = await resolved()
+    for (const name of ['checks', 'runtime']) assert.deepEqual(loose(kept[name]), [], name)
+    const chosen = await resolved(
+      'compose.unconfined.yaml',
+      'compose.checks.unconfined.yaml',
+      'compose.gate.unconfined.yaml'
+    )
+    for (const name of ['checks', 'runtime']) {
+      assert.ok(loose(chosen[name]).length > 0, name)
+      assert.ok(chosen[name].security_opt.includes('no-new-privileges:true'), name)
+    }
     for (const name of ['dynamodb-test', 'objects']) assert.deepEqual(loose(chosen[name]), [], name)
   }
 )
+
+test.skipIf(!compose)('the native gate of a direct run receives no credential of the machine', async () => {
+  const { runtime } = await services(['compose.yaml', 'compose.gate.yaml'])
+  assert.deepEqual(runtime.volumes ?? [], [])
+  assert.ok(!Object.keys(runtime.environment).some((name) => name.startsWith('AWS_')))
+  assert.deepEqual(runtime.security_opt, ['no-new-privileges:true'])
+})
+
+test.skipIf(!compose)(
+  'the delivery flows receive no credential of the machine and publish nothing',
+  async () => {
+    for (const files of [
+      ['compose.yaml', 'compose.gate.yaml', 'compose.flow.yaml'],
+      ['compose.yaml', 'compose.checks.yaml', 'compose.flow.yaml'],
+    ]) {
+      const { runtime } = await services(files)
+      assert.deepEqual(
+        (runtime.volumes ?? []).map((volume) => [volume.target, volume.read_only]),
+        [['/repo/tests/fixtures', true]]
+      )
+      assert.deepEqual(Object.keys(runtime.environment).sort(), [
+        'MILO_FLOW_OBJECT_ENDPOINT',
+        'MILO_TEST_DYNAMODB_ENDPOINT',
+      ])
+      assert.deepEqual(runtime.ports ?? [], [])
+      assert.deepEqual(runtime.security_opt, ['no-new-privileges:true'])
+    }
+  }
+)
+
+/** Runs the checks with those of `failing` failing, and answers the result and what each way was asked to run. */
+async function checked({ contained, failing = [], start = async () => {}, reason = () => undefined }) {
+  const asked = { containers: [], direct: [] }
+  const way = (name) => async (check) => {
+    asked[name].push(check)
+    return !failing.includes(check)
+  }
+  let closed = 0
+  const containers = { start, run: way('containers'), reason, close: async () => void closed++ }
+  const result = await runChecks({ containers: contained ? containers : null, direct: way('direct') })
+  return { ...result, asked, closed }
+}
+
+test('both ways run the same checks, each once and none the other way', async () => {
+  const names = STAGES.flat(2).sort()
+  for (const contained of [true, false]) {
+    const { status, asked, results } = await checked({ contained })
+    const [taken, other] = contained ? ['containers', 'direct'] : ['direct', 'containers']
+    assert.equal(status, 'passed')
+    assert.deepEqual(asked[taken].sort(), names)
+    assert.deepEqual(asked[other], [])
+    assert.deepEqual(results.map((one) => one.check).sort(), names)
+  }
+})
+
+test('a check that failed is not repeated the other way, and the checks after it name why they did not run', async () => {
+  for (const contained of [true, false]) {
+    const { status, asked, results } = await checked({ contained, failing: ['server:verify'] })
+    assert.equal(status, 'failed')
+    assert.deepEqual(asked[contained ? 'direct' : 'containers'], [])
+    assert.equal(results.filter((one) => one.check === 'server:verify').length, 1)
+    assert.equal(results.find((one) => one.check === 'server:verify').status, 'failed')
+    const skipped = results.find((one) => one.check === 'test:runtime')
+    assert.equal(skipped.status, 'not run')
+    assert.match(skipped.reason, /server:verify/)
+  }
+})
+
+test('a container that stops during a check fails the run with the reason, and the containers are removed', async () => {
+  const { status, results, closed } = await checked({
+    contained: true,
+    failing: ['test'],
+    reason: () => 'dynamodb-test stopped before the check finished',
+  })
+  assert.equal(status, 'failed')
+  assert.match(results.find((one) => one.check === 'test').reason, /dynamodb-test/)
+  assert.equal(closed, 1)
+})
+
+test('the way taken is named with each condition the machine does not meet', () => {
+  assert.match(chosenWay([]), /directly/)
+  const way = chosenWay(['Go is missing, not 1.2.3', 'Git is missing'])
+  assert.ok(
+    /containers/.test(way) && way.includes('Go is missing, not 1.2.3') && way.includes('Git is missing')
+  )
+})
+
+test('a machine that is not ARM64 runs no check', () => {
+  assert.throws(() => requireArm64('x64'), /ARM64/)
+  requireArm64('arm64')
+})
 
 test('without Docker the full check fails, and names every check with the reason', () => {
   const bin = temporary()

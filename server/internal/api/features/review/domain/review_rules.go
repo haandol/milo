@@ -287,7 +287,7 @@ func Revalidation(policy json.RawMessage, exampleIDs []string, record UnderTierR
 }
 
 // ActivationProblems are why a rubric revision (the policy's JSON as stored) cannot be activated yet, given
-// the project's under-tier record; none when it can. The console shows exactly these reasons.
+// the project's under-tier record; none when it can. A management screen shows exactly these reasons.
 func ActivationProblems(policy json.RawMessage, record UnderTierRecord) []string {
 	value := tree(policy)
 	rubric := orNull(member(value, "rubric"))

@@ -433,29 +433,3 @@ export interface TierJudgment {
    */
   preExistingDefects?: ReviewDefect[]
 }
-
-/**
- * The low and medium conditions of the three perspectives a rubric never changes, as `judgeTier` applies
- * them; the activation screen shows them beside the rubric's own complexity bounds.
- */
-export const FIXED_PERSPECTIVE_CONDITIONS: Readonly<
-  Record<Exclude<ReviewPerspective, 'complexity'>, { name: string; low: string; medium: string }>
-> = Object.freeze({
-  business: {
-    name: '업무 중요도',
-    low: '바뀐 파일이 닿는 업무 요소의 채택 모델 중요도가 모두 low (모델이 중요도를 말하지 않으면 근거가 있는 리뷰 중요도)',
-    medium:
-      '그 중요도가 medium. 기준이 핵심으로 지정한 업무 경계·규칙에 닿으면 high, 업무 경계 근거가 없는 파일이 있으면 미확인',
-  },
-  novelty: {
-    name: '기존 코드와의 차이',
-    low: '바로 머지 범주의 허용·제외 경로와 행·파일 수를 실제 차이가 만족하고, 리뷰가 그 범주의 변경 유형과 일치함을 근거와 함께 확인',
-    medium:
-      '코드를 바꾼 패키지·서비스 단위마다 기준 커밋의 그 단위 안에서 제어 서비스가 확인한 유사 구현을 따름(패키지·서비스 밖 파일은 같은 업무 경계 안의 위치). 새 외부 의존성·새 패키지 경로가 있거나 확인된 유사 구현이 없는 단위가 하나라도 있으면 high',
-  },
-  verification: {
-    name: '검증 근거',
-    low: '바뀐 동작의 필수 업무 시나리오가 같은 변경에서 실행 근거로 충족됨',
-    medium: '시나리오 결과가 같은 변경에 없거나, 실행 근거 없이 받아들인 시나리오가 있음',
-  },
-})

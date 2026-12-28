@@ -75,20 +75,6 @@
                   "$ref": "ReviewTier.json",
                   "description": "The synthesized tier before a human floor."
                 },
-                "requiredApprovals": {
-                  "enum": [
-                    0,
-                    1,
-                    2
-                  ],
-                  "type": "number"
-                },
-                "fingerprint": {
-                  "type": "string"
-                },
-                "headSha": {
-                  "type": "string"
-                },
                 "rubric": {
                   "anyOf": [
                     {
@@ -111,6 +97,20 @@
                       "type": "null"
                     }
                   ]
+                },
+                "requiredApprovals": {
+                  "enum": [
+                    0,
+                    1,
+                    2
+                  ],
+                  "type": "number"
+                },
+                "headSha": {
+                  "type": "string"
+                },
+                "fingerprint": {
+                  "type": "string"
                 }
               },
               "additionalProperties": false,

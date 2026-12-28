@@ -79,6 +79,6 @@ export function clients(environment = {}) {
       }
     },
     cdk: (...parts) =>
-      command('pnpm', ['--filter', '@milo/infra', 'exec', 'cdk', ...parts], { env, capture: false }),
+      command('bun', ['--bun', 'run', '--cwd', 'packages/infra', 'cdk', ...parts], { env, capture: false }),
   }
 }

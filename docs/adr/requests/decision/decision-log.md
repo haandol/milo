@@ -34,6 +34,13 @@ optional for understanding the current decision.
     not start with NNNN-).
   - Replace the example entry below with real content when recording the first major transition. -->
 
+## 2026-12-28 — State how a disputed scenario leads on
+
+- **Current ADR**: [decision](./0001-decision.md)
+- **Change type**: requirement rule clarification
+- **What**: a scenario that planning disputes returns the request to decision confirmation, without saying what ends the wait → the request waits for the requirement owner, the scenario changes only through a new input revision, and that revision's code work replaces the returned work.
+- **Why**: A model never changes an approved scenario, so only the source of the request can. The code work of the corrected revision was refused while the returned work still waited, so the request stopped for good.
+
 ## 2026-12-28 — Redraft a returned decision candidate
 
 - **Current ADR**: [decision](./0001-decision.md)

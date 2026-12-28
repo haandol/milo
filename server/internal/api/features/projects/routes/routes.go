@@ -421,7 +421,7 @@ func registerProjects(h *routes.HTTP) {
 	})
 }
 
-// state is the project as its console shows it: the project, the actor's role and domain expertise, every
+// state is the project as a management screen shows it: the project, the actor's role and domain expertise, every
 // visible collection, a summary of the factory draft (every member sees that one exists; only an administrator
 // reads its text), the rubric revisions with the problems activation would find, the writes an administrator
 // may settle, and the members with their names.

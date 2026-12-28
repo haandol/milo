@@ -69,8 +69,8 @@ export function startRelay({ aws, emulator, executables, functions }) {
   let running = true
 
   /** Start a function's executable with the environment its first event came with. */
-  const start = async ({ command: executable }, index, environment) => {
-    const container = `${emulator.name}-${executable}`
+  const start = async ({ name, command: executable }, index, environment) => {
+    const container = `${emulator.name}-${name}`
     // Inside the emulator's network: nothing is published.
     const [address, api] = [`127.0.0.1:${9100 + index}`, `127.0.0.1:${9200 + index}`]
     const passed = Object.keys(environment).filter((key) => PASSED.test(key))
@@ -93,6 +93,9 @@ export function startRelay({ aws, emulator, executables, functions }) {
         `AWS_ENDPOINT_URL=${emulator.endpoint}`,
         '--env',
         'AWS_CA_BUNDLE=/emulator/ca.pem',
+        // The deployment steps answer CloudFormation at an address of the emulator, without the AWS SDK.
+        '--env',
+        'SSL_CERT_FILE=/emulator/ca.pem',
         '--env',
         'AWS_DISABLE_HOST_PREFIX_INJECTION=true',
         '--env',

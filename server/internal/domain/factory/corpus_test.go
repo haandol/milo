@@ -109,7 +109,7 @@ var knownDivergences = map[string]string{
 }
 
 // pollFloor is the polling interval's lower bound and default since the contract change that raised both to 60
-// seconds (docs/adr/projects/profile/0001-profile.md); the corpus recorded the TypeScript parser under the
+// seconds; the corpus recorded the TypeScript parser under the
 // earlier bounds, 10 seconds to 10 minutes with a 30-second default.
 const pollFloor = 60_000
 

@@ -14,12 +14,19 @@ const CACHE = '/root/.cache/milo'
 const CACHE_PREFIX = 'cache/'
 const file = (url: string) => url.slice(url.lastIndexOf('/') + 1)
 
+/** A toolchain as `toolchains.ts` pins it. */
+type Toolchain = { version: string; url: string; sha256: string; directory: string; bin: string }
+
+/** The PATH setting that puts `toolchains` first. */
+export const toolchainPath = (toolchains: Toolchain[]) =>
+  `export PATH=${toolchains.map(({ bin }) => bin).join(':')}:$PATH`
+
 /**
- * The install phase of a build that runs `TOOLCHAINS`: each archive from the build cache's `downloads/` under
+ * The install phase of a build that runs `toolchains`: each archive from the build cache's `downloads/` under
  * `cache`, used only with its pinned digest and otherwise downloaded again, unpacked into /opt and first on PATH.
  * The archives of earlier toolchains leave the cache.
  */
-export function toolchainCommands(cache: string) {
+export function toolchainCommands(cache: string, toolchains: Toolchain[] = Object.values(TOOLCHAINS)) {
   const archive = (url: string) => `${cache}/downloads/${file(url)}`
   return [
     [
@@ -28,17 +35,16 @@ export function toolchainCommands(cache: string) {
       '  curl -fsSL "$3" -o "$1" && echo "$2  $1" | sha256sum -c --status',
       '}',
       `mkdir -p ${cache}/downloads`,
-      ...Object.values(TOOLCHAINS).map(
-        ({ url, sha256 }) => `fetch ${archive(url)} ${sha256} ${url} || exit 1`
+      ...toolchains.map(({ url, sha256 }) => `fetch ${archive(url)} ${sha256} ${url} || exit 1`),
+      `find ${cache}/downloads -type f ${toolchains.map(({ url }) => `! -name ${file(url)}`).join(' ')} -delete`,
+      'rm -rf /opt/go',
+      ...toolchains.map(
+        ({ url, directory }) =>
+          `mkdir -p ${directory} && tar -xf ${archive(url)} -C ${directory} --no-same-owner || exit 1`
       ),
-      `find ${cache}/downloads -type f ${Object.values(TOOLCHAINS)
-        .map(({ url }) => `! -name ${file(url)}`)
-        .join(' ')} -delete`,
-      `tar -xJf ${archive(TOOLCHAINS.node.url)} -C /opt || exit 1`,
-      `rm -rf /opt/go && tar -xzf ${archive(TOOLCHAINS.go.url)} -C /opt || exit 1`,
     ].join('\n'),
-    `export PATH=${TOOLCHAINS.node.bin}:${TOOLCHAINS.go.bin}:$PATH`,
-    'node --version && go version',
+    toolchainPath(toolchains),
+    'bun --version && go version',
   ]
 }
 
@@ -122,18 +128,18 @@ export function imageBuilder(
         },
         build: {
           commands: [
-            `export PATH=${TOOLCHAINS.node.bin}:${TOOLCHAINS.go.bin}:$PATH`,
+            toolchainPath(Object.values(TOOLCHAINS)),
             'test -n "$MILO_REVISION" && test -n "$MILO_COMPONENTS$MILO_ZIPS"',
             'mkdir -p proofs zips',
             // Every zip and image of the release takes its executables from this one build.
-            'node context/scripts/cloud/build-go.mjs --context context --revision "$MILO_REVISION" --components "$MILO_COMPONENTS $MILO_ZIPS" --out executables',
+            'bun context/scripts/cloud/build-go.mjs --context context --revision "$MILO_REVISION" --components "$MILO_COMPONENTS $MILO_ZIPS" --out executables',
             'cp executables/.milo-executables.json proofs/executables.json',
             [
               // The Code Runtime builds alongside the control image; every image is verified exactly as a local
               // build would.
               'build() {',
               '  tools=""; if [ "$1" = runtime ]; then tools="--tools tools"; fi',
-              '  node context/scripts/cloud/build-image.mjs --context context --executables executables --component "$1" --revision "$MILO_REVISION" --proof "proofs/$1.json" $tools || return 1',
+              '  bun context/scripts/cloud/build-image.mjs --context context --executables executables --component "$1" --revision "$MILO_REVISION" --proof "proofs/$1.json" $tools || return 1',
               `  docker tag "milo-$1:$MILO_REVISION" "$MILO_REGISTRY/${namespace}/$1:$MILO_REVISION" || return 1`,
               `  docker push "$MILO_REGISTRY/${namespace}/$1:$MILO_REVISION" || return 1`,
               '}',
@@ -141,8 +147,8 @@ export function imageBuilder(
               // must have made the same bytes.
               'lambda_zip() {',
               `  key="${LAMBDA_PACKAGE_PREFIX}$1/$MILO_REVISION.zip"`,
-              '  node context/scripts/cloud/build-zip.mjs --context context --executables executables --component "$1" --revision "$MILO_REVISION" --out "zips/$1.zip" --proof "proofs/$1.json" || return 1',
-              `  digest=$(node -p "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')).codeSha256" "proofs/$1.json") || return 1`,
+              '  bun context/scripts/cloud/build-zip.mjs --context context --executables executables --component "$1" --revision "$MILO_REVISION" --out "zips/$1.zip" --proof "proofs/$1.json" || return 1',
+              `  digest=$(bun -p "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')).codeSha256" "proofs/$1.json") || return 1`,
               '  if existing=$(aws s3api head-object --bucket "$MILO_PACKAGE_BUCKET" --key "$key" --checksum-mode ENABLED --query ChecksumSHA256 --output text 2>/dev/null); then',
               '    [ "$existing" = "$digest" ] || { echo "$key already holds a different build"; return 1; }',
               '  else',
@@ -162,7 +168,7 @@ export function imageBuilder(
       },
       // Keyed by the toolchains and go.sum; a new key starts from the most recent copy of any key.
       cache: {
-        key: `milo-node${TOOLCHAINS.node.version}-go${TOOLCHAINS.go.version}-$(codebuild-hash-files context/server/go.sum)`,
+        key: `milo-bun${TOOLCHAINS.bun.version}-go${TOOLCHAINS.go.version}-$(codebuild-hash-files context/server/go.sum)`,
         'fallback-keys': ['milo-'],
         paths: [`${CACHE}/**/*`],
       },

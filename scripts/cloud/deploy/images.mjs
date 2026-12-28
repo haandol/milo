@@ -7,11 +7,11 @@ import { command, pause } from './shell.mjs'
 
 /** Prepare the build and tools contexts in `work`; they depend only on the commit. */
 export async function prepareImageInputs({ work, revision, images }) {
-  await command('node', ['scripts/cloud/context.mjs', '--out', join(work, 'context'), '--revision', revision])
+  await command('bun', ['scripts/cloud/context.mjs', '--out', join(work, 'context'), '--revision', revision])
   if (!images.includes('runtime')) return
-  await command('pnpm', ['tools:prepare'])
+  await command('bun', ['run', 'tools:prepare'])
   const checkout = process.env.MILO_TOOLS_CHECKOUT ?? toolsCheckout()
-  await command('node', [
+  await command('bun', [
     'scripts/cloud/tools-context.mjs',
     '--checkout',
     checkout,

@@ -1,8 +1,7 @@
-#!/usr/bin/env node
-// Checks the repository's factory definitions (MILO.md and .milo/factory/MILO.md) with the parser Milo's
-// observation uses, bundled next to this file, before they leave the machine. It needs no network and no
-// credential, and runs on Node.js with its standard library only, so the pre-push hook runs a copy of this
-// directory from the clone's git directory.
+#!/usr/bin/env -S bun --no-env-file --config=/dev/null
+// Checks the repository's factory definitions (MILO.md and .milo/factory/MILO.md) with the parser and the rules
+// Milo observes them with (checker.mjs), before they leave the machine. It needs no network and no credential,
+// and runs on Bun alone, so the pre-push hook runs a copy of this directory from the clone's git directory.
 //
 //   check.mjs check [--commit <sha>]     the working tree's files, or a commit's; exits 1 on an invalid one
 //   check.mjs pre-push <remote> [<url>]  the git pre-push hook: reads the pushed refs on standard input
@@ -14,85 +13,12 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { TextDecoder } from 'node:util'
-import { DEFINITION_PATHS, checkDefinition } from './parser.mjs'
+import { checkDefinition } from './checker.mjs'
 
-/** @typedef {{ path: string, status: 'absent' | 'valid' | 'invalid', problems: string[], ignored: string[], adjusted: { key: string, value: unknown }[] }} DefinitionCheck */
+/** @typedef {import('./checker.mjs').DefinitionCheck} DefinitionCheck */
 
-export const PATHS = /** @type {string[]} */ (Object.keys(DEFINITION_PATHS))
-const CHECK_KIND = /^checks\.\d+\.kind$/
-const UI_TEST = /^uiTest(\.|$)/
-/** The definition Milo reads the UI test key from: the product goal's. */
-const PRODUCT_PATH = PATHS.find((path) => DEFINITION_PATHS[path] === 'product')
-/** Why a definition holding a secret-shaped value is invalid, as Milo's observation words it. */
-export const SECRET_PROBLEM = '정의에 비밀처럼 보이는 값이 있습니다.'
-
-/**
- * Whether text holds what looks like a credential, by the rule Milo's observation applies to a definition: an
- * OpenAI, GitHub or GitLab token prefix (sk-, ghp_, glpat-) or a private key header (BEGIN ... PRIVATE KEY on one
- * line), ASCII letters matched without regard to case.
- * @param {string} text
- */
-export function secretShaped(text) {
-  const lowered = text.replace(/[A-Z]/g, (letter) => letter.toLowerCase())
-  if (lowered.includes('sk-') || lowered.includes('ghp_') || lowered.includes('glpat-')) return true
-  return lowered.split(/[\n\r\u2028\u2029]/).some((line) => {
-    const begin = line.indexOf('begin')
-    return begin >= 0 && line.slice(begin + 'begin'.length).includes('private key')
-  })
-}
-
-/**
- * The front matter lines of the `uiTest` key, from its line to the next unindented line, without the lines that
- * are whole comments; '' for a file that is no UTF-8 text or has no front matter. A comment at a line's end stays,
- * so it may be refused with the values, and a value written with escapes is not decoded: Milo's observation
- * judges the merged values again.
- * @param {Uint8Array} bytes
- */
-export function uiTestText(bytes) {
-  let text
-  try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-  } catch {
-    return ''
-  }
-  const lines = text.split(/\r?\n/)
-  if (lines[0] !== '---') return ''
-  const block = []
-  let inside = false
-  for (const line of lines.slice(1)) {
-    if (line.startsWith('---')) break
-    if (/^\s*#/.test(line)) continue
-    if (inside && line.trim() !== '' && !/^\s/.test(line)) inside = false
-    if (!inside && /^["']?uiTest["']?\s*:/.test(line)) inside = true
-    if (inside) block.push(line)
-  }
-  return block.join('\n')
-}
-
-/**
- * A definition's check by the bundled parser. The bundle predates a check's `kind`, which Milo reads (a value
- * outside Milo's kinds reads as other and Milo's observation names it), so the bundle's report of it as an
- * ignored key is left out. The bundle predates `uiTest` too: its values are checked by Milo's observation after
- * merge, so the key stays reported, and this check refuses secret-shaped values in it before they leave the
- * machine.
- * @param {string} path
- * @param {Uint8Array | null} bytes
- * @returns {DefinitionCheck}
- */
-function checked(path, bytes) {
-  const check = checkDefinition(path, bytes)
-  const result = { ...check, ignored: check.ignored.filter((key) => !CHECK_KIND.test(key)) }
-  if (
-    path === PRODUCT_PATH &&
-    bytes &&
-    result.status === 'valid' &&
-    result.ignored.some((key) => UI_TEST.test(key)) &&
-    secretShaped(uiTestText(bytes))
-  )
-    return { ...result, status: 'invalid', problems: [SECRET_PROBLEM] }
-  return result
-}
+/** The two definition files Milo reads. */
+export const PATHS = ['MILO.md', '.milo/factory/MILO.md']
 const ZERO = /^0+$/
 
 /**
@@ -118,7 +44,7 @@ function git(cwd, args) {
 export function checkCommit(repo, commit) {
   if (git(repo, ['rev-parse', '--verify', '--quiet', `${commit}^{commit}`]) === null)
     throw new Error(`${commit} is not a commit of this repository`)
-  return PATHS.map((path) => checked(path, git(repo, ['cat-file', 'blob', `${commit}:${path}`])))
+  return PATHS.map((path) => checkDefinition(path, git(repo, ['cat-file', 'blob', `${commit}:${path}`])))
 }
 
 /**
@@ -129,7 +55,7 @@ export function checkCommit(repo, commit) {
 export function checkWorktree(repo) {
   return PATHS.map((path) => {
     const file = join(repo, path)
-    return checked(path, existsSync(file) ? readFileSync(file) : null)
+    return checkDefinition(path, existsSync(file) ? readFileSync(file) : null)
   })
 }
 
@@ -229,12 +155,7 @@ export function describe(checks, where = '') {
       lines.push(`Milo: ${at} is not a valid factory definition:`)
       for (const problem of check.problems) lines.push(`  - ${problem}`)
     }
-    for (const key of check.ignored)
-      lines.push(
-        check.path === PRODUCT_PATH && UI_TEST.test(key)
-          ? `Milo: ${at}: key ${key} is checked by Milo after merge (this check looks only for secret-shaped values)`
-          : `Milo: ${at}: key ${key} is ignored`
-      )
+    for (const key of check.ignored) lines.push(`Milo: ${at}: key ${key} is ignored`)
     for (const { key, value } of check.adjusted)
       lines.push(`Milo: ${at}: ${key} is outside Milo's range and is read as ${JSON.stringify(value)}`)
   }
@@ -275,7 +196,7 @@ export function main(argv, io) {
     for (const ref of result.refs) for (const line of describe(ref.checks, ref.ref)) io.err(line)
     if (!result.ok)
       io.err(
-        'Milo: push refused. Fix the definition, check it with `node "$(git rev-parse --git-common-dir)/milo/check.mjs" check`, and push again. ' +
+        'Milo: push refused. Fix the definition, check it with `"$(git rev-parse --git-common-dir)/milo/check.mjs" check`, and push again. ' +
           '`git push --no-verify` skips this check; Milo then keeps the last valid settings when it reads the merged file.'
       )
     return result.ok ? 0 : 1

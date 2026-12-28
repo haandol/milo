@@ -1,11 +1,12 @@
-// `pnpm local [--app] <docker compose arguments>` runs Docker Compose on compose.yaml for the local installation.
-// Without `--app` it is the development services `pnpm dev` works with: DynamoDB Local, the object store and the
+// `bun run local [--app] <docker compose arguments>` runs Docker Compose on compose.yaml for the local installation.
+// Without `--app` it is the development services `bun run dev` works with: DynamoDB Local, the object store and the
 // development Code Runtime. With `--app` it adds the `app` profile, the full local stack in containers
-// (`pnpm local:app`): the table and bucket preparation, the API, the console and the worker, on the same build as
-// the runtime.
+// (`bun run local:app`): the table and bucket preparation, the API, the place of the user's own screen and the worker, on the same build as
+// the runtime. With `--gate` the runtime is the native gate's (`bun run test:runtime`, compose.gate.yaml), and with
+// `--flow` that of the delivery flows (`bun run test:flow`, compose.flow.yaml).
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { requireArm64 } from './architecture.mjs'
 import {
@@ -31,9 +32,11 @@ function localSettings(): Record<string, string> {
 const settings = localSettings()
 const setting = (name: string) => process.env[name] ?? settings[name]
 const app = process.argv[2] === '--app'
-const args = process.argv.slice(app ? 3 : 2)
+const flow = process.argv[2] === '--flow'
+const gate = flow || process.argv[2] === '--gate'
+const args = process.argv.slice(app || gate ? 3 : 2)
 const builds = ['up', 'build', 'run', 'create'].includes(args[0] ?? '')
-/** The private files the full stack's containers mount; `pnpm run setup` creates each. */
+/** The private files the full stack's containers mount; `bun run setup` creates each. */
 const PRIVATE_FILES = ['data-key', 'runtime-token', 'admin-token', 'model-secret.json']
 if (app && builds) {
   requireArm64()
@@ -46,10 +49,10 @@ if (app && builds) {
     }
   })
   if (missing.length > 0)
-    throw new Error(`Missing .milo/${missing.join(', .milo/')}; run pnpm run setup first`)
+    throw new Error(`Missing .milo/${missing.join(', .milo/')}; use bun run setup first`)
 }
 // A Bedrock-backed local runtime gets the caller's current short-lived credentials and a Region, written only
-// for its supervisor. They expire with the session; running `pnpm local up` again refreshes them.
+// for its supervisor. They expire with the session; running `bun run local up` again refreshes them.
 if (args[0] === 'up' && setting('MILO_MODEL_PROVIDER') === 'bedrock-runtime') {
   const credentials = execFileSync('aws', ['configure', 'export-credentials', '--format', 'env-no-export'], {
     encoding: 'utf8',
@@ -64,25 +67,28 @@ if (args[0] === 'up' && setting('MILO_MODEL_PROVIDER') === 'bedrock-runtime') {
 }
 
 // The local images take their Go executables from the working tree, built here with the release's settings and
-// flags; a command that may build an image gets them current first. The full stack also takes the built console,
-// built as `pnpm build` builds it (the console resolves @milo/core to its built output), and binds its control
-// services to this build's runtime: the runtime image's revision and the revision the API and the worker expect
+// flags; a command that may build an image gets them current first. The full stack also serves the user's own
+// screen from .milo/web, a directory that is empty until there is one, and binds its control services to this
+// build's runtime: the runtime image's revision and the revision the API and the worker expect
 // are both the digest of these executables, so a runtime of another build refuses them.
 let revision: string | undefined
 if (builds) {
   const executables = buildDevelopmentExecutables(undefined, app ? LOCAL_APP_COMMANDS : DEVELOPMENT_COMMANDS)
   if (app) {
-    execFileSync('pnpm', ['exec', 'tsc', '-b', 'packages/core'], { stdio: 'inherit' })
-    execFileSync('pnpm', ['--filter', '@milo/web', 'build'], { stdio: 'inherit' })
+    mkdirSync('.milo/web', { recursive: true })
     revision = executablesRevision(executables)
   }
 }
 
 // Hosts whose Docker profile stops bubblewrap opt into the runtime-only override.
-const files =
-  setting('MILO_LOCAL_SANDBOX') === 'unconfined'
-    ? ['-f', 'compose.yaml', '-f', 'compose.unconfined.yaml']
-    : []
+const files = [
+  'compose.yaml',
+  ...(gate ? ['compose.gate.yaml'] : []),
+  ...(setting('MILO_LOCAL_SANDBOX') === 'unconfined'
+    ? ['compose.unconfined.yaml', ...(gate ? ['compose.gate.unconfined.yaml'] : [])]
+    : []),
+  ...(flow ? ['compose.flow.yaml'] : []),
+].flatMap((file) => ['-f', file])
 // Match private bind-mounted credentials to the current local user without changing their permissions. The
 // runtime image takes the locked tools' checkout as its `milo-tools` build context.
 const child = spawn('docker', ['compose', ...files, ...args], {

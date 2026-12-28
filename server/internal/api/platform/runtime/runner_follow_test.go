@@ -635,6 +635,60 @@ func TestAStallIsOrderedOnlyOnceTheSessionReportsTheProcessQuietForThePinnedStal
 	}
 }
 
+// While no conductor's step reads an execution nobody stops it, however quiet it is; the first step of the run's
+// next conductor judges the quiet time the session reports by the stall time pinned at the start.
+func TestTheNextConductorsFirstStepJudgesAStallThatNobodyJudgedMeanwhile(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		quiet int64
+		stops int
+	}{{"quiet for longer than the stall time", 600_000, 1}, {"quiet for less than the stall time", 119_999, 0}} {
+		t.Run(c.name, func(t *testing.T) {
+			f := newRunnerFixture(t)
+			f.put(savedExecution("live-work", "state", "running", "startedAt", 5, "stallMs", 120_000))
+			if _, err := f.runner.Recover(background(), map[string]bool{"live-work": true}, nil); err != nil {
+				t.Fatal(err)
+			}
+			if operations := f.protocol.operations(); len(operations) != 0 {
+				t.Fatalf("stopped or read without a conductor: %v", operations)
+			}
+			state := observing(f.rawRecords()[0])
+			state.QuietMS = &c.quiet
+			ended := func(result *jsjson.Object) rt.RuntimeObservation {
+				record := f.rawRecords()[0]
+				f.setOutputOf(record, "result", result)
+				body := outputOf(record, "result", result)
+				done := state
+				done.State, done.Terminated, done.QuietMS = rt.Succeeded, true, nil
+				done.Upload = &rt.RuntimeObservationUpload{Sha256: digestOf(body), Bytes: int64(len(body))}
+				return done
+			}
+			reads := 0
+			f.protocol.setHandler(func(call invocation) (Reply, error) {
+				answer := state
+				switch call.control.Operation {
+				case rt.Status:
+					// Work that is not stopped ends on its own at the second read.
+					if reads++; reads == 2 && c.stops == 0 {
+						answer = ended(candidateFor(jsjson.Obj("kind", "perform", "work", fixtureWork("change", 60_000))))
+					}
+				case rt.Stall:
+					answer = ended(stalledResult())
+				}
+				return Reply{Observation: &answer}, nil
+			})
+			result, err := f.runner.Perform(background(), stallWork(120_000), newLifecycle(600_000, nil).attach("live-work"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if stalled := result.Stalled != nil && *result.Stalled; stalled != (c.stops == 1) || f.protocol.count(rt.Stall) != c.stops ||
+				f.protocol.startCount() != 0 {
+				t.Fatalf("stalled %v, calls = %v", stalled, f.protocol.operations())
+			}
+		})
+	}
+}
+
 func lastIndex(values []string, value string) int {
 	for i := len(values) - 1; i >= 0; i-- {
 		if values[i] == value {
@@ -781,6 +835,29 @@ func TestARoundEndsStalledWhenTheSessionItStoppedForUnansweredReadsConfirmsTheSt
 		result.Usage != nil || result.Interrupted != nil {
 		t.Fatalf("result = %+v, %v", result, err)
 	}
+}
+
+// Work other than a change's that is stopped for unanswered reads ends as it does when its model process stalled: as
+// a failure of its own, not as an interrupted result and not as a failure of the infrastructure.
+func TestAnAnalysisStoppedForUnansweredReadsFailsAsAStalledOneDoes(t *testing.T) {
+	f := newRunnerFixture(t)
+	now := &clock{}
+	now.now.Store(1_000_000)
+	runner := f.newRunner(now.read)
+	work := fixtureWork("analysis", 600_000)
+	silentRuntime(f, now, func(call invocation) (Reply, error) {
+		interrupted := candidateFor(jsjson.Obj("kind", "perform", "work", work)).Set("interrupted", true)
+		if _, err := f.protocol.complete(call.workID(), jsjson.Obj("result", interrupted, "error", "cancelled"), true); err != nil {
+			return Reply{}, err
+		}
+		state, _ := f.protocol.state(call.workID())
+		return Reply{Observation: &state}, nil
+	})
+	result, err := runner.Perform(background(), pinnedStall(work, 120_000), newLifecycle(600_000, nil).value)
+	if result != nil || IsInfrastructureFailure(err) {
+		t.Fatalf("result = %+v, %v", result, err)
+	}
+	wantCode(t, err, domain.ToolUnavailable)
 }
 
 func TestAStoppedSessionConfirmingAnEndWithoutResultRetriesFromTheSameStartPoint(t *testing.T) {

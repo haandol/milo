@@ -40,7 +40,7 @@ import (
 
 const (
 	trMinute = 60_000
-	// trFloorMS is the shortest polling interval (docs/adr/projects/profile/0001-profile.md). The TypeScript cases
+	// trFloorMS is the shortest polling interval. The TypeScript cases
 	// poll some projects every 10 to 55 seconds; an interval stored under the earlier bounds is read as this floor,
 	// and a scheduled pass runs no tick after its first, so such a project ticks once a pass (see trPolled).
 	trFloorMS = 60_000

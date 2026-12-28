@@ -114,6 +114,7 @@ describe('the installation agent in the platform template', () => {
         'AWS::IAM::Policy',
         'AWS::IAM::Role',
         'AWS::Lambda::Function',
+        'AWS::Lambda::Version',
         'AWS::Logs::LogGroup',
         'AWS::SecretsManager::ResourcePolicy',
         'AWS::SecretsManager::Secret',

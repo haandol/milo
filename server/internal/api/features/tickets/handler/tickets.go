@@ -86,7 +86,7 @@ const AwaitingBaselineNotice = "- 대기 이유: 관리자가 현재 버전의 �
 
 // AwaitingModelNotice is the wait reason of a ticket request whose review waits for a business model: the
 // ontology is on without a model adopted for the baseline, and only the project's owners can change that.
-const AwaitingModelNotice = "- 대기 이유: 온톨로지가 켜져 있지만 현재 기준선에 채택한 업무 모델이 없습니다. 관리자나 지정한 업무 전문가가 Milo 콘솔 `01 프로젝트와 기준선`에서 업무 모델을 만들어 채택하거나, 관리자가 온톨로지를 끄면 티켓을 고치지 않아도 리뷰가 시작됩니다."
+const AwaitingModelNotice = "- 대기 이유: 온톨로지가 켜져 있지만 현재 기준선에 채택한 업무 모델이 없습니다. 관리자나 지정한 업무 전문가가 Milo에서 업무 모델을 만들어 채택하거나, 관리자가 온톨로지를 끄면 티켓을 고치지 않아도 리뷰가 시작됩니다."
 
 // AwaitsModel reports whether a ticket request's review waits for the project's business model: the ontology is
 // on, the baseline is adopted, no model is adopted for it at its adopted version (see requestshandler.ModelReady)
@@ -187,6 +187,15 @@ type TicketReviewState struct {
 type Children struct {
 	Finished int
 	Total    int
+}
+
+// disputedScenarios are the scenario problems a change run waits on because its planning reported them.
+func disputedScenarios(run *cstore.RunsClass) (cstore.RunPlanReview, bool) {
+	if run == nil || run.Status != cstore.AwaitingUser || run.Phase == nil || *run.Phase != cstore.RunPhasePlanning {
+		return cstore.RunPlanReview{}, false
+	}
+	review, ok := run.PlanReview.Get()
+	return review, ok && len(review.Problems) > 0
 }
 
 // latestRequest is the request created last; of several created at once, the first given.
@@ -383,7 +392,25 @@ func ViewTicket(requests []*cstore.WorkRequest, runs []*cstore.RunsClass, pulls 
 		}
 	case request.State == cstore.NeedsDecision:
 		needsBaseline = true
-		lines = append(lines, "- 단계: ADR 결정 확인을 기다립니다.")
+		disputed := findRun(func(run *cstore.RunsClass) bool {
+			return *run.RequestID == request.ID && run.Kind == cstore.RunKindChange
+		})
+		if review, ok := disputedScenarios(disputed); ok {
+			// Only the ticket changes a scenario, so its requester is told why it was returned and what to do.
+			if state.Labelled {
+				lines = append(lines, "- 단계: 계획 단계에서 티켓의 시나리오를 실행할 수 없다고 판단했습니다. 티켓 본문을 고친 뒤 리뷰됨 라벨을 떼면 다시 리뷰합니다.")
+			} else {
+				lines = append(lines, "- 단계: 계획 단계에서 티켓의 시나리오를 실행할 수 없다고 판단했습니다. 티켓 본문을 고치면 다시 리뷰합니다.")
+			}
+			for _, problem := range review.Problems[:min(len(review.Problems), ticket.QuestionsMax)] {
+				lines = append(lines, "- 이유: "+ticket.ReviewText(problem.Reason))
+			}
+			if len(review.Problems) > ticket.QuestionsMax {
+				lines = append(lines, "- 나머지 이유 "+strconv.Itoa(len(review.Problems)-ticket.QuestionsMax)+"개는 생략했습니다.")
+			}
+		} else {
+			lines = append(lines, "- 단계: ADR 결정 확인을 기다립니다.")
+		}
 	default:
 		needsBaseline = true
 		active := findRun(activeRun)

@@ -1,4 +1,4 @@
-// `pnpm local:bedrock` prepares a local installation whose only AWS service is Amazon Bedrock: it checks, with
+// `bun run local:bedrock` prepares a local installation whose only AWS service is Amazon Bedrock: it checks, with
 // read-only calls, that the caller's AWS credentials reach the work model's inference profile in its Region and
 // that the host can start the local services, then sets only the Bedrock keys of `.env`
 // (MILO_MODEL_PROVIDER, MILO_MODEL and, when `--region` is given, MILO_MODEL_REGION) and prints what it changed
@@ -87,7 +87,7 @@ function reason(error: unknown): string {
 }
 
 /**
- * The model's Region as `pnpm local up` reads it for the Bedrock-backed runtime: MILO_MODEL_REGION, else the
+ * The model's Region as `bun run local up` reads it for the Bedrock-backed runtime: MILO_MODEL_REGION, else the
  * AWS CLI's Region (`aws configure get region`); empty when neither is set.
  */
 export async function modelRegion(configured: string | undefined, run: Run): Promise<string> {
@@ -124,16 +124,16 @@ async function hostChecks(
   checks.push(
     existsSync(join(root, '.env'))
       ? { name: 'Local settings', status: 'ok', detail: '.env exists' }
-      : { name: 'Local settings', status: 'fail', detail: 'no .env: run pnpm run setup first' }
+      : { name: 'Local settings', status: 'fail', detail: 'no .env: use bun run setup first' }
   )
   // The runtime image takes the checkout of the locked writer plugins as a named build context.
   const tools = toolsCheckout(root)
   checks.push(
     existsSync(tools)
       ? { name: 'Pinned tools', status: 'ok', detail: tools }
-      : { name: 'Pinned tools', status: 'fail', detail: `${tools} is missing: run pnpm tools:prepare` }
+      : { name: 'Pinned tools', status: 'fail', detail: `${tools} is missing: use bun run tools:prepare` }
   )
-  // `pnpm local up` builds the runtime's Go executables before it builds the image.
+  // `bun run local up` builds the runtime's Go executables before it builds the image.
   const go = await reads.go
   // server/go.mod requires this release, so an older local toolchain cannot build the runtime.
   const [minor, patch] = goRelease(go?.trim() ?? '')
@@ -143,7 +143,7 @@ async function hostChecks(
       : {
           name: 'Go',
           status: 'fail',
-          detail: `${go?.trim() || 'not found'}: pnpm local:up builds the runtime with ${GO_VERSION.slice(2)}`,
+          detail: `${go?.trim() || 'not found'}: bun run local:up builds the runtime with ${GO_VERSION.slice(2)}`,
         }
   )
   const docker = await reads.docker
@@ -177,13 +177,13 @@ async function hostChecks(
       status: 'warn',
       detail:
         "Docker's AppArmor profile stops bubblewrap's mounts in the runtime container: set " +
-        'MILO_LOCAL_SANDBOX=unconfined in .env so pnpm local adds compose.unconfined.yaml to the runtime only',
+        'MILO_LOCAL_SANDBOX=unconfined in .env so bun run local adds compose.unconfined.yaml to the runtime only',
     })
   if (platform !== 'linux') {
     checks.push({
       name: 'User namespaces',
       status: 'ok',
-      detail: `not read on ${platform}: the Docker VM's kernel decides; pnpm test:runtime shows it`,
+      detail: `not read on ${platform}: the Docker VM's kernel decides; bun run test:runtime shows it`,
     })
     return checks
   }
@@ -247,7 +247,7 @@ export async function bootstrapBedrock(options: BootstrapOptions): Promise<Boots
           detail: `sts get-caller-identity failed: ${reason(identity)}`,
         }
   )
-  // `pnpm local up` copies these credentials for the runtime's supervisor; only the expiry is read here.
+  // `bun run local up` copies these credentials for the runtime's supervisor; only the expiry is read here.
   let expires: string | undefined
   const exported = await exportedRead
   if (exported && typeof exported === 'object') {
@@ -256,15 +256,15 @@ export async function bootstrapBedrock(options: BootstrapOptions): Promise<Boots
       name: 'Credential copy',
       status: 'ok',
       detail: expires
-        ? `pnpm local:up can copy them; they expire at ${expires}`
-        : 'pnpm local:up can copy them; the AWS CLI reports no expiry',
+        ? `bun run local:up can copy them; they expire at ${expires}`
+        : 'bun run local:up can copy them; the AWS CLI reports no expiry',
     })
   } else
     checks.push({
       name: 'Credential copy',
       status: 'fail',
       detail:
-        'aws configure export-credentials failed: pnpm local:up needs AWS CLI v2 to copy these credentials',
+        'aws configure export-credentials failed: bun run local:up needs AWS CLI v2 to copy these credentials',
     })
 
   const region = await regionRead
@@ -339,16 +339,16 @@ export function report(result: Bootstrap): string {
   lines.push('', 'Next:')
   if (!result.written && result.changes.length > 0) lines.push('  Run this command again without --dry-run.')
   lines.push(
-    '  pnpm local:up   # DynamoDB Local, the object store, the Code Runtime; copies the current AWS credentials for it',
-    '  pnpm dev        # Go API, local Worker and console',
-    '  (or pnpm local:app alone: all of these as containers, docs/local.md)',
-    '  Open http://127.0.0.1:4311 and sign in with the token in .milo/admin-token.',
-    '  Connect a GitHub or CodeCommit test repository, never a production one, and create a request in the console.',
+    '  bun run local:up   # DynamoDB Local, the object store, the Code Runtime; copies the current AWS credentials for it',
+    '  bun run dev        # Go API and local Worker',
+    '  (or bun run local:app alone: all of these as containers, docs/local.md)',
+    '  Have your own screen built from SPEC.md, or let the installation plugin prepare a repository; the token is in .milo/admin-token.',
+    '  Connect a GitHub or CodeCommit test repository, never a production one, and create a request.',
     '  A CodeCommit repository needs its origins in MILO_PROVIDER_ORIGINS (docs/local.md).'
   )
   if (result.expires)
     lines.push(
-      `  The credentials expire at ${result.expires}; run pnpm local:up (or pnpm local:app) again after that.`
+      `  The credentials expire at ${result.expires}; use bun run local:up (or bun run local:app) again after that.`
     )
   return lines.join('\n') + '\n'
 }
@@ -393,5 +393,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   process.stdout.write(report(result))
   if (!result.passed) process.exitCode = 1
   else if (values.up && !dryRun)
-    process.exitCode = spawnSync('pnpm', ['local:up'], { cwd: root, stdio: 'inherit' }).status ?? 1
+    process.exitCode = spawnSync('bun', ['run', 'local:up'], { cwd: root, stdio: 'inherit' }).status ?? 1
 }

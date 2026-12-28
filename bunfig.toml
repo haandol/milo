@@ -1,0 +1,23 @@
+# Bun reads this file from the directory a command starts in.
+
+# The scripts read the settings they need from .env themselves, so no developer's setting or credential reaches a
+# tool or a test by itself.
+env = false
+
+[install]
+linker = "isolated"
+exact = true
+# Nothing is fetched while a script runs: a missing package is an error.
+auto = "disable"
+# Seven days. scripts/quality.ts also keeps every package on the npm registry, and package.json's empty
+# trustedDependencies lets no package run an install script.
+minimumReleaseAge = 604800
+# package.json's overrides:
+#   minimatch     GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4: the bounded matcher for callers of
+#                 the modern API
+#   cross-spawn, glob, stream-json   the copies of eslint, typescript-json-schema and quicktype
+#   semver        GHSA-rfgr-cjwv-66j6: ReDoS in range parsing
+
+[run]
+# Runs the tools' Node.js programs (vitest, eslint, prettier, tsc, cdk) on Bun, so none needs Node.js.
+bun = true

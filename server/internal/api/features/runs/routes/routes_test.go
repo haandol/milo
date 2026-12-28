@@ -320,3 +320,45 @@ func TestViewersReadWorkViewsButChangeNothing(t *testing.T) {
 	fx.Call("/projects/"+projectID+"/dashboard", "GET", nil, "test-stranger-token").Expect(403, "forbidden")
 	fx.Call("/projects/"+projectID+"/runs/x/screens", "GET", nil, "test-stranger-token").Expect(403, "forbidden")
 }
+
+// An improvement batch belongs to no request, so it is not published as a request's change: the answer is a
+// refusal that changes nothing.
+func TestAnImprovementBatchIsNotPublishedAsARequestsChange(t *testing.T) {
+	f := routereplay.Load(t)
+	c := recordedCase(t, f, "POST /api/projects/:projectId/runs/:id/publish", "", 200)
+	parts := strings.Split(c.Request.URL, "/")
+	projectID, runID := parts[3], parts[5]
+	w := seeded(t, f, c, false)
+	stored, err := w.Store.Require(t.Context(), "runs", runID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := routereplay.Object(t, stored)
+	revision, _ := run.Number("revision")
+	if err := w.Store.Atomic(t.Context(), func(ctx context.Context) error {
+		_, err := w.Store.Put(ctx, "runs", jsjson.MustStringify(run.Clone().Set("requestId", nil)), int64(revision))
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	refused := send(w, strings.TrimPrefix(c.Request.URL, "/api"), "POST", nil, routetest.AdminToken)
+	if refused.Status != 404 || refused.code() != "not_found" {
+		t.Errorf("publication answered %d %s", refused.Status, refused.Body)
+	}
+	if operations, _ := w.Store.List(t.Context(), "operations", &projectID); len(operations) != len(f.States[c.Before]["operations"]) {
+		t.Errorf("the refused publication left a receipt: %s", operations)
+	}
+}
+
+// A pattern review started without a body starts as one with an empty object does; anything else is refused.
+func TestAPatternReviewStartsWithoutABody(t *testing.T) {
+	fx := routetest.New(t, routetest.Options{})
+	project := fx.CreateProject("Test project", "team/repository")
+	projectID, _ := project.String("id")
+	path := "/projects/" + projectID + "/patterns"
+	fx.Call(path, "POST", jsjson.Obj("since", 1), "").Expect(400, "invalid_input")
+	started := fx.Call(path, "POST", nil, "").Expect(200, "").Object()
+	if owner, _ := started.String("projectId"); owner != projectID {
+		t.Errorf("answered %v", started)
+	}
+}

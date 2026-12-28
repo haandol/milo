@@ -23,6 +23,8 @@ import (
 const (
 	checkPending  = "새 head의 개발 검사를 기다립니다."
 	reviewPending = "리뷰 작업을 기다립니다."
+	// checkFailed is why a head whose re-check failed gets no review.
+	checkFailed = "새 head가 등록 검사를 통과하지 못해 리뷰하지 않습니다. 검사를 통과하는 커밋이 올라오면 다시 진행합니다."
 	// snapshotUnread is why the diff-based perspectives of a live judgment stay unknown; the provider's error is
 	// not recorded.
 	snapshotUnread = "변경 조회에 실패했습니다."
@@ -117,7 +119,7 @@ func (a *Automation) IsCurrent(ctx context.Context, pull *Pull) (bool, error) {
 }
 
 // Classify establishes the tier of one Milo pull request for its current remote state: a re-check of a head
-// Milo did not verify, the isolated review, the control service's facts and the tier synthesis. Then the tier
+// Milo did not verify, the isolated review unless that re-check failed, the control service's facts and the tier synthesis. Then the tier
 // is displayed and reviewers are requested as the project's processing mode allows. A head behind its target
 // that Milo integrates the target into itself gets neither re-check nor review: the integrated head that
 // replaces it does. Until a head has a judged tier, CodeCommit's approval rule holds it to the high count, also
@@ -248,6 +250,17 @@ func (a *Automation) Process(ctx context.Context, actor *cstore.User, projectID,
 					if err := a.RecordCheck(ctx, pull.Value.ID, check.run.Value); err != nil {
 						return err
 					}
+				}
+			}
+			if stopped == nil && pending == "" {
+				// A head that fails the project's checks is not worth a review: it cannot merge as it is.
+				checked, err := a.requirePull(ctx, pull.Value.ID)
+				if err != nil {
+					return err
+				}
+				if tested := checked.Value.TestedHeadSHA; tested != nil && *tested == remote.HeadSHA && !checked.Value.DevelopmentPassed {
+					reason := checkFailed
+					stopped = &reason
 				}
 			}
 			if stopped == nil && pending == "" {

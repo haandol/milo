@@ -1,13 +1,16 @@
 package factoryloopdomain
 
 import (
+	"encoding/json"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
 	profiledomain "github.com/haandol/milo/server/internal/api/features/profile/domain"
 	"github.com/haandol/milo/server/internal/contract/schemaset"
 	cstore "github.com/haandol/milo/server/internal/contract/store"
+	"github.com/haandol/milo/server/internal/jsjson"
 )
 
 // The factory loop definition rules: the cases of tests/factory-loop-definition.test.ts,
@@ -132,28 +135,76 @@ func TestMergesAgentHooksToolsAndMetricsKeyByKeyAndClearsThemWrittenEmpty(t *tes
 func TestWorksTheFactoryLoopUnderTheProductProfileWithTheLoopsSettings(t *testing.T) {
 	for _, item := range recordedLoop(t).Profiles {
 		t.Run(item.Name, func(t *testing.T) {
-			product := decodeAs[cstore.Profile](t, item.Product)
-			settings := decodeAs[FactoryLoopSettings](t, item.Settings)
-			before := canonical(t, product)
-			profile := FactoryLoopProfile(product, settings)
-			sameJSON(t, profile, item.Profile)
-			if canonical(t, product) != before {
+			product, settings := stored(t, item.Product), stored(t, item.Settings)
+			before := string(jsjson.MustStringify(product))
+			sameJSON(t, json.RawMessage(jsjson.MustStringify(FactoryLoopProfile(product, settings))), item.Profile)
+			if string(jsjson.MustStringify(product)) != before {
 				t.Fatal("the product profile changed")
-			}
-			if profile.InstructionsTemplate == nil || !*profile.InstructionsTemplate {
-				t.Fatal("the instructions are no template")
-			}
-			// The product's registered checks still run, with the loop's added after them.
-			if profile.Checks[0].Name != product.Checks[0].Name {
-				t.Fatalf("checks %v", profile.Checks)
 			}
 		})
 	}
 	// Without an active definition the pattern review works under Milo's default instructions.
 	first := recordedLoop(t).Profiles[0]
-	profile := FactoryLoopProfile(decodeAs[cstore.Profile](t, first.Product), FactoryLoopSettingsOf(nil))
+	profile := loopProfile(t, first.Product, mustJSON(t, FactoryLoopSettingsOf(nil)))
 	if profile.HarnessInstructions != DefaultFactoryLoopInstructions || len(profile.Checks) != 1 {
 		t.Fatalf("profile %+v", profile)
+	}
+}
+
+// stored is a record as the store reads it.
+func stored(t *testing.T, raw json.RawMessage) *jsjson.Object {
+	t.Helper()
+	value, err := jsjson.ParseBytes(raw)
+	object, ok := value.(*jsjson.Object)
+	if err != nil || !ok {
+		t.Fatalf("no object: %s", raw)
+	}
+	return object
+}
+
+// loopProfile is the profile a run of the factory loop works under, read as the contract's type.
+func loopProfile(t *testing.T, product, settings json.RawMessage) cstore.Profile {
+	t.Helper()
+	return decodeAs[cstore.Profile](t, json.RawMessage(jsjson.MustStringify(FactoryLoopProfile(stored(t, product), stored(t, settings)))))
+}
+
+func TestPreparesImprovementWorkAsTheProductsWorkUnlessTheLoopStatesOtherwise(t *testing.T) {
+	t.Parallel()
+	product := json.RawMessage(`{"checks":[{"name":"unit","command":["npm","test"]}],"factory":{` +
+		`"hooks":{"afterCreate":"pnpm install","timeoutMs":600000},"tools":{"node":"26"}}}`)
+	for _, item := range []struct {
+		name, hooks string
+		script      string
+		timeout     float64
+	}{
+		{"no hooks", ``, "pnpm install", 600_000},
+		{"the default time limit", `"hooks":{"timeoutMs":60000},`, "pnpm install", 600_000},
+		{"its own time limit", `"hooks":{"timeoutMs":120000},`, "pnpm install", 120_000},
+		{"its own preparation", `"hooks":{"afterCreate":"npm ci","timeoutMs":60000},`, "npm ci", 600_000},
+	} {
+		t.Run(item.name, func(t *testing.T) {
+			t.Parallel()
+			// A check of the product's name stays the product's; the loop only adds.
+			profile := loopProfile(t, product, json.RawMessage(`{`+item.hooks+`"limits":{"rounds":6,"activeMs":60000},"checks":[`+
+				`{"name":"unit","command":["true"]},{"name":"guide","command":["npm","run","lint"],"kind":"lint","timeoutMs":300000}]}`))
+			hooks := profile.Factory.Hooks
+			if hooks.AfterCreate == nil || *hooks.AfterCreate != item.script || hooks.TimeoutMS == nil || *hooks.TimeoutMS != item.timeout {
+				t.Fatalf("hooks %s", mustJSON(t, hooks))
+			}
+			if got := string(mustJSON(t, profile.Factory.Tools)); got != `{"node":"26"}` {
+				t.Fatalf("tools %s", got)
+			}
+			if len(profile.Checks) != 2 || !slices.Equal(profile.Checks[0].Command, []string{"npm", "test"}) ||
+				profile.Checks[1].Kind == nil || *profile.Checks[1].Kind != "lint" ||
+				profile.Checks[1].TimeoutMS == nil || *profile.Checks[1].TimeoutMS != 300_000 {
+				t.Fatalf("checks %s", mustJSON(t, profile.Checks))
+			}
+		})
+	}
+	// A product without a limit of its own runs its hooks under the default, whoever states it.
+	profile := loopProfile(t, json.RawMessage(`{"checks":[],"factory":{"hooks":{"beforeRun":"true"}}}`), mustJSON(t, FactoryLoopSettingsOf(nil)))
+	if hooks := profile.Factory.Hooks; hooks.TimeoutMS == nil || *hooks.TimeoutMS != 60_000 || hooks.BeforeRun == nil {
+		t.Fatalf("hooks %s", mustJSON(t, hooks))
 	}
 }
 

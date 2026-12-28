@@ -1,5 +1,5 @@
 // Command worker is the local development controller (see control.RunWorker): one leased process that executes
-// admitted work and the periodic pass of the control loop, for pnpm dev and the local Compose stack's `worker`
+// admitted work and the periodic pass of the control loop, for bun run dev and the local Compose stack's `worker`
 // service. On AWS nothing resident runs — the dispatcher pass and each run's conductor steps run as Lambda (see
 // the dispatcher and conductor-step commands) — so in Lambda (AWS_LAMBDA_RUNTIME_API set) and in production it
 // does not start.

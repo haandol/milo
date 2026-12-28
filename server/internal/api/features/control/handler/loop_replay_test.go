@@ -1106,7 +1106,7 @@ func TestControlLoopAsTypeScript(t *testing.T) {
 }
 
 // lpWithinPollFloor is a recorded call as the raised polling floor changes it: the interval's lower bound and
-// default rose to 60 seconds after the TypeScript runs were recorded (docs/adr/projects/profile/0001-profile.md),
+// default rose to 60 seconds after the TypeScript runs were recorded,
 // so a scheduled poll the TypeScript loop made of a connection it had polled less than 60 seconds before is not
 // made now, and neither are its writes. Every recorded interval of 60 seconds or more polled as it does now.
 func lpWithinPollFloor(item *jsjson.Object) *jsjson.Object {

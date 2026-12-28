@@ -1,6 +1,6 @@
 # Turning your repository into a factory
 
-This document covers what to check and decide before you bring a repository that is already in production into Milo as a factory. The installation commands and console steps are in [Building a factory on AWS](installation.md), and how it works in [How Milo works](how-milo-works.md). A case applied to one real repository is the [CodeCommit monorepo example](examples/codecommit-monorepo/GET_STARTED.md).
+This document covers what to check and decide before you bring a repository that is already in production into Milo as a factory. The installation commands and connection steps are in [Building a factory on AWS](installation.md), and how it works in [How Milo works](how-milo-works.md). A case applied to one real repository is the [CodeCommit monorepo example](examples/codecommit-monorepo/GET_STARTED.md).
 
 The installation skill (`/milo:setup`) decides most things by itself from evidence in the repository. Still, the items below differ by repository, and a wrong choice makes PRs keep waiting for CI, deploys PR commits or excludes every check. Go through them once before you run the skill.
 
@@ -54,7 +54,7 @@ A monorepo's root scripts often also run packages that need a network, Docker or
 Milo validates the draft as it is, so you cannot edit it before validation. A draft with a dependency installation hook sets the hook timeout to the maximum of its range (10 minutes). If the draft does not fit the repository in some other way, there are two options.
 
 - **Fix it after the merge**: when the baseline opens an initialization PR with only the checks that passed, merge it and then edit `MILO.md`. For example, add the installation of a subdirectory to the hook, declare tools or add checks. That change becomes a profile candidate, and applies to new work once an administrator activates it. A `MILO.md` edited by a person is also left out of automatic baseline renewal, so an administrator must also review and adopt the baseline candidate of that version (including the verification result of each check) for analysis to continue. For a person's commit that changed only business code, the baseline is renewed automatically.
-- **Write it first**: before you run the skill, put a `MILO.md` you wrote on the base branch. The skill then does not hand over a draft; the baseline verifies that definition and reports only the result of each check. Before you commit, check for definition errors with `node <plugin>/scripts/definitions/check.mjs check`.
+- **Write it first**: before you run the skill, put a `MILO.md` you wrote on the base branch. The skill then does not hand over a draft; the baseline verifies that definition and reports only the result of each check. Before you commit, check for definition errors with `bun --no-env-file --config=/dev/null <plugin>/scripts/definitions/check.mjs check`.
 
 Either way, do not write tokens in the definition. A definition with a value that looks like a secret is rejected.
 

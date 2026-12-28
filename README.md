@@ -15,6 +15,7 @@ Milo is a self-hosted software factory based on [OpenAI Symphony](https://github
 
 - **Works with your tools.** Tickets from GitHub Issues, Jira Cloud, Linear or CloudWatch alarms; pull requests on GitHub or AWS CodeCommit.
 - **People decide.** New features and contract changes wait until a person confirms them. Milo merges only if you turn that on.
+- **Your own management screen.** Milo ships an API and no screen. Your coding agent builds the one you want from [`SPEC.md`](SPEC.md) and the [OpenAPI document](contracts/http/openapi.yaml).
 - **Independent evaluation.** A second agent that has not seen the code tests the change against the ticket's scenarios.
 - **Review effort by risk.** Each pull request gets a low, medium or high tier, which needs 0, 1 or 2 human approvals.
 - **Isolated runs.** Generated code runs in a microVM without credentials, and the checks run without external network access.
@@ -24,11 +25,11 @@ Milo is a self-hosted software factory based on [OpenAI Symphony](https://github
 
 The numbers in the diagram match the steps below. It shows Linear as the tracker; Jira Cloud, GitHub Issues and CloudWatch alarms take the same place.
 
-![Milo architecture. The control plane in your AWS account polls Linear, runs each task in the Code Runtime, opens pull requests on GitHub and reports back to Linear. Your team confirms decisions in the web console.](docs/images/architecture.svg)
+![Milo architecture. The control plane in your AWS account polls Linear, runs each task in the Code Runtime, opens pull requests on GitHub and reports back to Linear. Your team confirms decisions through the management API.](docs/images/architecture.svg)
 
 1. **Pick up.** Milo polls Linear for issues in an active state with the required label, here `milo`. There is no webhook to set up.
 2. **Analyze.** An agent reads the repository and turns the issue into scenarios to satisfy. If something is missing, Milo asks in a comment and you edit the issue.
-3. **Confirm.** A person confirms the decision for a new feature or a contract change in the web console, in English or Korean. A bug fix goes straight on.
+3. **Confirm.** A person confirms the decision for a new feature or a contract change, on the management screen you built. A bug fix goes straight on.
 4. **Build and review.** Agents plan, build and evaluate until the checks and scenarios pass. Milo then opens a pull request, gives it a review tier and follows its CI. Your team merges it, or Milo does if you turned that on.
 5. **Report back.** Milo keeps one status comment on the issue and moves its state, up to done after the merge.
 
@@ -36,27 +37,36 @@ Generated code never reaches credentials, and only the control plane writes to L
 
 ## Quick start
 
-Try Milo on your machine. You need an ARM64 host (such as an Apple silicon Mac) with Docker Compose, Node.js 26.14+, pnpm 11, the Go version in [`server/go.mod`](server/go.mod), and AWS credentials that can call an OpenAI model on Amazon Bedrock.
+Try Milo on your machine. You need an ARM64 host (such as an Apple silicon Mac) with Docker Compose, [Bun](https://bun.sh) 1.4.2, the Go version in [`server/go.mod`](server/go.mod), and AWS credentials that can call an OpenAI model on Amazon Bedrock.
 
 ```sh
 git clone https://github.com/haandol/milo.git && cd milo
-pnpm install --frozen-lockfile
-pnpm tools:prepare
-pnpm run setup
-pnpm local:bedrock --region <region>
-pnpm local:app
+bun install --frozen-lockfile
+bun run tools:prepare
+bun run setup
+bun run local:bedrock --region <region>
+bun run local:app
 ```
 
-Open <http://127.0.0.1:4311> and sign in with the token in `.milo/admin-token`. Model calls are billed to your AWS account. To connect a test repository and create your first pull request, follow the [local guide](docs/local.md#connecting-a-test-repository).
+Milo now runs at <http://127.0.0.1:4311>, with an API and no screen. [Build your management screen](#build-your-management-screen), put its files in `.milo/web`, open that address and sign in with the token in `.milo/admin-token`. Model calls are billed to your AWS account. To connect a test repository and create your first pull request, follow the [local guide](docs/local.md#connecting-a-test-repository).
+
+## Build your management screen
+
+People connect repositories, confirm decisions and change settings through the management API. Milo ships no screen for it, so you can have exactly the one you want: a full console, a single page for approvals, or a page inside a tool you already have. Two documents are all your coding agent needs:
+
+- [`SPEC.md`](SPEC.md): the rules every screen keeps, what a person must see before each judgment, and a description of one complete screen to follow or change.
+- [`contracts/http/openapi.yaml`](contracts/http/openapi.yaml): every operation of the API with its inputs, answers and required role.
+
+For example, ask your agent: "Read `SPEC.md` and `contracts/http/openapi.yaml`. Build a page that lists the decisions waiting for me and lets me approve, return or reject them. Follow section 1." [Section 6](SPEC.md#6-where-the-screen-goes) says where the built files go. Until you have a screen, work that needs a person's judgment waits.
 
 ## Deploy to AWS
 
 ```sh
 aws configure   # credentials of the account to install into
-pnpm cloud:deploy --operator admin@example.com
+bun run cloud:deploy --operator admin@example.com
 ```
 
-The same command updates an installation, and `pnpm cloud:destroy` removes it but keeps its data. The installation creates billed AWS resources. See the [installation guide](docs/installation.md) for permissions, options and connecting your repository.
+The same command updates an installation, and `bun run cloud:destroy` removes it but keeps its data. The installation creates billed AWS resources. See the [installation guide](docs/installation.md) for permissions, options and connecting your repository.
 
 ## Configuration
 
@@ -81,7 +91,7 @@ hooks:
 {{ issue.description }}
 ```
 
-Changes to checks, hooks and limits apply only after an administrator activates them in the console. See the [configuration reference](docs/configuration.md) and a [full example](docs/examples/MILO.md).
+Changes to checks, hooks and limits apply only after an administrator activates them. See the [configuration reference](docs/configuration.md) and a [full example](docs/examples/MILO.md).
 
 ## Documentation
 
@@ -89,6 +99,7 @@ Changes to checks, hooks and limits apply only after an administrator activates 
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Understand Milo               | [How Milo works](docs/how-milo-works.md) · [Architecture](docs/architecture.md) · [Compared with Symphony](docs/symphony.md)         |
 | Prepare your repository       | [Repository checklist](docs/get-started.md) · [Production repositories](docs/production.md)                                          |
+| Build your management screen  | [Specification](SPEC.md) · [OpenAPI document](contracts/http/openapi.yaml)                                                           |
 | Install and operate           | [Local](docs/local.md) · [AWS](docs/installation.md) · [Operations](docs/operations.md) · [Infrastructure](packages/infra/README.md) |
 | Let a coding agent install it | [Installation plugin](docs/installation.md#installing-with-an-agent)                                                                 |
 | Develop Milo                  | [Development](docs/development.md) · [Extensions](docs/extensions.md) · [Decision records](docs/adr/README.md)                       |

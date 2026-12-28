@@ -5,7 +5,7 @@ import { validateOntologyCandidate } from '../packages/runner/assets/ontology-ch
 import { toolsCheckout } from '../scripts/tools-lock.mjs'
 
 // The runtime's ontology check against the real ontology-writer release tools.lock.json pins, which
-// `pnpm tools:prepare` checks out. Kernel isolation is a separate runtime gate (`pnpm test:runtime`).
+// `bun run tools:prepare` checks out. Kernel isolation is a separate runtime gate (`bun run test:runtime`).
 const root = join(toolsCheckout(), 'plugins/ontology-writer')
 const fixture = (name: string) => readFileSync(new URL(`fixtures/${name}`, import.meta.url), 'utf8')
 const ONTOLOGY = fixture('ontology.ttl')
@@ -85,7 +85,7 @@ function crossing(): Candidate {
 describe('the ontology check with the pinned ontology-writer', () => {
   beforeAll(() => {
     if (!existsSync(join(root, '.codex-plugin/plugin.json')))
-      throw new Error(`The pinned ontology-writer is missing at ${root}: run pnpm tools:prepare.`)
+      throw new Error(`The pinned ontology-writer is missing at ${root}: use bun run tools:prepare.`)
   })
 
   it('accepts native contexts, rules and flows, and rejects missing or altered metadata', async () => {

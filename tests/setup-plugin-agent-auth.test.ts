@@ -1,4 +1,3 @@
-import { createRequire } from 'node:module'
 import { afterEach, describe, expect, it } from 'vitest'
 import { awsCli } from '../plugins/milo/scripts/lib/io.mjs'
 import { AGENT_HEADER, agentClient } from '../plugins/milo/scripts/lib/milo-api.mjs'
@@ -7,11 +6,6 @@ import { STEP_MS, stepOf, totp } from '../plugins/milo/scripts/lib/totp.mjs'
 import { OPERATING_REGION, cleanTemporary, filesUnder, testIo } from './support/setup-plugin.js'
 
 afterEach(cleanTemporary)
-
-const require = createRequire(import.meta.url)
-const asset = require('../packages/infra/assets/installation-agent/index.cjs') as {
-  totp: (secret: string, ms: number) => string
-}
 
 // RFC 6238's SHA-1 vectors: the ASCII key "12345678901234567890" in base32, cut to the six digits Cognito uses.
 const RFC_SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
@@ -25,10 +19,9 @@ const RFC_VECTORS: [number, string][] = [
 ]
 
 describe('the agent TOTP code', () => {
-  it('is the RFC 6238 six-digit SHA-1 code in the plugin and in the installation step alike', () => {
+  it('is the RFC 6238 six-digit SHA-1 code the installation step registers', () => {
     for (const [seconds, code] of RFC_VECTORS) {
       expect(totp(RFC_SECRET, seconds * 1000)).toBe(code)
-      expect(asset.totp(RFC_SECRET, seconds * 1000)).toBe(code)
     }
     // Lower case and padding name the same key.
     expect(totp(RFC_SECRET.toLowerCase() + '====', 59_000)).toBe('287082')

@@ -4,7 +4,7 @@ The Lambda API (the Go API, which serves every `/api` path) accepts authenticate
 
 ```mermaid
 flowchart LR
-  User[Browser] --> Edge[CloudFront, WAF and Cognito]
+  User[Your management screen] --> Edge[CloudFront, WAF and Cognito]
   Edge -->|OAC-signed Function URL| API[Lambda API]
   API --> State[(DynamoDB)]
   API -->|change announced| Bus[EventBridge]
@@ -36,6 +36,8 @@ Each task receives fixed input and a unique session. The trusted supervisor owns
 Cancellation, deadline or a superseded conductor closes admission and attempts cleanup within a bounded time; a cancellation recorded between steps is seen by the next step, within the wait. Tickets with work are re-read at their project's polling interval; Milo receives no provider webhooks. A stop whose every notice is lost is judged at the next tick, and the cleanup time runs from that judgement. A ticket re-read that finds the ticket terminal cancels its work; one that finds it outside the active states, without a required label, or no longer returned (deleted or not visible) holds its request, so the running round's next step stops it, and a later re-read that finds the ticket active again resumes the same work within its allowance. Unconfirmed termination retains an unknown outcome and blocks unsafe follow-up. Dispatch receipts survive restart; uncertain remote writes are read back, never blindly resent. A completed candidate cannot approve its own ADR, policy or PR.
 
 ## Identity and external boundaries
+
+Milo ships no management screen. The API is the whole management interface, and a screen a user builds from [SPEC.md](../SPEC.md) and the [OpenAPI document](../contracts/http/openapi.yaml) is an untrusted client of it: the API checks the member, role, expected revision and rules of every request, whatever the screen shows.
 
 Cognito authorization code login uses PKCE, one-use state and nonce, verified issuer/client claims, and opaque secure sessions. Current Milo memberships decide project authority; Cognito groups cannot grant it. CloudFront, with its web ACL, signs each API request to the API's IAM-authenticated Function URL through Origin Access Control, replacing any viewer Authorization, and only that distribution may invoke it. A caller states the body's SHA-256, which the signature covers. The streaming Lambda adapter verifies the complete body hash, removes the signed transport and every internal header but the installation agent's token, and refuses headers that could be read two ways; the session cookie or that token is the application credential.
 

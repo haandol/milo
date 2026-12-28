@@ -1,0 +1,4077 @@
+openapi: 3.1.0
+info:
+  title: Milo management API
+  version: '1'
+  description: |
+    The HTTP API every Milo screen and tool uses. It owns the canonical state: a client only shows what it
+    answers and sends a person's intent, and every permission, revision and state rule is checked here again.
+
+    Rules that hold for every operation:
+
+    - **Sign-in.** A person signs in at `GET /api/auth/login` (or, on a local installation, with a token at
+      `POST /api/session`) and is then recognised by the `milo_session` cookie. A session token is also accepted
+      as a bearer token. The installation agent sends its own ID token instead, without a cookie or a bearer
+      token, and may use only the operations marked `x-milo-agent: true`.
+    - **Origin.** A request that changes something and carries an `Origin` header is refused with `forbidden`
+      unless the origin is the installation's own.
+    - **Roles.** `x-milo-role` names the least project role an operation needs: `viewer`, `contributor` or
+      `admin`, each including the ones before it. `operator` is the installation's operator, `user` any signed-in
+      user and `none` nobody in particular. `x-milo-authority` states what is checked beyond that role. A project
+      the user is no member of answers as if it did not exist, or as `forbidden`, never with its contents.
+    - **Revisions.** An operation that changes a record names the `revision` the person saw. When the record has
+      moved on, it answers `conflict` (409) and changes nothing: read the record again and let the person decide
+      again; never resend the decision with the new revision on their behalf.
+    - **Unknown outcomes.** `outcome_unknown` (409) means an external write may have happened. Do not repeat it;
+      wait for Milo to observe the result, or settle the operation after looking at the provider.
+    - **Deferred work.** Operations marked `x-milo-deferred: true` answer `{"deferred": true, "jobId": …}` where
+      the installation runs long work in the background, and their own result otherwise. Follow the job at
+      `GET /api/projects/{projectId}/control-jobs/{id}`.
+    - **Bodies.** Send JSON of at most 2 MiB as `application/json`; another type or a larger body is
+      `invalid_input`. An object with a member its schema does not
+      name is refused with `invalid_input`.
+    - **Text.** Messages are Korean and fixed for each failure code; use `code`, not the text, to decide what to
+      do.
+servers:
+- url: /
+  description: The installation's own origin
+security:
+- session: []
+- bearer: []
+tags:
+- name: session
+  description: Sign-in, the current user and the installation's users
+- name: installation
+  description: Installation-wide settings
+- name: projects
+  description: Projects, members, reviewers, stored records, their history and background jobs
+- name: factory
+  description: The factory definition of a project and its execution settings
+- name: tickets
+  description: Tracker connections tickets are taken in from
+- name: requests
+  description: Requests, runs, decisions, baselines and business models
+- name: review
+  description: Pull requests, review tiers and the review policy
+- name: improvement
+  description: The factory's own improvement and its measures
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: milo_session
+    bearer:
+      type: http
+      scheme: bearer
+    agent:
+      type: apiKey
+      in: header
+      name: x-milo-agent-token
+      description: The installation agent's ID token; the only credential the request may carry.
+  parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+    Id:
+      name: id
+      in: path
+      required: true
+      description: The id of the record the path names
+      schema:
+        type: string
+  responses:
+    Failure:
+      description: A refusal or failure. Nothing was changed unless the code is `outcome_unknown`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Failure'
+  schemas:
+    Failure:
+      type: object
+      required:
+      - error
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - message
+          additionalProperties: false
+          properties:
+            code:
+              type: string
+              description: |
+                `unauthenticated` 401 · `forbidden`, `provider_denied` 403 · `not_found` 404 ·
+                `conflict`, `not_ready`, `budget_exhausted`, `outcome_unknown`, `cancelled` 409 ·
+                `invalid_input` 400 · `provider_unavailable` 502 · `tool_unavailable` 503 ·
+                `internal_error` 500
+              enum:
+              - unauthenticated
+              - forbidden
+              - not_found
+              - conflict
+              - invalid_input
+              - not_ready
+              - budget_exhausted
+              - provider_unavailable
+              - provider_denied
+              - outcome_unknown
+              - tool_unavailable
+              - cancelled
+              - internal_error
+            message:
+              type: string
+    Revision:
+      description: The revision of the record the person saw.
+      type: integer
+      minimum: 1
+      maximum: 9007199254740991
+    RevisionOnly:
+      type: object
+      required:
+      - revision
+      additionalProperties: false
+      properties:
+        revision:
+          $ref: '#/components/schemas/Revision'
+    Deferred:
+      type: object
+      required:
+      - deferred
+      - jobId
+      additionalProperties: false
+      properties:
+        deferred:
+          const: true
+        jobId:
+          type: string
+    ProjectWithRole:
+      type: object
+      required:
+      - authorityEpoch
+      - baselineId
+      - connection
+      - createdAt
+      - id
+      - name
+      - ontologyEnabled
+      - profileId
+      - projectId
+      - revision
+      - status
+      - updatedAt
+      - role
+      additionalProperties: false
+      properties:
+        evolutionId:
+          $ref: ../store/definitions/Project.json#/properties/evolutionId
+        name:
+          $ref: ../store/definitions/Project.json#/properties/name
+        connection:
+          $ref: ../store/definitions/Project.json#/properties/connection
+        status:
+          $ref: ../store/definitions/Project.json#/properties/status
+        profileId:
+          $ref: ../store/definitions/Project.json#/properties/profileId
+        baselineId:
+          $ref: ../store/definitions/Project.json#/properties/baselineId
+        ontologyEnabled:
+          $ref: ../store/definitions/Project.json#/properties/ontologyEnabled
+        authorityEpoch:
+          $ref: ../store/definitions/Project.json#/properties/authorityEpoch
+        reviewMode:
+          $ref: ../store/definitions/Project.json#/properties/reviewMode
+        soloOperation:
+          $ref: ../store/definitions/Project.json#/properties/soloOperation
+        factoryLoopDefinitionId:
+          $ref: ../store/definitions/Project.json#/properties/factoryLoopDefinitionId
+        factoryLoopActivatedAt:
+          $ref: ../store/definitions/Project.json#/properties/factoryLoopActivatedAt
+        id:
+          $ref: ../store/definitions/Project.json#/properties/id
+        projectId:
+          $ref: ../store/definitions/Project.json#/properties/projectId
+        revision:
+          $ref: ../store/definitions/Project.json#/properties/revision
+        createdAt:
+          $ref: ../store/definitions/Project.json#/properties/createdAt
+        updatedAt:
+          $ref: ../store/definitions/Project.json#/properties/updatedAt
+        role:
+          $ref: ../store/definitions/Role.json
+    MemberWithName:
+      type: object
+      required:
+      - createdAt
+      - id
+      - projectId
+      - revision
+      - role
+      - updatedAt
+      - userId
+      - name
+      additionalProperties: false
+      properties:
+        userId:
+          $ref: ../store/definitions/Membership.json#/properties/userId
+        role:
+          $ref: ../store/definitions/Membership.json#/properties/role
+        domainExpert:
+          $ref: ../store/definitions/Membership.json#/properties/domainExpert
+        id:
+          $ref: ../store/definitions/Membership.json#/properties/id
+        projectId:
+          $ref: ../store/definitions/Membership.json#/properties/projectId
+        revision:
+          $ref: ../store/definitions/Membership.json#/properties/revision
+        createdAt:
+          $ref: ../store/definitions/Membership.json#/properties/createdAt
+        updatedAt:
+          $ref: ../store/definitions/Membership.json#/properties/updatedAt
+        name:
+          type: string
+          description: The user's name; the sign-in email address for a browser sign-in
+    VisibleReviewer:
+      description: 'A reviewer as a member reads it: `commitEmails` is present for administrators only'
+      type: object
+      required:
+      - createdAt
+      - displayName
+      - id
+      - identity
+      - projectId
+      - provider
+      - revision
+      - status
+      - updatedAt
+      - userId
+      additionalProperties: false
+      properties:
+        userId:
+          $ref: ../store/definitions/ProjectReviewer.json#/properties/userId
+        provider:
+          $ref: ../store/definitions/ProjectReviewer.json#/properties/provider
+        identity:
+          $ref: ../store/definitions/ProjectReviewer.json#/properties/identity
+        displayName:
+          $ref: ../store/definitions/ProjectReviewer.json#/properties/displayName
+        commitEmails:
+          $ref: ../store/definitions/ProjectReviewer.json#/properties/commitEmails
+        status:
+          $ref: ../store/definitions/ProjectReviewer.json#/properties/status
+        id:
+          $ref: ../store/definitions/ProjectReviewer.json#/properties/id
+        projectId:
+          $ref: ../store/definitions/ProjectReviewer.json#/properties/projectId
+        revision:
+          $ref: ../store/definitions/ProjectReviewer.json#/properties/revision
+        createdAt:
+          $ref: ../store/definitions/ProjectReviewer.json#/properties/createdAt
+        updatedAt:
+          $ref: ../store/definitions/ProjectReviewer.json#/properties/updatedAt
+    PolicyView:
+      type: object
+      required:
+      - activatedBy
+      - createdAt
+      - id
+      - name
+      - parentId
+      - projectId
+      - rationale
+      - revision
+      - status
+      - trainingIds
+      - updatedAt
+      - validatedRulesDigest
+      - validation
+      - activationProblems
+      - requiredCases
+      additionalProperties: false
+      properties:
+        activatedBy:
+          $ref: ../store/definitions/Policy.json#/properties/activatedBy
+        name:
+          $ref: ../store/definitions/Policy.json#/properties/name
+        status:
+          $ref: ../store/definitions/Policy.json#/properties/status
+        rubric:
+          $ref: ../store/definitions/Policy.json#/properties/rubric
+        validatedReview:
+          $ref: ../store/definitions/Policy.json#/properties/validatedReview
+        trainingIds:
+          $ref: ../store/definitions/Policy.json#/properties/trainingIds
+        validation:
+          $ref: ../store/definitions/Policy.json#/properties/validation
+        validatedRulesDigest:
+          $ref: ../store/definitions/Policy.json#/properties/validatedRulesDigest
+        validatedContext:
+          $ref: ../store/definitions/Policy.json#/properties/validatedContext
+        underTier:
+          $ref: ../store/definitions/Policy.json#/properties/underTier
+        underCases:
+          $ref: ../store/definitions/Policy.json#/properties/underCases
+        unknownCases:
+          $ref: ../store/definitions/Policy.json#/properties/unknownCases
+        rationale:
+          $ref: ../store/definitions/Policy.json#/properties/rationale
+        parentId:
+          $ref: ../store/definitions/Policy.json#/properties/parentId
+        id:
+          $ref: ../store/definitions/Policy.json#/properties/id
+        projectId:
+          $ref: ../store/definitions/Policy.json#/properties/projectId
+        revision:
+          $ref: ../store/definitions/Policy.json#/properties/revision
+        createdAt:
+          $ref: ../store/definitions/Policy.json#/properties/createdAt
+        updatedAt:
+          $ref: ../store/definitions/Policy.json#/properties/updatedAt
+        activationProblems:
+          type: array
+          items:
+            type: string
+          description: Why this revision cannot be activated now
+        requiredCases:
+          type: array
+          items:
+            type: string
+          description: Example ids a validation must include
+    FactoryDraftSummary:
+      type: object
+      required:
+      - revision
+      - digest
+      - submittedBy
+      - updatedAt
+      additionalProperties: false
+      properties:
+        revision:
+          $ref: ../store/definitions/FactoryDraft.json#/properties/revision
+        digest:
+          $ref: ../store/definitions/FactoryDraft.json#/properties/digest
+        submittedBy:
+          $ref: ../store/definitions/FactoryDraft.json#/properties/submittedBy
+        updatedAt:
+          $ref: ../store/definitions/FactoryDraft.json#/properties/updatedAt
+    UnsettledWrite:
+      type: object
+      required:
+      - id
+      - kind
+      - targetId
+      - state
+      - revision
+      - updatedAt
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: ../store/definitions/Operation.json#/properties/kind
+        targetId:
+          type: string
+        state:
+          $ref: ../store/definitions/Operation.json#/properties/state
+        revision:
+          type: integer
+        updatedAt:
+          type: integer
+    ProjectRecordKind:
+      enum:
+      - reviewers
+      - profiles
+      - baselines
+      - ontologies
+      - requests
+      - decisions
+      - runs
+      - pulls
+      - examples
+      - policies
+      - eventConnections
+      - eventReceipts
+      - feedback
+      - reviews
+      - evolutions
+      - evaluationCases
+      - benchmarks
+      - factoryDefinitions
+      - factoryLoopDefinitions
+    ProjectRecord:
+      description: A stored record; which type follows the collection kind
+      anyOf:
+      - $ref: '#/components/schemas/VisibleReviewer'
+      - $ref: ../store/profiles.json
+      - $ref: ../store/baselines.json
+      - $ref: ../store/ontologies.json
+      - $ref: ../store/requests.json
+      - $ref: ../store/decisions.json
+      - $ref: ../store/runs.json
+      - $ref: ../store/pulls.json
+      - $ref: ../store/examples.json
+      - $ref: ../store/policies.json
+      - $ref: ../store/eventConnections.json
+      - $ref: ../store/eventReceipts.json
+      - $ref: ../store/feedback.json
+      - $ref: ../store/reviews.json
+      - $ref: ../store/evolutions.json
+      - $ref: ../store/evaluationCases.json
+      - $ref: ../store/benchmarks.json
+      - $ref: ../store/factoryDefinitions.json
+      - $ref: ../store/factoryLoopDefinitions.json
+    AuditEntry:
+      type: object
+      required:
+      - sequence
+      - actorId
+      - action
+      - targetId
+      - at
+      additionalProperties: false
+      properties:
+        sequence:
+          type: integer
+        actorId:
+          type: string
+        action:
+          type: string
+        targetId:
+          type: string
+        at:
+          type: integer
+          description: Milliseconds since the epoch
+    ControlJobState:
+      $ref: ../store/definitions/ControlJob.json#/properties/state
+    SettlementReason:
+      type: string
+      description: 1 to 2000 code points after trimming; secrets are redacted before storing
+    PngBase64:
+      type:
+      - string
+      - 'null'
+      contentEncoding: base64
+      contentMediaType: image/png
+    MetricValue:
+      type: object
+      required:
+      - value
+      - reason
+      additionalProperties: false
+      properties:
+        value:
+          type:
+          - number
+          - 'null'
+        reason:
+          type:
+          - string
+          - 'null'
+    TicketRef:
+      type: object
+      required:
+      - identifier
+      - url
+      additionalProperties: false
+      properties:
+        identifier:
+          type:
+          - string
+          - 'null'
+        url:
+          type:
+          - string
+          - 'null'
+    ExecutionState:
+      type: object
+      required:
+      - running
+      - retrying
+      - held
+      - tokens
+      - runtimeMs
+      - rateLimits
+      properties:
+        running:
+          type: array
+          items:
+            type: object
+            required:
+            - runId
+            - requestId
+            - kind
+            - stage
+            - since
+            - turns
+            - ticket
+            additionalProperties: false
+            properties:
+              runId:
+                type: string
+              requestId:
+                type:
+                - string
+                - 'null'
+              kind:
+                type: string
+              stage:
+                type: string
+              since:
+                type: number
+              turns:
+                type: number
+              ticket:
+                oneOf:
+                - $ref: '#/components/schemas/TicketRef'
+                - type: 'null'
+        retrying:
+          type: array
+          items:
+            type: object
+            required:
+            - runId
+            - requestId
+            - kind
+            - dueAt
+            - failures
+            - reason
+            - ticket
+            additionalProperties: false
+            properties:
+              runId:
+                type: string
+              requestId:
+                type:
+                - string
+                - 'null'
+              kind:
+                type: string
+              dueAt:
+                type: number
+              failures:
+                type: number
+              reason:
+                type:
+                - string
+                - 'null'
+              ticket:
+                oneOf:
+                - $ref: '#/components/schemas/TicketRef'
+                - type: 'null'
+        held:
+          type: array
+          items:
+            type: object
+            required:
+            - requestId
+            - reason
+            - since
+            - ticket
+            additionalProperties: false
+            properties:
+              requestId:
+                type: string
+              reason:
+                type: string
+                enum:
+                - inactive
+                - missing
+                - review
+                - unroutable
+              since:
+                type: number
+              ticket:
+                $ref: '#/components/schemas/TicketRef'
+        tokens:
+          type: object
+          required:
+          - input
+          - output
+          - total
+          additionalProperties: false
+          properties:
+            input:
+              type: number
+            output:
+              type: number
+            total:
+              type: number
+        runtimeMs:
+          type: number
+        rateLimits:
+          oneOf:
+          - $ref: ../store/definitions/RateLimitSnapshot.json
+          - type: 'null'
+    Dashboard:
+      type: object
+      required:
+      - tension
+      - project
+      - generatedAt
+      - stages
+      - edges
+      - items
+      - counts
+      - state
+      - runs
+      - activity
+      additionalProperties: false
+      properties:
+        tension:
+          type: object
+          required:
+          - product
+          - factory
+          - productDays
+          - factoryDays
+          - productTokenLimitEnded
+          - factoryEnforcement
+          additionalProperties: false
+          properties:
+            product:
+              $ref: ../store/definitions/TensionMeasure.json
+            factory:
+              $ref: ../store/definitions/TensionMeasure.json
+            productDays:
+              type: number
+            factoryDays:
+              type: number
+            productTokenLimitEnded:
+              type:
+              - number
+              - 'null'
+            factoryEnforcement:
+              type: object
+              required:
+              - points
+              - guidance
+              - guidanceShare
+              - checkFailures
+              additionalProperties: false
+              properties:
+                points:
+                  type: number
+                guidance:
+                  type: number
+                guidanceShare:
+                  type:
+                  - number
+                  - 'null'
+                checkFailures:
+                  type: number
+        project:
+          type: object
+          required:
+          - id
+          - name
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        generatedAt:
+          type: number
+        stages:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - label
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+              label:
+                type: string
+        edges:
+          type: array
+          items:
+            type: object
+            required:
+            - from
+            - to
+            - kind
+            additionalProperties: false
+            properties:
+              from:
+                type: string
+              to:
+                type: string
+              kind:
+                type: string
+                enum:
+                - flow
+                - repair
+                - feedback
+        items:
+          type: array
+          items:
+            type: object
+            required:
+            - key
+            - label
+            - title
+            - stage
+            - state
+            - since
+            - activity
+            - reason
+            - requestId
+            - runId
+            - pullId
+            additionalProperties: false
+            properties:
+              key:
+                type: string
+              label:
+                type: string
+              title:
+                type: string
+              stage:
+                type: string
+              state:
+                type: string
+                enum:
+                - active
+                - queued
+                - waiting_human
+                - stopped
+                - done
+              since:
+                type: number
+              activity:
+                type: string
+              reason:
+                type:
+                - string
+                - 'null'
+              requestId:
+                type:
+                - string
+                - 'null'
+              runId:
+                type:
+                - string
+                - 'null'
+              pullId:
+                type:
+                - string
+                - 'null'
+        counts:
+          type: object
+          required:
+          - inFlight
+          - awaitingHuman
+          additionalProperties: false
+          properties:
+            inFlight:
+              type: number
+            awaitingHuman:
+              type: number
+        state:
+          $ref: '#/components/schemas/ExecutionState'
+        runs:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - kind
+            - status
+            - stage
+            - title
+            - rounds
+            - activeMs
+            - updatedAt
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+              kind:
+                type: string
+              status:
+                $ref: ../store/definitions/RunStatus.json
+              stage:
+                type: string
+              title:
+                type:
+                - string
+                - 'null'
+              rounds:
+                type: number
+              activeMs:
+                type: number
+              updatedAt:
+                type: number
+          maxItems: 20
+        activity:
+          type: array
+          items:
+            type: object
+            required:
+            - sequence
+            - at
+            - action
+            - text
+            additionalProperties: false
+            properties:
+              sequence:
+                type: number
+              at:
+                type: number
+              action:
+                type: string
+              text:
+                type: string
+          maxItems: 40
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags:
+      - session
+      summary: Whether the API answers
+      x-milo-role: none
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: auth/healthResponse.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/auth/config:
+    get:
+      operationId: getAuthConfig
+      tags:
+      - session
+      summary: How a person signs in to this installation
+      x-milo-role: none
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: auth/authConfigResponse.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/auth/login:
+    get:
+      operationId: startLogin
+      tags:
+      - session
+      summary: Start the browser login
+      description: Sets the `milo_auth_state` cookie (HttpOnly, Secure, SameSite=Lax, path `/api/auth`, 10 minutes)
+        and records a one-time login flow. `not_ready` on a local installation, which signs in with `POST /api/session`.
+      x-milo-role: none
+      security: []
+      responses:
+        '302':
+          description: Redirect to the identity provider
+          headers:
+            Location:
+              description: The provider login page
+              schema:
+                type: string
+            Set-Cookie:
+              description: The `milo_auth_state` cookie
+              schema:
+                type: string
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/auth/callback:
+    get:
+      operationId: completeLogin
+      tags:
+      - session
+      summary: Complete the browser login
+      description: Where the identity provider returns. The query (`auth/authCallbackQuery.json`) takes one `code`
+        and one `state`; a repeated one is `invalid_input`, other parameters are ignored. `state` must match the
+        `milo_auth_state` cookie, which is cleared once the query is accepted, whatever the outcome. The first sign-in
+        creates the person's user. Sets `milo_session` (HttpOnly, Secure, SameSite=Strict) for at most 12 hours.
+        `not_ready` on a local installation; `unauthenticated` for a flow, code or user that is not accepted, including
+        a disabled user.
+      x-milo-role: none
+      security: []
+      parameters:
+      - name: code
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '302':
+          description: Redirect to the console with a session cookie
+          headers:
+            Location:
+              description: The console
+              schema:
+                type: string
+            Set-Cookie:
+              description: '`milo_session`, and the cleared `milo_auth_state`'
+              schema:
+                type: string
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/session:
+    post:
+      operationId: createSession
+      tags:
+      - session
+      summary: Sign in with a token (local installation)
+      description: The token is the only credential. Sets `milo_session` (HttpOnly, SameSite=Strict) for 12 hours.
+        `forbidden` where the installation has a browser login or turned local sign-in off; `unauthenticated` for
+        a token that is not valid.
+      x-milo-role: none
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: auth/sessionRequest.json
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: auth/sessionResponse.json
+          headers:
+            Set-Cookie:
+              description: The `milo_session` cookie
+              schema:
+                type: string
+        default:
+          $ref: '#/components/responses/Failure'
+    get:
+      operationId: getSession
+      tags:
+      - session
+      summary: The signed-in user
+      x-milo-role: user
+      x-milo-agent: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: auth/sessionResponse.json
+        default:
+          $ref: '#/components/responses/Failure'
+    delete:
+      operationId: deleteSession
+      tags:
+      - session
+      summary: Sign out
+      description: Revokes the token in the `milo_session` cookie and clears the cookie. Answers the same without
+        a session. A token sent as a bearer token is not revoked.
+      x-milo-role: none
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: auth/sessionEndResponse.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/users:
+    get:
+      operationId: listUsers
+      tags:
+      - session
+      summary: Users of the installation
+      x-milo-role: operator
+      x-milo-agent: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: auth/usersResponse.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/users/{id}/enabled:
+    put:
+      operationId: setAgentEnabled
+      tags:
+      - installation
+      summary: Stop or allow the installation agent
+      description: Only for the installation agent's user; any other user is `not_found`. `revision` is that user's.
+        A stopped agent is refused from its next request, and its queued work no longer runs under its authority.
+      x-milo-role: operator
+      x-milo-authority: The operator must be a person, never the agent
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The id of the agent user
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - enabled
+              - revision
+              additionalProperties: false
+              properties:
+                enabled:
+                  type: boolean
+                revision:
+                  $ref: '#/components/schemas/Revision'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - user
+                additionalProperties: false
+                properties:
+                  user:
+                    $ref: ../store/definitions/User.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/settings:
+    get:
+      operationId: getSettings
+      tags:
+      - installation
+      summary: Allowed provider origins and runtime tool status
+      x-milo-role: user
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - origins
+                - tools
+                - toolsCheckedAt
+                additionalProperties: false
+                properties:
+                  origins:
+                    type: array
+                    items:
+                      type: string
+                    description: Provider origins a project or tracker connection may use
+                  tools:
+                    description: Readiness last recorded for the current runtime image; null when none is recorded.
+                      Reading it starts no runtime session.
+                    anyOf:
+                    - type: object
+                      required:
+                      - runtime
+                      - codex
+                      - adrWriter
+                      - ontologyWriter
+                      - modelConfigured
+                      additionalProperties: false
+                      properties:
+                        runtime:
+                          type: boolean
+                        codex:
+                          type:
+                          - string
+                          - 'null'
+                        adrWriter:
+                          type:
+                          - string
+                          - 'null'
+                        ontologyWriter:
+                          type:
+                          - string
+                          - 'null'
+                        modelConfigured:
+                          type: boolean
+                    - type: 'null'
+                  toolsCheckedAt:
+                    type:
+                    - integer
+                    - 'null'
+                    description: Milliseconds since the epoch
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects:
+    get:
+      operationId: listProjects
+      tags:
+      - projects
+      summary: Projects the user is a member of
+      description: Each project carries the user's `role` in it.
+      x-milo-role: user
+      x-milo-agent: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - projects
+                additionalProperties: false
+                properties:
+                  projects:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProjectWithRole'
+        default:
+          $ref: '#/components/responses/Failure'
+    post:
+      operationId: createProject
+      tags:
+      - projects
+      summary: Connect a repository as a new project
+      description: |-
+        The origin must be one the installation allows and the provider must confirm read access, otherwise nothing is stored (`invalid_input`, `provider_denied`). The creator becomes its administrator. It starts with a default profile (the given checks and required CI), manual review mode and the ontology on unless `ontologyEnabled` is false. The credential is stored apart from project data and never answered. A record text that holds the credential is `invalid_input`.
+
+        The installation agent may create one only with empty `checks` and the ontology not turned off, and gets `conflict` for a repository Milo already connects.
+      x-milo-role: operator
+      x-milo-agent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ../runtime/projectInput.json
+      responses:
+        '201':
+          description: The project as stored
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Project.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}:
+    patch:
+      operationId: changeProject
+      tags:
+      - projects
+      summary: Change the status or the ontology setting
+      description: '`revision` is the project''s. Every accepted change moves the authority epoch. Leaving `active`
+        asks queued, running and externally waiting runs to cancel and stops queued automation.'
+      x-milo-role: admin
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                status:
+                  enum:
+                  - active
+                  - paused
+                  - disconnected
+                ontologyEnabled:
+                  type: boolean
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Project.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/reconnect:
+    post:
+      operationId: reconnectProject
+      tags:
+      - projects
+      summary: Change the branch or replace the credential
+      description: '`revision` is the project''s. The repository stays the same: the provider must answer for it
+        with read access (`provider_denied`). Give `token` only for GitHub and `roleArn` (with `externalId`) only
+        for CodeCommit; without them the stored credential is kept. Sets the project `active`, marks an adopted
+        baseline stale and asks unfinished runs to cancel. `not_ready` for a provider that takes no new work.'
+      x-milo-role: admin
+      x-milo-agent: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - branch
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                branch:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                token:
+                  type: string
+                  minLength: 1
+                  maxLength: 8000
+                roleArn:
+                  type: string
+                  maxLength: 2048
+                  pattern: ^arn:aws(?:-[a-z]+)*:iam::\d{12}:role\/[\w+=,.@/-]{1,512}$
+                externalId:
+                  type: string
+                  pattern: ^[\w+=,.@:/-]{8,1224}$
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Project.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/state:
+    get:
+      operationId: getProjectState
+      tags:
+      - projects
+      summary: Everything the console shows of a project
+      description: The project, the user's role and domain expertise, every stored collection in full (not paged),
+        a summary of the factory draft, rubric revisions with their activation problems, unsettled writes and members.
+        Reviewers' `commitEmails` are answered to administrators only.
+      x-milo-role: viewer
+      x-milo-agent: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - project
+                - role
+                - domainExpert
+                - reviewers
+                - profiles
+                - baselines
+                - ontologies
+                - requests
+                - decisions
+                - runs
+                - pulls
+                - examples
+                - policies
+                - eventConnections
+                - eventReceipts
+                - feedback
+                - reviews
+                - evolutions
+                - evaluationCases
+                - benchmarks
+                - factoryDefinitions
+                - factoryLoopDefinitions
+                - factoryDraft
+                - unsettledWrites
+                - members
+                additionalProperties: false
+                properties:
+                  project:
+                    $ref: ../store/definitions/Project.json
+                  role:
+                    $ref: ../store/definitions/Role.json
+                  domainExpert:
+                    type: boolean
+                  reviewers:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/VisibleReviewer'
+                  profiles:
+                    type: array
+                    items:
+                      $ref: ../store/profiles.json
+                  baselines:
+                    type: array
+                    items:
+                      $ref: ../store/baselines.json
+                  ontologies:
+                    type: array
+                    items:
+                      $ref: ../store/ontologies.json
+                  requests:
+                    type: array
+                    items:
+                      $ref: ../store/requests.json
+                  decisions:
+                    type: array
+                    items:
+                      $ref: ../store/decisions.json
+                  runs:
+                    type: array
+                    items:
+                      $ref: ../store/runs.json
+                  pulls:
+                    type: array
+                    items:
+                      $ref: ../store/pulls.json
+                  examples:
+                    type: array
+                    items:
+                      $ref: ../store/examples.json
+                  policies:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PolicyView'
+                  eventConnections:
+                    type: array
+                    items:
+                      $ref: ../store/eventConnections.json
+                  eventReceipts:
+                    type: array
+                    items:
+                      $ref: ../store/eventReceipts.json
+                  feedback:
+                    type: array
+                    items:
+                      $ref: ../store/feedback.json
+                  reviews:
+                    type: array
+                    items:
+                      $ref: ../store/reviews.json
+                  evolutions:
+                    type: array
+                    items:
+                      $ref: ../store/evolutions.json
+                  evaluationCases:
+                    type: array
+                    items:
+                      $ref: ../store/evaluationCases.json
+                  benchmarks:
+                    type: array
+                    items:
+                      $ref: ../store/benchmarks.json
+                  factoryDefinitions:
+                    type: array
+                    items:
+                      $ref: ../store/factoryDefinitions.json
+                  factoryLoopDefinitions:
+                    type: array
+                    items:
+                      $ref: ../store/factoryLoopDefinitions.json
+                  factoryDraft:
+                    anyOf:
+                    - $ref: '#/components/schemas/FactoryDraftSummary'
+                    - type: 'null'
+                    description: That a draft exists; its text is read from factory-draft by an administrator
+                  unsettledWrites:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UnsettledWrite'
+                    description: External writes and merges with an unclear outcome that an administrator may settle
+                  members:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MemberWithName'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/collections/{kind}:
+    get:
+      operationId: listProjectRecords
+      tags:
+      - projects
+      summary: One page of a stored collection
+      description: |
+        Up to 100 records in id order. Reviewers' `commitEmails` are answered to administrators only. An unknown kind is `invalid_input`. The record type follows the kind:
+
+        | kind | record |
+        | --- | --- |
+        | `reviewers` | ProjectReviewer |
+        | `profiles` | Profile |
+        | `baselines` | Baseline |
+        | `ontologies` | Ontology |
+        | `requests` | WorkRequest |
+        | `decisions` | Decision |
+        | `runs` | Run |
+        | `pulls` | Pull |
+        | `examples` | Example |
+        | `policies` | Policy |
+        | `eventConnections` | EventConnection |
+        | `eventReceipts` | EventReceipt |
+        | `feedback` | Feedback |
+        | `reviews` | Review |
+        | `evolutions` | Evolution |
+        | `evaluationCases` | EvaluationCase |
+        | `benchmarks` | Benchmark |
+        | `factoryDefinitions` | FactoryDefinitionRecord |
+        | `factoryLoopDefinitions` | FactoryLoopDefinition |
+      x-milo-role: viewer
+      x-milo-agent: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: kind
+        in: path
+        required: true
+        description: The stored collection
+        schema:
+          $ref: '#/components/schemas/ProjectRecordKind'
+      - name: after
+        in: query
+        required: false
+        description: Answer records whose id sorts after this one
+        schema:
+          type: string
+          default: ''
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - nextCursor
+                additionalProperties: false
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProjectRecord'
+                    maxItems: 100
+                  nextCursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: The last id of a full page; send it as `after`
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/revisions/{kind}/{id}:
+    get:
+      operationId: listRecordRevisions
+      tags:
+      - projects
+      summary: The history of one record
+      description: Up to 100 revisions, oldest first, with the same record types and hidden members as the collection.
+        A record the project does not hold answers an empty list.
+      x-milo-role: viewer
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: kind
+        in: path
+        required: true
+        description: The stored collection
+        schema:
+          $ref: '#/components/schemas/ProjectRecordKind'
+      - $ref: '#/components/parameters/Id'
+      - name: after
+        in: query
+        required: false
+        description: Answer revisions above this one
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          default: 0
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - nextCursor
+                additionalProperties: false
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProjectRecord'
+                    maxItems: 100
+                  nextCursor:
+                    type:
+                    - integer
+                    - 'null'
+                    description: The last revision of a full page; send it as `after`
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/audit:
+    get:
+      operationId: listProjectAudit
+      tags:
+      - projects
+      summary: The audit entries of a project
+      description: Up to 200 entries, oldest first. For the next page send the last `sequence` as `after`; there
+        is no cursor member.
+      x-milo-role: viewer
+      x-milo-agent: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: after
+        in: query
+        required: false
+        description: Answer entries above this sequence
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          default: 0
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                additionalProperties: false
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuditEntry'
+                    maxItems: 200
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/control-jobs/{id}:
+    get:
+      operationId: getControlJob
+      tags:
+      - projects
+      summary: The state of a background job
+      description: 'A job of another project is `not_found`. `unknown` means an external write may have happened:
+        do not repeat it.'
+      x-milo-role: viewer
+      x-milo-agent: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: id
+        in: path
+        required: true
+        description: The `jobId` of the deferral
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - state
+                - result
+                - error
+                additionalProperties: false
+                properties:
+                  state:
+                    $ref: '#/components/schemas/ControlJobState'
+                  result:
+                    description: 'Set only when `completed`: the changed record (baseline, ontology, pull request
+                      or policy), or `{"count": n}` for a tracker poll; otherwise null'
+                  error:
+                    description: Set when the job recorded a failure code
+                    anyOf:
+                    - $ref: '#/components/schemas/Failure/properties/error'
+                    - type: 'null'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/reviewers/{id}:
+    put:
+      operationId: setReviewer
+      tags:
+      - projects
+      summary: Link or remove a member's provider identity
+      description: 'A string `identity` links it, after the provider confirms it is one person who can reach the
+        repository: a shared identity is `invalid_input`, one without access `provider_denied`, an unverifiable
+        one `not_ready`. The installation agent''s user cannot be linked (`invalid_input`). Another active reviewer''s
+        person or commit email is `conflict`, as is a different person while this member''s link is active: remove
+        it first. `identity: null` removes the link without asking the provider (`not_found` without an active one).
+        Emails are lowercased and deduplicated. Moves the authority epoch. No revision is sent.'
+      x-milo-role: admin
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: id
+        in: path
+        required: true
+        description: The id of the member's user
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - identity
+              additionalProperties: false
+              properties:
+                identity:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 2048
+                  description: Trimmed before the length is checked
+                commitEmails:
+                  type: array
+                  items:
+                    type: string
+                    maxLength: 254
+                    format: email
+                  maxItems: 10
+                  default: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/ProjectReviewer.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/members/{id}:
+    put:
+      operationId: setMember
+      tags:
+      - projects
+      summary: Set or remove a user's membership
+      description: |-
+        `role: null` removes the membership and any active reviewer link; nobody removes their own (`invalid_input`). Leaving `domainExpert` out keeps it; a viewer is never one. A user that does not exist or is disabled answers `not_found`. Moves the authority epoch. No revision is sent.
+
+        The installation agent may only make another enabled person an `admin`.
+      x-milo-role: admin
+      x-milo-agent: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: id
+        in: path
+        required: true
+        description: The id of the user
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - role
+              additionalProperties: false
+              properties:
+                role:
+                  enum:
+                  - admin
+                  - contributor
+                  - viewer
+                  - null
+                domainExpert:
+                  type: boolean
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ok
+                additionalProperties: false
+                properties:
+                  ok:
+                    const: true
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/factory-draft:
+    get:
+      operationId: getFactoryDraft
+      tags:
+      - factory
+      summary: The submitted factory definition draft
+      x-milo-role: admin
+      x-milo-agent: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - draft
+                additionalProperties: false
+                properties:
+                  draft:
+                    anyOf:
+                    - $ref: ../store/definitions/FactoryDraft.json
+                    - type: 'null'
+        default:
+          $ref: '#/components/responses/Failure'
+    put:
+      operationId: saveFactoryDraft
+      tags:
+      - factory
+      summary: Submit a factory definition draft
+      description: '`revision` is the stored draft''s, 0 when there is none; another one is `conflict`. The text
+        must pass the factory definition''s rules and hold no secret (`invalid_input`, the message gives the reasons).
+        The same text at the same revision stores nothing new. A draft has no effect by itself: only a baseline
+        run verifies it.'
+      x-milo-role: admin
+      x-milo-agent: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - text
+              additionalProperties: false
+              properties:
+                revision:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 200000
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/FactoryDraft.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/profiles:
+    post:
+      operationId: reviseProfile
+      tags:
+      - factory
+      summary: Store a revision of the profile
+      description: |-
+        `revision` is the project's. Stores a new profile and does not activate it. Factory settings come from the profile named by `parentId`, never from the request; its template treatment carries over only while `harnessInstructions` is unchanged. `extensions` must be empty (`not_ready`). A `parentId` of another project is `not_found`. A workflow that does not fit the stages, checks or current basis, or text holding a secret, is refused. Leaving `limits.tokens` out keeps the product default of 40,000,000.
+
+        The installation agent may only add names to `requiredCi` of the active profile, changing nothing else.
+      x-milo-role: admin
+      x-milo-agent: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - name
+              - checks
+              - requiredCi
+              - limits
+              - stages
+              - harnessInstructions
+              - extensions
+              - parentId
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                checks:
+                  type: array
+                  items:
+                    $ref: ../runtime/check.json
+                requiredCi:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                limits:
+                  type: object
+                  required:
+                  - activeMs
+                  - rounds
+                  additionalProperties: false
+                  properties:
+                    activeMs:
+                      type: integer
+                      minimum: 1
+                      maximum: 9007199254740991
+                    rounds:
+                      type: integer
+                      minimum: 1
+                      maximum: 9007199254740991
+                    tokens:
+                      type: integer
+                      minimum: 1
+                      maximum: 200000000
+                      description: The total tokens all model work of one request may use
+                stages:
+                  type: array
+                  items:
+                    enum:
+                    - baseline
+                    - ontology
+                    - analysis
+                    - decision
+                    - change
+                harnessInstructions:
+                  type: string
+                  maxLength: 100000
+                extensions:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 0
+                parentId:
+                  type:
+                  - string
+                  - 'null'
+                workflow:
+                  $ref: ../runtime/workflow.json
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Profile.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/profiles/{id}/activate:
+    post:
+      operationId: activateProfile
+      tags:
+      - factory
+      summary: Make a stored profile the active one
+      description: |-
+        `revision` is the project's. `not_ready` for a profile that is not validated, refers to extensions, is a target of a proposed improvement bundle, or holds a definition that only its improvement batch may activate. Moves the authority epoch; changed harness instructions mark the adopted baseline stale. Runs already frozen are not rewritten.
+
+        The installation agent may activate only the candidate Milo made from the definition on the default branch, or a revision that only adds required CI.
+      x-milo-role: admin
+      x-milo-authority: Not a target of a proposed improvement bundle
+      x-milo-agent: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: id
+        in: path
+        required: true
+        description: The id of the profile
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionOnly'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Project.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/event-connections:
+    post:
+      operationId: createEventConnection
+      tags:
+      - tickets
+      summary: Connect a tracker
+      description: The origin must be one the installation allows. A CloudWatch prefix that can match the installation's
+        own alarms is `invalid_input`, as is a scope or filter holding a secret. The token is stored apart and never
+        answered. The connection is enabled and owned by the caller.
+      x-milo-role: admin
+      x-milo-agent: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - provider
+              - origin
+              - scope
+              - token
+              additionalProperties: false
+              properties:
+                provider:
+                  enum:
+                  - github
+                  - jira
+                  - linear
+                  - cloudwatch
+                origin:
+                  type: string
+                  description: http or https URL of an allowed origin
+                scope:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+                token:
+                  type: string
+                  minLength: 1
+                  maxLength: 8000
+                username:
+                  type: string
+                  maxLength: 1000
+                filter:
+                  type: string
+                  maxLength: 1000
+                allowedKinds:
+                  type: array
+                  items:
+                    enum:
+                    - created
+                    - updated
+                    - closed
+                    - alarm
+                    - recovered
+                  description: All kinds when left out
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/EventConnection.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/event-connections/{id}/poll:
+    post:
+      operationId: pollEventConnection
+      tags:
+      - tickets
+      summary: Read new tickets now
+      description: No body. `not_ready` for a disabled connection or a tracker Milo does not poll. A failed read
+        records only its category and time on the connection and keeps the cursor.
+      x-milo-role: admin
+      x-milo-deferred: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: id
+        in: path
+        required: true
+        description: The id of the event connection
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - type: object
+                  required:
+                  - count
+                  additionalProperties: false
+                  properties:
+                    count:
+                      type: integer
+                      minimum: 0
+                      description: Events taken in as requests
+                - $ref: '#/components/schemas/Deferred'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/event-connections/{id}/write-back:
+    post:
+      operationId: setTicketWriteBack
+      tags:
+      - tickets
+      summary: Turn ticket write-back on or off
+      description: '`revision` is the connection''s. Write-back is on until turned off.'
+      x-milo-role: admin
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: id
+        in: path
+        required: true
+        description: The id of the event connection
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - enabled
+              - revision
+              additionalProperties: false
+              properties:
+                enabled:
+                  type: boolean
+                revision:
+                  $ref: '#/components/schemas/Revision'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/EventConnection.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/requests:
+    post:
+      operationId: createRequest
+      tags:
+      - requests
+      summary: Record a request typed into Milo
+      description: |
+        The caller becomes the requester. The request is stored as `received` and waits for analysis; title and body are
+        business input, never approval. Known credentials are redacted before storing. A named assignee must be an enabled
+        project member above viewer (`forbidden` otherwise). A retry with the same key, by the same person, answers the
+        recorded request; a different title or body under that key is `conflict`.
+      x-milo-role: contributor
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: idempotency-key
+        in: header
+        required: false
+        description: 'Makes a retry safe: at most 200 UTF-16 code units. Without it each call records a new request.'
+        schema:
+          type: string
+          maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ../runtime/requestInput.json
+      responses:
+        '200':
+          description: The recorded request, or the one already recorded under the same idempotency key
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/WorkRequest.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/runs:
+    post:
+      operationId: startRun
+      tags:
+      - requests
+      summary: Queue work for the project or for one request
+      description: |
+        `analysis`, `decision` and `change` need a requestId (`invalid_input` otherwise). The run fixes the current source
+        version, baseline, model, profile, approved decisions and basis. Refused with `not_ready` unless the project is
+        active and its validated profile has the stage, while a ticket holds the request, a subtask still waits, or analysis
+        waits for the model re-evaluation; `cancelled` for a cancelled request; `conflict` for a request revision a newer one
+        replaced; `budget_exhausted` when the allowance is used up.
+      x-milo-role: contributor
+      x-milo-authority: 'With requestId: the caller is a project admin, the requester or the assignee. `baseline`
+        needs admin; `ontology` needs admin or a designated domain expert. The installation agent may queue only
+        `baseline` without a requestId.'
+      x-milo-agent: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - kind
+              additionalProperties: false
+              properties:
+                kind:
+                  type: string
+                  enum:
+                  - baseline
+                  - ontology
+                  - analysis
+                  - decision
+                  - change
+                requestId:
+                  type:
+                  - string
+                  - 'null'
+                  default: null
+      responses:
+        '200':
+          description: The queued run, or the active run of the same work
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Run.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/runs/{id}/cancel:
+    post:
+      operationId: cancelRun
+      tags:
+      - requests
+      summary: Stop a run that has not ended
+      description: |
+        `conflict` when the revision is stale or the run already ended. A running run shows stage `stopping` until its work
+        ends; a run of `unknown` status keeps it and only records the stop intent.
+      x-milo-role: contributor
+      x-milo-authority: 'Request work: a project admin, the requester or the assignee. `ontology` runs: admin or
+        designated domain expert (who must also own the request, if any). Other project work: admin.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionOnly'
+      responses:
+        '200':
+          description: The run after the stop was recorded
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Run.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/runs/{id}/resume:
+    post:
+      operationId: resumeRun
+      tags:
+      - requests
+      summary: Queue a stopped run again under the caller
+      description: |
+        Only a `cancelled`, `failed` or `awaiting_user` run (`not_ready` otherwise); pull request tasks are never resumed
+        here. Code work needs its request `ready`. Refused with `conflict` when the source version, basis or frozen decisions
+        moved (a ready request then goes back to confirmation), `outcome_unknown` while its publication is unconfirmed,
+        `budget_exhausted` when the allowance is used up, `cancelled` for a cancelled request.
+      x-milo-role: contributor
+      x-milo-authority: The same as cancelling the run.
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionOnly'
+      responses:
+        '200':
+          description: The queued run
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Run.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/runs/{id}/settle:
+    post:
+      operationId: settleRunEnd
+      tags:
+      - requests
+      summary: Settle a run whose end could not be confirmed
+      description: |
+        For a run with status `unknown` and stage `termination_unknown` only (`not_ready` otherwise), after the caller has
+        checked the provider. Milo reads once more: `conflict` if the work is still running, `provider_unavailable` if the
+        read fails. There is no minimum age. The run gets the outcome Milo can derive and records who settled it, when and
+        why; the caller does not choose the result. It does not settle unconfirmed external writes.
+      x-milo-role: admin
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - reason
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                reason:
+                  $ref: '#/components/schemas/SettlementReason'
+      responses:
+        '200':
+          description: The settled run
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Run.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/operations/{id}/settle:
+    post:
+      operationId: settleWrite
+      tags:
+      - review
+      summary: Settle an external write whose outcome stays unclear
+      description: |
+        For a publication, integration or CI repair commit, or a merge, still `sent` or `unknown`, after the caller has
+        checked the provider. `revision` is the receipt's. Milo reads the provider once more: a failed read is
+        `provider_unavailable`, a read that contradicts the outcome is `conflict`, and nothing changes.
+
+        Outcomes (default `not_applied`):
+        - `not_applied`: the read shows nothing of the write; the receipt becomes `failed` and the next write is admitted
+          again after fresh checks.
+        - `rewritten`: publications only; a person rewrote the pull request.
+        - `unidentified`: the write's content shows but no commit can be singled out as its own, or not all can be read.
+
+        `rewritten` and `unidentified` record the write as applied, with no head Milo vouches for. Merges accept only
+        `not_applied` (`invalid_input`). `not_ready` while it may still be in flight: for 16 minutes after its last record
+        when it is being sent, and, for `not_applied`, also when its outcome is `unknown`. A settlement never sends anything.
+      x-milo-role: admin
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - reason
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                reason:
+                  $ref: '#/components/schemas/SettlementReason'
+                outcome:
+                  type: string
+                  enum:
+                  - not_applied
+                  - rewritten
+                  - unidentified
+                  default: not_applied
+      responses:
+        '200':
+          description: The settled write receipt
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Operation.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/runs/{id}/publish:
+    post:
+      operationId: publishRun
+      tags:
+      - requests
+      summary: Publish a change run's result as a pull request
+      description: |
+        Takes no body. Needs a change run with changes whose work ended (`not_ready` otherwise). A new write is checked
+        again before sending: project active, request not cancelled, same basis and frozen decisions, adopted baseline. A
+        run already submitted is only read back and never sent twice. Publishing does not merge.
+      x-milo-role: contributor
+      x-milo-authority: 'A request''s run: a project admin, the requester or the assignee. A run without a request:
+        admin.'
+      x-milo-deferred: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The pull request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: ../store/definitions/Pull.json
+                - $ref: '#/components/schemas/Deferred'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/baselines/{id}/publish:
+    post:
+      operationId: publishBaseline
+      tags:
+      - requests
+      summary: Open the initialization pull request of a baseline candidate
+      description: |
+        Needs a `candidate` baseline with changes at the given revision. The baseline moves to `awaiting_merge`; this does
+        not adopt it. `outcome_unknown` while another candidate's initialization publication is unclear, `conflict` while an
+        initialization pull request of the same source version is open.
+      x-milo-role: admin
+      x-milo-agent: true
+      x-milo-deferred: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionOnly'
+      responses:
+        '200':
+          description: The draft pull request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: ../store/definitions/Pull.json
+                - $ref: '#/components/schemas/Deferred'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/baselines/{id}/adopt:
+    post:
+      operationId: adoptBaseline
+      tags:
+      - requests
+      summary: Adopt a reviewed baseline
+      description: |
+        Needs a `candidate` or `awaiting_merge` baseline at the given revision, with no conflicts and no unknown coverage
+        (`not_ready`). Without harness changes the branch head must still be its source version. With changes its
+        initialization pull request must be merged (`not_ready` before) and the merged tree must be exactly the source plus
+        the reviewed changes (`conflict`). The previous adoption becomes `stale`.
+      x-milo-role: admin
+      x-milo-authority: Not while a proposed evolution contains this baseline.
+      x-milo-agent: true
+      x-milo-deferred: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionOnly'
+      responses:
+        '200':
+          description: The adopted baseline
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: ../store/definitions/Baseline.json
+                - $ref: '#/components/schemas/Deferred'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/ontologies/{id}/adopt:
+    post:
+      operationId: adoptOntology
+      tags:
+      - requests
+      summary: Adopt a reviewed business model for its baseline
+      description: |
+        Needs the ontology enabled, a `candidate` model without uncertainties whose evidence still matches the source
+        (`not_ready`), at the given revision, for the current baseline and the current branch head (`conflict`). Requests
+        whose analysis or decisions rest on meaning the model states differently go back to confirmation.
+      x-milo-role: contributor
+      x-milo-authority: A project admin or a designated domain expert. Not while a proposed evolution contains this
+        model.
+      x-milo-deferred: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionOnly'
+      responses:
+        '200':
+          description: The adopted business model
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: ../store/definitions/Ontology.json
+                - $ref: '#/components/schemas/Deferred'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/requests/{id}/answer:
+    post:
+      operationId: answerRequest
+      tags:
+      - requests
+      summary: Answer the clarification questions of a request
+      description: |
+        `revision` is the revision of the request `{id}`, which must be the latest one (`conflict`) and in
+        `needs_clarification` (`not_ready`). The answered record stays as history. A ticket request is answered only by
+        editing its ticket (`invalid_input`). The answer is plain request text and approves nothing. Resending the identical
+        answer returns the revision it created.
+      x-milo-role: contributor
+      x-milo-authority: The requester or the assignee only; a project admin who is neither is refused.
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - body
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                body:
+                  type: string
+                  description: 1 to 20000 code points after trimming
+      responses:
+        '200':
+          description: The new input revision of the request, with a new id
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/WorkRequest.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/decisions/{id}/review:
+    post:
+      operationId: reviewDecision
+      tags:
+      - requests
+      summary: Approve, return or reject one decision
+      description: |
+        Only contributors who are a project admin, the requester or the assignee of the decision's request may decide; this
+        includes their own request. No designated reviewer, "not your own change" or solo-operation rule applies to decisions.
+        The installation agent may not decide.
+
+        `revision` is the decision's and its basis must still be current (`conflict`). `approve` also needs the project's
+        adopted baseline to be the current source version (`not_ready`), a request that is not cancelled (`cancelled`), a
+        decision whose scope, criteria and adoption references still match, and every prerequisite approved (`not_ready`).
+        Approval does not require the referenced model or profile to be adopted yet; execution does.
+
+        `request_changes` and `reject` need `opinion`; `approve` must not carry it. A return sends dependent decisions back to
+        review and stops their work, and Milo redrafts the returned decision from the opinion. The request becomes `ready`
+        once all its decisions are approved and hold, otherwise `needs_decision`. No code is started by this call.
+      x-milo-role: contributor
+      x-milo-authority: Project admin, requester or assignee of the decision's request.
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - action
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                action:
+                  type: string
+                  enum:
+                  - approve
+                  - request_changes
+                  - reject
+                opinion:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+                  description: Not blank. Required for a return, forbidden for approve.
+              if:
+                properties:
+                  action:
+                    const: approve
+                required:
+                - action
+              then:
+                not:
+                  required:
+                  - opinion
+              else:
+                required:
+                - opinion
+      responses:
+        '200':
+          description: The decision after the review
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Decision.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/decisions/review:
+    post:
+      operationId: reviewDecisions
+      tags:
+      - requests
+      summary: Apply one review action to 1 to 50 decisions at once
+      description: |
+        One action and one opinion for all; all commit or none. Each id may appear once, and a prerequisite cycle among them is `invalid_input`.
+
+
+        Only contributors who are a project admin, the requester or the assignee of the decision's request may decide; this
+        includes their own request. No designated reviewer, "not your own change" or solo-operation rule applies to decisions.
+        The installation agent may not decide.
+
+        `revision` is the decision's and its basis must still be current (`conflict`). `approve` also needs the project's
+        adopted baseline to be the current source version (`not_ready`), a request that is not cancelled (`cancelled`), a
+        decision whose scope, criteria and adoption references still match, and every prerequisite approved (`not_ready`).
+        Approval does not require the referenced model or profile to be adopted yet; execution does.
+
+        `request_changes` and `reject` need `opinion`; `approve` must not carry it. A return sends dependent decisions back to
+        review and stops their work, and Milo redrafts the returned decision from the opinion. The request becomes `ready`
+        once all its decisions are approved and hold, otherwise `needs_decision`. No code is started by this call.
+      x-milo-role: contributor
+      x-milo-authority: Project admin, requester or assignee of every decision's request.
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - decisions
+              - action
+              additionalProperties: false
+              properties:
+                decisions:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - id
+                    - revision
+                    additionalProperties: false
+                    properties:
+                      id:
+                        type: string
+                        minLength: 1
+                      revision:
+                        $ref: '#/components/schemas/Revision'
+                  minItems: 1
+                  maxItems: 50
+                action:
+                  type: string
+                  enum:
+                  - approve
+                  - request_changes
+                  - reject
+                opinion:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+                  description: Not blank. Required for a return, forbidden for approve.
+              if:
+                properties:
+                  action:
+                    const: approve
+                required:
+                - action
+              then:
+                not:
+                  required:
+                  - opinion
+              else:
+                required:
+                - opinion
+      responses:
+        '200':
+          description: The decisions after the review, in the order named
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: ../store/definitions/Decision.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/decisions/{id}:
+    put:
+      operationId: reviseDecision
+      tags:
+      - requests
+      summary: Edit a decision's text, checks and prerequisites
+      description: |
+        A change makes the decision `proposed` again (any approval is dropped), sends the request back to `needs_decision`
+        and sends dependent decisions back to review; a call that changes nothing changes nothing. Secrets are redacted, and
+        the required-contract section of the body is preserved.
+
+        The business scope and criteria cannot be edited. `scope` may change only its owner's rationale, or its mode between
+        `reuse` and `amend`; `requiredScenarios` and `adoptionPrerequisites`, when sent, must equal the recorded ones
+        (`invalid_input`). `not_ready` when `scope` or `requiredScenarios` is sent for a decision without a validated scope.
+        `prerequisites` are decision ids of this project, without repeats, itself or a cycle.
+      x-milo-role: contributor
+      x-milo-authority: Project admin, requester or assignee of the decision's request.
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - body
+              - verification
+              - prerequisites
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 100000
+                verification:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 4000
+                  minItems: 1
+                prerequisites:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 50
+                  uniqueItems: true
+                scope:
+                  $ref: ../runtime/decisionScope.json
+                requiredScenarios:
+                  type: array
+                  items:
+                    $ref: ../runtime/businessScenario.json
+                adoptionPrerequisites:
+                  type: array
+                  items:
+                    $ref: ../runtime/decisionAdoption.json
+                  maxItems: 50
+      responses:
+        '200':
+          description: The revised decision, or the unchanged one
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Decision.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/runs/{id}/improvement/recompare:
+    post:
+      operationId: recompareImprovement
+      tags:
+      - improvement
+      summary: Compare an improvement batch again, or redo it without some points
+      description: |
+        The batch must still have a waiting bundle (`not_ready`). Without `without`, its pull request must be merged and the
+        default branch must hold a factory definition that differs from the compared one. With `without`, its pull request
+        must be open, `activeMinutes` is required, every id must be one of its points and one point must remain
+        (`invalid_input`); a new run is queued and the earlier bundle ends. An empty body object is valid.
+      x-milo-role: admin
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: []
+              additionalProperties: false
+              properties:
+                without:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                  maxItems: 40
+                activeMinutes:
+                  type: integer
+                  minimum: 1
+                  maximum: 480
+      responses:
+        '200':
+          description: The batch compared again, or the newly queued redo
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Run.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/runs/{id}/improvement/end:
+    post:
+      operationId: endImprovement
+      tags:
+      - improvement
+      summary: End an improvement batch with a reason
+      description: |
+        Queued or running work is cancelled first; a completed batch is no longer published or compared. `not_ready` for a
+        finished or adopted batch, or while its comparison is starting or waits for a decision; `outcome_unknown` while a
+        publication is unclear and cannot end with the batch. The pull request is left as it is.
+      x-milo-role: admin
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - reason
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                reason:
+                  type: string
+                  description: 1 to 4000 code points after trimming; secrets are redacted
+      responses:
+        '200':
+          description: The ended batch
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Run.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/runs/{id}/improvement/actions:
+    get:
+      operationId: getImprovementActions
+      tags:
+      - improvement
+      summary: What the caller may do with an improvement batch now
+      description: |
+        `not_found` when the run is not an improvement batch.
+      x-milo-role: viewer
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The offered actions; all off for a caller who is not an admin
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - end
+                - recompare
+                - leaveOut
+                additionalProperties: false
+                properties:
+                  end:
+                    type: boolean
+                  recompare:
+                    type: boolean
+                  leaveOut:
+                    type: array
+                    items:
+                      type: string
+                    description: Point ids a redo may leave out; empty when no redo is possible
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/runs/{id}/screens:
+    get:
+      operationId: getRunScreens
+      tags:
+      - requests
+      summary: The preview screens of a run's latest round
+      description: |
+        Images travel inside the JSON as base64 PNG; there is no separate image URL. `png` is null when no image is stored for this run.
+      x-milo-role: viewer
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Each screen with its image inline
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - screens
+                additionalProperties: false
+                properties:
+                  screens:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - screenId
+                      - route
+                      - side
+                      - status
+                      - reason
+                      - png
+                      additionalProperties: false
+                      properties:
+                        screenId:
+                          type:
+                          - string
+                          - 'null'
+                        route:
+                          type: string
+                        side:
+                          type: string
+                          enum:
+                          - base
+                          - candidate
+                        status:
+                          type: string
+                          enum:
+                          - captured
+                          - failed
+                        reason:
+                          type:
+                          - string
+                          - 'null'
+                        png:
+                          $ref: '#/components/schemas/PngBase64'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/runs/{id}/ui-tests:
+    get:
+      operationId: getRunUiTestReport
+      tags:
+      - requests
+      summary: The UI test report of a run's latest evaluation
+      description: |
+        Carries steps and capture ids, no images; fetch each capture by its id. The report is review evidence and decides nothing.
+      x-milo-role: viewer
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The report, or null when the run shows none
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - report
+                additionalProperties: false
+                properties:
+                  report:
+                    oneOf:
+                    - $ref: ../store/definitions/UiTestReport.json
+                    - type: 'null'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/runs/{id}/ui-tests/screens/{screenId}:
+    get:
+      operationId: getUiTestScreen
+      tags:
+      - requests
+      summary: One UI test capture of a run
+      description: |
+        `png` is base64 inside the JSON, and null (not `not_found`) when the id is not a UI test capture of this run.
+      x-milo-role: viewer
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      - name: screenId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The capture inline
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - screenId
+                - png
+                additionalProperties: false
+                properties:
+                  screenId:
+                    type: string
+                  png:
+                    $ref: '#/components/schemas/PngBase64'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/dashboard:
+    get:
+      operationId: getDashboard
+      tags:
+      - projects
+      summary: 'The project dashboard: measures, workflow canvas, runs and activity'
+      description: |
+        Reading changes nothing. CloudWatch values are read by `dashboard/metrics`, not here.
+      x-milo-role: viewer
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: A snapshot from stored records
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/dashboard/state:
+    get:
+      operationId: getDashboardState
+      tags:
+      - projects
+      summary: The execution snapshot alone
+      x-milo-role: viewer
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Running, retrying and held work, tokens, run time and rate limits
+          content:
+            application/json:
+              schema:
+                allOf:
+                - type: object
+                  required:
+                  - generatedAt
+                  properties:
+                    generatedAt:
+                      type: number
+                - $ref: '#/components/schemas/ExecutionState'
+                unevaluatedProperties: false
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/dashboard/metrics:
+    get:
+      operationId: getDashboardMetrics
+      tags:
+      - projects
+      summary: The five header values from CloudWatch
+      description: |
+        A failed or unconfigured query does not fail the call.
+      x-milo-role: viewer
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: The values; one that cannot be read is null with its reason
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - source
+                - consoleUrl
+                - values
+                additionalProperties: false
+                properties:
+                  source:
+                    type:
+                    - string
+                    - 'null'
+                    enum:
+                    - cloudwatch
+                    - null
+                  consoleUrl:
+                    type:
+                    - string
+                    - 'null'
+                  values:
+                    type: object
+                    required:
+                    - inFlight
+                    - awaitingHuman
+                    - merged
+                    - ciFirstPass
+                    - spans
+                    additionalProperties: false
+                    properties:
+                      inFlight:
+                        $ref: '#/components/schemas/MetricValue'
+                      awaitingHuman:
+                        $ref: '#/components/schemas/MetricValue'
+                      merged:
+                        $ref: '#/components/schemas/MetricValue'
+                      ciFirstPass:
+                        $ref: '#/components/schemas/MetricValue'
+                      spans:
+                        $ref: '#/components/schemas/MetricValue'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/pulls/{id}/refresh:
+    post:
+      operationId: refreshPull
+      tags:
+      - review
+      summary: Read the pull request from the provider again
+      description: Records the current remote state (head, base, checks, merge). No body is read. It does not judge
+        a tier, request reviewers or merge.
+      x-milo-role: viewer
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The pull request as recorded
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Pull.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/pulls/{id}/classify:
+    post:
+      operationId: classifyPull
+      tags:
+      - review
+      summary: Run one tier processing pass on a pull request
+      description: Refreshes the pull request, then reviews and judges its tier if the state changed, and shows
+        or requests what the review mode allows. A merged pull request is answered unchanged. The answer may still
+        be waiting for a review task. No body is read. It does not merge.
+      x-milo-role: contributor
+      x-milo-deferred: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: ../store/definitions/Pull.json
+                - $ref: '#/components/schemas/Deferred'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/pulls/{id}/merge:
+    post:
+      operationId: mergePull
+      tags:
+      - review
+      summary: Merge a pull request if every condition holds now
+      description: 'Every condition is checked again: active project, `apply` mode, current judged tier that does
+        not weaken protections, not a draft, development checks and required external CI passed on this head, up
+        to date, qualified approvals, provider protection, adopted baseline at the target commit, business verification,
+        and a request that still stands. If any fails, the answer is still 200: the pull request with `mergeState`
+        and `mergeReasons`; nothing is merged and a merge queue Milo started is cancelled. `outcome_unknown` when
+        the merge may have been sent. No body is read. It never merges a change that weakens protections, a bootstrap
+        change or canary work, and does not review, approve or integrate the branch.'
+      x-milo-role: admin
+      x-milo-authority: Needs the approvals the tier requires from active project reviewers; the requester's own
+        approval counts only while solo operation applies.
+      x-milo-deferred: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The pull request, merged, queued or blocked
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: ../store/definitions/Pull.json
+                - $ref: '#/components/schemas/Deferred'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/pulls/{id}/counterexamples:
+    post:
+      operationId: addCounterexample
+      tags:
+      - review
+      summary: Record feedback that contradicts a judged tier
+      description: Keeps a validation example fixed to the judged diff. The pull request needs a tier judgment (`not_ready`);
+        `revert` and `defect` need a merged one (`invalid_input`). `conflict` when the head or base moved since
+        the judgment. It changes no policy and no review mode.
+      x-milo-role: contributor
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - kind
+              - tier
+              - explanation
+              additionalProperties: false
+              properties:
+                kind:
+                  type: string
+                  enum:
+                  - objection
+                  - revert
+                  - defect
+                tier:
+                  type: string
+                  enum:
+                  - low
+                  - medium
+                  - high
+                  description: The tier the person confirms
+                explanation:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+                  description: Project secrets are redacted
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Example.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/pulls/{id}/tier-floor:
+    post:
+      operationId: raisePullTier
+      tags:
+      - review
+      summary: Raise the minimum tier of an open pull request
+      description: The tier must be higher than both the current judgment and any earlier floor (`invalid_input`).
+        `not_found` when the pull request is no longer open. A tier can only be raised here. Tier processing follows
+        when someone qualifies to run it; otherwise the next pass does it.
+      x-milo-role: contributor
+      x-milo-authority: An administrator, or the assignee of the request the pull request delivers.
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - tier
+              additionalProperties: false
+              properties:
+                tier:
+                  type: string
+                  enum:
+                  - low
+                  - medium
+                  - high
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Pull.json
+        default:
+          $ref: '#/components/responses/Failure'
+    delete:
+      operationId: withdrawPullTierRaise
+      tags:
+      - review
+      summary: Withdraw the human tier floor of an open pull request
+      description: '`not_found` when there is no floor or the pull request is no longer open; `conflict` when another
+        raise replaced it meanwhile. No body is read.'
+      x-milo-role: contributor
+      x-milo-authority: An administrator, or the person who raised it.
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Pull.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/examples:
+    post:
+      operationId: markExample
+      tags:
+      - review
+      summary: Mark the tier of a pull request as an example
+      description: Reads the pull request from the connected repository and fixes its current diff with the given
+        tier and purpose. It changes no policy.
+      x-milo-role: contributor
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - remoteId
+              - tier
+              - purpose
+              - explanation
+              additionalProperties: false
+              properties:
+                remoteId:
+                  type: string
+                  pattern: ^[0-9]+$
+                  description: Provider pull request number
+                tier:
+                  type: string
+                  enum:
+                  - low
+                  - medium
+                  - high
+                purpose:
+                  type: string
+                  enum:
+                  - training
+                  - validation
+                explanation:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+                  description: Project secrets are redacted
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Example.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/policies:
+    post:
+      operationId: draftPolicy
+      tags:
+      - review
+      summary: Draft a review tier rubric revision
+      description: Creates a `draft` policy, deriving the rubric from the training examples unless `rubric` is given.
+        Each id must be a `training` example of the project with a tier. A name or rubric containing a project secret
+        is refused with `invalid_input`. The draft judges nothing until validated and activated.
+      x-milo-role: contributor
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              - trainingIds
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                trainingIds:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                rubric:
+                  $ref: ../store/definitions/TierRubric.json
+                  description: Also bounded in length and count; out of bounds is `invalid_input`
+                parentId:
+                  type:
+                  - string
+                  - 'null'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Policy.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/policies/{id}/validate:
+    post:
+      operationId: validatePolicy
+      tags:
+      - review
+      summary: Validate a draft rubric against human-confirmed cases
+      description: The policy must be a `draft` at `revision` with a rubric. `exampleIds` are distinct `validation`
+        examples of the project with a tier and not from a training pull request (`invalid_input`); they must include
+        the cases earlier under-tier or unknown outcomes require. Runs the review on each case and records the result
+        on the policy. A case judged under its tier ends validation, bars that rubric content and pauses an active
+        policy holding it. It does not activate.
+      x-milo-role: contributor
+      x-milo-deferred: true
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - exampleIds
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                exampleIds:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: ../store/definitions/Policy.json
+                - $ref: '#/components/schemas/Deferred'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/policies/{id}/activate:
+    post:
+      operationId: activatePolicy
+      tags:
+      - review
+      summary: Activate a validated rubric revision
+      description: The policy must be `draft` or `paused` at `revision`. `not_ready` unless validation passes the
+        activation checks and nothing it rested on changed; `provider_denied` when the connection can no longer
+        read the repository. Any other active policy is paused, and every open pull request loses its tier judgment
+        until reviewed again.
+      x-milo-role: admin
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionOnly'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Policy.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/policies/{id}/pause:
+    post:
+      operationId: pausePolicy
+      tags:
+      - review
+      summary: Pause the active rubric
+      description: Only an `active` policy at `revision` (`conflict`). Open pull requests are judged again without
+        a rubric, as high, and merge queues Milo started are cancelled.
+      x-milo-role: admin
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionOnly'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Policy.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/policies/{id}/archive:
+    post:
+      operationId: archivePolicy
+      tags:
+      - review
+      summary: Archive an active or paused rubric
+      description: An archived revision can never be activated again. Archiving the active one has the same effect
+        on pull requests and queued merges as pausing it.
+      x-milo-role: admin
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionOnly'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Policy.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/evaluation-cases/{id}/archive:
+    post:
+      operationId: archiveEvaluationCase
+      tags:
+      - improvement
+      summary: Archive an inaccurate evaluation case
+      description: The case must be `active` at `revision` (`conflict`). Earlier comparisons keep using it. `reason`
+        is 1 to 4000 characters after trimming; project secrets are redacted.
+      x-milo-role: admin
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - reason
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                reason:
+                  type: string
+                  minLength: 1
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/EvaluationCase.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/review-mode:
+    post:
+      operationId: setReviewMode
+      tags:
+      - review
+      summary: Choose how review tiers are processed
+      description: '`revision` is the project revision. `manual`: nothing is shown on pull requests. `display`:
+        tiers are shown. `apply`: Milo also requests reviewers and may merge; refused with `not_ready` unless the
+        connection confirms CI reads, review requests with approval reads and conditional merge, at least one required
+        external CI exists and, on CodeCommit, there is an active reviewer. What the new mode no longer allows is
+        withdrawn afterwards; the mode stands even if that fails.'
+      x-milo-role: admin
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - mode
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                mode:
+                  type: string
+                  enum:
+                  - manual
+                  - display
+                  - apply
+      responses:
+        '200':
+          description: The project
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Project.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/solo-operation:
+    post:
+      operationId: setSoloOperation
+      tags:
+      - review
+      summary: Turn solo operation on or off
+      description: '`revision` is the project revision. While on, the requester''s own approval counts only if the
+        requester is an administrator with an active reviewer registration and no other member is an active reviewer
+        or a human administrator. It changes nothing on the provider and merges nothing.'
+      x-milo-role: admin
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - enabled
+              - revision
+              additionalProperties: false
+              properties:
+                enabled:
+                  type: boolean
+                revision:
+                  $ref: '#/components/schemas/Revision'
+      responses:
+        '200':
+          description: The project
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Project.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/patterns:
+    get:
+      operationId: listPatterns
+      tags:
+      - improvement
+      summary: Recurring execution-method causes not yet held by an improvement
+      description: Takes no paging or period parameters. A group is `ready` once the cause appears in at least 2
+        different requests.
+      x-milo-role: viewer
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - patterns
+                additionalProperties: false
+                properties:
+                  patterns:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - cause
+                      - requests
+                      - ready
+                      - findings
+                      additionalProperties: false
+                      properties:
+                        cause:
+                          type: string
+                          enum:
+                          - instruction_ignored
+                          - environment_gap
+                          - workflow_inefficient
+                        requests:
+                          type: integer
+                          minimum: 1
+                        ready:
+                          type: boolean
+                        findings:
+                          type: array
+                          items:
+                            $ref: ../store/definitions/PatternEvidenceFinding.json
+        default:
+          $ref: '#/components/responses/Failure'
+    post:
+      operationId: startPatternReview
+      tags:
+      - improvement
+      summary: Start a pattern review period now
+      description: Send `{}`; a missing body is `invalid_input`. Opens a period ending now that evaluates the requests
+        ended since the previous one. While a period is still `evaluating`, that one is answered. Needs an active
+        project. It adopts no change.
+      x-milo-role: admin
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: []
+              additionalProperties: false
+              properties: {}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/PatternPeriod.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/pattern-periods:
+    get:
+      operationId: listPatternPeriods
+      tags:
+      - improvement
+      summary: All recorded pattern review periods, newest first
+      description: Takes no paging or period parameters.
+      x-milo-role: viewer
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - periods
+                additionalProperties: false
+                properties:
+                  periods:
+                    type: array
+                    items:
+                      $ref: ../store/definitions/PatternPeriod.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/factory-loop-definitions/{id}/activate:
+    post:
+      operationId: activateFactoryLoopDefinition
+      tags:
+      - improvement
+      summary: Activate a factory loop definition for new work
+      description: '`revision` is the project revision (`conflict`). Its schedule applies from now. Work already
+        started keeps what it fixed.'
+      x-milo-role: admin
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionOnly'
+      responses:
+        '200':
+          description: The project
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Project.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/reviews/{id}/run:
+    post:
+      operationId: runReview
+      tags:
+      - improvement
+      summary: Queue the review run of a review revision
+      description: '`revision` is the review revision; repeating it answers the run already queued. Needs an active
+        project, a request that is not cancelled, sessions that ended cleanly and remaining allowance (`cancelled`,
+        `budget_exhausted`).'
+      x-milo-role: contributor
+      x-milo-authority: 'For a request''s review: an administrator, or the request''s initiator or assignee. For
+        a project review: an administrator.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionOnly'
+      responses:
+        '200':
+          description: The review run
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Run.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/reviews/{id}/candidates:
+    post:
+      operationId: generateReviewCandidate
+      tags:
+      - improvement
+      summary: Queue a candidate job from a reviewed revision
+      description: The review must be at `revision` and have an assessment (`conflict`). Repeating it answers the
+        same run. It adopts nothing.
+      x-milo-role: contributor
+      x-milo-authority: 'For a request''s review: an administrator, or the request''s initiator or assignee. For
+        a project review: an administrator. `baseline` also needs an administrator; `ontology` an administrator
+        or domain expert.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - kind
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                kind:
+                  type: string
+                  enum:
+                  - baseline
+                  - ontology
+                  - analysis
+                  - decision
+      responses:
+        '200':
+          description: The candidate run
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Run.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/reviews/{id}/evolutions:
+    post:
+      operationId: prepareEvolution
+      tags:
+      - improvement
+      summary: Prepare a change bundle from a review
+      description: Creates a `proposed` evolution from the review at `revision`. `proposalIds` must be all proposals
+        of the review (`not_ready`). Each target is named at its exact revision, at most one baseline, ontology
+        and profile. A baseline must be the adopted one. A profile candidate outside a pattern review may change
+        only the workflow. A pattern review is refused with `not_ready`. The same preparation answers the existing
+        bundle. Nothing is activated.
+      x-milo-role: contributor
+      x-milo-authority: 'For a request''s review: an administrator, or the request''s initiator or assignee. For
+        a project review: an administrator.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - targets
+              - proposalIds
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                targets:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - kind
+                    - id
+                    - revision
+                    additionalProperties: false
+                    properties:
+                      kind:
+                        type: string
+                        enum:
+                        - baseline
+                        - decision
+                        - ontology
+                        - profile
+                      id:
+                        type: string
+                        minLength: 1
+                      revision:
+                        $ref: '#/components/schemas/Revision'
+                proposalIds:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                    minLength: 1
+                profile:
+                  type: object
+                  description: A profile candidate, as saving a profile takes it
+                analysis:
+                  type: object
+                  description: A request analysis, as the analysis candidate of `../runtime/candidate.json`. Secrets
+                    in prose are redacted; in identifiers or paths they are refused
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Evolution.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/evolutions/{id}/confirm:
+    post:
+      operationId: confirmEvolution
+      tags:
+      - improvement
+      summary: Confirm targets of a proposed bundle
+      description: The bundle must be `proposed` at `revision` and its basis unchanged (`conflict`). Records approvals
+        bound to each named target's content; it stays `proposed` and nothing is adopted. `targetIds` are distinct
+        ids of bundle targets.
+      x-milo-role: contributor
+      x-milo-authority: 'Per target: decision by an administrator or the request''s initiator or assignee; ontology
+        by an administrator or domain expert; baseline and profile by an administrator. No rule bars confirming
+        one''s own change.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - targetIds
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                targetIds:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Evolution.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/evolutions/{id}/activate:
+    post:
+      operationId: activateEvolution
+      tags:
+      - improvement
+      summary: Adopt every target of a confirmed bundle at once
+      description: '`proposed` becomes `adopted`; an adopted bundle is answered as is. `revision` and `projectRevision`
+        must be current (`conflict`). `not_ready` unless every target is confirmed, the baseline is adopted at the
+        branch head, and a pattern review''s candidate passed its comparison; an unconfirmed effect needs `acknowledgeUnconfirmed:
+        true`. All or nothing.'
+      x-milo-role: contributor
+      x-milo-authority: 'Only ontology and decision targets: administrator or domain expert. Otherwise an administrator.
+        The confirmer may also activate.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - projectRevision
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                projectRevision:
+                  $ref: '#/components/schemas/Revision'
+                acknowledgeUnconfirmed:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Evolution.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/evolutions/{id}/reject:
+    post:
+      operationId: rejectEvolution
+      tags:
+      - improvement
+      summary: Reject a proposed bundle
+      description: '`proposed` at `revision` becomes `rejected` (`conflict` otherwise). Nothing else changes.'
+      x-milo-role: contributor
+      x-milo-authority: 'For a request''s review: an administrator, or the request''s initiator or assignee. For
+        a project review: an administrator.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionOnly'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Evolution.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/evolutions/{id}/rework:
+    post:
+      operationId: recordEvolutionRework
+      tags:
+      - improvement
+      summary: Record human rework observed on a run
+      description: The bundle must be at `revision`, in any status. `runId` is a run of the bundle or of its review's
+        sessions (`not_found`). Appends to `humanRework`; the status does not change.
+      x-milo-role: contributor
+      x-milo-authority: 'For a request''s review: an administrator, or the request''s initiator or assignee. For
+        a project review: an administrator.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              - runId
+              - description
+              additionalProperties: false
+              properties:
+                revision:
+                  $ref: '#/components/schemas/Revision'
+                runId:
+                  type: string
+                description:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+                  description: Project secrets are redacted
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Evolution.json
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/projects/{projectId}/feedback:
+    post:
+      operationId: createFeedback
+      tags:
+      - improvement
+      summary: Leave feedback on a run, pull request, policy or request
+      description: The target must belong to the project (`not_found`). Only records the text, with project secrets
+        redacted.
+      x-milo-role: contributor
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - targetType
+              - targetId
+              - body
+              additionalProperties: false
+              properties:
+                targetType:
+                  type: string
+                  enum:
+                  - run
+                  - pull
+                  - policy
+                  - request
+                targetId:
+                  type: string
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 100000
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ../store/definitions/Feedback.json
+        default:
+          $ref: '#/components/responses/Failure'

@@ -34,6 +34,13 @@ optional for understanding the current decision.
     not start with NNNN-).
   - Replace the example entry below with real content when recording the first major transition. -->
 
+## 2026-12-28 — Give the dashboard as data
+
+- **Current ADR**: [observability](./0001-observability.md)
+- **Change type**: requirement rule change
+- **What**: a dashboard screen with a canvas of the workflow → the management API gives the workflow, progress and metrics, and the screen specification describes how a screen draws them.
+- **Why**: The user decided that Milo ships no management screen and that each user has one built from the API's document and specification.
+
 ## 2026-12-08 — Daily token gauges and two alarms
 
 - **Current ADR**: [observability](./0001-observability.md)

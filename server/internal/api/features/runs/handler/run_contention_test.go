@@ -19,8 +19,7 @@ import (
 
 // Other writers of the installation move the fence between a transaction's snapshot and its write, so a write can
 // lose every attempt (domain.WriteContention). That says nothing of the work: the round's result, its outcome and
-// the publication are recorded by a later step instead (docs/adr/execution/operations/0001-operations.md;
-// specs/round-commit).
+// the publication are recorded by a later step instead (specs/round-commit).
 
 // contender loses the transactions of a store from the one numbered first on, lose of them in a row, by moving
 // the fence after their snapshot in every attempt, as other processes' commits do. The store queues its

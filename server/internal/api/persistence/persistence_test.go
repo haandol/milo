@@ -198,7 +198,7 @@ func TestARelativeDataDirectoryIsUnderTheRepository(t *testing.T) {
 	if settings.DataDirectory != filepath.Join(RepositoryRoot(), ".milo") {
 		t.Fatalf("data directory = %q", settings.DataDirectory)
 	}
-	if _, err := os.Stat(filepath.Join(RepositoryRoot(), "pnpm-workspace.yaml")); err != nil {
+	if _, err := os.Stat(filepath.Join(RepositoryRoot(), "server", "go.mod")); err != nil {
 		t.Fatalf("repository root %q: %v", RepositoryRoot(), err)
 	}
 }

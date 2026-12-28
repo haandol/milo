@@ -4,7 +4,7 @@
 // finding the model made (of the design before its fix, once fixed), the assumption a guarantee rests on, something
 // the design does not guarantee, a broken rule, or a state that must be reachable (`action` marks an action property).
 //
-//   pnpm verify:tla:protocols [--only name[,name...]] [--traces]
+//   bun run verify:tla:protocols [--only name[,name...]] [--traces]
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

@@ -67,11 +67,6 @@ export interface ProjectReviewer extends Entity {
   commitEmails: string[]
   status: 'active' | 'removed'
 }
-/**
- * A reviewer as a project member reads it. Provider accounts are visible to every member; commit
- * author emails are personal data and are present only in administrator responses.
- */
-export type VisibleProjectReviewer = Omit<ProjectReviewer, 'commitEmails'> & { commitEmails?: string[] }
 export interface Limits {
   activeMs: number
   rounds: number
@@ -80,7 +75,7 @@ export interface Limits {
 }
 /**
  * What a registered check verifies. It never changes how the check runs or is judged; it decides the project's
- * verification strength (see `verificationStrength`).
+ * verification strength (see `VerificationStrength`).
  */
 export type CheckKind = 'type' | 'lint' | 'test' | 'architecture' | 'build' | 'other'
 /**
@@ -120,35 +115,6 @@ export interface VerificationStrength {
 }
 /** What a project's checks lack: a static check (`type` or `lint`) or a test. */
 export type VerificationGap = 'static' | 'test'
-export const CHECK_KIND_LABELS: Record<CheckKind, string> = {
-  type: '타입 검사',
-  lint: '린트',
-  test: '테스트',
-  architecture: '아키텍처 검사',
-  build: '빌드',
-  other: '기타',
-}
-export const VERIFICATION_GAP_LABELS: Record<VerificationGap, string> = {
-  static: '정적 검사(타입 검사 또는 린트)',
-  test: '테스트',
-}
-/** Whether a check declares one of `CHECK_KINDS`; one without a kind, or with any other value, declares none. */
-export const declaresKind = (check: Pick<DevelopmentCheck, 'kind'>): boolean =>
-  !!check.kind && CHECK_KINDS.includes(check.kind)
-/** The kind a check declares: one of `CHECK_KINDS`, and `other` when it declares none or any other value. */
-export const checkKindOf = (check: Pick<DevelopmentCheck, 'kind'>): CheckKind =>
-  check.kind && CHECK_KINDS.includes(check.kind) ? check.kind : 'other'
-/** The verification strength of a project's active registered checks; see `VerificationStrength`. */
-export function verificationStrength(
-  checks: readonly Pick<DevelopmentCheck, 'kind'>[]
-): VerificationStrength {
-  const read = new Set(checks.map(checkKindOf))
-  const kinds = CHECK_KINDS.filter((kind) => read.has(kind))
-  const missing: VerificationGap[] = []
-  if (!read.has('type') && !read.has('lint')) missing.push('static')
-  if (!read.has('test')) missing.push('test')
-  return { kinds, missing, declared: checks.some(declaresKind) }
-}
 /**
  * Independently observed provider capabilities. `null` means unverified and never grants an action.
  * Reviewer request and approval reading is its own capability because a readable, publishable
@@ -483,13 +449,6 @@ export interface SharedWorkScope {
  * its reason recorded. An outcome observable only after deployment is an evaluation metric, never a method here.
  */
 export type ScenarioVerificationKind = 'registered_check' | 'new_test' | 'required_ci' | 'not_checkable'
-/** How each pre-merge check method reads on the ticket and on the console. */
-export const SCENARIO_VERIFICATION_LABELS: Record<ScenarioVerificationKind, string> = {
-  registered_check: '등록 검사',
-  new_test: '새 테스트',
-  required_ci: '필수 외부 CI',
-  not_checkable: '병합 전 검사 불가',
-}
 /**
  * The pre-merge judgment the analysis claims for a scenario. `detail` names the check, interface or CI, or for
  * `not_checkable` the reason it cannot run before merge. `evidence` is the repository basis that the method is
@@ -981,7 +940,7 @@ export interface Run extends Entity {
     reason: string | null
   }[]
   /**
-   * The latest evaluation's UI test report, as the pull request body and the console list show it; the steps are
+   * The latest evaluation's UI test report, as the pull request body and a management screen show it; the steps are
    * in its `uiTestReports` record. Removed when an evaluation reports none or a new build is accepted.
    */
   uiTestReport?: {
@@ -1597,14 +1556,6 @@ export interface Policy extends Entity {
   rationale: string
   parentId: string | null
 }
-/**
- * A rubric revision as the project state shows it: why the API refuses activating it now (empty when it
- * would activate) and every case its next validation must include. Neither is stored.
- */
-export interface PolicyView extends Policy {
-  activationProblems: string[]
-  requiredCases: string[]
-}
 export interface EventConnection extends Entity {
   ownerId: string
   provider: EventProvider
@@ -2007,7 +1958,7 @@ export interface RuntimeExecution extends Entity {
 }
 /**
  * What the Code Runtime's probe last reported about its tools, the installation's one record: the probe that
- * guards each execution records it, and the console's tool status reads it instead of probing. It holds for
+ * guards each execution records it, and the tool status in a project's state reads it instead of probing. It holds for
  * the runtime image revision the probe answered for only.
  */
 export interface RuntimeReadiness extends Entity {

@@ -1,5 +1,5 @@
 // Stand-ins for the setup plugin's outside world: real git on temporary repositories, a stateful AWS CLI that
-// keeps the resources a run creates, gh, pnpm and the network. Each records exactly what the plugin would have
+// keeps the resources a run creates, gh, bun and the network. Each records exactly what the plugin would have
 // run, so a test can check arguments, inputs and leftovers.
 import { createHash } from 'node:crypto'
 import {
@@ -474,7 +474,7 @@ export type Call = {
 }
 
 /**
- * The plugin's I/O against the stand-ins. `pnpm` and `gh` answer through the given handlers; git is real; the
+ * The plugin's I/O against the stand-ins. `bun` and `gh` answer through the given handlers; git is real; the
  * detached installation runs in this process.
  */
 export function testIo({
@@ -484,9 +484,10 @@ export function testIo({
     throw new Error('unexpected network request')
   },
   gh = null as ((args: string[]) => { code: number; stdout: string }) | null,
-  pnpm = (_args: string[], _options: { cwd?: string; env?: Record<string, string | undefined> }) => ({
+  bun = (_args: string[], _options: { cwd?: string; env?: Record<string, string | undefined> }) => ({
     code: 0,
   }),
+  bunVersion = '1.4.2',
   home = temp('milo-plugin-home-'),
   sleep = async (_ms: number) => {},
 }: {
@@ -494,10 +495,11 @@ export function testIo({
   env?: Record<string, string>
   fetch?: (url: string, init?: RequestInit) => Promise<Response>
   gh?: ((args: string[]) => { code: number; stdout: string }) | null
-  pnpm?: (
+  bun?: (
     args: string[],
     options: { cwd?: string; env?: Record<string, string | undefined> }
   ) => { code: number }
+  bunVersion?: string
   home?: string
   sleep?: (ms: number) => Promise<void>
 } = {}) {
@@ -546,11 +548,10 @@ export function testIo({
       if (program === 'git') return await realExec(program, args, options)
       if (program === 'aws') return aws.handle(args)
       if (program === 'gh') return gh ? { stderr: '', ...gh(args) } : { code: 127, stdout: '', stderr: '' }
-      if (program === 'pnpm') {
-        if (args[0] === '--version') return { code: 0, stdout: '11.25.0\n', stderr: '' }
-        return { stdout: '', stderr: '', ...pnpm(args, options) }
+      if (program === 'bun') {
+        if (args[0] === '--version') return { code: 0, stdout: bunVersion + '\n', stderr: '' }
+        return { stdout: '', stderr: '', ...bun(args, options) }
       }
-      if (program === 'node') return { code: 0, stdout: 'v26.14.0\n', stderr: '' }
       return { code: 127, stdout: '', stderr: '' }
     },
     async fetch(url: string, init: RequestInit = {}) {

@@ -1,5 +1,5 @@
 // The pinned adr-writer and ontology-writer release (tools.lock.json, the one place its version is written) and
-// the checkout `pnpm tools:prepare` makes of it.
+// the checkout `bun run tools:prepare` makes of it.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'

@@ -1,5 +1,5 @@
 // One command checks the connections of an installation before it is deployed:
-//   pnpm test:connections [--keep]
+//   bun run test:connections [--keep]
 // It starts AWS Emulator in a container of its own, installs Milo's stacks into it with the deployment command's
 // own steps, uses the connections between the installed services as Milo does (./connections/checks.mjs) and
 // removes it. It needs Docker and the AWS CLI, no AWS credentials, and cannot reach an AWS account. It fails and
@@ -27,7 +27,14 @@ import {
 import { clients, command, pause } from './cloud/deploy/shell.mjs'
 import { stacks } from './cloud/deploy/stacks.mjs'
 import { releasePlan } from './cloud/release-plan.mjs'
-import { CHECKS, PAGE, refusals } from './connections/checks.mjs'
+import {
+  CHECKS,
+  PAGE,
+  brokenConnections,
+  outcome,
+  refusals,
+  requireConnections,
+} from './connections/checks.mjs'
 import {
   SHARED_OBSERVABILITY,
   sharedObservability,
@@ -35,17 +42,13 @@ import {
 } from './connections/observability.mjs'
 import { EMULATOR_ACCOUNT, startEmulator } from './connections/emulator.mjs'
 import { buildLambdaImage, createQueues, startRelay } from './connections/relay.mjs'
-import { ADJUSTMENTS, GO_FUNCTIONS, adjust } from './connections/template.mjs'
+import { ADJUSTMENTS, GO_FUNCTIONS, adjust, goFunctions } from './connections/template.mjs'
 
 /** What this command leaves out of an installation, and why. */
 export const SKIPPED = [
   [
     'image and Lambda zip builds',
-    'the emulator has no ARM64 CodeBuild; pnpm cloud:build and cloud:zip build them',
-  ],
-  [
-    'publication of the console',
-    'its AWS CLI layer is an AWS-owned asset; the test uploads a page of its own',
+    'the emulator has no ARM64 CodeBuild; bun run cloud:build and cloud:zip build them',
   ],
   ['Code Runtime invocation', 'the emulator records an AgentCore Runtime without running its image'],
   ['rollback triggers', 'a new stack has no earlier deployment to return to'],
@@ -74,18 +77,11 @@ export function rewriteTemplate(assembly, stack, change) {
   return template
 }
 
-/** Why a check failed, or null: what it threw, what the AWS CLI said included. */
-const outcome = (check) =>
-  check.then(
-    (failure) => failure ?? null,
-    (error) => `${error.message}${error.errors ? `\n${error.errors.trim()}` : ''}`
-  )
-
 /** The CDK CLI, whose progress is shown only when it fails. */
 const quietCdk =
   (env) =>
   (...parts) =>
-    command('pnpm', ['--filter', '@milo/infra', 'exec', 'cdk', ...parts], { env, errors: true }).catch(
+    command('bun', ['--bun', 'run', '--cwd', 'packages/infra', 'cdk', ...parts], { env, errors: true }).catch(
       (error) => {
         throw new Error(`${error.message}\n${error.errors ?? ''}`)
       }
@@ -95,7 +91,7 @@ export async function connections(argv) {
   const keep = argv.includes('--keep')
   requireValue(
     argv.every((argument) => argument === '--keep'),
-    'Usage: pnpm test:connections [--keep]'
+    'Usage: bun run test:connections [--keep]'
   )
   const started = Date.now()
   const elapsed = () => `+${Math.round((Date.now() - started) / 1000)}s`
@@ -149,22 +145,17 @@ export async function connections(argv) {
       buildLambdaImage(),
       // The Go build holds this process, so the others start first.
       pause(0).then(() =>
-        buildDevelopmentExecutables(
-          executables,
-          Object.values(GO_FUNCTIONS).map((one) => one.command)
-        )
+        buildDevelopmentExecutables(executables, [
+          ...Object.values(GO_FUNCTIONS).map((one) => one.command),
+          'deploy-step',
+        ])
       ),
     ])
     const { aws, env } = clients(running.environment)
     const cdk = quietCdk(env)
 
     step('Installing Foundation and Edge')
-    const functions = Object.fromEntries(
-      Object.entries(GO_FUNCTIONS).map(([id, { command }]) => [
-        id,
-        { command, name: templates.platform.Resources[id].Properties.FunctionName },
-      ])
-    )
+    const functions = goFunctions(templates.platform)
     await Promise.all([
       createQueues(
         aws,
@@ -177,17 +168,13 @@ export async function connections(argv) {
     ])
     const revision = (await command('git', ['rev-parse', 'HEAD'])).trim()
     const stack = stacks({ aws, cdk, revision, elapsed, app: assembly, wait: () => pause(1000) })
-    // Foundation finds Transaction Search turned on, as in a Region other systems use; turning it on is a check
+    // Platform finds Transaction Search turned on, as in a Region other systems use; turning it on is a check
     // of its own (sharedObservability), because its wait for X-Ray takes a minute here.
     await turnOnTransactionSearch(aws, { account: EMULATOR_ACCOUNT, region })
     await Promise.all([
       stack.deploy(names.foundation, region, foundationParameters({}, null)),
       stack.deploy(names.edge, 'us-east-1'),
     ])
-    const observability = outcome(
-      sharedObservability({ aws, work, stack: names.foundation, template: templates.foundation })
-    )
-
     step('Installing Platform')
     // The schedule invokes the dispatcher as soon as it exists.
     relay = startRelay({ aws, emulator, executables, functions: Object.values(functions) })
@@ -213,6 +200,7 @@ export async function connections(argv) {
       })
     )
     const platform = await stack.outputs(names.platform, region)
+    const observability = outcome(sharedObservability({ aws, work, stacks: names, templates }))
 
     const checks = [...CHECKS, { connection: SHARED_OBSERVABILITY, run: () => observability }]
     step(`Checking ${checks.length} connections`)
@@ -242,12 +230,8 @@ export async function connections(argv) {
       work,
       ca: readFileSync(join(emulator.files, 'ca.pem')),
     }
-    const results = await Promise.all(
-      checks.map(async ({ connection, run }) => {
-        const failure = await outcome(run(installation))
-        process.stdout.write(`${failure ? 'BROKEN' : 'ok    '} ${connection} (${elapsed()})\n`)
-        return { connection, failure }
-      })
+    const broken = await brokenConnections(checks, installation, (connection, failure) =>
+      process.stdout.write(`${failure ? 'BROKEN' : 'ok    '} ${connection} (${elapsed()})\n`)
     )
     const refused = refusals(emulator.logs())
 
@@ -256,7 +240,6 @@ export async function connections(argv) {
       process.stdout.write(`adjusted ${stackOf[label]}: ${what}: ${why}\n`)
     for (const [what, why] of SKIPPED) process.stdout.write(`skipped ${what}: ${why}\n`)
 
-    const broken = results.filter((one) => one.failure)
     if (refused.length)
       broken.push({ connection: 'IAM permissions', failure: `refused:\n${refused.join('\n')}` })
     for (const { connection, failure } of broken) process.stdout.write(`\nBROKEN ${connection}\n${failure}\n`)
@@ -267,10 +250,7 @@ export async function connections(argv) {
         process.stdout.write(
           `\n${name} failed: ${JSON.stringify(answer)}\n${relay.logs(name).slice(-1500)}\n`
         )
-    requireValue(
-      broken.length === 0,
-      `${broken.length} broken: ${broken.map((one) => one.connection).join('; ')}`
-    )
+    requireConnections(broken)
     done = true
     step(`Every connection works`)
   } finally {

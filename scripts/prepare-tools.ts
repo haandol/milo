@@ -75,4 +75,4 @@ for (const name of lock.plugins) {
   assert.equal(manifest.version, lock.version)
   process.stdout.write(`${name} ${manifest.version}: ${root}\n`)
 }
-process.stdout.write('Pinned tool preparation complete. Run pnpm run setup to create local configuration.\n')
+process.stdout.write('Pinned tool preparation complete. Use bun run setup to create local configuration.\n')

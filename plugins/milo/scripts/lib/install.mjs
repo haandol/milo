@@ -266,7 +266,7 @@ export async function installStep(run, { facts, region, installation, roleArn, t
         namespace,
         commits: installation.commits,
         runsPluginCommit: sameCommit,
-        consoleUrl: installation.consoleUrl,
+        address: installation.address,
       }
     : { exists: false, region, namespace }
   const options = deployOptions({
@@ -405,23 +405,23 @@ export async function installRunner(run) {
     if (head !== commit || !(await cleanAt(run, checkout)))
       throw new SetupError('milo_source_moved', 'the Milo checkout is no longer clean at the planned commit')
     const env = { ...run.io.env, MILO_REGION: region, AWS_PAGER: '' }
-    const install = await run.io.exec('pnpm', ['install', '--frozen-lockfile'], {
+    const install = await run.io.exec('bun', ['install', '--frozen-lockfile'], {
       cwd: checkout,
       env,
       log,
       timeout: 1_800_000,
     })
     if (install.code !== 0)
-      throw new SetupError('install_failed', 'pnpm install --frozen-lockfile failed in the Milo checkout')
+      throw new SetupError('install_failed', 'bun install --frozen-lockfile failed in the Milo checkout')
     const options = JSON.parse(run.options.deployOptions ?? '[]')
     const namespace = installationNamespace(run)
-    const deployed = await run.io.exec('pnpm', ['cloud:deploy', '--namespace', namespace, ...options], {
+    const deployed = await run.io.exec('bun', ['run', 'cloud:deploy', '--namespace', namespace, ...options], {
       cwd: checkout,
       env,
       log,
       timeout: 4 * 3_600_000,
     })
-    if (deployed.code !== 0) throw new SetupError('install_failed', 'pnpm cloud:deploy failed')
+    if (deployed.code !== 0) throw new SetupError('install_failed', 'bun run cloud:deploy failed')
     const after = await readInstallation(run, region)
     if (!after.exists || !(await runsCommit(run, checkout, commit, after.commits)))
       throw new SetupError(

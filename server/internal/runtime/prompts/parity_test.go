@@ -81,8 +81,8 @@ func decode(t *testing.T, raw []byte, out any) {
 }
 
 // recordedDefects is the review prompt's recorded defect sentence and reviewedDefects the one that replaced it:
-// since the review marks each defect pre-existing or not and titles it (docs/adr/automation/classification,
-// 2026-12-09), the recorded review prompts expect the new sentence in its place.
+// since the review marks each defect pre-existing or not and titles it,
+// the recorded review prompts expect the new sentence in its place.
 const (
 	recordedDefects = "Report every defect that needs fixing. "
 	reviewedDefects = "Report every defect that needs fixing, each with a short title. Set preExisting true only for a defect " +

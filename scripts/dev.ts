@@ -1,9 +1,9 @@
-// `pnpm dev` runs the local installation: the Go API's local HTTP mode (`server/cmd/api`) on the API's address
-// (`MILO_PORT`, 4310), the Go worker (`server/cmd/worker`), which executes admitted work and the control loop's
-// periodic pass as the dispatcher and conductor steps do on AWS, and the console's development server, which
-// sends `/api` and `/health` to the API. Every process ends when one of them does. It works with the services
-// `pnpm local:up` starts; `pnpm local:app` instead runs these three as containers too (scripts/local.ts), and
-// the two must not run at once: both take the console's port, the one controller lease and the runtime.
+// `bun run dev` runs the local installation: the Go API's local HTTP mode (`server/cmd/api`) on the API's address
+// (`MILO_PORT`, 4310) and the Go worker (`server/cmd/worker`), which executes admitted work and the control loop's
+// periodic pass as the dispatcher and conductor steps do on AWS. Both end when one of them does. It works with
+// the services `bun run local:up` starts; `bun run local:app` instead runs these two as containers too, with the place
+// of the user's own screen (scripts/local.ts), and the two must not run at once: both take the one controller
+// lease and the runtime.
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { localEnvironment, root } from './go-command.js'
@@ -25,8 +25,7 @@ const worker = spawn('go', ['run', './cmd/worker'], {
   detached,
   env: environment,
 })
-const web = spawn('pnpm', ['--filter', '@milo/web', 'dev'], { stdio: 'inherit', env: process.env, detached })
-const children = [api, worker, web]
+const children = [api, worker]
 let stopped = false
 const stop = () => {
   if (stopped) return

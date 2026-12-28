@@ -67,7 +67,7 @@ func queuedWithUsage(t *testing.T, w *costWorld) *cstore.RunsClass {
 	return w.run(t, id)
 }
 
-// cancel cancels the run through the API's cancellation, as the console does.
+// cancel cancels the run through the API's cancellation, as a management screen does.
 func cancel(t *testing.T, w *costWorld, run *cstore.RunsClass) {
 	t.Helper()
 	f := recorded(t)

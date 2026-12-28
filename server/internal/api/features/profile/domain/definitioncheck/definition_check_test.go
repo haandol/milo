@@ -51,8 +51,8 @@ func load(t *testing.T) fixture {
 	return f
 }
 
-// pollFloor is the polling interval's lower bound since the contract change that raised it from 10 to 60 seconds
-// (docs/adr/projects/profile/0001-profile.md). The TypeScript check was recorded under the earlier bound, so an
+// pollFloor is the polling interval's lower bound since the contract change that raised it from 10 to 60 seconds.
+// The TypeScript check was recorded under the earlier bound, so an
 // interval it moved up to that bound now moves up to this one; no recorded case writes an interval between the
 // two bounds, which would now be moved as well.
 const pollFloor = 60_000

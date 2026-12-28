@@ -630,7 +630,7 @@ export async function prCiStep(run, { facts, tree, identity }) {
     if (!ci.read)
       run.remain(
         'github_checks_unread',
-        'Recent pull request checks could not be read (sign in with gh or name a token with --source-token-env); register required CI in the console.'
+        'Recent pull request checks could not be read (sign in with gh or name a token with --source-token-env); register required CI in the project settings on your management screen.'
       )
     else if (!ci.requiredCi.length)
       run.remain(

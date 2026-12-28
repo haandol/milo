@@ -81,7 +81,7 @@ type gatedRunner struct {
 }
 
 func newGatedRunner(result json.RawMessage) *gatedRunner {
-	return &gatedRunner{result: result, release: make(chan struct{}), known: map[string]bool{}, running: make(chan struct{}, 16)}
+	return &gatedRunner{result: result, release: make(chan struct{}), known: map[string]bool{}, running: make(chan struct{}, 64)}
 }
 
 func (r *gatedRunner) open() { r.once.Do(func() { close(r.release) }) }

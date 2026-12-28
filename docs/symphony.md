@@ -14,7 +14,7 @@ Milo implements the orchestration, execution and integration layers of the Symph
 | Orchestration loop  | Resident orchestrator                                                  | Dispatcher passes woken by Scheduler and notifications + Step Functions per run                   |
 | Stall judgment      | The orchestrator judges by the time of the last event                  | The conductor step judges by the no-output time that the Runtime reports                          |
 
-The intended differences are in the contracts that the [ADR index](adr/.mapping.json) points to. `MILO.md` is interpreted as Symphony does: an unknown key is ignored without effect, a number outside the range is set to the bound of the range Milo accepts, and the console shows both. A `codex.stall_timeout_ms` of 0 or less turns stall judgment off, and `tracker.required_labels` applies regardless of `active_states` ([Configuration reference](configuration.md)).
+The intended differences are in the contracts that the [ADR index](adr/.mapping.json) points to. `MILO.md` is interpreted as Symphony does: an unknown key is ignored without effect, a number outside the range is set to the bound of the range Milo accepts, and your management screen shows both. A `codex.stall_timeout_ms` of 0 or less turns stall judgment off, and `tracker.required_labels` applies regardless of `active_states` ([Configuration reference](configuration.md)).
 
 ## Can I use Symphony's `WORKFLOW.md` as it is?
 

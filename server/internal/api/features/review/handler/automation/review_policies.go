@@ -315,7 +315,7 @@ func (a *Automation) Draft(ctx context.Context, actor *cstore.User, projectID st
 	return drafted, err
 }
 
-// Views are the revisions as the console shows them: each with the problems activation checks against the
+// Views are the revisions as a management screen shows them: each with the problems activation checks against the
 // project's current under-tier record, and the cases its next validation must include.
 func (a *Automation) Views(ctx context.Context, projectID string, policies []*Policy) ([]*jsjson.Object, error) {
 	record, err := a.underTierRecord(ctx, projectID)

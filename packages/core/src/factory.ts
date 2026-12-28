@@ -566,13 +566,6 @@ export const FACTORY_CHECK_EXCLUSIONS = ['tool_missing', 'network', 'failed', 't
  * it needs the network or an external service, it failed, or it did not end in time.
  */
 export type FactoryCheckExclusion = (typeof FACTORY_CHECK_EXCLUSIONS)[number]
-/** How each exclusion reads in the candidate definition and on the console. */
-export const FACTORY_CHECK_EXCLUSION_LABELS: Record<FactoryCheckExclusion, string> = {
-  tool_missing: '도구 없음',
-  network: '네트워크·외부 서비스 필요',
-  failed: '실패',
-  timed_out: '시간 초과',
-}
 
 /**
  * What a baseline run verifies of a factory definition in the registered checks' isolation: the checks it would

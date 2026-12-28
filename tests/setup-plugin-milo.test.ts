@@ -107,7 +107,7 @@ const FILES = {
   '.nvmrc': '24.13.0\n',
 }
 
-/** The installation, a GitHub repository and the skill's helper, with Milo's real API behind the console URL. */
+/** The installation, a GitHub repository and the skill's helper, with Milo's real API behind the installation address. */
 async function onboarding({ person = true } = {}) {
   const f = await goFixture({ MILO_FIXTURE_COGNITO: COGNITO })
   opened.push(f)
@@ -185,7 +185,7 @@ async function onboarding({ person = true } = {}) {
   return { f, ...reads(f), t, cli, repo, operator, miloRequests, writes }
 }
 
-/** A person's project of the repository, created by the operator as the console creates it. */
+/** A person's project of the repository, created by the operator as a management screen creates it. */
 async function createProject(api: ReturnType<typeof reads>['api']): Promise<Project> {
   const answer = await api('/api/projects', {
     method: 'POST',
@@ -307,13 +307,13 @@ describe('the installation agent client', () => {
     ])
     const finished = await cli('milo', 'finish', '--apply', '--confirmed', finish.plan!.digest!)
     expect(finished.failure).toBeNull()
-    // The session's report: what it changed, what is left to people and where the console is.
+    // The session's report: what it changed, what is left to people and where the installation is.
     const report = await cli('report')
     expect(report.result.changed).toEqual([
       expect.objectContaining({ step: 'milo finish', action: 'adopt-baseline' }),
       expect.objectContaining({ step: 'milo finish', action: 'activate-profile' }),
     ])
-    expect(report.result.consoleUrl).toBe(PUBLIC_URL)
+    expect(report.result.address).toBe(PUBLIC_URL)
     const left = report.remaining.map((item) => item.id)
     expect(left).toEqual(expect.arrayContaining(['people_reviewers', 'people_decisions']))
     expect(left).not.toContain('merge_init_pr')

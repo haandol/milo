@@ -40,14 +40,14 @@ import {
   type LambdaPackage,
   lambdaPackageKey,
 } from './lambda-packages.js'
-import { deployStep } from './deploy-step.js'
+import { type LambdaZip, deployStep } from './deploy-step.js'
 
 /** How long the installation's own component logs are kept: the Lambdas' and the Code Runtime's. */
 const LOG_RETENTION = logs.RetentionDays.ONE_MONTH
 
 /**
  * The API and the control steps share canonical state; nothing resident coordinates. Runtime input/output
- * capabilities are supplied per task, never as IAM grants. `publicEnvironment` (the console's address and
+ * capabilities are supplied per task, never as IAM grants. `publicEnvironment` (the installation's address and
  * sign-in) reaches the control steps; the API gets `apiPublicEnvironment`
  * instead, which names records for what the API's own distribution and sign-in client define, since both
  * depend on the API's Function URL.
@@ -59,7 +59,8 @@ export function compute(
   publicEnvironment: Record<string, string>,
   apiPublicEnvironment: Record<string, string>,
   operatorSubject: string,
-  apiIdentity: Record<string, string> = {}
+  apiIdentity: Record<string, string>,
+  stepsZip: LambdaZip
 ) {
   const goApiZip = lambdaZip(stack, 'go-api', 'Go API', data.builder.sources)
   const workerCommit = sourceCommit(stack, 'Worker')
@@ -210,6 +211,7 @@ export function compute(
     name: `${namespace.replaceAll('-', '_')}_code`,
     role: data.roles.runtime,
     image: `${data.repositories.runtime.repositoryUri}:${runtimeCommit.valueAsString}`,
+    stepsZip,
     environment: {
       ...base,
       MILO_MODEL_PROVIDER: 'bedrock-runtime',
@@ -361,7 +363,7 @@ export function compute(
  * One Lambda zip's release parameters (`LAMBDA_PACKAGES`): the commit it was built from and the digest its
  * version must hold, and the code they name in the builder's bucket.
  */
-function lambdaZip(stack: cdk.Stack, component: LambdaPackage, title: string, bucket: s3.IBucket) {
+export function lambdaZip(stack: cdk.Stack, component: LambdaPackage, title: string, bucket: s3.IBucket) {
   const names = LAMBDA_PACKAGES[component]
   const commit = sourceCommit(stack, names.commit.replace(/SourceCommit$/, ''))
   const codeSha256 = new cdk.CfnParameter(stack, names.codeSha256, {
@@ -613,6 +615,7 @@ function managedRuntime(
     role: iam.Role
     image: string
     environment: Record<string, string>
+    stepsZip: LambdaZip
   }
 ) {
   const logResource = stack.formatArn({
@@ -655,7 +658,8 @@ function managedRuntime(
   // the installation's log retention, whether the runtime has logged yet or not.
   const runtimeLogs = cdk.Fn.join('', ['/aws/bedrock-agentcore/runtimes/', runtime.attrAgentRuntimeId, '-'])
   const { handler: retention } = deployStep(stack, `${id}LogRetention`, {
-    asset: 'runtime-logs',
+    step: 'runtime-logs',
+    zip: props.stepsZip,
     description: "Keeps the installation's Code Runtime log groups for its log retention.",
     timeout: cdk.Duration.minutes(2),
     properties: {

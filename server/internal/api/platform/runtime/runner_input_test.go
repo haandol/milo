@@ -134,63 +134,7 @@ func TestContractShapeHandlesEveryContractKind(t *testing.T) {
 			t.Errorf("an unknown kind is not refused: %v", recovered)
 		}
 	}()
-	ReleaseInputs.contractShape(reflect.TypeFor[tuple](), jsjson.Obj("x", jsjson.Obj("a", "a")))
-}
-
-// withKinds is value with a check kind on every object that has a check's name and command, at every depth.
-func withKinds(value any, count *int) any {
-	switch v := value.(type) {
-	case *jsjson.Object:
-		kept := jsjson.NewObject()
-		for _, key := range v.Keys() {
-			item, _ := v.Get(key)
-			kept.Set(key, withKinds(item, count))
-		}
-		if v.Has("name") && v.Has("command") {
-			kept.Set("kind", "test")
-			*count++
-		}
-		return kept
-	case []any:
-		items := make([]any, len(v))
-		for i, item := range v {
-			items[i] = withKinds(item, count)
-		}
-		return items
-	}
-	return value
-}
-
-// A profile whose checks declare kinds is sent to the runtime exactly as one whose checks declare none, so the
-// previous Code Runtime image, which knows no kind, takes the work during a release and after a rollback.
-func TestContractInputsWithholdEachChecksKind(t *testing.T) {
-	works := runsRecorded(t, "works").(*jsjson.Object)
-	kinded := 0
-	for _, name := range works.Keys() {
-		item, _ := works.Get(name)
-		input := parsedInput(t, inputField(item, "input"))
-		if got, want := inputText(ContractWork(withKinds(input, &kinded))), inputText(ContractWork(input)); got != want {
-			t.Errorf("%s: with kinds %s\nwithout %s", name, got, want)
-		}
-	}
-	for _, item := range runsRecorded(t, "tasks").([]any) {
-		input := parsedInput(t, inputField(item, "input")).(*jsjson.Object)
-		with := withKinds(input, &kinded).(*jsjson.Object)
-		project := ContractReview
-		if inputField(item, "kind") == "check" {
-			project = ContractCheck
-		}
-		if got, want := inputText(project(with)), inputText(project(input)); got != want {
-			t.Errorf("%s: with kinds %s\nwithout %s", inputField(item, "kind"), got, want)
-		}
-	}
-	if kinded == 0 {
-		t.Fatal("no recorded input holds a check")
-	}
-	perform := jsjson.Obj("kind", "check", "checks", []any{jsjson.Obj("name", "unit", "command", []any{"npm", "test"}, "kind", "lint")})
-	if got := inputText(ContractRuntimeInput(perform)); got != `{"kind":"check","checks":[{"name":"unit","command":["npm","test"]}]}` {
-		t.Errorf("check input = %s", got)
-	}
+	contractShape(reflect.TypeFor[tuple](), jsjson.Obj("x", jsjson.Obj("a", "a")))
 }
 
 // withAfter is object with key set to value right after the key after, or first when after is absent.
@@ -240,44 +184,9 @@ func withUITestLane(input *jsjson.Object) (with *jsjson.Object, profiled bool) {
 	return with, profiled
 }
 
-// A profile's UI test and a run's fixed UI tests are not sent while a previous Code Runtime image may take the
-// work: the work with them is sent exactly as the work without them, every other key in its place.
-func TestContractWorkWithholdsTheUITestLane(t *testing.T) {
-	t.Parallel()
-	uiTest, tests := uiTestLane()
-	works := runsRecorded(t, "works").(*jsjson.Object)
-	profiled := 0
-	for _, name := range works.Keys() {
-		item, _ := works.Get(name)
-		input, ok := parsedInput(t, inputField(item, "input")).(*jsjson.Object)
-		if !ok {
-			continue
-		}
-		with, hasProfile := withUITestLane(input)
-		if hasProfile {
-			profiled++
-		}
-		if got, want := inputText(ContractWork(with)), inputText(ContractWork(input)); got != want {
-			t.Errorf("%s: with the UI test lane %s\nwithout %s", name, got, want)
-		}
-	}
-	if profiled == 0 {
-		t.Fatal("no recorded input holds a profile's factory settings")
-	}
-	factory := jsjson.Obj("preview", jsjson.Obj("command", []any{"node", "app.mjs"}, "port", 4100.0, "routes", []any{"/"}),
-		"uiTest", uiTest, "tools", jsjson.Obj("node", "26"))
-	work := jsjson.Obj("run", jsjson.Obj("profile", jsjson.Obj("name", "p", "factory", factory)),
-		"evaluationUiTests", tests, "phase", "evaluate")
-	want := `{"run":{"profile":{"name":"p","factory":{"preview":{"command":["node","app.mjs"],"port":4100,"routes":["/"]},"tools":{"node":"26"}}}},"phase":"evaluate"}`
-	if got := inputText(ContractWork(work)); got != want {
-		t.Errorf("ContractWork = %s\nwant %s", got, want)
-	}
-}
-
-// A runtime of the control service's own build is sent every key the runtime contract defines: a profile's UI
-// test, a run's fixed UI tests and each check's kind stay in their place, and a key the contract does not define
-// still goes. An input without a withheld key is sent as every installation sends it.
-func TestCurrentInputsSendEveryKeyTheContractDefines(t *testing.T) {
+// The runner is sent every key the runtime contract defines: a profile's UI test, a run's fixed UI tests and each
+// check's kind stay in their place, and a key the contract does not define still goes.
+func TestContractInputsSendEveryKeyTheContractDefines(t *testing.T) {
 	t.Parallel()
 	works := runsRecorded(t, "works").(*jsjson.Object)
 	profiled := 0
@@ -286,24 +195,15 @@ func TestCurrentInputsSendEveryKeyTheContractDefines(t *testing.T) {
 		input, ok := parsedInput(t, inputField(item, "input")).(*jsjson.Object)
 		if !ok {
 			continue
-		}
-		if got, want := inputText(CurrentInputs.Work(input)), inputText(ContractWork(input)); got != want {
-			t.Errorf("%s: current %s\nrelease %s", name, got, want)
 		}
 		with, hasProfile := withUITestLane(input)
 		if !hasProfile {
 			continue
 		}
 		profiled++
-		sent := CurrentInputs.Work(with).(*jsjson.Object)
-		if got, want := inputText(sent), inputText(ContractWork(input)); got == want {
-			t.Errorf("%s: the UI test lane is withheld: %s", name, got)
-		}
-		run, _ := inputField(sent, "run").(*jsjson.Object)
-		profile, _ := inputField(run, "profile").(*jsjson.Object)
-		factory, _ := inputField(profile, "factory").(*jsjson.Object)
-		if !sent.Has("evaluationUiTests") || factory == nil || !factory.Has("uiTest") {
-			t.Errorf("%s: sent %s", name, inputText(sent))
+		want, _ := withUITestLane(ContractWork(input).(*jsjson.Object))
+		if got, want := inputText(ContractWork(with)), inputText(want); got != want {
+			t.Errorf("%s: sent %s\nwant %s", name, got, want)
 		}
 	}
 	if profiled == 0 {
@@ -318,17 +218,17 @@ func TestCurrentInputsSendEveryKeyTheContractDefines(t *testing.T) {
 	undefined := jsjson.Obj("run", jsjson.Obj("profile", jsjson.Obj("name", "p",
 		"factory", factory.Clone().Set("uiTest", uiTest.Clone().Set("internal", "not sent")))),
 		"evaluationUiTests", tests, "phase", "evaluate", "internal", "not sent")
-	if got, want := inputText(CurrentInputs.Work(undefined)), inputText(work); got != want {
-		t.Errorf("CurrentInputs.Work = %s\nwant %s", got, want)
+	if got, want := inputText(ContractWork(undefined)), inputText(work); got != want {
+		t.Errorf("ContractWork = %s\nwant %s", got, want)
 	}
 
 	check := jsjson.Obj("checks", []any{jsjson.Obj("name", "unit", "command", []any{"npm", "test"}, "kind", "lint", "internal", "x")},
 		"scope", "kept last")
-	if got, want := inputText(CurrentInputs.Check(check)), `{"checks":[{"name":"unit","command":["npm","test"],"kind":"lint"}],"scope":"kept last"}`; got != want {
-		t.Errorf("CurrentInputs.Check = %s\nwant %s", got, want)
+	if got, want := inputText(ContractCheck(check)), `{"checks":[{"name":"unit","command":["npm","test"],"kind":"lint"}],"scope":"kept last"}`; got != want {
+		t.Errorf("ContractCheck = %s\nwant %s", got, want)
 	}
 	perform := jsjson.Obj("kind", "check", "checks", []any{jsjson.Obj("name", "unit", "command", []any{"npm", "test"}, "kind", "lint")})
-	if got := inputText(CurrentInputs.RuntimeInput(perform)); got != `{"kind":"check","checks":[{"name":"unit","command":["npm","test"],"kind":"lint"}]}` {
+	if got := inputText(ContractRuntimeInput(perform)); got != `{"kind":"check","checks":[{"name":"unit","command":["npm","test"],"kind":"lint"}]}` {
 		t.Errorf("check input = %s", got)
 	}
 }

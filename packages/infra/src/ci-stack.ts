@@ -8,16 +8,16 @@ import * as logs from 'aws-cdk-lib/aws-logs'
 import * as s3 from 'aws-cdk-lib/aws-s3'
 import type { Construct } from 'constructs'
 import { REPOSITORY_NAME_PATTERN } from './ci-config.js'
-import { toolchainCommands } from './image-builder.js'
-import { BROWSER_IMAGE, TOOLCHAINS } from './toolchains.js'
+import { toolchainCommands, toolchainPath } from './image-builder.js'
+import { RUNTIME_NODE, TOOLCHAINS } from './toolchains.js'
 
-/** The verification report `pnpm verify` writes, which the pull request comment names the failed checks from. */
+/** The verification report `bun run verify` writes, which the pull request comment names the failed checks from. */
 const REPORT = '/tmp/milo-verify.json'
 const CACHE = '/root/.cache/milo-ci'
 const CACHE_PREFIX = 'cache'
 
 /**
- * Runs `pnpm verify` (scripts/verify.mjs) on every commit pushed to a branch of the Milo source repository and on
+ * Runs `bun run verify` (scripts/verify.mjs) on every commit pushed to a branch of the Milo source repository and on
  * every pull request created or updated in it, in an ARM64 CodeBuild project, and comments the result on the pull
  * request. The repository is the deployment's `RepositoryName`: the stack creates it only with
  * `CreateRepository=true`, which the deployment command passes only when no repository of that name exists, and
@@ -26,7 +26,8 @@ const CACHE_PREFIX = 'cache'
 export class CiStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: cdk.StackProps = {}) {
     super(scope, id, {
-      description: 'Milo development CI: pnpm verify on every pushed commit and pull request in CodeCommit.',
+      description:
+        'Milo development CI: bun run verify on every pushed commit and pull request in CodeCommit.',
       ...props,
     })
     const name = new cdk.CfnParameter(this, 'RepositoryName', {
@@ -67,14 +68,14 @@ export class CiStack extends cdk.Stack {
       retention: logs.RetentionDays.ONE_MONTH,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     })
-    const path = `export PATH=${TOOLCHAINS.node.bin}:${TOOLCHAINS.go.bin}:$PATH`
+    const toolchains = [...Object.values(TOOLCHAINS), RUNTIME_NODE]
     const project = new codebuild.Project(this, 'Verify', {
-      description: 'Runs pnpm verify natively on ARM64 for a commit of the Milo source repository.',
+      description: 'Runs bun run verify natively on ARM64 for a commit of the Milo source repository.',
       source: codebuild.Source.codeCommit({ repository }),
       environment: {
         buildImage: codebuild.LinuxArmBuildImage.AMAZON_LINUX_2023_STANDARD_3_0,
         computeType: codebuild.ComputeType.LARGE,
-        // Docker runs the compose services, the Code Runtime's development image and the browser image.
+        // Docker runs the compose services and the Code Runtime's development image.
         privileged: true,
       },
       timeout: cdk.Duration.minutes(90),
@@ -87,6 +88,7 @@ export class CiStack extends cdk.Stack {
           variables: {
             GOMODCACHE: `${CACHE}/go-mod`,
             GOCACHE: `${CACHE}/go-build`,
+            BUN_INSTALL_CACHE_DIR: `${CACHE}/bun`,
             // The release's Go; go.mod never switches it to another toolchain.
             GOTOOLCHAIN: 'local',
             // The build host has no AppArmor; Docker's masked /proc still stops bubblewrap's new proc mount, so the
@@ -96,31 +98,26 @@ export class CiStack extends cdk.Stack {
             // The runtime service runs as the image's unprivileged user, as on a developer's host, not as root.
             MILO_LOCAL_UID: '1000',
             MILO_LOCAL_GID: '1000',
-            MILO_BROWSER_IMAGE: BROWSER_IMAGE,
           },
         },
         phases: {
           // Everything runs in the build phase, so post_build reports any failure on the pull request.
           build: {
             commands: [
-              ...toolchainCommands(CACHE),
+              ...toolchainCommands(CACHE, toolchains),
               // The Code Runtime's sandbox tests run commands through bubblewrap on the build host, which has none.
               'dnf install -y --quiet bubblewrap util-linux && /usr/bin/bwrap --version',
-              // The pnpm release package.json's packageManager names.
-              `npm install --global --no-fund --no-audit "$(node -p "require('./package.json').packageManager")" && pnpm --version`,
               [
-                // The local DynamoDB and object store exactly as compose.yaml defines them, and the browser
-                // image, while the dependencies install.
+                // The local DynamoDB and object store exactly as compose.yaml defines them, while the
+                // dependencies install.
                 'docker compose up -d --build --wait dynamodb-test objects > /tmp/milo-services.log 2>&1 & services=$!',
-                'docker pull --quiet "$MILO_BROWSER_IMAGE" > /tmp/milo-browser.log 2>&1 & browser=$!',
-                `pnpm install --frozen-lockfile --store-dir ${CACHE}/pnpm-store || exit 1`,
+                'bun install --frozen-lockfile || exit 1',
                 // The pinned tools the ontology test and the runtime image read; the runtime's local secret files.
-                'pnpm tools:prepare || exit 1',
-                'pnpm run setup || exit 1',
+                'bun run tools:prepare || exit 1',
+                'bun run setup || exit 1',
                 'wait "$services" || { cat /tmp/milo-services.log; exit 1; }',
-                'wait "$browser" || { cat /tmp/milo-browser.log; exit 1; }',
               ].join('\n'),
-              path,
+              toolchainPath(toolchains),
               [
                 // The checks run as an unprivileged user: the Code Runtime sandbox refuses to isolate as root,
                 // as it is refused in the image. The user reaches the build's Docker daemon, sources and caches.
@@ -129,7 +126,7 @@ export class CiStack extends cdk.Stack {
                 'checker=$(getent passwd 1000 | cut -d: -f1) && mkdir -p "$(getent passwd 1000 | cut -d: -f6)"',
                 'chmod 755 /root && chmod 666 /var/run/docker.sock',
                 `chown -R 1000:"$(id -g "$checker")" "$CODEBUILD_SRC_DIR" ${CACHE} "$(getent passwd 1000 | cut -d: -f6)"`,
-                `runuser -u "$checker" -- env PATH="$PATH" pnpm verify --report ${REPORT}`,
+                `runuser -u "$checker" -- env PATH="$PATH" bun run verify --report ${REPORT}`,
               ].join('\n'),
             ],
           },
@@ -140,8 +137,8 @@ export class CiStack extends cdk.Stack {
                 // A pull request build answers on the pull request; a push build's result is the build's status.
                 'if [ -n "$MILO_PULL_REQUEST_ID" ]; then',
                 '  if [ "$CODEBUILD_BUILD_SUCCEEDING" = 1 ]; then result=passed; else result=failed; fi',
-                `  failed=$(node -e 'const report = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")); console.log(report.results.filter((item) => item.status === "failed").map((item) => item.check).join(", "))' ${REPORT} 2>/dev/null)`,
-                '  content="Milo CI $result: pnpm verify on $MILO_SOURCE_COMMIT${failed:+ (failed: $failed)}. Build: $CODEBUILD_BUILD_URL"',
+                `  failed=$(bun -e 'const report = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")); console.log(report.results.filter((item) => item.status === "failed").map((item) => item.check).join(", "))' ${REPORT} 2>/dev/null)`,
+                '  content="Milo CI $result: bun run verify on $MILO_SOURCE_COMMIT${failed:+ (failed: $failed)}. Build: $CODEBUILD_BUILD_URL"',
                 '  aws codecommit post-comment-for-pull-request --repository-name "$MILO_REPOSITORY" --pull-request-id "$MILO_PULL_REQUEST_ID" --before-commit-id "$MILO_DESTINATION_COMMIT" --after-commit-id "$MILO_SOURCE_COMMIT" --client-request-token "$CODEBUILD_BUILD_ID" --content "$content" > /dev/null || echo "The result could not be commented on pull request $MILO_PULL_REQUEST_ID."',
                 'fi',
               ].join('\n'),
@@ -150,7 +147,7 @@ export class CiStack extends cdk.Stack {
         },
         // Keyed by the toolchains, go.sum and the lockfile; a new key starts from the most recent copy of any key.
         cache: {
-          key: `milo-ci-node${TOOLCHAINS.node.version}-go${TOOLCHAINS.go.version}-$(codebuild-hash-files server/go.sum)-$(codebuild-hash-files pnpm-lock.yaml)`,
+          key: `milo-ci-bun${TOOLCHAINS.bun.version}-go${TOOLCHAINS.go.version}-node${RUNTIME_NODE.version}-$(codebuild-hash-files server/go.sum)-$(codebuild-hash-files bun.lock)`,
           'fallback-keys': ['milo-ci-'],
           paths: [`${CACHE}/**/*`],
         },

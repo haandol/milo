@@ -17,8 +17,8 @@ type seen struct {
 	method, uri, host, cookie, origin, body string
 }
 
-// console serves a built console of two files over an API that records what it was sent; outside is a file
-// beside the built console that no path may name.
+// console serves a built screen of two files over an API that records what it was sent; outside is a file
+// beside the built screen that no path may name.
 func console(t *testing.T) (served *httptest.Server, sent *[]seen, outside string) {
 	t.Helper()
 	sent = &[]seen{}
@@ -105,8 +105,8 @@ func TestTheAPIsPathsReachTheAPIAsTheBrowserSentThem(t *testing.T) {
 	}
 }
 
-// Every other path is the built console's file it names, or the console's index for a path the console routes
-// itself; no path names a file outside the built console, and none reaches the API.
+// Every other path is the built screen's file it names, or its index for a path the screen routes itself; no path
+// names a file outside the built screen, and none reaches the API.
 func TestTheConsoleIsServedFromItsBuiltFilesOnly(t *testing.T) {
 	t.Parallel()
 	served, sent, outside := console(t)
@@ -139,7 +139,36 @@ func TestTheConsoleIsServedFromItsBuiltFilesOnly(t *testing.T) {
 	}
 }
 
-// The console serves only an API on loopback, by a plain http origin, and needs the built console's directory.
+// Without a screen its paths are not found while the API answers, and a screen put there later is served as it is.
+func TestWithoutAScreenOnlyTheAPIAnswers(t *testing.T) {
+	t.Parallel()
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, `{"ready":true}`) }))
+	t.Cleanup(api.Close)
+	web := t.TempDir()
+	s, err := parse([]string{"serve", "--web", web, "--api", api.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	served := httptest.NewServer(handler(s, slog.New(slog.DiscardHandler)))
+	t.Cleanup(served.Close)
+	for _, path := range []string{"/", "/projects/1"} {
+		if status, _ := get(t, served.Client(), served.URL+path); status != http.StatusNotFound {
+			t.Errorf("%s: %d without a screen", path, status)
+		}
+	}
+	if status, body := get(t, served.Client(), served.URL+"/api/session"); status != http.StatusOK || body != `{"ready":true}` {
+		t.Errorf("the API answered %d %q", status, body)
+	}
+	const page = "<!doctype html>mine"
+	if err := os.WriteFile(filepath.Join(web, "index.html"), []byte(page), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if status, body := get(t, served.Client(), served.URL+"/"); status != http.StatusOK || body != page {
+		t.Errorf("the screen: %d %q", status, body)
+	}
+}
+
+// The screen's server takes only an API on loopback, by a plain http origin, and needs the screen's directory.
 func TestServeRefusesAnAPIOffLoopback(t *testing.T) {
 	t.Parallel()
 	for _, api := range []string{"http://127.0.0.1:4310", "http://localhost:4310/", "http://[::1]:4310", "http://127.0.0.2:4310"} {

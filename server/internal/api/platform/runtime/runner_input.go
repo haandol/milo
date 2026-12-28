@@ -3,6 +3,7 @@ package runtimeplatform
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 
 	rt "github.com/haandol/milo/server/internal/contract/runtime"
@@ -10,25 +11,13 @@ import (
 	"github.com/haandol/milo/server/internal/jsjson"
 )
 
-// The runtime contract's inputs, by the Go types `pnpm contracts` generates from it.
+// The runtime contract's inputs, by the Go types `bun run contracts` generates from it.
 var (
 	workInputType   = reflect.TypeFor[rt.RuntimeWorkInput]()
 	runtimeInput    = reflect.TypeFor[rt.RuntimeInput]()
 	discardHookType = reflect.TypeFor[rt.DiscardHook]()
 	schemasetPath   = reflect.TypeFor[schemaset.Rule]().PkgPath()
 )
-
-// withheld are the keys the runtime contract defines that the control service does not send yet: a control
-// step may send work to the previous Code Runtime image during a release or after a rollback, and that image
-// refuses a key it does not know. A check's kind never changes how the check runs, and the runtime ignores it.
-// The UI test lane is report-only: until every runtime image knows it, a profile's uiTest and a run's fixed UI
-// tests stay with the control service, so no evaluation runs the lane and none reports UI tests to fix. The one
-// exception is CurrentInputs, for a development runtime built from the same tree as the control service.
-var withheld = map[reflect.Type][]string{
-	reflect.TypeFor[rt.Check]():            {"kind"},
-	reflect.TypeFor[rt.FactorySettings]():  {"uiTest"},
-	reflect.TypeFor[rt.RuntimeWorkInput](): {"evaluationUiTests"},
-}
 
 // The keys of each kind of runtime input; the generated RuntimeInput holds the fields of every kind.
 var inputKinds = map[string][]string{
@@ -37,51 +26,29 @@ var inputKinds = map[string][]string{
 	"check":   {"kind", "snapshot", "checks", "tools", "toolsTimeoutMs", "remainingMs"},
 }
 
-// InputProjection is what of each input the control service sends the Code Runtime. The zero value,
-// ReleaseInputs, withholds the keys a previous runtime image may not know (see withheld); CurrentInputs sends
-// every key the runtime contract defines, which only a runtime of the control service's own build may be sent:
-// the development installation that builds both from one tree and binds them to that build's revision (see
-// config.RuntimeInputs).
-type InputProjection struct{ current bool }
-
-var (
-	// ReleaseInputs withhold what a previous runtime image may not know; every installation sends these.
-	ReleaseInputs = InputProjection{}
-	// CurrentInputs send every key the runtime contract defines, for a runtime of the same build.
-	CurrentInputs = InputProjection{current: true}
-)
-
-// withholds are the keys of t the projection does not send.
-func (p InputProjection) withholds(t reflect.Type) []string {
-	if p.current {
-		return nil
-	}
-	return withheld[t]
-}
-
-// Work is one code work input as the runtime contract defines it, run, project and review evidence included
+// ContractWork is one code work input as the runtime contract defines it, run, project and review evidence included
 // (see contractShape).
-func (p InputProjection) Work(work any) any { return p.contractShape(workInputType, work) }
+func ContractWork(work any) any { return contractShape(workInputType, work) }
 
-// Review is a pull request review task as the runtime contract defines an `assess` input, without its kind;
+// ContractReview is a pull request review task as the runtime contract defines an `assess` input, without its kind;
 // its `scope` stays, last, for the runner's own checks (see contractShape).
-func (p InputProjection) Review(review *jsjson.Object) *jsjson.Object {
-	return p.contractTask("assess", review)
+func ContractReview(review *jsjson.Object) *jsjson.Object {
+	return contractTask("assess", review)
 }
 
-// Check is a development-check task for a fixed head as the runtime contract defines a `check` input, without
+// ContractCheck is a development-check task for a fixed head as the runtime contract defines a `check` input, without
 // its kind; its `scope` stays, last (see contractShape).
-func (p InputProjection) Check(check *jsjson.Object) *jsjson.Object {
-	return p.contractTask("check", check)
+func ContractCheck(check *jsjson.Object) *jsjson.Object {
+	return contractTask("check", check)
 }
 
-// DiscardHook is a workspace removal's hook as the runtime contract defines it (see contractShape); null stays
+// ContractDiscardHook is a workspace removal's hook as the runtime contract defines it (see contractShape); null stays
 // null.
-func (p InputProjection) DiscardHook(hook any) any { return p.contractShape(discardHookType, hook) }
+func ContractDiscardHook(hook any) any { return contractShape(discardHookType, hook) }
 
-// RuntimeInput is a whole runtime input as the runtime contract defines it, by its kind (`perform`, `assess`
+// ContractRuntimeInput is a whole runtime input as the runtime contract defines it, by its kind (`perform`, `assess`
 // or `check`); an input of another kind, or of none, is answered unchanged.
-func (p InputProjection) RuntimeInput(input any) any {
+func ContractRuntimeInput(input any) any {
 	object, ok := input.(*jsjson.Object)
 	if !ok {
 		return input
@@ -95,32 +62,17 @@ func (p InputProjection) RuntimeInput(input any) any {
 	kept := jsjson.NewObject()
 	for _, key := range object.Keys() {
 		value, _ := object.Get(key)
-		if !contains(keys, key) {
+		if !slices.Contains(keys, key) {
 			continue
 		}
 		if field, ok := fieldType(runtimeInput, key); ok {
-			kept.Set(key, p.contractShape(field, value))
+			kept.Set(key, contractShape(field, value))
 		}
 	}
 	return kept
 }
 
-// ContractWork is ReleaseInputs.Work.
-func ContractWork(work any) any { return ReleaseInputs.Work(work) }
-
-// ContractReview is ReleaseInputs.Review.
-func ContractReview(review *jsjson.Object) *jsjson.Object { return ReleaseInputs.Review(review) }
-
-// ContractCheck is ReleaseInputs.Check.
-func ContractCheck(check *jsjson.Object) *jsjson.Object { return ReleaseInputs.Check(check) }
-
-// ContractDiscardHook is ReleaseInputs.DiscardHook.
-func ContractDiscardHook(hook any) any { return ReleaseInputs.DiscardHook(hook) }
-
-// ContractRuntimeInput is ReleaseInputs.RuntimeInput.
-func ContractRuntimeInput(input any) any { return ReleaseInputs.RuntimeInput(input) }
-
-func (p InputProjection) contractTask(kind string, task *jsjson.Object) *jsjson.Object {
+func contractTask(kind string, task *jsjson.Object) *jsjson.Object {
 	input := jsjson.Obj("kind", kind)
 	var scope any = jsjson.Undefined{}
 	for _, key := range task.Keys() {
@@ -131,7 +83,7 @@ func (p InputProjection) contractTask(kind string, task *jsjson.Object) *jsjson.
 		}
 		input.Set(key, value)
 	}
-	shaped, ok := p.RuntimeInput(input).(*jsjson.Object)
+	shaped, ok := ContractRuntimeInput(input).(*jsjson.Object)
 	if !ok {
 		shaped = input
 	}
@@ -143,10 +95,9 @@ func (p InputProjection) contractTask(kind string, task *jsjson.Object) *jsjson.
 // contractShape is value with only what the contract type defines, at every depth: an object keeps the keys
 // its type has a field for, a record keeps every key, which its value type then shapes, through lists,
 // optional and nullable values. Values themselves are never changed or completed, and keys stay in their
-// order, so a value the contract refuses is still refused by it; only keys it does not define go, and the keys
-// the projection withholds (see withholds). A value of another kind than its type (an array for an object, an
+// order, so a value the contract refuses is still refused by it; only keys it does not define go. A value of another kind than its type (an array for an object, an
 // object for a text) is answered unchanged, for the contract to refuse.
-func (p InputProjection) contractShape(t reflect.Type, value any) any {
+func contractShape(t reflect.Type, value any) any {
 	switch value.(type) {
 	case *jsjson.Object, []any:
 	default:
@@ -156,7 +107,7 @@ func (p InputProjection) contractShape(t reflect.Type, value any) any {
 		t = t.Elem()
 	}
 	if element, ok := nullable(t); ok {
-		return p.contractShape(element, value)
+		return contractShape(element, value)
 	}
 	switch t.Kind() {
 	case reflect.Slice:
@@ -168,7 +119,7 @@ func (p InputProjection) contractShape(t reflect.Type, value any) any {
 			kept := jsjson.NewObject()
 			for _, key := range object.Keys() {
 				item, _ := object.Get(key)
-				kept.Set(key, p.contractShape(entry, item))
+				kept.Set(key, contractShape(entry, item))
 			}
 			return kept
 		}
@@ -178,7 +129,7 @@ func (p InputProjection) contractShape(t reflect.Type, value any) any {
 		}
 		shaped := make([]any, len(list))
 		for i, item := range list {
-			shaped[i] = p.contractShape(t.Elem(), item)
+			shaped[i] = contractShape(t.Elem(), item)
 		}
 		return shaped
 	case reflect.Struct:
@@ -188,12 +139,9 @@ func (p InputProjection) contractShape(t reflect.Type, value any) any {
 		}
 		kept := jsjson.NewObject()
 		for _, key := range object.Keys() {
-			if contains(p.withholds(t), key) {
-				continue
-			}
 			if field, ok := fieldType(t, key); ok {
 				item, _ := object.Get(key)
-				kept.Set(key, p.contractShape(field, item))
+				kept.Set(key, contractShape(field, item))
 			}
 		}
 		return kept
@@ -233,13 +181,4 @@ func recordEntry(t reflect.Type) (reflect.Type, bool) {
 	}
 	field, _ := element.FieldByName("Value")
 	return field.Type, true
-}
-
-func contains(keys []string, key string) bool {
-	for _, k := range keys {
-		if k == key {
-			return true
-		}
-	}
-	return false
 }

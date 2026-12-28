@@ -34,6 +34,20 @@ optional for understanding the current decision.
     not start with NNNN-).
   - Replace the example entry below with real content when recording the first major transition. -->
 
+## 2026-12-28 — State when planning starts without a decision and what a hold stops
+
+- **Current ADR**: [change](./0001-change.md)
+- **Change type**: requirement rule clarification
+- **What**: the start of a restoration and the effect of a hold were described only by the contracts of other steps, and a limit was said to leave every change as a Draft or failure evidence → a restoration starts planning on the difference the analysis found, a held or canceled request starts nothing, and an open regular PR at the limit stays as it is.
+- **Why**: The business process requires these, and the change contract must state them where the work starts.
+
+## 2026-12-28 — A round without time left records its `after_run` as not run
+
+- **Current ADR**: [change](./0001-change.md)
+- **Change type**: requirement rule change
+- **What**: `after_run` in every round after Codex → not in a round whose time ended or that was canceled, whose record then says that it did not run.
+- **Why**: A hook that starts after the limit would use active time the request no longer has, and a record without the hook could not be told from a profile without it.
+
 ## 2026-12-16 — UI test reports that operate the app with a test account
 
 - **Current ADR**: [change](./0001-change.md)

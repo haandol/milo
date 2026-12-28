@@ -545,14 +545,14 @@ export function requireSettledStacks(stacks, done = 'Nothing was built or change
     busy.length === 0,
     `Another operation is still changing ${busy
       .map(({ name, region, stack }) => `${name} (${region}): ${stack.StackStatus}`)
-      .join(', ')}, most likely another pnpm cloud:deploy or cloud:destroy of this namespace, and ` +
+      .join(', ')}, most likely another bun run cloud:deploy or cloud:destroy of this namespace, and ` +
       'CloudFormation does not update a stack until it ends. Wait until ' +
       busy
         .map(
           ({ name, region }) => `aws cloudformation describe-stacks --stack-name ${name} --region ${region}`
         )
         .join(' and ') +
-      ` reports a status that does not end in _IN_PROGRESS, then run pnpm cloud:deploy again. ${done}`
+      ` reports a status that does not end in _IN_PROGRESS, then use bun run cloud:deploy again. ${done}`
   )
 }
 

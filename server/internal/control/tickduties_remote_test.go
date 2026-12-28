@@ -647,13 +647,13 @@ func TestTickDutiesCAClosedGithubPullRequestIsReadWritingNothing(t *testing.T) {
 }
 
 // tests/dispatch-tick-duties.test.ts > a Milo pull request a person closed on the provider and reopened > returns to
-// reconciliation on GitHub, showing it open again, and records the merge a person made of it. (The console read's
+// reconciliation on GitHub, showing it open again, and records the merge a person made of it. (A person's read's
 // route answer, its 200 status and JSON, belongs to the routes; its refresh is re-enacted on the delivery service.)
 func TestTickDutiesCAReopenedGithubPullRequestReturnsToReconciliation(t *testing.T) {
 	t.Parallel()
 	tw, reconciled, required := tdCClosedOnGithub(t, "returns to reconciliation on GitHub, showing it open again, and records the merge a person made of it")
 	tw.source.edit(tw.remote, func(pull *cstore.RemotePull) { pull.State = "open" })
-	// A member's read from the console shows it open, without the reason it was not.
+	// A member's read from a management screen shows it open, without the reason it was not.
 	refreshed, err := tw.services.Delivery.Refresh(context.Background(), tw.actor, tw.project, tw.pullID)
 	if err != nil {
 		t.Fatal(err)

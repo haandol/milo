@@ -34,6 +34,13 @@ optional for understanding the current decision.
     not start with NNNN-).
   - Replace the example entry below with real content when recording the first major transition. -->
 
+## 2026-12-28 — Tell the requester why planning returned the request
+
+- **Current ADR**: [intake](./0001-intake.md)
+- **Change type**: requirement rule change
+- **What**: the status comment held no model output but the ticket review items → while a request waits on a scenario that planning reported as impossible, it also shows planning's reasons, with secrets removed, and what the requester must do.
+- **Why**: Only an edit of the ticket ends that wait, and the comment said only that a decision was awaited, so the requester could not know it.
+
 ## 2026-12-12 — Scope of the Linear write permission check and classification of permission denials
 
 - **Current ADR**: [intake](./0001-intake.md)

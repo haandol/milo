@@ -1,4 +1,4 @@
-// How `pnpm verify` carries out its checks: directly on an ARM64 Linux machine that has every tool they need, as
+// How `bun run verify` carries out its checks: directly on an ARM64 Linux machine that has every tool they need, as
 // the CI's build host does, and otherwise in linux/arm64 containers (compose.checks.yaml) that judge a copy of the
 // working tree. The decision is the machine's, made once per run before any check starts.
 import { spawn, spawnSync } from 'node:child_process'
@@ -13,8 +13,8 @@ import {
   rmSync,
   symlinkSync,
 } from 'node:fs'
-import { createRequire } from 'node:module'
-import { basename, dirname, join } from 'node:path'
+import { pipeline } from 'node:stream/promises'
+import { basename, delimiter, dirname, join } from 'node:path'
 import { parseEnv } from 'node:util'
 import { toolsCheckout } from './tools-lock.mjs'
 
@@ -22,25 +22,20 @@ const manifest = (root) => JSON.parse(readFileSync(join(root, 'package.json'), '
 const goVersion = (root) => /^go (\d+\.\d+\.\d+)$/m.exec(readFileSync(join(root, 'server/go.mod'), 'utf8'))[1]
 
 /** What a command prints, or null when it is missing or fails. */
-function answer(command, args) {
-  const result = spawnSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+function answer(command, args, env = process.env) {
+  const result = spawnSync(command, args, { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
   return result.error || result.status !== 0 ? null : result.stdout.trim()
 }
 
-/** Whether Playwright's own Chromium of the installed `@playwright/test` is on this machine. */
-function browserInstalled(root) {
-  try {
-    const { chromium } = createRequire(join(root, 'package.json'))('@playwright/test')
-    return existsSync(chromium.executablePath())
-  } catch {
-    return false
-  }
-}
-
-const parts = (version) => version.split('.').map(Number)
-const before = (a, b) => {
-  const index = a.findIndex((part, at) => part !== (b[at] ?? 0))
-  return index >= 0 && a[index] < (b[index] ?? 0)
+/** The Node.js of the Code Runtime's image, which its tests run hooks and checks with. */
+const runtimeNode = (root) =>
+  /^FROM .*\/node:(\d+\.\d+\.\d+)-/m.exec(
+    readFileSync(join(root, 'packages/runner/AgentCore.Dockerfile'), 'utf8')
+  )[1]
+/** This machine's Node.js, or null: not Bun, which stands on PATH under that name for the scripts it runs. */
+function machineNode() {
+  const PATH = process.env.PATH.split(delimiter).filter((entry) => !/^bun-node/.test(basename(entry)))
+  return answer('node', ['--version'], { ...process.env, PATH: PATH.join(delimiter) })?.replace(/^v/, '')
 }
 
 /** A setting of the environment, or else of the repository's `.env`. */
@@ -56,26 +51,21 @@ export function setting(root, name, environment = process.env) {
  */
 export function unmetConditions(
   root,
-  { platform = process.platform, node = process.versions.node, tool = answer, browser } = {}
+  { platform = process.platform, node = machineNode, tool = answer } = {}
 ) {
   if (platform !== 'linux')
     return [`the checks need Linux and this machine runs ${platform === 'darwin' ? 'macOS' : platform}`]
-  const { engines, packageManager } = manifest(root)
-  const [, lowest, limit] = /^>=(\d+\.\d+\.\d+) <(\d+)$/.exec(engines.node)
   const unmet = []
-  if (before(parts(node), parts(lowest)) || !before(parts(node), parts(limit)))
-    unmet.push(`Node.js is ${node}, not ${engines.node}`)
   const pinned = (name, found, version) => {
     if (found !== version) unmet.push(`${name} is ${found ? found : 'missing'}, not ${version}`)
   }
-  pinned('pnpm', tool('pnpm', ['--version']), packageManager.replace(/^pnpm@/, '').replace(/\+.*$/, ''))
+  pinned('Bun', tool('bun', ['--version']), manifest(root).engines.bun)
+  pinned("the Code Runtime's Node.js", node(), runtimeNode(root))
   pinned('Go', tool('go', ['env', 'GOVERSION'])?.replace(/^go/, ''), goVersion(root))
   if (tool('git', ['--version']) === null) unmet.push('Git is missing')
   // The sandbox runs the two at these paths (server/internal/runtime/sandbox).
   if (tool('/usr/bin/bwrap', ['--version']) === null) unmet.push('/usr/bin/bwrap (bubblewrap) is missing')
   if (tool('/usr/bin/unshare', ['--version']) === null) unmet.push('/usr/bin/unshare (util-linux) is missing')
-  if (!(browser ?? (Boolean(setting(root, 'MILO_BROWSER_IMAGE')) || browserInstalled(root))))
-    unmet.push("Playwright's Chromium is missing and MILO_BROWSER_IMAGE names no image")
   return unmet
 }
 
@@ -105,14 +95,13 @@ export function copyWorkingTree(root, target) {
 
 /** The check image's build arguments, each read from the file of `root` that declares it. */
 export async function imageSettings(root) {
-  const { BROWSER_IMAGE, TOOLCHAINS } = await import(join(root, 'packages/infra/src/toolchains.ts'))
+  const { BASES, TOOLCHAINS } = await import(join(root, 'packages/infra/src/toolchains.ts'))
   return {
-    MILO_CHECKS_BROWSER_IMAGE: BROWSER_IMAGE,
-    MILO_CHECKS_NODE_URL: TOOLCHAINS.node.url,
-    MILO_CHECKS_NODE_SHA256: TOOLCHAINS.node.sha256,
+    MILO_CHECKS_NODE_IMAGE: BASES.runtime[0],
     MILO_CHECKS_GO_URL: TOOLCHAINS.go.url,
     MILO_CHECKS_GO_SHA256: TOOLCHAINS.go.sha256,
-    MILO_CHECKS_PACKAGE_MANAGER: manifest(root).packageManager,
+    MILO_CHECKS_BUN_URL: TOOLCHAINS.bun.url,
+    MILO_CHECKS_BUN_SHA256: TOOLCHAINS.bun.sha256,
   }
 }
 
@@ -128,7 +117,7 @@ export function moduleProxy(environment = process.env, tool = answer) {
 const SERVICES = ['checks', 'dynamodb-test', 'objects']
 const CACHE_VOLUME = 'milo-checks-cache'
 /** The checks whose isolation Docker's default confinement can stop. */
-const ISOLATION = ['server:verify', 'test:runtime']
+const ISOLATION = ['server:verify', 'test:runtime', 'test:flow']
 
 /**
  * The containers of one run of the checks. `start` copies the working tree into them and prepares it, `run` runs
@@ -144,8 +133,8 @@ export class CheckContainers {
   }
 
   /** Whether `command`, run in the copied tree with none of the machine's Milo or Compose settings, succeeds. */
-  async #run(command, args, stdio = 'inherit') {
-    const child = spawn(command, args, { cwd: this.tree, env: this.environment, stdio })
+  async #run(command, args, stdio = 'inherit', environment = this.environment) {
+    const child = spawn(command, args, { cwd: this.tree, env: environment, stdio })
     return await new Promise((done) => {
       child.once('error', () => done(false))
       child.once('exit', (code) => done(code === 0))
@@ -175,8 +164,13 @@ export class CheckContainers {
       COMPOSE_FILE: [
         'compose.yaml',
         'compose.checks.yaml',
-        ...(this.unconfined ? ['compose.unconfined.yaml', 'compose.checks.unconfined.yaml'] : []),
+        ...(this.unconfined
+          ? ['compose.unconfined.yaml', 'compose.checks.unconfined.yaml', 'compose.gate.unconfined.yaml']
+          : []),
       ].join(':'),
+      // The test services' ports in the check container (compose.checks.yaml), which the flows reach by name.
+      MILO_FLOW_TABLE_PORT: '8007',
+      MILO_FLOW_OBJECT_PORT: '9006',
       MILO_TOOLS_CONTEXT: toolsCheckout(this.tree),
       MILO_LOCAL_UID: String(process.getuid?.() ?? 1000),
       MILO_LOCAL_GID: String(process.getgid?.() ?? 1000),
@@ -192,11 +186,11 @@ export class CheckContainers {
     await step('Copying the working tree into the check container', this.#copyIn())
     await step(
       'Installing the dependencies in the check container',
-      this.#inside('pnpm', 'install', '--frozen-lockfile', '--store-dir', '/cache/pnpm-store')
+      this.#inside('bun', 'install', '--frozen-lockfile')
     )
-    await step('Preparing the pinned tools', this.#inside('pnpm', 'tools:prepare'))
+    await step('Preparing the pinned tools', this.#inside('bun', 'run', 'tools:prepare'))
     // The runtime's private files, without any credential of this machine.
-    await step('Creating the local configuration', this.#inside('pnpm', 'run', 'setup'))
+    await step('Creating the local configuration', this.#inside('bun', 'run', 'setup'))
     // TLC's verified release is kept with this repository's caches.
     const cache = join(this.root, 'node_modules/.cache/tla')
     mkdirSync(cache, { recursive: true })
@@ -210,37 +204,53 @@ export class CheckContainers {
       stdio: ['ignore', 'pipe', 'inherit'],
       env: { ...process.env, COPYFILE_DISABLE: '1' },
     })
-    const packed = new Promise((done) => {
-      pack.once('error', () => done(false))
-      pack.once('exit', (code) => done(code === 0))
-    })
-    const unpacked = this.#run(
+    const unpack = spawn(
       'docker',
       ['compose', 'exec', '-T', 'checks', 'tar', '-xf', '-', '-C', '/work/milo'],
-      [pack.stdout, 'inherit', 'inherit']
+      { cwd: this.tree, env: this.environment, stdio: ['pipe', 'inherit', 'inherit'] }
     )
-    return (await Promise.all([packed, unpacked])).every(Boolean)
+    const ended = (child) =>
+      new Promise((done) => {
+        child.once('error', () => done(false))
+        child.once('exit', (code) => done(code === 0))
+      })
+    const copied = pipeline(pack.stdout, unpack.stdin).then(
+      () => true,
+      () => false
+    )
+    return (await Promise.all([ended(pack), ended(unpack), copied])).every(Boolean)
   }
 
-  /** Whether check `name` passes. The two that use containers of their own start them from here. */
+  /** Whether check `name` passes. Those that use containers of their own start them from here. */
   async run(name) {
-    if (name === 'verify:tla:protocols') return this.#run('node', ['scripts/verify-tla-protocols.mjs'])
-    if (name === 'test:runtime') return this.#nativeGate()
-    return this.#inside('pnpm', 'run', name)
+    if (name === 'verify:tla:protocols') return this.#run('bun', ['scripts/verify-tla-protocols.mjs'])
+    const once = ['run', '--rm', '-T', '--no-deps']
+    if (name === 'test:runtime')
+      return (
+        (await this.#runtimeImage()) &&
+        this.#compose(...once, '--entrypoint', '/opt/milo/bin/runtime-verify', 'runtime')
+      )
+    if (name === 'test:flow')
+      return (
+        (await this.#runtimeImage()) &&
+        this.#run('docker', ['compose', ...once, 'runtime'], 'inherit', {
+          ...this.environment,
+          COMPOSE_FILE: `${this.environment.COMPOSE_FILE}:compose.flow.yaml`,
+        })
+      )
+    return this.#inside('bun', 'run', name)
   }
 
-  /** `pnpm test:runtime` on an image of this working tree, whose executables the check container's Go builds. */
-  async #nativeGate() {
+  /** Whether the runtime image of this working tree is built, with executables the check container's Go builds. */
+  #runtimeImage() {
     const build = "import('./scripts/cloud/build-go.mjs').then((go) => go.buildDevelopmentExecutables())"
     mkdirSync(join(this.tree, '.milo'), { recursive: true })
-    return (
-      (await this.#inside('node', '--eval', build)) &&
-      (await this.#compose('cp', 'checks:/work/milo/.milo/.', '.milo')) &&
-      (await this.#compose(
-        ...['run', '--rm', '-T', '--no-deps', '--build'],
-        ...['--entrypoint', '/opt/milo/bin/runtime-verify', 'runtime']
-      ))
-    )
+    return (this.image ??= this.#inside('bun', '--eval', build).then(
+      async (built) =>
+        built &&
+        (await this.#compose('cp', 'checks:/work/milo/.milo/.', '.milo')) &&
+        (await this.#compose('build', 'runtime'))
+    ))
   }
 
   /** The reason a failed check has beyond its own output: a container that stopped, or a choice not made. */

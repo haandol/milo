@@ -4,7 +4,7 @@
 // and SHA-256 that is cached outside Git under node_modules/.cache. Fails on any unexpected violation or deadlock
 // and prints the counterexample as the variables that change from state to state.
 //
-//   pnpm verify:tla [--only name[,name...]] [--traces] [--list]
+//   bun run verify:tla [--only name[,name...]] [--traces] [--list]
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -335,7 +335,7 @@ async function main() {
   }
   const selected = options.only ? CHECKS.filter((check) => options.only.includes(check.name)) : CHECKS
   if (options.only && selected.length !== options.only.length)
-    throw new Error(`Unknown check in --only; see pnpm verify:tla --list.`)
+    throw new Error(`Unknown check in --only; see bun run verify:tla --list.`)
   const jar = await tools()
   const base = readFileSync(join(specs, 'RunMachine.cfg'), 'utf8')
   const started = performance.now()

@@ -240,13 +240,15 @@ func addedUsage(run *cstore.RunsClass, value any) any {
 	return usageRecord(runsdomain.AddedUsage(run, reportedUsage(value)))
 }
 
-// roundUsage is the run's usage record after a change round whose result is result. A round stopped for a
-// stall that reported no usage ended without a model result, which no token limit can count: the run keeps
-// the usage it recorded, rather than losing every earlier round's tokens and leaving the request's usage
-// unknown. Every other round adds what it reported (see addedUsage).
+// roundUsage is the run's usage record after a change round whose result is result. A round that stalled or was
+// interrupted before it reported any usage ended without a model result, which no token limit can count: the run
+// keeps the usage it recorded, rather than losing every earlier round's tokens and leaving the request's usage
+// unknown, which would let it start no more model work. Every other round adds what it reported (see
+// addedUsage).
 func roundUsage(run *runRecord, result *jsjson.Object) any {
 	usage := member(result, "usage")
-	if jsjson.Truthy(member(result, "stalled")) && reportedUsage(usage) == nil {
+	ended := jsjson.Truthy(member(result, "stalled")) || jsjson.Truthy(member(result, "interrupted"))
+	if ended && reportedUsage(usage) == nil {
 		return orNull(member(run.object, "usage"))
 	}
 	return addedUsage(run.value, usage)
@@ -368,8 +370,12 @@ func reportedHookOf(value any) (rt.HookResult, bool) {
 	if !okHook || !okStatus || !okOutput || duration == nil || math.IsNaN(*duration) || math.IsInf(*duration, 0) || *duration < 0 {
 		return rt.HookResult{}, false
 	}
-	return rt.HookResult{Hook: rt.HookResultHook(name), Status: rt.HookResultStatus(status),
-		DurationMS: int64(math.Floor(*duration + 0.5)), Output: output}, true
+	hook := rt.HookResult{Hook: rt.HookResultHook(name), Status: rt.HookResultStatus(status),
+		DurationMS: int64(math.Floor(*duration + 0.5)), Output: output}
+	if notRun, ok := field(value, "notRun").(bool); ok {
+		hook.NotRun = &notRun
+	}
+	return hook, true
 }
 
 // Accept records a run's candidate and result, inside one transaction, as the module of its kind accepts it:

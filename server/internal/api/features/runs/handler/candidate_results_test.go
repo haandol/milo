@@ -340,8 +340,7 @@ func TestCandidateResultsAsTypeScript(t *testing.T) {
 	}
 }
 
-// keptStalledUsage is the records the TypeScript call left, with the contract change made since it was recorded
-// (docs/adr/execution/change/0001-change.md, 2026-12-09): a plan or evaluation stopped for a stall that reported
+// keptStalledUsage is the records the TypeScript call left, with the contract change made since it was recorded: a plan or evaluation stopped for a stall that reported
 // no usage leaves the run's recorded usage as it was, where the TypeScript service cleared it and so dropped
 // every earlier phase's tokens.
 func keptStalledUsage(item *jsjson.Object, before, after map[string]map[string]string) map[string]map[string]string {

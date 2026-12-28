@@ -456,11 +456,11 @@ describe('canonical data and task isolation', () => {
 })
 
 describe('immutable deployment and parent environment', () => {
-  it("binds the API's console records and each control step to the exact synthesized resources", () => {
+  it("binds the API's address and sign-in records and each control step to the exact synthesized resources", () => {
     const api = (
       body.Resources.GoApiFunction!.Properties.Environment as { Variables: Record<string, unknown> }
     ).Variables
-    // The API reads the console's address and sign-in client from records, which the distribution and the client
+    // The API reads the installation's address and sign-in client from records, which the distribution and the client
     // it fronts are declared after; it holds no gateway or signer trust of its own.
     expect(api.MILO_PUBLIC_URL_PARAMETER).toBe('/milo/console/public-url')
     expect(api.MILO_COGNITO_CLIENT_ID_PARAMETER).toBe('/milo/console/client-id')
@@ -994,7 +994,7 @@ describe('immutable deployment and parent environment', () => {
       expect(env.MILO_MODEL_SECRET_ARN).toBeUndefined()
       expect(env.MILO_QUEUE_URL).toBeUndefined()
     }
-    // The control steps, which the distribution does not front, have the console's address and client themselves.
+    // The control steps, which the distribution does not front, have the installation's address and client themselves.
     expect(serialized(worker.MILO_PUBLIC_URL)).toContain('DomainName')
     expect(worker.MILO_COGNITO_CLIENT_ID).toEqual({ Ref: expect.stringMatching(/^UserPoolBrowser/) })
     // The API and the control steps read the deployment's record of the Code Runtime.
@@ -1353,7 +1353,7 @@ describe('single product origin and user identity', () => {
     expect(serialized(allow.Condition)).toContain('distribution/')
   })
 
-  it("records the console's address and sign-in client for the API, which only it may read", () => {
+  it("records the installation's address and sign-in client for the API, which only it may read", () => {
     const records = Object.fromEntries(
       resources('AWS::SSM::Parameter')
         .filter(([, r]) => String(r.Properties.Name).startsWith('/milo/console/'))
@@ -1533,6 +1533,39 @@ describe('observability through CloudWatch Omni', () => {
     // Each sends its telemetry as its own service in the installation namespace.
     for (const name of ['GoApiFunction', 'DispatcherFunction', 'ConductorStepFunction'])
       expect(controlEnvironment(name).MILO_NAMESPACE).toBe('milo')
+  })
+
+  it('runs each deployment step from the one zip the builder made, in a function of its own', () => {
+    const steps = {
+      OperatorBootstrap: 'operator-bootstrap',
+      InstallationAgentBootstrap: 'installation-agent',
+      CodeRuntimeLogRetention: 'runtime-logs',
+      SharedObservability: 'shared-observability',
+    }
+    const roles = new Set<string>()
+    for (const [id, step] of Object.entries(steps)) {
+      const resource = body.Resources[id]!
+      const [functionId] = (resource.Properties.ServiceToken as { 'Fn::GetAtt': [string] })['Fn::GetAtt']
+      const { Properties } = body.Resources[functionId]!
+      expect(Properties).toMatchObject({
+        Runtime: 'provided.al2023',
+        Handler: 'bootstrap',
+        Architectures: ['arm64'],
+        Environment: { Variables: { MILO_DEPLOY_STEP: step } },
+      })
+      expect((Properties.Code as { S3Key: unknown }).S3Key).toEqual({
+        'Fn::Join': ['', ['lambda/deploy-steps/', { Ref: 'DeployStepsSourceCommit' }, '.zip']],
+      })
+      roles.add(serialized(Properties.Role))
+      // Lambda refuses the version when the code is not the builder's, before the step runs.
+      const version = body.Resources[`${id}Version`]!
+      expect(version.Properties).toEqual({
+        CodeSha256: { Ref: 'DeployStepsCodeSha256' },
+        FunctionName: { Ref: functionId },
+      })
+      expect(resource.DependsOn).toContain(`${id}Version`)
+    }
+    expect(roles.size).toBe(4)
   })
 
   it("keeps the Code Runtime's own log groups for the installation's log retention, and no others", () => {

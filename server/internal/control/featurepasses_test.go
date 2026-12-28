@@ -1599,7 +1599,7 @@ func (f *fpTiers) policyOf(id string) *automation.Policy {
 	return &automation.Policy{Value: decodedAs[cstore.Policy](f.t, "policies", record), Object: record}
 }
 
-// problems are the activation problems the console shows for the revision.
+// problems are the activation problems a management screen shows for the revision.
 func (f *fpTiers) problems(id string) []string {
 	f.t.Helper()
 	views, err := f.services.Automation.Views(context.Background(), f.project, []*automation.Policy{f.policyOf(id)})

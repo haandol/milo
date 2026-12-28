@@ -6,20 +6,23 @@ import { isAbsolute, join } from 'node:path'
 
 const MARKER = '# milo-definition-check'
 /** The checker's files, copied from the plugin into `<git directory>/milo/`. */
-export const CHECKER_FILES = ['check.mjs', 'parser.mjs']
+export const CHECKER_FILES = ['check.mjs', 'checker.mjs', 'checker.wasm.br']
 
-/** The hook script: it runs the copied checker, and refuses the push when it cannot. */
+/**
+ * The hook script: it runs the copied checker, and refuses the push when it cannot. Bun is told to read neither the
+ * repository's .env nor its bunfig.toml, which can name code to run first.
+ */
 export const HOOK = `#!/bin/sh
 ${MARKER}
 # Installed by the Milo setup skill. Refuses a push whose MILO.md or .milo/factory/MILO.md is not a valid
 # factory definition. Run the skill's hook step again to update the checker.
 check="$(git rev-parse --git-common-dir)/milo/check.mjs"
-if [ ! -f "$check" ] || ! command -v node >/dev/null 2>&1; then
-  echo "Milo: the definition check cannot run (node or $check is missing); push refused." >&2
+if [ ! -f "$check" ] || ! command -v bun >/dev/null 2>&1; then
+  echo "Milo: the definition check cannot run (bun or $check is missing); push refused." >&2
   echo "Milo: run the Milo setup skill's hook step again, or push with --no-verify to skip the check." >&2
   exit 1
 fi
-exec node "$check" pre-push "$@"
+exec bun --no-env-file --config=/dev/null "$check" pre-push "$@"
 `
 
 /**
@@ -51,28 +54,28 @@ export async function hookStep(run) {
   if (hooksPath !== null && String(hooksPath).trim()) {
     run.remain(
       'pre_push_hook',
-      `This clone runs its hooks from core.hooksPath (${String(hooksPath).trim()}), so the Milo definition check was not installed: add \`node <git directory>/milo/check.mjs pre-push "$@"\` to that pre-push hook after copying the plugin's scripts/definitions there, or check before pushing with \`node <plugin root>/scripts/definitions/check.mjs check\`.`
+      `This clone runs its hooks from core.hooksPath (${String(hooksPath).trim()}), so the Milo definition check was not installed: add \`<git directory>/milo/check.mjs pre-push "$@"\` to that pre-push hook after copying the plugin's scripts/definitions there, or check before pushing with \`<plugin root>/scripts/definitions/check.mjs check\`.`
     )
     return run.confirm([])
   }
   if (existing !== null && !existing.includes(MARKER)) {
     run.remain(
       'pre_push_hook',
-      `This clone already has a pre-push hook (${hook}), so the Milo definition check was not installed: call \`node <git directory>/milo/check.mjs pre-push "$@"\` from it after copying the plugin's scripts/definitions there, or check before pushing with \`node <plugin root>/scripts/definitions/check.mjs check\`.`
+      `This clone already has a pre-push hook (${hook}), so the Milo definition check was not installed: call \`<git directory>/milo/check.mjs pre-push "$@"\` from it after copying the plugin's scripts/definitions there, or check before pushing with \`<plugin root>/scripts/definitions/check.mjs check\`.`
     )
     return run.confirm([])
   }
   const source = join(run.io.pluginRoot, 'scripts', 'definitions')
   const files = [
-    { path: hook, content: HOOK, executable: true },
+    { path: hook, content: Buffer.from(HOOK), executable: true },
     ...CHECKER_FILES.map((name) => ({
       path: join(checker, name),
-      content: readFileSync(join(source, name), 'utf8'),
-      executable: false,
+      content: readFileSync(join(source, name)),
+      executable: name === 'check.mjs',
     })),
   ]
   const stale = files.filter(
-    (file) => !existsSync(file.path) || readFileSync(file.path, 'utf8') !== file.content
+    (file) => !existsSync(file.path) || !readFileSync(file.path).equals(file.content)
   )
   const changes = stale.map((file) => ({
     action: existsSync(file.path) ? 'update' : 'create',
@@ -90,7 +93,7 @@ export async function hookStep(run) {
   stale.forEach((file, index) => {
     mkdirSync(join(file.path, '..'), { recursive: true })
     writeFileSync(file.path, file.content, { mode: file.executable ? 0o755 : 0o644 })
-    // A file that existed keeps its mode through a write; the hook must be executable whatever it had.
+    // A file that existed keeps its mode through a write; what is run must be executable whatever it had.
     if (file.executable) chmodSync(file.path, 0o755)
     run.change(changes[index].action, file.path, changes[index].detail)
   })

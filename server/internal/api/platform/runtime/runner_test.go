@@ -441,19 +441,52 @@ func TestIncompleteBaselineWorkIsReturnedButAnAssessmentErrorIsNeverASuccessfulC
 	wantCode(t, err, domain.BudgetExhausted)
 }
 
-func TestTheAdvertisedUploadDigestIsCheckedBeforeAResultIsReturned(t *testing.T) {
-	f := newRunnerFixture(t)
-	f.protocol.setHandler(func(call invocation) (Reply, error) {
-		reply, err := f.protocol.normal(call)
-		if call.control.Operation == rt.PurpleStart {
-			f.protocol.setState(call.workID(), func(state *rt.RuntimeObservation) { state.Upload.Sha256 = strings.Repeat("f", 64) })
-			state, _ := f.protocol.state(call.workID())
-			return Reply{Observation: &state}, nil
-		}
-		return reply, err
-	})
-	_, err := f.runner.Perform(background(), fixtureWork("change", 60_000), nil)
-	wantClientFailure(t, err, domain.Conflict)
+func TestTheAdvertisedUploadDigestAndSizeAreCheckedBeforeAResultIsReturned(t *testing.T) {
+	for name, forge := range map[string]func(*rt.RuntimeObservationUpload){
+		"digest": func(upload *rt.RuntimeObservationUpload) { upload.Sha256 = strings.Repeat("f", 64) },
+		"size":   func(upload *rt.RuntimeObservationUpload) { upload.Bytes++ },
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newRunnerFixture(t)
+			f.protocol.setHandler(func(call invocation) (Reply, error) {
+				reply, err := f.protocol.normal(call)
+				if call.control.Operation == rt.PurpleStart {
+					f.protocol.setState(call.workID(), func(state *rt.RuntimeObservation) { forge(state.Upload) })
+					state, _ := f.protocol.state(call.workID())
+					return Reply{Observation: &state}, nil
+				}
+				return reply, err
+			})
+			_, err := f.runner.Perform(background(), fixtureWork("change", 60_000), nil)
+			wantClientFailure(t, err, domain.Conflict)
+		})
+	}
+}
+
+// An object at the record's output key is no result by being there: one of another job, input or image, one that
+// does not say its work ended, ends no execution.
+func TestAForgedOutputObjectIsNeverAResult(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		changes []any
+	}{
+		{"of another work", []any{"workId", "other-work"}},
+		{"of another input", []any{"inputDigest", strings.Repeat("e", 64)}},
+		{"of another image", []any{"revision", strings.Repeat("b", 40)}},
+		{"of work that did not end", []any{"terminated", false}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := newRunnerFixture(t)
+			record := liveWork()
+			f.put(record)
+			f.setOutputOf(record, c.changes...)
+			_, err := f.runner.Perform(background(), fixtureWork("change", 60_000), newLifecycle(60_000, nil).attach("live-work"))
+			wantClientFailure(t, err, domain.Conflict)
+			if stored := f.record(); stored.State == cstore.Finished {
+				t.Fatalf("record = %s", show(stored))
+			}
+		})
+	}
 }
 
 func TestTheCallersAllowanceIsEnforcedAndAnInterruptedCandidateKeptAfterDeadlineCleanup(t *testing.T) {
@@ -465,6 +498,26 @@ func TestTheCallersAllowanceIsEnforcedAndAnInterruptedCandidateKeptAfterDeadline
 	}
 	record := f.record()
 	if f.protocol.count(rt.Cancel) != 1 || !record.Terminated || *record.ActiveMS != 25 {
+		t.Fatalf("calls = %v, record = %s", f.protocol.operations(), show(record))
+	}
+}
+
+// Turning the stall judgement off leaves the allowance as the bound of quiet work.
+func TestTheAllowanceStillEndsQuietWorkWhoseStallJudgementIsOff(t *testing.T) {
+	f := newRunnerFixture(t)
+	f.protocol.setAutoComplete(false)
+	quiet := int64(900_000)
+	f.protocol.setHandler(func(call invocation) (Reply, error) {
+		if call.control.Operation == rt.Status {
+			f.protocol.setState(call.workID(), func(state *rt.RuntimeObservation) { state.QuietMS = &quiet })
+		}
+		return f.protocol.normal(call)
+	})
+	result, err := f.runner.Perform(background(), pinnedStall(fixtureWork("change", 300), 0), nil)
+	if err != nil || result.Interrupted == nil || !*result.Interrupted || (result.Stalled != nil && *result.Stalled) {
+		t.Fatalf("result = %+v, %v", result, err)
+	}
+	if record := f.record(); f.protocol.count(rt.Cancel) != 1 || f.protocol.count(rt.Stall) != 0 || !record.Terminated {
 		t.Fatalf("calls = %v, record = %s", f.protocol.operations(), show(record))
 	}
 }
@@ -950,7 +1003,7 @@ func TestAMissingOrOtherADRWriterReportsNoToolAndStartsNoWork(t *testing.T) {
 				}
 				return f.protocol.normal(call)
 			})
-			// The console shows the ADR tool as needing preparation.
+			// A management screen shows the ADR tool as needing preparation.
 			if readiness, _ := f.runner.Readiness(background()); readiness.Runtime || readiness.AdrWriter != nil {
 				t.Fatalf("readiness = %+v", readiness)
 			}

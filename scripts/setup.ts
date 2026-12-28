@@ -64,6 +64,6 @@ process.stdout.write(
   'Existing configuration, credentials and data preserved.\n' +
     'Private files: .milo/data-key, runtime-token, admin-token, model-secret.json\n' +
     'Set the model name in .env and the model credential in model-secret.json.\n' +
-    'Start local dependencies with pnpm local:up (it also creates the canonical table and bucket), then pnpm dev;\n' +
-    'or run the whole local stack in containers with pnpm local:app.\n'
+    'Start local dependencies with bun run local:up (it also creates the canonical table and bucket), then bun run dev;\n' +
+    'or run the whole local stack in containers with bun run local:app.\n'
 )

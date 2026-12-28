@@ -24,7 +24,7 @@ type TensionOptions struct {
 	FirstPass func(pull *cstore.PullsClass, run *cstore.RunsClass) *bool
 }
 
-// tokens are a run's model tokens, counted as every other token figure of the console counts them.
+// tokens are a run's model tokens, counted as every other token figure of a management screen counts them.
 func tokens(run *cstore.RunsClass) float64 {
 	if run.Usage == nil {
 		return 0

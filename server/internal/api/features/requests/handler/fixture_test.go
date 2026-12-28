@@ -281,6 +281,11 @@ func TestServicesAnswerAndWriteAsTypeScript(t *testing.T) {
 				refusal := string(domain.InvalidInput)
 				c.Failure, c.After, c.Audits = &refusal, &c.Before, nil
 			}
+			if c.Name == "create: unknown assignee" {
+				// The TypeScript service answered as if the caller were not signed in; the assignee is what is missing.
+				refusal := string(domain.NotFound)
+				c.Failure = &refusal
+			}
 			h := newHarness(t, f, c)
 			var result any
 			err := h.store.Atomic(t.Context(), func(ctx context.Context) error {

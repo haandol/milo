@@ -306,8 +306,8 @@ func TestReconciliationAsTypeScript(t *testing.T) {
 }
 
 // recordedBounds are the polling interval's bounds and default the TypeScript runs were recorded under; the
-// contract change that raised the lower bound and the default to 60 seconds (docs/adr/projects/profile/0001-
-// profile.md) came later, and an interval a definition applied under them is read within the new ones.
+// contract change that raised the lower bound and the default to 60 seconds
+// came later, and an interval a definition applied under them is read within the new ones.
 var recordedBounds = domain.Bounds{Default: 30_000, Min: 10_000, Max: 600_000}
 
 // recordedIntervalShift is how much earlier a recorded last read of the connection is given to the Go

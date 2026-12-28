@@ -12,18 +12,15 @@ export async function toolVersions(run) {
     const result = await run.io.exec(program, args, { env: run.io.env, timeout: 30_000 })
     return result.code === 0 ? (result.stdout + result.stderr).trim() : null
   }
-  const node = await read('node', ['--version'])
+  const bun = await read('bun', ['--version'])
   const git = await read('git', ['--version'])
   const aws = await read('aws', ['--version'])
-  const pnpm = await read('pnpm', ['--version'])
   const gh = await read('gh', ['--version'])
-  const nodeVersion = node ? version(node) : null
-  const pnpmVersion = pnpm ? version(pnpm) : null
+  const [major, minor, patch] = (bun && version(bun)) || [0, 0, 0]
   return {
-    node: { version: node, ok: Boolean(nodeVersion && nodeVersion[0] === 26 && nodeVersion[1] >= 14) },
+    bun: { version: bun, ok: major === 1 && (minor > 4 || (minor === 4 && patch >= 2)) },
     git: { version: git?.split('\n')[0] ?? null, ok: Boolean(git) },
     aws: { version: aws?.split(/\s/)[0] ?? null, ok: Boolean(aws && /aws-cli\/2\./.test(aws)) },
-    pnpm: { version: pnpm, ok: Boolean(pnpmVersion && pnpmVersion[0] === 11) },
     gh: { version: gh?.split('\n')[0] ?? null, ok: Boolean(gh), optional: true },
   }
 }
@@ -61,7 +58,7 @@ export async function preflightStep(run, { tools, identity, region, facts, tree,
         region,
         commits: installation.commits,
         agent: installation.agent,
-        consoleUrl: installation.consoleUrl,
+        address: installation.address,
         sourceRoles: installation.sourceRoles,
         providerOrigins: installation.providerOrigins,
       }
@@ -70,7 +67,7 @@ export async function preflightStep(run, { tools, identity, region, facts, tree,
     if (!tool.ok && !tool.optional)
       run.remain(
         `tool_${name}`,
-        `Install ${name} as docs/installation.md requires (Node.js 26.14+, pnpm 11, Git, AWS CLI v2).`
+        `Install ${name} as docs/installation.md requires (Bun 1.4.2 or later, Git, AWS CLI v2).`
       )
   if (facts.provider === 'codecommit' && !run.result.buildspec)
     run.remain(

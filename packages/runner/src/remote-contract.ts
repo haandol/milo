@@ -376,6 +376,8 @@ export const hookResultSchema = z
     status: hookResultStatusSchema,
     durationMs: z.number().int().nonnegative().safe(),
     output: z.string().max(8 * 1024),
+    /** The round owed this hook and did not run it: its time ended or it was cancelled. */
+    notRun: z.boolean().optional(),
   })
   .strict()
 /**

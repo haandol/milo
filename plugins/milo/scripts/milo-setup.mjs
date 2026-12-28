@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env -S bun --no-env-file --config=/dev/null
 // The Milo setup skill's helper. Each subcommand prints one JSON result without secrets:
 //
 //   preflight                     tools, AWS identity and region, repository, existing installation
@@ -9,7 +9,7 @@
 //   draft                         the MILO.md draft from repository evidence and the tracker
 //   hook         --plan|--apply   the clone's local pre-push hook that checks MILO.md and .milo/factory/MILO.md
 //   milo <setup|status|wait|publish|finish> [--plan|--apply]   the installation agent's Milo API steps
-//   report                        the session's changes, remaining work and console address
+//   report                        the session's changes, remaining work and installation address
 //
 // An apply changes only what the confirmed plan listed (--confirmed <digest>), and refuses to run after an
 // earlier step of the session failed. Nothing is ever deleted or rolled back.
@@ -236,7 +236,7 @@ export async function main(argv, io = systemIo()) {
         if (!options.tracker)
           run.remain(
             'no_tracker',
-            'No tracker was chosen, so the draft selects no ticket states or labels; tickets can be connected later in the console.'
+            'No tracker was chosen, so the draft selects no ticket states or labels; tickets can be connected later on your management screen.'
           )
         if (draft.trackerGaps.includes('label'))
           run.remain(
@@ -317,8 +317,7 @@ function finish(run, journal, failure) {
         reused: run.reused,
         remaining: output.remaining.filter((item) => item.id !== 'after_failure'),
         failure,
-        consoleUrl:
-          run.result.consoleUrl ?? /** @type {any} */ (run.result.installation)?.consoleUrl ?? undefined,
+        address: run.result.address ?? /** @type {any} */ (run.result.installation)?.address ?? undefined,
       })
     } catch {
       // A journal that cannot be written does not hide the result.

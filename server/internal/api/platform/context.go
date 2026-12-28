@@ -101,8 +101,6 @@ type Dependencies struct {
 	// Namespace is the installation's namespace, which its own resources' names begin with; empty is
 	// DefaultNamespace.
 	Namespace string
-	// RuntimeInputs is what of each input the runner is sent; the zero value is runtimeplatform.ReleaseInputs.
-	RuntimeInputs runtimeplatform.InputProjection
 }
 
 // Context is what every API feature works through: the canonical store (read through a tick's snapshot while
@@ -209,7 +207,7 @@ func NewContext(dependencies Dependencies) (*Context, error) {
 		c.Source = &contextSource{ctx: c, port: dependencies.Source}
 	}
 	if dependencies.Runner != nil {
-		c.Runner = contractRunner{runner: dependencies.Runner, inputs: dependencies.RuntimeInputs}
+		c.Runner = contractRunner{runner: dependencies.Runner}
 	}
 	return c, nil
 }
@@ -292,6 +290,16 @@ func (c *Context) User(ctx context.Context, id string) (*cstore.User, error) {
 		return nil, fail(domain.Unauthenticated)
 	}
 	return user, nil
+}
+
+// Named is the enabled user a caller names, for example as a member or an assignee. A missing or disabled one is
+// not found: it says nothing about the caller's own sign-in.
+func (c *Context) Named(ctx context.Context, id string) (*cstore.User, error) {
+	user, err := c.User(ctx, id)
+	if failure, ok := errors.AsType[*domain.Error](err); ok && failure.Code == domain.Unauthenticated {
+		return nil, fail(domain.NotFound)
+	}
+	return user, err
 }
 
 // MembershipID is the membership record of a user in a project.

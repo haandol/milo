@@ -76,7 +76,7 @@ main(import.meta.url, (argv) => {
   const args = options(argv, ['out', 'revision', 'configuration'])
   const output = newDirectory(args.out)
   const assembly = join(output, 'assembly')
-  run(process.execPath, ['--import', 'tsx', 'packages/infra/src/app.ts'], {
+  run(process.execPath, ['packages/infra/src/app.ts'], {
     cwd: ROOT,
     stdio: 'inherit',
     env: { ...process.env, CDK_OUTDIR: assembly },

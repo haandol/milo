@@ -5,7 +5,6 @@ import * as secrets from 'aws-cdk-lib/aws-secretsmanager'
 import { OMNI_DATA_ACCESS_ID } from './config.js'
 import { runtimePrincipal } from './contracts.js'
 import { bedrockStatements } from './bedrock.js'
-import { deployStep } from './deploy-step.js'
 import { imageBuilder } from './image-builder.js'
 import { retainedBucket } from './retained-bucket.js'
 import { canonicalTable } from './canonical-table.js'
@@ -196,24 +195,18 @@ export function foundation(stack: cdk.Stack, namespace: string, modelId: string)
     repositories,
     roles,
     policies: { canonical, model, runtimePull, telemetry, telemetryRead },
-    observability: sharedObservability(stack, namespace),
+    observability: omniSpace(stack, namespace),
     builder: imageBuilder(stack, namespace, repositories),
     model: modelId,
   }
 }
 
-/** The log groups of Transaction Search, spans in the first; X-Ray fixes their names and creates them. */
-export const SPANS_LOG_GROUP = 'aws/spans'
-const APPLICATION_SIGNALS_LOG_GROUP = '/aws/application-signals/data'
-
 /**
- * The Region's shared observability: Transaction Search with its `aws/spans` log group, and the Omni domain and
- * the installation's space. They are one per account and Region and may already serve other systems, so a
- * deploy-time step creates only what is missing (spans kept 90 days) and uses what exists unchanged. Deleting
- * the installation leaves them in place. No execution role gains a grant here; the Code Runtime in particular
+ * What Platform's shared observability step (`./observability.ts`) takes from Foundation: the name of a new Omni
+ * space and the role Omni reads through. No execution role gains a grant here; the Code Runtime in particular
  * writes no trace.
  */
-function sharedObservability(stack: cdk.Stack, namespace: string) {
+function omniSpace(stack: cdk.Stack, namespace: string) {
   // The Omni space Milo's telemetry is read in is the account's only one in the Region; this names a new one.
   const space = new cdk.CfnParameter(stack, 'ObservabilitySpace', {
     type: 'String',
@@ -261,99 +254,5 @@ function sharedObservability(stack: cdk.Stack, namespace: string) {
       conditions: { StringEquals: { 'aws:RequestedRegion': stack.region } },
     })
   )
-  const { handler: ensure, resource } = deployStep(stack, 'SharedObservability', {
-    asset: 'shared-observability',
-    description: 'Creates the shared observability resources this Region lacks; changes none that exist.',
-    timeout: cdk.Duration.minutes(10),
-    properties: {
-      spaceName: space.valueAsString,
-      domainName: `${namespace}-${stack.region}`,
-      dataAccessRoleArn: dataAccess.roleArn,
-      account: stack.account,
-      partition: stack.partition,
-    },
-  })
-  const logGroup = (name: string) =>
-    stack.formatArn({
-      service: 'logs',
-      resource: 'log-group',
-      resourceName: name,
-      arnFormat: cdk.ArnFormat.COLON_RESOURCE_NAME,
-    })
-  ensure.addToRolePolicy(
-    new iam.PolicyStatement({
-      actions: ['logs:DescribeLogGroups', 'logs:DescribeResourcePolicies', 'logs:PutResourcePolicy'],
-      resources: ['*'],
-    })
-  )
-  // X-Ray creates the two groups of Transaction Search as the caller that turns it on; these statements are the
-  // permissions it documents for that caller.
-  ensure.addToRolePolicy(
-    new iam.PolicyStatement({
-      actions: ['logs:CreateLogGroup', 'logs:CreateLogStream', 'logs:PutRetentionPolicy'],
-      resources: [SPANS_LOG_GROUP, APPLICATION_SIGNALS_LOG_GROUP].flatMap((name) => [
-        logGroup(name),
-        logGroup(`${name}:*`),
-      ]),
-    })
-  )
-  const signalsRole = stack.formatArn({
-    service: 'iam',
-    region: '',
-    resource: 'role',
-    resourceName:
-      'aws-service-role/application-signals.cloudwatch.amazonaws.com/AWSServiceRoleForCloudWatchApplicationSignals',
-  })
-  ensure.addToRolePolicy(
-    new iam.PolicyStatement({ actions: ['application-signals:StartDiscovery'], resources: ['*'] })
-  )
-  ensure.addToRolePolicy(
-    new iam.PolicyStatement({
-      actions: ['iam:CreateServiceLinkedRole'],
-      resources: [signalsRole],
-      conditions: { StringLike: { 'iam:AWSServiceName': 'application-signals.cloudwatch.amazonaws.com' } },
-    })
-  )
-  ensure.addToRolePolicy(new iam.PolicyStatement({ actions: ['iam:GetRole'], resources: [signalsRole] }))
-  ensure.addToRolePolicy(
-    new iam.PolicyStatement({
-      actions: ['cloudtrail:CreateServiceLinkedChannel'],
-      resources: [
-        stack.formatArn({
-          service: 'cloudtrail',
-          resource: 'channel',
-          resourceName: 'aws-service-channel/application-signals/*',
-        }),
-      ],
-    })
-  )
-  ensure.addToRolePolicy(
-    new iam.PolicyStatement({
-      actions: [
-        'xray:GetTraceSegmentDestination',
-        'xray:UpdateTraceSegmentDestination',
-        'xray:GetIndexingRules',
-        'xray:UpdateIndexingRule',
-      ],
-      resources: ['*'],
-    })
-  )
-  ensure.addToRolePolicy(
-    new iam.PolicyStatement({
-      actions: [
-        'cloudwatch:ListDomains',
-        'cloudwatch:GetDomain',
-        'cloudwatch:CreateDomain',
-        'cloudwatch:ListSpaces',
-        'cloudwatch:GetSpace',
-        'cloudwatch:CreateSpace',
-      ],
-      resources: ['*'],
-      conditions: { StringEquals: { 'aws:RequestedRegion': stack.region } },
-    })
-  )
-  ensure.addToRolePolicy(
-    new iam.PolicyStatement({ actions: ['iam:PassRole'], resources: [dataAccess.roleArn] })
-  )
-  return { resource, dataAccess, ensure }
+  return { space, dataAccess }
 }

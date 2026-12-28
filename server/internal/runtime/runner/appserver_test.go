@@ -391,6 +391,48 @@ func TestStopsARegisteredCheckAtItsOwnTimeLimitWithItsProcessesAndStillRunsTheNe
 	}
 }
 
+// The time of the registered checks between turns is no quiet time of the model process: while a check runs, the
+// session reports no waiting process that a stall order could stop.
+func TestReportsNoQuietModelProcessWhileACheckRuns(t *testing.T) {
+	f := newStubHarness(t, turnWork(t, turnOptions{}), []planTurn{{Write: [][2]string{{"answer.txt", "after"}}}}, stubOptions{})
+	command, checked := f.iso.commandFn, 0
+	f.iso.commandFn = func(ctx context.Context, call commandCall) (process.Result, error) {
+		checked++
+		time.Sleep(50 * time.Millisecond)
+		if quiet, waiting := f.watch.Quiet(); waiting {
+			t.Errorf("a model process quiet for %v during a check", quiet)
+		}
+		if f.watch.Stall(time.Millisecond) {
+			t.Error("a stall order stopped a check")
+		}
+		return command(ctx, call)
+	}
+	result := f.result()
+	absent(t, result, "stalled")
+	matches(t, "candidate", result.Candidate, map[string]any{"checks": []any{map[string]any{"status": "passed"}}})
+	if checked != 1 {
+		t.Fatalf("%d checks", checked)
+	}
+}
+
+// A check that the end of the work's time stopped, not its own limit, did not fail: what it would have answered is
+// unknown, and the check after it does not start.
+func TestLeavesACheckTheRemainingTimeStoppedUnknown(t *testing.T) {
+	hangs := contract.Check{Name: "hangs", Command: []string{nodePath(t), "-e", "setInterval(()=>{},1000)"}}
+	work := turnWork(t, turnOptions{})
+	f := newStubHarness(t, work, nil, stubOptions{})
+	result, err := f.run(nil, decode[contract.RuntimeInput](t, map[string]any{
+		"kind": "check", "snapshot": work.Snapshot, "checks": []contract.Check{hangs, secretCheck(nodePath(t))}, "remainingMs": 1_500,
+	}))
+	if err != nil || result.Check == nil {
+		t.Fatalf("result %+v, %v", result, err)
+	}
+	matches(t, "checks", result.Check.Checks, []any{
+		map[string]any{"name": "hangs", "status": "unknown", "exitCode": nil},
+		map[string]any{"name": "answer is after", "status": "unknown", "exitCode": nil, "durationMs": 0},
+	})
+}
+
 func TestBoundsADeclaredCheckLimitToTheDefinitionsRange(t *testing.T) {
 	limits := map[string]int64{}
 	low := contract.Check{Name: "low", Command: []string{"a"}, TimeoutMS: pointer(int64(1))}

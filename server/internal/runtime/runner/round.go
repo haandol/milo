@@ -219,6 +219,12 @@ func (t *task) discard(ctx context.Context, root string, state *round, path stri
 	return nil
 }
 
+// notRun records a hook the round owed and could not run: its time ended or it was cancelled.
+func (r *round) notRun(hook contract.HookResultHook) {
+	owed := true
+	r.results = append(r.results, contract.HookResult{Hook: hook, Status: contract.HookResultStatusTimedOut, NotRun: &owed})
+}
+
 // afterRun runs `afterRun` once Codex ended, recorded only; what it changes stays out of the candidate.
 func (t *task) afterRun(ctx context.Context, root string, state *round) error {
 	if !state.afterRunDue {
@@ -229,7 +235,11 @@ func (t *task) afterRun(ctx context.Context, root string, state *round) error {
 		return nil
 	}
 	text, ok := script(state.hooks.AfterRun)
-	if !ok || state.workspace == nil || t.expired(ctx) {
+	if !ok || state.workspace == nil {
+		return nil
+	}
+	if t.expired(ctx) {
+		state.notRun(contract.AfterRun)
 		return nil
 	}
 	view, err := state.workspace.Tree()
@@ -264,11 +274,15 @@ func (t *task) closeRound(ctx context.Context, result Result, root string, state
 			// A cached workspace stays for the request's next round; it is removed, after its hook, when replaced.
 			text, ok := script(state.hooks.BeforeRemove)
 			removed := state.cache == nil || state.cache.State == contract.Off
-			if ok && removed && !t.expired(ctx) {
-				_, err := t.hook(ctx, root, state, state.workspace.Path, contract.BeforeRemove, text)
-				return err
+			if !ok || !removed {
+				return nil
 			}
-			return nil
+			if t.expired(ctx) {
+				state.notRun(contract.BeforeRemove)
+				return nil
+			}
+			_, err := t.hook(ctx, root, state, state.workspace.Path, contract.BeforeRemove, text)
+			return err
 		}()
 		// These hooks never change the round's result; only an unconfirmed end of one is not recoverable.
 		if err != nil && codeOf(err) == contract.RuntimeErrorOutcomeUnknown {

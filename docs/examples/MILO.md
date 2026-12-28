@@ -1,7 +1,7 @@
 ---
 # Copy this file to the root of the target repository as MILO.md and adapt it to the project.
 # Operating settings (polling, agent.max_concurrent_agents*, codex.*_timeout_ms) apply immediately;
-# the rest applies only after you activate the candidate in the console's project profile. All keys are in docs/configuration.md.
+# the rest applies only after you activate the candidate in the project's profile. All keys are in docs/configuration.md.
 name: Order service factory
 checks:
   - name: unit

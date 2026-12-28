@@ -45,7 +45,7 @@ func ReadingBack(record *cstore.PullCiRepair) bool {
 }
 
 // PersonMerge is how a person's merge Milo observed stood against the tier's qualified approvals for the merged
-// head, or "" for a merge Milo made or has not attributed: the console and the dashboard word those themselves.
+// head, or "" for a merge Milo made or has not attributed: a management screen and the dashboard word those themselves.
 func PersonMerge(pull *cstore.PullsClass) string {
 	merged, ok := pull.MergedBy.Get()
 	if !ok || merged.By == cstore.Milo {

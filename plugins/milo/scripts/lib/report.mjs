@@ -1,5 +1,5 @@
 // The session's final report: every change the steps made, what is left to people, the failures by category,
-// and the console address. It reads the session journal, which holds no secret.
+// and the installation address. It reads the session journal, which holds no secret.
 
 import { REFUSALS } from './run.mjs'
 
@@ -35,7 +35,7 @@ export function reportStep(run, { journal, installation }) {
   const remaining = new Map()
   const failures = []
   const changed = []
-  let consoleUrl = installation?.consoleUrl ?? null
+  let address = installation?.address ?? null
   for (const entry of entries) {
     if (entry.ok)
       for (const [id, keys] of Object.entries(SETTLED_BY))
@@ -54,7 +54,7 @@ export function reportStep(run, { journal, installation }) {
         ...(entry.operation ? { operation: entry.operation } : {}),
         ...entry.failure,
       })
-    consoleUrl = entry.consoleUrl ?? consoleUrl
+    address = entry.address ?? address
   }
   if (failures.length)
     remaining.set(
@@ -65,5 +65,5 @@ export function reportStep(run, { journal, installation }) {
   run.result.changed = changed
   for (const [id, text] of remaining) run.remain(id, text)
   run.result.failures = failures
-  run.result.consoleUrl = consoleUrl
+  run.result.address = address
 }

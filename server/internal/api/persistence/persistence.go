@@ -5,7 +5,7 @@
 // MILO_ENVIRONMENT is production, development or unset (development). Production requires MILO_TABLE, the canonical
 // DynamoDB table's name, and reads the data key from the MILO_DATA_SECRET_ARN secret, both with the function's
 // credentials; elsewhere the table is MILO_TABLE (milo-local by default) of the DynamoDB at MILO_DYNAMODB_ENDPOINT
-// (the one pnpm local:up starts by default), which takes any credentials, and the data key is
+// (the one bun run local:up starts by default), which takes any credentials, and the data key is
 // MILO_ENCRYPTION_KEY, the file MILO_ENCRYPTION_KEY_FILE names, or data-key in the data directory
 // (MILO_DATA_DIR, .milo under the repository root by default). Missing or invalid settings are not ready.
 //
@@ -37,7 +37,7 @@ import (
 	"github.com/haandol/milo/server/internal/store/table"
 )
 
-// LocalEndpoint is the development DynamoDB pnpm local:up starts, and LocalTable the canonical table pnpm local:up makes in it.
+// LocalEndpoint is the development DynamoDB bun run local:up starts, and LocalTable the canonical table bun run local:up makes in it.
 const (
 	LocalEndpoint = "http://127.0.0.1:8006"
 	LocalTable    = "milo-local"
@@ -198,7 +198,7 @@ func secretValue(ctx context.Context, configuration aws.Config, id string) (stri
 	return *answer.SecretString, nil
 }
 
-// RepositoryRoot is the nearest directory up from the working directory that holds the pnpm workspace, where
+// RepositoryRoot is the nearest directory up from the working directory that holds the server module, where
 // the development data directory lives; the working directory when there is none.
 func RepositoryRoot() string {
 	directory, err := os.Getwd()
@@ -206,7 +206,7 @@ func RepositoryRoot() string {
 		return "."
 	}
 	for candidate := directory; ; candidate = filepath.Dir(candidate) {
-		if _, err := os.Stat(filepath.Join(candidate, "pnpm-workspace.yaml")); err == nil {
+		if _, err := os.Stat(filepath.Join(candidate, "server", "go.mod")); err == nil {
 			return candidate
 		}
 		if filepath.Dir(candidate) == candidate {
