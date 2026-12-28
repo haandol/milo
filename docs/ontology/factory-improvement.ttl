@@ -1,0 +1,9 @@
+@prefix m: <urn:ontology-writer:model:> .
+@prefix onto: <urn:ontology-writer:vocabulary:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+m:factory-improvement a onto:BoundedContext ;
+    rdfs:label "Factory improvement" ;
+    onto:definition "Learning from finished requests and improving how later requests are processed." ;
+    onto:coreLogic "Findings are classified by cause. A finding about business meaning goes to the owner of that meaning at once; a cause repeated across different requests becomes an improvement request that must do better on the same cases before an administrator merges and activates it." ;
+    onto:collaboratesWith m:requests .

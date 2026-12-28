@@ -1,0 +1,45 @@
+@prefix m: <urn:ontology-writer:model:> .
+@prefix onto: <urn:ontology-writer:vocabulary:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+m:change-agent a onto:Actor ;
+    rdfs:label "Change agent" ;
+    onto:definition "The agent role that plans and makes a change in an isolated work session." ;
+    onto:performs m:change.build-change, m:change.integrate-target, m:change.plan-change, m:change.repair-required-check .
+
+m:contributor a onto:Actor ;
+    rdfs:label "Contributor" ;
+    onto:definition "A project member who works in the same repository and may add commits to a pull request or merge it directly." ;
+    onto:performs m:change.finish-draft, m:requests.change-ticket-state, m:review.amend-pull-request, m:review.merge-by-hand .
+
+m:evaluation-agent a onto:Actor ;
+    rdfs:label "Evaluation agent" ;
+    onto:definition "The agent role that writes the proof of a change from the plan alone and never sees the code." ;
+    onto:synonym "Evaluator" ;
+    onto:performs m:change.evaluate-change .
+
+m:milo a onto:Actor ;
+    rdfs:label "Milo" ;
+    onto:definition "The system role that takes work in, controls its progress and performs every external action on behalf of the project." ;
+    onto:synonym "Control service" ;
+    onto:performs m:change.deliver-pull-request, m:change.integrate-target, m:change.preserve-draft, m:requests.cancel-request, m:requests.complete-request, m:requests.hold-request, m:requests.release-request, m:requests.take-in-ticket, m:review.judge-tier, m:review.merge-change, m:review.request-reviewers .
+
+m:project-reviewer a onto:Actor ;
+    rdfs:label "Project reviewer" ;
+    onto:definition "A person an administrator registered, whose approval can count toward the review a change needs." ;
+    onto:performs m:review.review-pull-request .
+
+m:requester a onto:Actor ;
+    rdfs:label "Requester" ;
+    onto:definition "The person who writes the ticket and can say why the work is needed and what it must achieve." ;
+    onto:performs m:requests.change-ticket-state, m:requests.complete-ticket, m:requests.revise-ticket .
+
+m:requirement-owner a onto:Actor ;
+    rdfs:label "Requirement owner" ;
+    onto:definition "An administrator, or the contributor who started the requirement or was assigned to it, who confirms its decisions." ;
+    onto:performs m:requests.confirm-decision .
+
+m:review-agent a onto:Actor ;
+    rdfs:label "Review agent" ;
+    onto:definition "The agent role that reads the repository to review a ticket or to judge a pull request, without authority to approve." ;
+    onto:performs m:requests.redraft-decision, m:requests.review-ticket, m:review.judge-tier .

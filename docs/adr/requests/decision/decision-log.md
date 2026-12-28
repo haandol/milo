@@ -34,6 +34,13 @@ optional for understanding the current decision.
     not start with NNNN-).
   - Replace the example entry below with real content when recording the first major transition. -->
 
+## 2026-12-28 — Redraft a returned decision candidate
+
+- **Current ADR**: [decision](./0001-decision.md)
+- **Change type**: requirement rule change
+- **What**: a change request or rejection without a recorded opinion, after which the request keeps waiting for a decision → a change request or rejection that states an opinion, from which Milo redrafts the candidate once for the same request within its limits.
+- **Why**: The person who returned the candidate has already said what is wrong, and the request must not stop until someone restarts it by hand.
+
 ## 2026-11-09 — Reflect the business boundary and iterative improvement contracts
 
 - **Current ADR**: [decision](./0001-decision.md)

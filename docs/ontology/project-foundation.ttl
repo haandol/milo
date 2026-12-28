@@ -1,0 +1,9 @@
+@prefix m: <urn:ontology-writer:model:> .
+@prefix onto: <urn:ontology-writer:vocabulary:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+m:project-foundation a onto:BoundedContext ;
+    rdfs:label "Project foundation" ;
+    onto:definition "What a project must have confirmed before work starts: its connections, its adopted baseline and business model, its way of working and its review criteria." ;
+    onto:coreLogic "Milo proposes a candidate from repository evidence and an administrator, or a domain expert for business meaning, adopts an exact version. Work uses only adopted versions, and a changed repository makes the affected ones subject to confirmation again." ;
+    onto:collaboratesWith m:factory-improvement .

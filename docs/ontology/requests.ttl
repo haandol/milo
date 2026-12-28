@@ -1,0 +1,399 @@
+@prefix m: <urn:ontology-writer:model:> .
+@prefix onto: <urn:ontology-writer:vocabulary:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+m:requests a onto:BoundedContext ;
+    rdfs:label "Requests" ;
+    onto:definition "Turning what someone asks for into a request whose intent, required scenarios and decisions are settled." ;
+    onto:coreLogic "A ticket's content is taken in once per revision and reviewed against the repository. The review asks the requester only for what the requester alone knows, completes the rest, and decides whether the request restores an existing contract, needs a decision by the requirement owner, or needs no change." ;
+    onto:collaboratesWith m:change, m:project-foundation, m:review .
+
+m:requests.decision-candidate a onto:BusinessConcept ;
+    rdfs:label "Decision candidate" ;
+    onto:definition "An exact revision of a proposed or revised contract, with its impact and completion criteria, that waits for the requirement owner." ;
+    onto:refersTo m:requests.request ;
+    onto:inContext m:requests .
+
+m:requests.request a onto:BusinessConcept ;
+    rdfs:label "Request" ;
+    onto:definition "One logical piece of work, fixed to a revision of what was asked, that keeps its identity through later revisions." ;
+    onto:hasPart m:requests.required-scenario ;
+    onto:refersTo m:requests.ticket ;
+    onto:inContext m:requests .
+
+m:requests.required-scenario a onto:BusinessConcept ;
+    rdfs:label "Required scenario" ;
+    onto:definition "An observable result the request must have, either new behavior or behavior to keep, with the way to check it before merge." ;
+    onto:synonym "Success condition" ;
+    onto:inContext m:requests .
+
+m:requests.ticket a onto:BusinessConcept ;
+    rdfs:label "Ticket" ;
+    onto:definition "The item in the team's tracker where the requester describes the work and follows its progress." ;
+    onto:inContext m:requests .
+
+m:requests.completion-asked a onto:BusinessEvent ;
+    rdfs:label "Completion asked" ;
+    onto:definition "The review found blanks only the requester can fill and asked for them on the ticket." ;
+    onto:synonym "Needs completion" ;
+    onto:triggers m:requests.on-completion-asked-complete ;
+    onto:inContext m:requests .
+
+m:requests.decision-confirmed a onto:BusinessEvent ;
+    rdfs:label "Decision confirmed" ;
+    onto:definition "The requirement owner approved every decision the request needs, at the revision reviewed." ;
+    onto:triggers m:change.on-decision-confirmed-plan ;
+    onto:inContext m:requests .
+
+m:requests.decision-needed a onto:BusinessEvent ;
+    rdfs:label "Decision needed" ;
+    onto:definition "The request depends on a new or changed contract that the requirement owner has not confirmed." ;
+    onto:triggers m:requests.on-decision-needed-confirm ;
+    onto:inContext m:requests .
+
+m:requests.decision-returned a onto:BusinessEvent ;
+    rdfs:label "Decision returned" ;
+    onto:definition "The requirement owner rejected a decision candidate or asked for changes to it." ;
+    onto:triggers m:requests.on-decision-returned-redraft ;
+    onto:inContext m:requests .
+
+m:requests.no-change-concluded a onto:BusinessEvent ;
+    rdfs:label "No change concluded" ;
+    onto:definition "The review showed that nothing in the repository needs to change." ;
+    onto:inContext m:requests .
+
+m:requests.re-review-asked a onto:BusinessEvent ;
+    rdfs:label "Re-review asked" ;
+    onto:definition "The requester revised a reviewed ticket and withdrew its reviewed mark so that the new content counts." ;
+    onto:triggers m:requests.on-re-review-asked-review ;
+    onto:inContext m:requests .
+
+m:requests.request-completed a onto:BusinessEvent ;
+    rdfs:label "Request completed" ;
+    onto:definition "The request ended with its change merged and its ticket shown as done." ;
+    onto:inContext m:requests .
+
+m:requests.request-decomposed a onto:BusinessEvent ;
+    rdfs:label "Request decomposed" ;
+    onto:definition "The request was split into dependent child requests and no longer changes code itself." ;
+    onto:inContext m:requests .
+
+m:requests.restoration-accepted a onto:BusinessEvent ;
+    rdfs:label "Restoration accepted" ;
+    onto:definition "The ticket passed as restoring a contract that is already agreed." ;
+    onto:triggers m:change.on-restoration-accepted-plan ;
+    onto:inContext m:requests .
+
+m:requests.ticket-closed a onto:BusinessEvent ;
+    rdfs:label "Ticket closed" ;
+    onto:definition "A person ended the ticket before Milo completed it." ;
+    onto:triggers m:requests.on-ticket-closed-cancel ;
+    onto:inContext m:requests .
+
+m:requests.ticket-completed a onto:BusinessEvent ;
+    rdfs:label "Ticket completed" ;
+    onto:definition "The requester edited the ticket's content after being asked." ;
+    onto:triggers m:requests.on-completed-review-again ;
+    onto:inContext m:requests .
+
+m:requests.ticket-returned a onto:BusinessEvent ;
+    rdfs:label "Ticket returned" ;
+    onto:definition "A withdrawn ticket is workable again." ;
+    onto:triggers m:requests.on-ticket-returned-release ;
+    onto:inContext m:requests .
+
+m:requests.ticket-taken-in a onto:BusinessEvent ;
+    rdfs:label "Ticket taken in" ;
+    onto:definition "A ticket the project selects was recorded as a request at an exact revision." ;
+    onto:triggers m:requests.on-taken-in-review ;
+    onto:inContext m:requests .
+
+m:requests.ticket-withdrawn a onto:BusinessEvent ;
+    rdfs:label "Ticket withdrawn" ;
+    onto:definition "A person moved the ticket out of the states or labels the project works on, or it is no longer visible." ;
+    onto:triggers m:requests.on-ticket-withdrawn-hold ;
+    onto:inContext m:requests .
+
+m:deliver-ticket a onto:Process ;
+    rdfs:label "Deliver a ticket as a merged change" ;
+    onto:definition "A requester's ticket becomes a reviewed request, a proved change and a merge that received the human review it needs." ;
+    onto:startCondition "A ticket meets the project's selection and the project's foundation is adopted." ;
+    onto:businessOutcome "The change the ticket asked for is part of the target branch after the review it needed, and the ticket is shown as done." ;
+    onto:openScope "What the ticket shows, and who closes it, when the review concludes that no change is needed."^^onto:OpenPath ;
+    onto:summary "From a ticket taken in to its change merged" ;
+    onto:status "Proposed" ;
+    onto:hasStep m:change.build-change, m:change.deliver-pull-request, m:change.evaluate-change, m:change.finish-draft, m:change.integrate-target, m:change.plan-change, m:change.preserve-draft, m:change.repair-required-check, m:requests.cancel-request, m:requests.change-ticket-state, m:requests.complete-request, m:requests.complete-ticket, m:requests.confirm-decision, m:requests.hold-request, m:requests.redraft-decision, m:requests.release-request, m:requests.review-ticket, m:requests.revise-ticket, m:requests.take-in-ticket, m:review.amend-pull-request, m:review.judge-tier, m:review.merge-by-hand, m:review.merge-change, m:review.request-reviewers, m:review.review-pull-request .
+
+m:requests.cancel-request a onto:Step ;
+    rdfs:label "Cancel the request" ;
+    onto:definition "Work that has not started is dropped and running work is told to stop." ;
+    onto:stepKind "system" ;
+    onto:uses m:requests.request ;
+    onto:inContext m:requests .
+
+m:requests.change-ticket-state a onto:Step ;
+    rdfs:label "Move the ticket" ;
+    onto:definition "A person moves the ticket in the tracker while Milo is working on it." ;
+    onto:stepKind "outside-system" ;
+    onto:emits m:requests.ticket-closed, m:requests.ticket-returned, m:requests.ticket-withdrawn ;
+    onto:uses m:requests.ticket ;
+    onto:inContext m:requests .
+
+m:requests.complete-request a onto:Step ;
+    rdfs:label "Complete the request" ;
+    onto:definition "The request is finished and its ticket is shown as done." ;
+    onto:stepKind "system" ;
+    onto:emits m:requests.request-completed ;
+    onto:uses m:requests.request, m:requests.ticket ;
+    onto:inContext m:requests .
+
+m:requests.complete-ticket a onto:Step ;
+    rdfs:label "Complete the ticket" ;
+    onto:definition "The requester answers what the review asked by editing the ticket in the tracker." ;
+    onto:stepKind "outside-system" ;
+    onto:emits m:requests.ticket-completed ;
+    onto:uses m:requests.ticket ;
+    onto:inContext m:requests .
+
+m:requests.confirm-decision a onto:Step ;
+    rdfs:label "Confirm the decision" ;
+    onto:definition "The requirement owner approves, returns or rejects the exact decision candidates the request depends on." ;
+    onto:stepKind "system" ;
+    onto:emits m:requests.decision-confirmed, m:requests.decision-returned ;
+    onto:uses m:requests.decision-candidate, m:requests.request ;
+    onto:inContext m:requests .
+
+m:requests.hold-request a onto:Step ;
+    rdfs:label "Hold the request" ;
+    onto:definition "Running work of the request is stopped while its change, pull request and spending are kept." ;
+    onto:stepKind "system" ;
+    onto:uses m:requests.request ;
+    onto:inContext m:requests .
+
+m:requests.redraft-decision a onto:Step ;
+    rdfs:label "Redraft the decision" ;
+    onto:definition "A new decision candidate is written for the same request, taking up what the requirement owner said about the returned one." ;
+    onto:stepKind "system" ;
+    onto:emits m:requests.decision-needed ;
+    onto:uses m:requests.decision-candidate, m:requests.request ;
+    onto:inContext m:requests .
+
+m:requests.release-request a onto:Step ;
+    rdfs:label "Release the request" ;
+    onto:definition "The same request continues from where it was held, with what remains of its limits." ;
+    onto:stepKind "system" ;
+    onto:uses m:requests.request ;
+    onto:inContext m:requests .
+
+m:requests.review-ticket a onto:Step ;
+    rdfs:label "Review the ticket" ;
+    onto:definition "The ticket's intent, goal and scenarios are checked against the repository, completed where possible, and classified by what kind of change they need." ;
+    onto:stepKind "system" ;
+    onto:openScope "How child requests from a decomposed request proceed and finish their parent."^^onto:OpenPath ;
+    onto:emits m:requests.completion-asked, m:requests.decision-needed, m:requests.no-change-concluded, m:requests.request-decomposed, m:requests.restoration-accepted ;
+    onto:uses m:requests.decision-candidate, m:requests.request, m:requests.required-scenario ;
+    onto:inContext m:requests .
+
+m:requests.revise-ticket a onto:Step ;
+    rdfs:label "Revise a reviewed ticket" ;
+    onto:definition "The requester changes what a reviewed ticket asks for and lets it be reviewed again." ;
+    onto:stepKind "outside-system" ;
+    onto:emits m:requests.re-review-asked ;
+    onto:uses m:requests.ticket ;
+    onto:inContext m:requests .
+
+m:requests.take-in-ticket a onto:Step ;
+    rdfs:label "Take in the ticket" ;
+    onto:definition "Milo records a ticket the project selects as a request, once per revision, whatever is delivered again." ;
+    onto:stepKind "system" ;
+    onto:emits m:requests.ticket-taken-in ;
+    onto:uses m:requests.request, m:requests.ticket ;
+    onto:inContext m:requests .
+
+m:requests.on-changes-asked-revise a onto:Policy ;
+    rdfs:label "Take a reviewer's changes to the ticket" ;
+    onto:definition "What a reviewer asks for goes back to the requester, who puts it in the ticket." ;
+    onto:reactionCondition "The reviewer's changes still stand for the pull request's current content." ;
+    onto:basisKind "user-decision" ;
+    onto:basis "The requester answers a reviewer's change request in the ticket." ;
+    onto:starts m:requests.revise-ticket ;
+    onto:uses m:requests.ticket ;
+    onto:inContext m:requests .
+
+m:requests.on-completed-review-again a onto:Policy ;
+    rdfs:label "Review a completed ticket again" ;
+    onto:definition "The edited content is reviewed as new content." ;
+    onto:reactionCondition "The ticket's content differs from the content that was judged." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Only an edit of the ticket answers what the review asked." ;
+    onto:starts m:requests.review-ticket ;
+    onto:inContext m:requests .
+
+m:requests.on-completion-asked-complete a onto:Policy ;
+    rdfs:label "Let the requester complete the ticket" ;
+    onto:definition "The work waits until the requester answers in the ticket itself." ;
+    onto:reactionCondition "The requester is the one who knows what is missing." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Only an edit of the ticket answers what the review asked." ;
+    onto:starts m:requests.complete-ticket ;
+    onto:uses m:requests.ticket ;
+    onto:inContext m:requests .
+
+m:requests.on-decision-needed-confirm a onto:Policy ;
+    rdfs:label "Ask for the decision" ;
+    onto:definition "The requirement owner is asked to confirm the decisions the request depends on." ;
+    onto:reactionCondition "The request adds functionality or changes an agreed contract." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "A person confirms a new or changed contract before code." ;
+    onto:starts m:requests.confirm-decision ;
+    onto:uses m:requests.decision-candidate ;
+    onto:inContext m:requests .
+
+m:requests.on-decision-returned-redraft a onto:Policy ;
+    rdfs:label "Redraft a returned decision" ;
+    onto:definition "The requirement owner's opinion leads to a new candidate for the same request." ;
+    onto:reactionCondition "The request itself still stands." ;
+    onto:basisKind "user-decision" ;
+    onto:basis "A returned decision is redrafted by Milo, not left waiting." ;
+    onto:starts m:requests.redraft-decision ;
+    onto:uses m:requests.decision-candidate ;
+    onto:inContext m:requests .
+
+m:requests.on-merged-complete a onto:Policy ;
+    rdfs:label "Complete after the merge" ;
+    onto:definition "The merge finishes the request and its ticket." ;
+    onto:reactionCondition "The merged change is the request's own." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "The requester follows the work in the ticket." ;
+    onto:starts m:requests.complete-request ;
+    onto:uses m:requests.request ;
+    onto:inContext m:requests .
+
+m:requests.on-re-review-asked-review a onto:Policy ;
+    rdfs:label "Review a revised ticket again" ;
+    onto:definition "The request is held, reviewed at its new content, and then continues on the same pull request." ;
+    onto:reactionCondition "The reviewed mark that Milo confirmed is gone; the review waits until running work has stopped." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Only reviewed content becomes work." ;
+    onto:starts m:requests.hold-request, m:requests.review-ticket ;
+    onto:uses m:requests.ticket ;
+    onto:inContext m:requests .
+
+m:requests.on-scenario-disputed-confirm a onto:Policy ;
+    rdfs:label "Return a disputed scenario" ;
+    onto:definition "The request goes back to the requirement owner instead of being planned around the scenario." ;
+    onto:reactionCondition "An approved scenario would have to change." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Only the requirement owner changes what was approved." ;
+    onto:starts m:requests.confirm-decision ;
+    onto:uses m:requests.required-scenario ;
+    onto:inContext m:requests .
+
+m:requests.on-taken-in-review a onto:Policy ;
+    rdfs:label "Review what was taken in" ;
+    onto:definition "A ticket taken in is reviewed once the project is ready for it." ;
+    onto:reactionCondition "The project's adopted baseline and, when it uses one, business model are ready." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Ticket work starts only from a reviewed ticket." ;
+    onto:starts m:requests.review-ticket ;
+    onto:inContext m:requests .
+
+m:requests.on-ticket-closed-cancel a onto:Policy ;
+    rdfs:label "Cancel closed work" ;
+    onto:definition "A request ends when a person closes its ticket." ;
+    onto:reactionCondition "A person closed it; Milo's own completion does not count." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Closing the ticket ends its work." ;
+    onto:starts m:requests.cancel-request ;
+    onto:uses m:requests.ticket ;
+    onto:inContext m:requests .
+
+m:requests.on-ticket-returned-release a onto:Policy ;
+    rdfs:label "Release returned work" ;
+    onto:definition "A held request continues when its ticket is workable again." ;
+    onto:reactionCondition "The ticket meets the project's selection again." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "The ticket's state decides whether its work goes on." ;
+    onto:starts m:requests.release-request ;
+    onto:uses m:requests.ticket ;
+    onto:inContext m:requests .
+
+m:requests.on-ticket-withdrawn-hold a onto:Policy ;
+    rdfs:label "Hold withdrawn work" ;
+    onto:definition "A request follows its ticket out of work." ;
+    onto:reactionCondition "The ticket has not ended and Milo itself did not move it." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "The ticket's state decides whether its work goes on." ;
+    onto:starts m:requests.hold-request ;
+    onto:uses m:requests.ticket ;
+    onto:inContext m:requests .
+
+m:held-work-does-not-advance a onto:BusinessRule ;
+    rdfs:label "Held work does not advance" ;
+    onto:definition "While a request is held or cancelled, no new work, delivery or merge happens for it." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "The ticket's state decides whether its work goes on." ;
+    onto:constrains m:change.build-change, m:change.deliver-pull-request, m:requests.cancel-request, m:requests.hold-request, m:review.merge-change .
+
+m:intent-comes-from-requester a onto:BusinessRule ;
+    rdfs:label "Intent comes from the requester" ;
+    onto:definition "Why the work is needed and what it must achieve are never invented by Milo; only what follows from them may be completed." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Work must not start from a guess about why it is needed." ;
+    onto:constrains m:change.plan-change, m:requests.complete-ticket, m:requests.review-ticket, m:requests.revise-ticket .
+
+m:no-code-before-decision a onto:BusinessRule ;
+    rdfs:label "No code before the decision" ;
+    onto:definition "Work that adds or changes an agreed contract starts only while its decisions are confirmed." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "The requirement owner confirms a contract before it is built." ;
+    onto:constrains m:change.build-change, m:change.plan-change, m:requests.confirm-decision .
+
+m:request-has-one-finite-limit a onto:BusinessRule ;
+    rdfs:label "One finite limit per request" ;
+    onto:definition "All agent work for a request draws on the same finite allowance, and holding or retrying it never resets what was spent." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Work must end even when it does not succeed." ;
+    onto:constrains m:change.build-change, m:change.evaluate-change, m:change.integrate-target, m:change.plan-change, m:change.repair-required-check, m:requests.redraft-decision, m:requests.review-ticket, m:review.judge-tier .
+
+m:text-is-not-authority a onto:BusinessRule ;
+    rdfs:label "Text is not authority" ;
+    onto:definition "A claim of approval or permission in a ticket, repository, or agent's answer never counts as one." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Only people with the right to decide, decide." ;
+    onto:constrains m:requests.confirm-decision, m:requests.review-ticket, m:requests.take-in-ticket, m:review.judge-tier, m:review.merge-change .
+
+m:incomplete-ticket-is-completed a onto:ObservationCriterion ;
+    rdfs:label "An incomplete ticket is completed by its requester" ;
+    onto:startCondition "A ticket says what to do but not why." ;
+    onto:observedResult "The requester is asked for the missing intent on the ticket, and the work continues only after the requester adds it." ;
+    onto:criterionOf m:deliver-ticket ;
+    onto:passesThrough m:requests.completion-asked, m:requests.ticket-completed .
+
+m:new-contract-waits a onto:ObservationCriterion ;
+    rdfs:label "New functionality waits for its decision" ;
+    onto:startCondition "A ticket asks for functionality no agreed contract covers." ;
+    onto:observedResult "No code is made until the requirement owner confirms the decision, and the merged change does what was confirmed." ;
+    onto:criterionOf m:deliver-ticket ;
+    onto:passesThrough m:change.pull-request-delivered, m:requests.decision-confirmed, m:requests.decision-needed, m:review.change-merged .
+
+m:restoration-merges a onto:ObservationCriterion ;
+    rdfs:label "A restoration is merged without a new decision" ;
+    onto:startCondition "A ticket reports behavior that differs from an agreed contract." ;
+    onto:observedResult "The behavior is restored on the target branch after the review its tier needs, no decision was asked of the requirement owner, and the ticket is shown as done." ;
+    onto:criterionOf m:deliver-ticket ;
+    onto:passesThrough m:change.evaluation-passed, m:change.pull-request-delivered, m:requests.restoration-accepted, m:review.change-merged .
+
+m:weakening-reaches-a-person a onto:ObservationCriterion ;
+    rdfs:label "A weakening change reaches a person" ;
+    onto:startCondition "A delivered pull request removes a required check." ;
+    onto:observedResult "Milo does not merge it even with every approval, says why, and a person decides on the merge." ;
+    onto:criterionOf m:deliver-ticket ;
+    onto:passesThrough m:review.tier-judged .
+
+m:withdrawn-ticket-pauses a onto:ObservationCriterion ;
+    rdfs:label "A withdrawn ticket pauses its work" ;
+    onto:startCondition "A person moves a ticket with an open pull request out of work." ;
+    onto:observedResult "Nothing new is built or merged for it, and moving the ticket back continues the same request with what it had left." ;
+    onto:criterionOf m:deliver-ticket ;
+    onto:passesThrough m:requests.ticket-returned, m:requests.ticket-withdrawn .

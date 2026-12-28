@@ -1,0 +1,222 @@
+@prefix m: <urn:ontology-writer:model:> .
+@prefix onto: <urn:ontology-writer:vocabulary:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+m:review a onto:BoundedContext ;
+    rdfs:label "Review and merge" ;
+    onto:definition "Deciding how much human review a delivered change needs and merging only what received it." ;
+    onto:coreLogic "Each pull request gets the highest review tier any perspective calls for. Qualifying human approvals on the current content, required checks and repository protection together permit a merge; a change that weakens protection is always left to a person." ;
+    onto:collaboratesWith m:factory-improvement, m:project-foundation .
+
+m:review.pull-request a onto:BusinessConcept ;
+    rdfs:label "Pull request under review" ;
+    onto:definition "The delivered change at its current content, as reviewers and merge conditions see it." ;
+    onto:correspondsTo m:change.pull-request ;
+    onto:inContext m:review .
+
+m:review.qualifying-approval a onto:BusinessConcept ;
+    rdfs:label "Qualifying approval" ;
+    onto:definition "An approval of the pull request's current content by a registered reviewer who is entitled to judge it." ;
+    onto:refersTo m:review.pull-request ;
+    onto:inContext m:review .
+
+m:review.tier a onto:BusinessConcept ;
+    rdfs:label "Review tier" ;
+    onto:definition "How much human review a pull request must receive before merge: none, one reviewer or two reviewers." ;
+    onto:refersTo m:review.pull-request ;
+    onto:inContext m:review .
+
+m:review.weakening-change a onto:BusinessConcept ;
+    rdfs:label "Weakening change" ;
+    onto:definition "A pull request that relaxes permissions, checks, tests, guidance or automation policy." ;
+    onto:specializes m:review.pull-request ;
+    onto:inContext m:review .
+
+m:review.approved-by-reviewer a onto:BusinessEvent ;
+    rdfs:label "Approved by reviewer" ;
+    onto:definition "A project reviewer approved the pull request's current content." ;
+    onto:triggers m:review.on-approved-merge ;
+    onto:inContext m:review .
+
+m:review.change-merged a onto:BusinessEvent ;
+    rdfs:label "Change merged" ;
+    onto:definition "The pull request became part of the target branch." ;
+    onto:triggers m:requests.on-merged-complete ;
+    onto:inContext m:review .
+
+m:review.changes-asked a onto:BusinessEvent ;
+    rdfs:label "Changes asked" ;
+    onto:definition "A project reviewer asked for changes to the pull request." ;
+    onto:triggers m:requests.on-changes-asked-revise ;
+    onto:inContext m:review .
+
+m:review.pull-request-amended a onto:BusinessEvent ;
+    rdfs:label "Pull request amended" ;
+    onto:definition "A person added commits to the pull request." ;
+    onto:triggers m:review.on-amended-judge ;
+    onto:inContext m:review .
+
+m:review.required-check-failed a onto:BusinessEvent ;
+    rdfs:label "Required check failed" ;
+    onto:definition "A check the repository requires still fails on the pull request after it was given another chance." ;
+    onto:triggers m:change.on-required-check-failed-repair ;
+    onto:inContext m:review .
+
+m:review.target-moved a onto:BusinessEvent ;
+    rdfs:label "Target branch moved" ;
+    onto:definition "The pull request no longer contains the latest state of the branch it merges into." ;
+    onto:triggers m:change.on-target-moved-integrate ;
+    onto:inContext m:review .
+
+m:review.tier-judged a onto:BusinessEvent ;
+    rdfs:label "Tier judged" ;
+    onto:definition "The review tier of the pull request's current content was set, with its reasons." ;
+    onto:triggers m:review.on-judged-ask-reviewers, m:review.on-judged-leave-to-people, m:review.on-judged-merge ;
+    onto:inContext m:review .
+
+m:review.amend-pull-request a onto:Step ;
+    rdfs:label "Add commits to the pull request" ;
+    onto:definition "A person changes the pull request directly in the repository." ;
+    onto:stepKind "outside-system" ;
+    onto:emits m:review.pull-request-amended ;
+    onto:uses m:review.pull-request ;
+    onto:inContext m:review .
+
+m:review.judge-tier a onto:Step ;
+    rdfs:label "Judge the review tier" ;
+    onto:definition "The pull request is reviewed from several perspectives and gets the highest tier any of them calls for." ;
+    onto:stepKind "system" ;
+    onto:emits m:review.tier-judged ;
+    onto:uses m:review.pull-request, m:review.tier, m:review.weakening-change ;
+    onto:inContext m:review .
+
+m:review.merge-by-hand a onto:Step ;
+    rdfs:label "Merge by hand" ;
+    onto:definition "A person merges in the repository service what Milo leaves to people." ;
+    onto:stepKind "outside-system" ;
+    onto:emits m:review.change-merged ;
+    onto:uses m:review.pull-request, m:review.weakening-change ;
+    onto:inContext m:review .
+
+m:review.merge-change a onto:Step ;
+    rdfs:label "Merge the change" ;
+    onto:definition "Milo merges the reviewed content once approvals, checks, permissions and repository protection all still hold." ;
+    onto:stepKind "system" ;
+    onto:emits m:review.change-merged, m:review.required-check-failed, m:review.target-moved ;
+    onto:uses m:review.pull-request, m:review.qualifying-approval, m:review.tier ;
+    onto:inContext m:review .
+
+m:review.request-reviewers a onto:Step ;
+    rdfs:label "Ask reviewers" ;
+    onto:definition "Milo asks as many entitled reviewers as the tier needs." ;
+    onto:stepKind "system" ;
+    onto:openScope "What happens when a project has fewer entitled reviewers than the tier needs, beyond waiting."^^onto:OpenPath ;
+    onto:flowsTo m:review.review-pull-request ;
+    onto:uses m:review.pull-request, m:review.tier ;
+    onto:inContext m:review .
+
+m:review.review-pull-request a onto:Step ;
+    rdfs:label "Review the pull request" ;
+    onto:definition "A project reviewer reads the change in the repository service and approves it or asks for changes." ;
+    onto:stepKind "outside-system" ;
+    onto:emits m:review.approved-by-reviewer, m:review.changes-asked ;
+    onto:uses m:review.pull-request, m:review.qualifying-approval ;
+    onto:inContext m:review .
+
+m:review.on-amended-judge a onto:Policy ;
+    rdfs:label "Judge what a person amended" ;
+    onto:definition "A person's commits are kept and the result is judged anew." ;
+    onto:reactionCondition "The new content passed the project's registered checks again." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Every delivered content is judged on its own." ;
+    onto:starts m:review.judge-tier ;
+    onto:uses m:review.pull-request ;
+    onto:inContext m:review .
+
+m:review.on-approved-merge a onto:Policy ;
+    rdfs:label "Merge after approval" ;
+    onto:definition "Complete approvals open the way to the merge conditions." ;
+    onto:reactionCondition "The qualifying approvals the tier needs are complete and Milo may merge this change." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "The tier sets how many people must approve." ;
+    onto:starts m:review.merge-change ;
+    onto:uses m:review.qualifying-approval ;
+    onto:inContext m:review .
+
+m:review.on-delivered-judge a onto:Policy ;
+    rdfs:label "Judge what was delivered" ;
+    onto:definition "New content gets a new judgment." ;
+    onto:reactionCondition "It is a regular pull request for a product request." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Every delivered content is judged on its own." ;
+    onto:starts m:review.judge-tier ;
+    onto:uses m:review.pull-request ;
+    onto:inContext m:review .
+
+m:review.on-draft-finished-merge a onto:Policy ;
+    rdfs:label "Leave a finished draft to people" ;
+    onto:definition "A draft that a person finished is also reviewed and merged by people." ;
+    onto:reactionCondition "The change is still the draft Milo gave up on." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Only a change that passed is offered for merge." ;
+    onto:starts m:review.merge-by-hand ;
+    onto:uses m:review.pull-request ;
+    onto:inContext m:review .
+
+m:review.on-judged-ask-reviewers a onto:Policy ;
+    rdfs:label "Ask for the review the tier needs" ;
+    onto:definition "Reviewers are asked according to the tier." ;
+    onto:reactionCondition "The project lets Milo apply the tier and the tier needs human review." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "The tier sets how many people must approve." ;
+    onto:starts m:review.request-reviewers ;
+    onto:uses m:review.tier ;
+    onto:inContext m:review .
+
+m:review.on-judged-leave-to-people a onto:Policy ;
+    rdfs:label "Leave the merge to people" ;
+    onto:definition "Milo shows why it does not merge and stops there." ;
+    onto:reactionCondition "The change weakens protection, or the project does not let Milo merge." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "People alone relax the protections people rely on." ;
+    onto:starts m:review.merge-by-hand ;
+    onto:uses m:review.weakening-change ;
+    onto:inContext m:review .
+
+m:review.on-judged-merge a onto:Policy ;
+    rdfs:label "Merge directly" ;
+    onto:definition "A change that needs no human review goes straight to the merge conditions." ;
+    onto:reactionCondition "The project lets Milo apply the tier and the change belongs to a category that needs no human review." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "An administrator activated which changes may merge directly." ;
+    onto:starts m:review.merge-change ;
+    onto:uses m:review.tier ;
+    onto:inContext m:review .
+
+m:author-does-not-approve a onto:BusinessRule ;
+    rdfs:label "The author does not approve" ;
+    onto:definition "The requester, the author of commits in the change, and Milo cannot supply the approvals it needs; a requester who alone can review a project may supply one if an administrator allowed it." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "A review is another person's judgment." ;
+    onto:constrains m:review.amend-pull-request, m:review.merge-change, m:review.review-pull-request .
+
+m:new-content-needs-new-review a onto:BusinessRule ;
+    rdfs:label "New content needs a new review" ;
+    onto:definition "A judgment, approval or check result counts only for the content it was given for." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "What is merged must be what was checked and approved." ;
+    onto:constrains m:change.integrate-target, m:change.repair-required-check, m:review.amend-pull-request, m:review.judge-tier, m:review.merge-change, m:review.review-pull-request .
+
+m:people-changes-are-kept a onto:BusinessRule ;
+    rdfs:label "People's changes are kept" ;
+    onto:definition "Milo never overwrites what a person added to a pull request, and leaves later fixes to people once one has." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Milo works beside people in the same repository." ;
+    onto:constrains m:change.deliver-pull-request, m:change.finish-draft, m:change.integrate-target, m:change.repair-required-check, m:review.amend-pull-request .
+
+m:weakening-is-left-to-people a onto:BusinessRule ;
+    rdfs:label "Weakening is left to people" ;
+    onto:definition "Milo never merges a change that relaxes protection, however many approvals it has." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "People alone relax the protections people rely on." ;
+    onto:constrains m:review.judge-tier, m:review.merge-by-hand, m:review.merge-change .

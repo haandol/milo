@@ -1,0 +1,9 @@
+@prefix m: <urn:ontology-writer:model:> .
+@prefix onto: <urn:ontology-writer:vocabulary:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+m:run-operations a onto:BoundedContext ;
+    rdfs:label "Run operations" ;
+    onto:definition "Deciding which waiting work may run now, and stopping, retrying and settling it safely." ;
+    onto:coreLogic "Waiting work starts in ticket priority order within the installation's and the project's limits. Stopped work starts nothing new, infrastructure failures are retried without costing the request, and an outcome that cannot be confirmed blocks further work on the same change until it is settled." ;
+    onto:collaboratesWith m:requests, m:review .

@@ -1,0 +1,318 @@
+@prefix m: <urn:ontology-writer:model:> .
+@prefix onto: <urn:ontology-writer:vocabulary:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+m:change a onto:BoundedContext ;
+    rdfs:label "Change" ;
+    onto:definition "Producing one logical change from a settled request and delivering it as a pull request with its evidence." ;
+    onto:coreLogic "An adopted plan says how each required scenario will be proved, a build makes the change, and an evaluation that does not see the code judges it by that plan. The evaluation decides whether to build again, plan again or deliver; a change that cannot finish within the request's limits is preserved instead of delivered." ;
+    onto:collaboratesWith m:project-foundation, m:review, m:run-operations .
+
+m:change.candidate a onto:BusinessConcept ;
+    rdfs:label "Candidate change" ;
+    onto:definition "The cumulative change the work produced so far for one request, not yet delivered." ;
+    onto:refersTo m:change.settled-request ;
+    onto:inContext m:change .
+
+m:change.execution-evidence a onto:BusinessConcept ;
+    rdfs:label "Execution evidence" ;
+    onto:definition "Proof from actually running a scenario before and after the change, as opposed to anyone's claim that it works." ;
+    onto:refersTo m:change.candidate ;
+    onto:inContext m:change .
+
+m:change.plan a onto:BusinessConcept ;
+    rdfs:label "Change plan" ;
+    onto:definition "For every required scenario, the interface the change will offer and the method that will prove it." ;
+    onto:refersTo m:change.settled-request ;
+    onto:inContext m:change .
+
+m:change.pull-request a onto:BusinessConcept ;
+    rdfs:label "Delivered pull request" ;
+    onto:definition "The one pull request in which a logical change is offered to the team, regular when its checks passed and draft otherwise." ;
+    onto:refersTo m:change.candidate ;
+    onto:inContext m:change .
+
+m:change.settled-request a onto:BusinessConcept ;
+    rdfs:label "Settled request" ;
+    onto:definition "The request as the change work receives it: its scenarios, confirmed decisions and scope, all fixed." ;
+    onto:correspondsTo m:requests.request ;
+    onto:inContext m:change .
+
+m:change.build-fell-short a onto:BusinessEvent ;
+    rdfs:label "Build fell short" ;
+    onto:definition "A build ended without a change that passes the registered checks." ;
+    onto:triggers m:change.on-build-fell-short-build ;
+    onto:inContext m:change .
+
+m:change.build-ready a onto:BusinessEvent ;
+    rdfs:label "Build ready for evaluation" ;
+    onto:definition "A build produced a change that passed the project's registered checks." ;
+    onto:triggers m:change.on-build-ready-evaluate ;
+    onto:inContext m:change .
+
+m:change.draft-finished a onto:BusinessEvent ;
+    rdfs:label "Draft finished" ;
+    onto:definition "A person completed the change that was kept as a draft." ;
+    onto:triggers m:review.on-draft-finished-merge ;
+    onto:inContext m:change .
+
+m:change.draft-preserved a onto:BusinessEvent ;
+    rdfs:label "Draft preserved" ;
+    onto:definition "An unfinished change was kept for people as a draft or as failure evidence." ;
+    onto:triggers m:change.on-draft-preserved-finish ;
+    onto:inContext m:change .
+
+m:change.evaluation-passed a onto:BusinessEvent ;
+    rdfs:label "Evaluation passed" ;
+    onto:definition "No scenario failed and each one is proved or accepted as unproved." ;
+    onto:triggers m:change.on-evaluation-passed-deliver ;
+    onto:inContext m:change .
+
+m:change.limit-reached a onto:BusinessEvent ;
+    rdfs:label "Limit reached" ;
+    onto:definition "The request used up what it may spend, or kept failing in the same way, before its change passed." ;
+    onto:triggers m:change.on-limit-reached-preserve ;
+    onto:inContext m:change .
+
+m:change.plan-adopted a onto:BusinessEvent ;
+    rdfs:label "Plan adopted" ;
+    onto:definition "A plan covering every required scenario was accepted for the build." ;
+    onto:triggers m:change.on-plan-adopted-build ;
+    onto:inContext m:change .
+
+m:change.pull-request-delivered a onto:BusinessEvent ;
+    rdfs:label "Pull request delivered" ;
+    onto:definition "The change is available to the team as a regular pull request at new content." ;
+    onto:triggers m:review.on-delivered-judge ;
+    onto:inContext m:change .
+
+m:change.rebuild-chosen a onto:BusinessEvent ;
+    rdfs:label "Rebuild chosen" ;
+    onto:definition "The evaluation found the plan sound and the implementation wrong." ;
+    onto:triggers m:change.on-rebuild-chosen-build ;
+    onto:inContext m:change .
+
+m:change.replan-chosen a onto:BusinessEvent ;
+    rdfs:label "Replan chosen" ;
+    onto:definition "The evaluation found that the way of proving a scenario itself must be fixed." ;
+    onto:triggers m:change.on-replan-chosen-plan ;
+    onto:inContext m:change .
+
+m:change.scenario-disputed a onto:BusinessEvent ;
+    rdfs:label "Scenario disputed" ;
+    onto:definition "Planning showed that an approved scenario itself cannot be carried out or must change." ;
+    onto:triggers m:requests.on-scenario-disputed-confirm ;
+    onto:inContext m:change .
+
+m:change.build-change a onto:Step ;
+    rdfs:label "Build the change" ;
+    onto:definition "The change agent makes the planned change and gets the project's registered checks to pass." ;
+    onto:stepKind "system" ;
+    onto:emits m:change.build-fell-short, m:change.build-ready, m:change.limit-reached ;
+    onto:uses m:change.candidate, m:change.plan ;
+    onto:inContext m:change .
+
+m:change.deliver-pull-request a onto:Step ;
+    rdfs:label "Deliver the pull request" ;
+    onto:definition "Milo offers the passed change as the request's one pull request, or updates that pull request." ;
+    onto:stepKind "system" ;
+    onto:emits m:change.pull-request-delivered ;
+    onto:uses m:change.candidate, m:change.execution-evidence, m:change.pull-request ;
+    onto:inContext m:change .
+
+m:change.evaluate-change a onto:Step ;
+    rdfs:label "Evaluate the change" ;
+    onto:definition "The change is judged by running the plan's proof before and after it, without relying on the change agent's account." ;
+    onto:stepKind "system" ;
+    onto:emits m:change.evaluation-passed, m:change.limit-reached, m:change.rebuild-chosen, m:change.replan-chosen ;
+    onto:uses m:change.candidate, m:change.execution-evidence, m:change.plan ;
+    onto:inContext m:change .
+
+m:change.finish-draft a onto:Step ;
+    rdfs:label "Finish the draft" ;
+    onto:definition "A contributor takes over the draft in the repository service and completes the change there." ;
+    onto:stepKind "outside-system" ;
+    onto:emits m:change.draft-finished ;
+    onto:uses m:change.candidate, m:change.pull-request ;
+    onto:inContext m:change .
+
+m:change.integrate-target a onto:Step ;
+    rdfs:label "Bring the change up to date" ;
+    onto:definition "The latest target branch is brought into the pull request, resolving conflicts where there are any." ;
+    onto:stepKind "system" ;
+    onto:emits m:change.limit-reached, m:change.pull-request-delivered ;
+    onto:uses m:change.pull-request ;
+    onto:inContext m:change .
+
+m:change.plan-change a onto:Step ;
+    rdfs:label "Plan the change" ;
+    onto:definition "For each required scenario, the change agent sets what the change will offer and how it will be proved." ;
+    onto:stepKind "system" ;
+    onto:emits m:change.plan-adopted, m:change.scenario-disputed ;
+    onto:uses m:change.plan, m:change.settled-request ;
+    onto:inContext m:change .
+
+m:change.preserve-draft a onto:Step ;
+    rdfs:label "Preserve the unfinished change" ;
+    onto:definition "A change that did not pass is kept as a draft or as failure evidence instead of being offered for merge." ;
+    onto:stepKind "system" ;
+    onto:openScope "How the request ends when nobody finishes its draft, and when an administrator starts it again instead."^^onto:OpenPath ;
+    onto:emits m:change.draft-preserved ;
+    onto:uses m:change.candidate, m:change.pull-request ;
+    onto:inContext m:change .
+
+m:change.repair-required-check a onto:Step ;
+    rdfs:label "Repair the failed check" ;
+    onto:definition "The change agent fixes the same pull request with the failure of the required check as evidence." ;
+    onto:stepKind "system" ;
+    onto:emits m:change.limit-reached, m:change.pull-request-delivered ;
+    onto:uses m:change.candidate, m:change.pull-request ;
+    onto:inContext m:change .
+
+m:change.on-build-fell-short-build a onto:Policy ;
+    rdfs:label "Build again after a failed build" ;
+    onto:definition "The next build continues from the previous result with its failure as evidence." ;
+    onto:reactionCondition "The request may still spend work and is not failing in the same way again and again." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "A failed attempt is evidence for the next one." ;
+    onto:starts m:change.build-change ;
+    onto:uses m:change.candidate ;
+    onto:inContext m:change .
+
+m:change.on-build-ready-evaluate a onto:Policy ;
+    rdfs:label "Evaluate a ready build" ;
+    onto:definition "Every ready build is judged independently." ;
+    onto:reactionCondition "The registered checks passed and there is a change." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Passing checks are not yet proof of the scenarios." ;
+    onto:starts m:change.evaluate-change ;
+    onto:uses m:change.candidate ;
+    onto:inContext m:change .
+
+m:change.on-decision-confirmed-plan a onto:Policy ;
+    rdfs:label "Plan a confirmed change" ;
+    onto:definition "Work starts once the owner confirmed what is to be built." ;
+    onto:reactionCondition "Every decision the scope depends on is confirmed and still current." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Code follows a confirmed contract." ;
+    onto:starts m:change.plan-change ;
+    onto:uses m:change.settled-request ;
+    onto:inContext m:change .
+
+m:change.on-draft-preserved-finish a onto:Policy ;
+    rdfs:label "Hand the draft to a contributor" ;
+    onto:definition "The contributor in charge continues the draft instead of the request being restarted." ;
+    onto:reactionCondition "The change was kept as a draft pull request that a person can continue." ;
+    onto:basisKind "user-decision" ;
+    onto:basis "A person, not Milo, finishes what Milo could not." ;
+    onto:starts m:change.finish-draft ;
+    onto:uses m:change.pull-request ;
+    onto:inContext m:change .
+
+m:change.on-evaluation-passed-deliver a onto:Policy ;
+    rdfs:label "Deliver a passed change" ;
+    onto:definition "A passed change becomes the request's pull request." ;
+    onto:reactionCondition "The permissions and the state of the repository still allow it." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Only a change that passed is offered for merge." ;
+    onto:starts m:change.deliver-pull-request ;
+    onto:uses m:change.pull-request ;
+    onto:inContext m:change .
+
+m:change.on-limit-reached-preserve a onto:Policy ;
+    rdfs:label "Preserve what is unfinished" ;
+    onto:definition "The change so far is kept for people." ;
+    onto:reactionCondition "There is a change worth keeping." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Unfinished work is kept visible, never passed off as done." ;
+    onto:starts m:change.preserve-draft ;
+    onto:uses m:change.candidate ;
+    onto:inContext m:change .
+
+m:change.on-plan-adopted-build a onto:Policy ;
+    rdfs:label "Build the adopted plan" ;
+    onto:definition "A build starts from the adopted plan." ;
+    onto:reactionCondition "The request may still spend work." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "What proves a change is settled before it is built." ;
+    onto:starts m:change.build-change ;
+    onto:uses m:change.plan ;
+    onto:inContext m:change .
+
+m:change.on-rebuild-chosen-build a onto:Policy ;
+    rdfs:label "Build again after evaluation" ;
+    onto:definition "The implementation is fixed under the same plan." ;
+    onto:reactionCondition "The request may still spend work." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "The evaluation decides what to fix." ;
+    onto:starts m:change.build-change ;
+    onto:uses m:change.plan ;
+    onto:inContext m:change .
+
+m:change.on-replan-chosen-plan a onto:Policy ;
+    rdfs:label "Plan again after evaluation" ;
+    onto:definition "The way of proving is fixed while the approved scenarios stay as they are." ;
+    onto:reactionCondition "The request may still replan and build afterwards." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "The evaluation decides what to fix." ;
+    onto:starts m:change.plan-change ;
+    onto:uses m:change.plan ;
+    onto:inContext m:change .
+
+m:change.on-required-check-failed-repair a onto:Policy ;
+    rdfs:label "Repair a failing check" ;
+    onto:definition "Milo fixes the pull request it delivered." ;
+    onto:reactionCondition "The check is not known to be flaky on this content, no person changed the pull request, and the request may still spend work." ;
+    onto:basisKind "user-decision" ;
+    onto:basis "A request that finished its approvals should not stop until a person fixes a failing check." ;
+    onto:starts m:change.repair-required-check ;
+    onto:uses m:change.pull-request ;
+    onto:inContext m:change .
+
+m:change.on-restoration-accepted-plan a onto:Policy ;
+    rdfs:label "Plan a restoration" ;
+    onto:definition "Work starts without a decision when nothing new is agreed." ;
+    onto:reactionCondition "The evidence shows a difference between an agreed contract and actual behavior." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "Restoring an agreed contract needs no new decision." ;
+    onto:starts m:change.plan-change ;
+    onto:uses m:change.settled-request ;
+    onto:inContext m:change .
+
+m:change.on-target-moved-integrate a onto:Policy ;
+    rdfs:label "Catch up with the target" ;
+    onto:definition "The pull request is brought up to date before it is judged again." ;
+    onto:reactionCondition "No person changed the pull request and the request may still spend work." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "A change merges only into what it was checked against." ;
+    onto:starts m:change.integrate-target ;
+    onto:uses m:change.pull-request ;
+    onto:inContext m:change .
+
+m:approved-scenarios-stay-fixed a onto:BusinessRule ;
+    rdfs:label "Approved scenarios stay fixed" ;
+    onto:definition "No later work may drop, weaken or reinterpret a scenario the request was approved with." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "The measure of success must not move to fit the result." ;
+    onto:constrains m:change.build-change, m:change.evaluate-change, m:change.plan-change, m:requests.confirm-decision .
+
+m:maker-does-not-judge a onto:BusinessRule ;
+    rdfs:label "The maker does not judge" ;
+    onto:definition "The change is judged by a role that did not make it and does not see how it was made, and the maker does not see the proof in advance." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "A claim of success is not evidence." ;
+    onto:constrains m:change.build-change, m:change.evaluate-change .
+
+m:one-change-one-pull-request a onto:BusinessRule ;
+    rdfs:label "One change, one pull request" ;
+    onto:definition "A logical change is written by one work at a time and is offered in at most one open pull request." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "One logical change must not be worked on or offered twice." ;
+    onto:constrains m:change.build-change, m:change.deliver-pull-request, m:change.integrate-target, m:change.repair-required-check .
+
+m:unclear-outcome-is-checked-first a onto:BusinessRule ;
+    rdfs:label "An unclear outcome is checked first" ;
+    onto:definition "When Milo cannot tell whether an outside action took effect, it finds out before acting again and never assumes success." ;
+    onto:basisKind "operating-policy" ;
+    onto:basis "A lost answer must not cause a second action." ;
+    onto:constrains m:change.deliver-pull-request, m:requests.complete-request, m:review.merge-change .
