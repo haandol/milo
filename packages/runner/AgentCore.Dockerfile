@@ -4,33 +4,57 @@
 # own code is those static linux/arm64 Go executables, built once per release with the zips' settings and flags;
 # nothing compiles in this image. The release builds the `runtime` target; `development` is the local one.
 
-# Node.js stays for the Codex CLI, the hook runner, probes and previews.
-FROM --platform=linux/arm64 public.ecr.aws/docker/library/node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS runtime
+# Node.js and its package managers, only for the commands of target repositories. Nothing of Milo runs on them:
+# `bun run test:runtime` passes with this Node.js made unusable.
+FROM --platform=linux/arm64 public.ecr.aws/docker/library/node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS node
+RUN npm install --global pnpm@11.25.0 && npm cache clean --force \
+    && rm /usr/local/bin/docker-entrypoint.sh
+
+# The published executables Milo runs, each pinned by its SHA-256: Bun, the Codex CLI's native build and mise.
+FROM --platform=linux/arm64 public.ecr.aws/docker/library/debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS downloads
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /out/bin /out/lib/codex /out/libexec/milo \
+    && fetch() { curl -fsSL --retry 3 "$1" -o "$3" && echo "$2  $3" | sha256sum -c --status; } \
+    && fetch https://registry.npmjs.org/@oven/bun-linux-aarch64/-/bun-linux-aarch64-1.4.2.tgz \
+        9ab3970a19660b5cd089f17fb021d900e1ca1b988dafd461d66d0a0ff4d6eac4 /tmp/bun.tgz \
+    && tar -xzf /tmp/bun.tgz -C /out --no-same-owner --strip-components=1 package/bin/bun \
+    && ln -s bun /out/bin/bunx \
+    && fetch https://registry.npmjs.org/@openai/codex/-/codex-0.177.1-linux-arm64.tgz \
+        b2bbde9e66367ec499d9b59dbeac1757f5634ac2f1c68f40c52a9dcb1a832756 /tmp/codex.tgz \
+    && tar -xzf /tmp/codex.tgz -C /out/lib/codex --no-same-owner --strip-components=3 \
+        package/vendor/aarch64-unknown-linux-musl \
+    && fetch https://github.com/jdx/mise/releases/download/v2026.11.16/mise-v2026.11.16-linux-arm64 \
+        cb484b78fe80fcb6af23eb622659e883ceed2767d30181e677ae43a3247d5586 /out/libexec/milo/mise \
+    && chmod 0755 /out/libexec/milo/mise \
+    # The name Codex re-enters its sandbox by. Generated commands have a fixed PATH, so it must be on that path.
+    && ln -s ../lib/codex/bin/codex /out/bin/codex && ln -s ../lib/codex/bin/codex /out/bin/codex-linux-sandbox
+
+FROM --platform=linux/arm64 public.ecr.aws/docker/library/debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS runtime
 
 # Headless Chromium and CJK fonts capture declared previews and drive UI tests inside the same isolation as checks.
+# libatomic1 is what Node.js links.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     bubblewrap util-linux git ca-certificates bash coreutils \
-    chromium fonts-noto-cjk \
+    chromium fonts-noto-cjk libatomic1 \
     && rm -rf /var/lib/apt/lists/* \
-    && npm install --global pnpm@11.25.0 @openai/codex@0.177.1 \
-    && npm cache clean --force
+    && useradd --create-home --shell /bin/bash --uid 1000 milo
 
-# Generated commands have a fixed PATH; the pinned native sandbox helper must be on that sealed path.
-RUN node --input-type=module -e 'import {createRequire} from "node:module"; import {dirname,join} from "node:path"; import {realpathSync,accessSync,symlinkSync,constants} from "node:fs"; const load=createRequire(realpathSync("/usr/local/bin/codex")); const root=dirname(load.resolve("@openai/codex-linux-arm64/package.json")); const binary=join(root,"vendor/aarch64-unknown-linux-musl/bin/codex"); accessSync(binary,constants.X_OK); symlinkSync(binary,"/usr/local/bin/codex-linux-sandbox")'
+# Bun runs Milo's own scripts in the isolation and those of the pinned plugins, whose skills call it by name. mise
+# installs only the language tools an adopted profile declares; it stays off the fixed PATH of generated commands,
+# and the runner calls it by its absolute path.
+COPY --from=downloads /out/ /usr/local/
 
 # The model catalog bundled with the pinned Codex. The runtime takes the configured model's entry from it, since
 # Codex does not know a model by its inference profile name.
-RUN mkdir -p /opt/milo && export CODEX_HOME=/tmp/codex-home && mkdir "$CODEX_HOME" \
+RUN mkdir -p /opt/milo && export CODEX_HOME=/opt/codex-home && mkdir "$CODEX_HOME" \
     && codex debug models --bundled > /opt/milo/codex-models.json \
-    && node -e 'if(!JSON.parse(require("node:fs").readFileSync("/opt/milo/codex-models.json","utf8")).models.length)process.exit(1)' \
+    && bun -e 'if(!(await Bun.file("/opt/milo/codex-models.json").json()).models.length)process.exit(1)' \
     && chmod 0444 /opt/milo/codex-models.json && rm -rf "$CODEX_HOME"
 
-# The pinned mise (release asset digest, also in its SHASUMS256.txt) installs only the language tools an adopted
-# profile declares. It stays off the fixed PATH of generated commands; the runner calls it by this absolute path.
-RUN node --input-type=module -e 'import {createHash} from "node:crypto"; import {mkdirSync,writeFileSync} from "node:fs"; const version="2026.11.16", digest="cb484b78fe80fcb6af23eb622659e883ceed2767d30181e677ae43a3247d5586"; const response=await fetch(`https://github.com/jdx/mise/releases/download/v${version}/mise-v${version}-linux-arm64`); if(!response.ok) process.exit(1); const binary=Buffer.from(await response.arrayBuffer()); if(createHash("sha256").update(binary).digest("hex")!==digest) process.exit(1); mkdirSync("/usr/local/libexec/milo",{recursive:true,mode:0o755}); writeFileSync("/usr/local/libexec/milo/mise",binary,{mode:0o755})'
+COPY --from=node /usr/local/ /usr/local/
 
 WORKDIR /opt/milo
-# The ontology check a round runs with Node inside the isolation, at the path the worker reads it from.
+# The ontology check a round runs with Bun inside the isolation, at the path the worker reads it from.
 COPY packages/runner/assets/ontology-check.mjs ./packages/runner/assets/ontology-check.mjs
 
 COPY --from=milo-tools /plugins/adr-writer /opt/milo/tools/adr-writer
@@ -40,15 +64,15 @@ COPY --from=milo-tools /LICENSE /opt/milo/tools/LICENSE
 # The executables change with every commit, so they come after the layers that do not.
 COPY --from=milo-executables --chmod=0555 runtime runtime-worker /opt/milo/bin/
 ARG MILO_REVISION
-RUN node -e 'const fs=require("node:fs");const revision=process.argv[1];if(!/^[a-f0-9]{40}$/.test(revision))process.exit(1);fs.writeFileSync("/opt/milo/revision",revision+"\n",{mode:0o444})' "$MILO_REVISION" \
+RUN echo "$MILO_REVISION" | grep -Eqx '[a-f0-9]{40}' \
+    && echo "$MILO_REVISION" > /opt/milo/revision && chmod 0444 /opt/milo/revision \
     && mkdir -p /var/lib/milo-runtime/tasks \
-    && chown -R node:node /var/lib/milo-runtime
+    && chown -R milo:milo /var/lib/milo-runtime
 
-ENV NODE_ENV=production
-USER node
+USER milo
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-    CMD node -e 'fetch("http://127.0.0.1:8080/ping").then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))'
+    CMD bun -e 'process.exit((await fetch("http://127.0.0.1:8080/ping")).ok ? 0 : 1)'
 CMD ["/opt/milo/bin/runtime"]
 
 # Compose's development runtime, `bun run test:runtime` and `bun run test:flow`: the production image with the

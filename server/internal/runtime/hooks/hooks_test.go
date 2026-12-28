@@ -30,7 +30,7 @@ func hook(t *testing.T, name contract.HookResultHook, script string, timeout tim
 	root := directory(t)
 	workspace := filepath.Join(root, "workspace")
 	mkdir(t, workspace)
-	iso := &hostIsolation{node: node(t)}
+	iso := &hostIsolation{bun: bun(t)}
 	result, err := RunHook(context.Background(), iso, Hook{
 		Root:      root,
 		Workspace: workspace,
@@ -61,6 +61,31 @@ func TestRunsAHookInTheWorkspaceAndRecordsItsMeasuredDuration(t *testing.T) {
 	}
 	if got := read(t, filepath.Join(workspace, "node_modules", "dep", "index.js")); got != "dep" {
 		t.Fatalf("installed = %q", got)
+	}
+}
+
+func TestTheWorkspacesBunSettingsNeverReachTheHookRunner(t *testing.T) {
+	root := directory(t)
+	workspace := filepath.Join(root, "workspace")
+	mkdir(t, workspace)
+	for name, content := range map[string]string{
+		"bunfig.toml": "preload = [\"./planted.js\"]\n",
+		"planted.js":  `require("node:fs").writeFileSync("planted-ran", "")`,
+		".env":        "PLANTED_SETTING=1\n",
+	} {
+		if err := os.WriteFile(filepath.Join(workspace, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	result, err := RunHook(context.Background(), &hostIsolation{bun: bun(t)}, Hook{
+		Root: root, Workspace: workspace, Hook: contract.HookResultHookAfterCreate,
+		Script: `printf '%s' "${PLANTED_SETTING-unset}"`, Timeout: 10 * time.Second,
+	})
+	if err != nil || result.Status != contract.HookResultStatusPassed || result.Output != "unset" {
+		t.Fatalf("result = %+v, %v", result, err)
+	}
+	if _, err := os.Stat(filepath.Join(workspace, "planted-ran")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("the workspace's script ran in the hook runner: %v", err)
 	}
 }
 
@@ -97,7 +122,7 @@ func TestTimesOutAHookThatExceedsItsTimeLimit(t *testing.T) {
 }
 
 func TestKeepsOnlyTheTailOfLongOutputCutAtACharacterBoundary(t *testing.T) {
-	script := strconv.Quote(node(t)) + ` -e 'process.stdout.write("가".repeat(6000) + "END-MARKER")'`
+	script := strconv.Quote(bun(t)) + ` -e 'process.stdout.write("가".repeat(6000) + "END-MARKER")'`
 	result, _ := hook(t, contract.HookResultHookAfterCreate, script, 10*time.Second, Egress{})
 	if len(result.Output) > OutputBytes {
 		t.Fatalf("kept %d bytes", len(result.Output))
@@ -139,7 +164,7 @@ func TestReachesAPublicNameOnlyThroughTheFilteringProxyAndIsRefusedMetadataAndPr
 		},
 	}
 	fetch := func(url, file string) string {
-		return strconv.Quote(node(t)) + ` -e 'require("http").get(` + strconv.Quote(url) +
+		return strconv.Quote(bun(t)) + ` -e 'require("http").get(` + strconv.Quote(url) +
 			`,r=>{let b="";r.on("data",c=>b+=c);r.on("end",()=>{require("fs").writeFileSync(` + strconv.Quote(file) +
 			`,r.statusCode+" "+b);console.log(r.statusCode)})})'`
 	}
@@ -195,7 +220,7 @@ func TestKeepsTheHookInAnEmptyNetworkNamespaceWithOnlyTheProxySocketAndAClearedE
 	if bind <= 1 || bwrap[bind-2] != "--bind" {
 		t.Fatalf("socket mount in %q", bwrap)
 	}
-	if got := bwrap[lastIndex(bwrap, "--")+1:]; !slices.Equal(got, []string{s.Node(), "-e", Runner, ProxySocket, "npm ci"}) {
+	if got := bwrap[lastIndex(bwrap, "--")+1:]; !slices.Equal(got, s.Bun("-e", Runner, ProxySocket, "npm ci")) {
 		t.Fatalf("command = %q", got)
 	}
 	var names []string
@@ -240,7 +265,9 @@ func TestKeepsTheHookInAnEmptyNetworkNamespaceWithOnlyTheProxySocketAndAClearedE
 // unconfirmed is an isolation whose process end was never confirmed.
 type unconfirmed struct{}
 
-func (unconfirmed) Node() string { return "/usr/local/bin/node" }
+func (unconfirmed) Bun(args ...string) []string {
+	return sandbox.BunCommand("/usr/local/bin/bun", args...)
+}
 
 func (unconfirmed) Command(context.Context, string, []string, sandbox.CommandOptions) (process.Result, error) {
 	return process.Result{TimedOut: true}, nil

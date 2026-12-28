@@ -30,10 +30,10 @@ func TestNativeIsolationAcceptsThePinnedCLIAndPassesTheRealProbe(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the pinned Codex must already be installed in the runtime image: %v", err)
 	}
-	node := DefaultNodeExecutable
-	if _, err := os.Stat(node); err != nil {
-		if node, err = exec.LookPath("node"); err != nil {
-			t.Fatal("the runtime image must carry Node.js")
+	bun := DefaultBunExecutable
+	if _, err := os.Stat(bun); err != nil {
+		if bun, err = exec.LookPath("bun"); err != nil {
+			t.Fatal("the runtime image must carry Bun")
 		}
 	}
 	roots, err := CodexInstallationRoots(codex)
@@ -43,7 +43,7 @@ func TestNativeIsolationAcceptsThePinnedCLIAndPassesTheRealProbe(t *testing.T) {
 	root := directory(t)
 	sandbox := New(Options{
 		CodexExecutable:    codex,
-		NodeExecutable:     node,
+		BunExecutable:      bun,
 		ADRWriterPath:      filepath.Join(toolsRoot, "adr-writer"),
 		OntologyWriterPath: filepath.Join(toolsRoot, "ontology-writer"),
 		RuntimeReadRoots:   roots,

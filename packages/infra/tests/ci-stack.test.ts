@@ -2,7 +2,7 @@ import { Template } from 'aws-cdk-lib/assertions'
 import { describe, expect, it } from 'vitest'
 import { REPOSITORY_NAME_PATTERN } from '../src/ci-config.js'
 import { CiStack } from '../src/ci-stack.js'
-import { RUNTIME_NODE, TOOLCHAINS } from '../src/toolchains.js'
+import { TOOLCHAINS } from '../src/toolchains.js'
 import { testApp } from './support/app.js'
 
 const stack = new CiStack(testApp('ci'), 'MiloCi')
@@ -114,8 +114,8 @@ describe('the Milo CI stack', () => {
     // The sandbox tests need bubblewrap on the build host, installed before verify.
     expect(build.indexOf('dnf install -y --quiet bubblewrap')).toBeGreaterThan(-1)
     expect(build.indexOf('dnf install -y --quiet bubblewrap')).toBeLessThan(build.indexOf('bun run verify'))
-    // The release's toolchains and the Code Runtime's Node.js, each by its pinned digest, first on PATH before verify.
-    for (const { url, sha256, bin } of [...Object.values(TOOLCHAINS), RUNTIME_NODE]) {
+    // The release's toolchains, each by its pinned digest, first on PATH before verify.
+    for (const { url, sha256, bin } of Object.values(TOOLCHAINS)) {
       expect(build).toContain(`${sha256} ${url} || exit 1`)
       expect(build.lastIndexOf(bin)).toBeLessThan(build.indexOf('bun run verify'))
     }
@@ -132,7 +132,7 @@ describe('the Milo CI stack', () => {
 
   it('caches the toolchains and the packages of Go and Bun in its own bucket, keyed by the toolchains, go.sum and the lockfile', () => {
     const { key, 'fallback-keys': fallbacks, paths } = buildspec.cache
-    for (const { version } of [...Object.values(TOOLCHAINS), RUNTIME_NODE]) expect(key).toContain(version)
+    for (const { version } of Object.values(TOOLCHAINS)) expect(key).toContain(version)
     expect(key).toContain('$(codebuild-hash-files server/go.sum)')
     expect(key).toContain('$(codebuild-hash-files bun.lock)')
     for (const fallback of fallbacks) expect(key.startsWith(fallback)).toBe(true)

@@ -1,5 +1,12 @@
 # Decision log
 
+## 2026-12-28 — Milo runs nothing on Node.js, in the work runtime image either
+
+- **Current ADR**: [server-language](./0001-server-language.md)
+- **Change type**: requirement rule change
+- **What**: Node.js stays in the work runtime image for the Codex CLI, the hook runner and the checks inside the isolation, and where their tests run → Milo's own scripts run there on Bun, the Codex CLI starts as its native executable, and Node.js stays only for the commands of target repositories. No check needs Node.js on the machine.
+- **Why**: The user decided that a target repository may use Node.js but Milo depends on Bun only. The writer plugins in the image also call Bun, which the image lacked.
+
 ## 2026-12-28 — The plugin and the repository's tools run on Bun, and the checker is a WebAssembly module
 
 - **Current ADR**: [server-language](./0001-server-language.md)

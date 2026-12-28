@@ -137,7 +137,7 @@ func recordingSandbox(t *testing.T) recording {
 	launcher, launches := recorder(t, root)
 	sandbox := New(Options{
 		CodexExecutable:    self(t),
-		NodeExecutable:     self(t),
+		BunExecutable:      self(t),
 		ADRWriterPath:      tools,
 		OntologyWriterPath: tools,
 		WorkRoot:           root,

@@ -9,7 +9,7 @@ import * as s3 from 'aws-cdk-lib/aws-s3'
 import type { Construct } from 'constructs'
 import { REPOSITORY_NAME_PATTERN } from './ci-config.js'
 import { toolchainCommands, toolchainPath } from './image-builder.js'
-import { RUNTIME_NODE, TOOLCHAINS } from './toolchains.js'
+import { TOOLCHAINS } from './toolchains.js'
 
 /** The verification report `bun run verify` writes, which the pull request comment names the failed checks from. */
 const REPORT = '/tmp/milo-verify.json'
@@ -68,7 +68,7 @@ export class CiStack extends cdk.Stack {
       retention: logs.RetentionDays.ONE_MONTH,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     })
-    const toolchains = [...Object.values(TOOLCHAINS), RUNTIME_NODE]
+    const toolchains = Object.values(TOOLCHAINS)
     const project = new codebuild.Project(this, 'Verify', {
       description: 'Runs bun run verify natively on ARM64 for a commit of the Milo source repository.',
       source: codebuild.Source.codeCommit({ repository }),
@@ -147,7 +147,7 @@ export class CiStack extends cdk.Stack {
         },
         // Keyed by the toolchains, go.sum and the lockfile; a new key starts from the most recent copy of any key.
         cache: {
-          key: `milo-ci-bun${TOOLCHAINS.bun.version}-go${TOOLCHAINS.go.version}-node${RUNTIME_NODE.version}-$(codebuild-hash-files server/go.sum)-$(codebuild-hash-files bun.lock)`,
+          key: `milo-ci-bun${TOOLCHAINS.bun.version}-go${TOOLCHAINS.go.version}-$(codebuild-hash-files server/go.sum)-$(codebuild-hash-files bun.lock)`,
           'fallback-keys': ['milo-ci-'],
           paths: [`${CACHE}/**/*`],
         },

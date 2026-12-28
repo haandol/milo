@@ -19,11 +19,11 @@ import (
 
 const phaseSHA = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 
-func balanceCheck(node string) map[string]any {
-	return map[string]any{"name": "balance", "command": []any{node, "-e", "process.exit(0)"}}
+func balanceCheck(bun string) map[string]any {
+	return map[string]any{"name": "balance", "command": []any{bun, "-e", "process.exit(0)"}}
 }
 
-func phaseScenarios(node string) []any {
+func phaseScenarios(bun string) []any {
 	return []any{
 		map[string]any{
 			"id": "balance-after", "source": "request", "criterion": "The balance reads after.", "input": "Read the balance.",
@@ -66,15 +66,15 @@ func changedLedger() []any {
 	}
 }
 
-func passedBalance(node string) []any {
-	return []any{merge(balanceCheck(node), map[string]any{"exitCode": 0, "status": "passed", "durationMs": 1, "summary": "Registered check exited with code 0."})}
+func passedBalance(bun string) []any {
+	return []any{merge(balanceCheck(bun), map[string]any{"exitCode": 0, "status": "passed", "durationMs": 1, "summary": "Registered check exited with code 0."})}
 }
 
 // hidden is what the evaluator must never receive: the request, decisions, other repository files, the change
 // and digests.
-func hidden(t *testing.T, node string) []string {
+func hidden(t *testing.T, bun string) []string {
 	changes := decode[[]contract.Change](t, changedLedger())
-	checks := decode[[]contract.CandidateCheck](t, passedBalance(node))
+	checks := decode[[]contract.CandidateCheck](t, passedBalance(bun))
 	changeDigest, _ := workflowartifacts.Fingerprint(changes)
 	checkDigest, _ := workflowartifacts.Fingerprint(checks)
 	return []string{
@@ -85,11 +85,11 @@ func hidden(t *testing.T, node string) []string {
 }
 
 // phaseWork is the work of one phase; an empty phase sends none.
-func phaseWork(t *testing.T, node, phase string) contract.RuntimeWorkInput {
+func phaseWork(t *testing.T, bun, phase string) contract.RuntimeWorkInput {
 	evaluating := phase == "evaluate"
 	rounds, changes, checks := 0, []any{}, []any{}
 	if evaluating {
-		rounds, changes, checks = 1, changedLedger(), passedBalance(node)
+		rounds, changes, checks = 1, changedLedger(), passedBalance(bun)
 	}
 	work := map[string]any{
 		"run": merge(entity("phase-work"), map[string]any{
@@ -97,7 +97,7 @@ func phaseWork(t *testing.T, node, phase string) contract.RuntimeWorkInput {
 			"resumedBy": []any{}, "status": "running", "stage": "change", "reason": nil, "sourceSha": phaseSHA,
 			"baselineId": "baseline", "ontologyId": nil,
 			"profile": merge(entity("profile"), map[string]any{
-				"name": "Phases", "checks": []any{balanceCheck(node)}, "requiredCi": []any{},
+				"name": "Phases", "checks": []any{balanceCheck(bun)}, "requiredCi": []any{},
 				"limits": map[string]any{"activeMs": 60_000, "rounds": 3}, "stages": []any{"change"}, "harnessInstructions": "",
 				"extensions": []any{}, "compatible": true, "validated": true, "parentId": nil,
 				// A modifying round would run these before Codex; the plan and evaluation phases never do.
@@ -117,7 +117,7 @@ func phaseWork(t *testing.T, node, phase string) contract.RuntimeWorkInput {
 		}},
 		"request": map[string]any{"title": "Change the balance", "body": "REQUEST-BODY-MARKER"},
 		// The runner only reads the frozen scope's scenarios.
-		"analysis":        map[string]any{"workScope": map[string]any{"scenarios": phaseScenarios(node)}},
+		"analysis":        map[string]any{"workScope": map[string]any{"scenarios": phaseScenarios(bun)}},
 		"decisions":       []any{map[string]any{"title": "DECISION-TITLE-MARKER", "body": "DECISION-BODY-MARKER", "verification": []any{"VERIFICATION-MARKER"}}},
 		"ontology":        nil,
 		"previousFailure": nil,
@@ -230,24 +230,24 @@ const (
 	notesProbe   = "process.exit(require(\"node:fs\").readFileSync(\"ledger/notes.md\",\"utf8\")===\"notes\"?0:1)\n"
 )
 
-func probeCommand(node, name string) []any { return []any{node, ".milo-evaluation/" + name} }
+func probeCommand(bun, name string) []any { return []any{bun, ".milo-evaluation/" + name} }
 
 // writeProbes is the first evaluation of a plan revision: one probe per scenario under its evaluation directory.
-func writeProbes(t *testing.T, node string) modelAction {
+func writeProbes(t *testing.T, bun string) modelAction {
 	return func(call modelCall) any {
 		write(t, filepath.Join(call.workspace, ".milo-evaluation/balance.cjs"), balanceProbe)
 		write(t, filepath.Join(call.workspace, ".milo-evaluation/notes.cjs"), notesProbe)
 		return map[string]any{"probes": []any{
-			map[string]any{"scenarioId": "balance-after", "paths": []any{".milo-evaluation/balance.cjs"}, "command": probeCommand(node, "balance.cjs")},
-			map[string]any{"scenarioId": "notes-kept", "paths": []any{".milo-evaluation/notes.cjs"}, "command": probeCommand(node, "notes.cjs")},
+			map[string]any{"scenarioId": "balance-after", "paths": []any{".milo-evaluation/balance.cjs"}, "command": probeCommand(bun, "balance.cjs")},
+			map[string]any{"scenarioId": "notes-kept", "paths": []any{".milo-evaluation/notes.cjs"}, "command": probeCommand(bun, "notes.cjs")},
 		}}
 	}
 }
 
-func fixedProbes(node string) []any {
+func fixedProbes(bun string) []any {
 	return []any{
-		map[string]any{"scenarioId": "balance-after", "files": []any{map[string]any{"path": ".milo-evaluation/balance.cjs", "content": balanceProbe}}, "command": probeCommand(node, "balance.cjs")},
-		map[string]any{"scenarioId": "notes-kept", "files": []any{map[string]any{"path": ".milo-evaluation/notes.cjs", "content": notesProbe}}, "command": probeCommand(node, "notes.cjs")},
+		map[string]any{"scenarioId": "balance-after", "files": []any{map[string]any{"path": ".milo-evaluation/balance.cjs", "content": balanceProbe}}, "command": probeCommand(bun, "balance.cjs")},
+		map[string]any{"scenarioId": "notes-kept", "files": []any{map[string]any{"path": ".milo-evaluation/notes.cjs", "content": notesProbe}}, "command": probeCommand(bun, "notes.cjs")},
 	}
 }
 
@@ -261,8 +261,8 @@ func unchangedBalance(work contract.RuntimeWorkInput) contract.RuntimeWorkInput 
 
 // planDocument is the evaluator's PLAN.json: the plan's scenarios with the approved wording, and no free text
 // of the plan.
-func planDocument(node string) map[string]any {
-	scenarios := phaseScenarios(node)
+func planDocument(bun string) map[string]any {
+	scenarios := phaseScenarios(bun)
 	planned := phasePlan()["scenarios"].([]any)
 	out := []any{}
 	for _, item := range planned {
@@ -295,8 +295,8 @@ func fingerprint(t *testing.T, value any) string {
 }
 
 func TestCarriesThePhaseThePlanAndTheEvaluationFeedbackOnTheWireAndReturnsAPlan(t *testing.T) {
-	node := nodePath(t)
-	work := tree(t, phaseWork(t, node, "build")).(map[string]any)
+	bun := bunPath(t)
+	work := tree(t, phaseWork(t, bun, "build")).(map[string]any)
 	// The runtime contract needs a complete analysis; this one has none.
 	work["analysis"] = nil
 	work["evaluationFeedback"] = "Store after, not before."
@@ -331,7 +331,7 @@ func TestCarriesThePhaseThePlanAndTheEvaluationFeedbackOnTheWireAndReturnsAPlan(
 }
 
 func TestPlansWithOneReadOnlyInvocationInAFreshCopyWithoutHooksOrTheCache(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	cache := directory(t)
 	var f *phaseHarness
 	f = newPhaseHarness(t, []modelAction{func(call modelCall) any {
@@ -357,7 +357,7 @@ func TestPlansWithOneReadOnlyInvocationInAFreshCopyWithoutHooksOrTheCache(t *tes
 		equal(t, "plan answer schema", parsed(t, string(given)), parsed(t, string(want)))
 		payload := parsed(t, after(call.opts.opts.Input, "Plan input (data):\n"))
 		scenarios := []any{}
-		for _, item := range phaseScenarios(node) {
+		for _, item := range phaseScenarios(bun) {
 			s := item.(map[string]any)
 			scenarios = append(scenarios, map[string]any{
 				"id": s["id"], "criterion": s["criterion"], "input": s["input"], "expectedOutcome": s["expectedOutcome"],
@@ -383,7 +383,7 @@ func TestPlansWithOneReadOnlyInvocationInAFreshCopyWithoutHooksOrTheCache(t *tes
 		}
 		return map[string]any{"scenarios": padded, "notes": phasePlan()["notes"], "scenarioProblems": []any{}}
 	}}, cache)
-	result := f.perform(phaseWork(t, node, "plan"))
+	result := f.perform(phaseWork(t, bun, "plan"))
 	equal(t, "plan", result.Plan, map[string]any{"scenarios": phasePlan()["scenarios"], "notes": phasePlan()["notes"], "scenarioProblems": []any{}})
 	candidate := tree(t, result.Candidate).(map[string]any)
 	if _, ok := candidate["summary"].(string); !ok {
@@ -402,8 +402,8 @@ func TestPlansWithOneReadOnlyInvocationInAFreshCopyWithoutHooksOrTheCache(t *tes
 }
 
 func TestGivesAReplanThePlanItRevisesTheFeedbackAndTheRepairEvidence(t *testing.T) {
-	node := nodePath(t)
-	input := phaseWork(t, node, "plan")
+	bun := bunPath(t)
+	input := phaseWork(t, bun, "plan")
 	input.Plan = contract.Of(decode[contract.EvaluationPlan](t, phasePlan()))
 	input.EvaluationFeedback = contract.Of("Test the balance through its command instead.")
 	input.Run.Changes = decode[[]contract.RuntimeWorkInputRunChange](t, changedLedger())
@@ -425,7 +425,7 @@ func TestGivesAReplanThePlanItRevisesTheFeedbackAndTheRepairEvidence(t *testing.
 }
 
 func TestReportsTheScenariosAPlannerSaysCannotRunAsApproved(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	f := newPhaseHarness(t, []modelAction{func(modelCall) any {
 		return map[string]any{
 			"scenarios":        []any{phasePlan()["scenarios"].([]any)[1]},
@@ -433,33 +433,33 @@ func TestReportsTheScenariosAPlannerSaysCannotRunAsApproved(t *testing.T) {
 			"scenarioProblems": []any{map[string]any{"scenarioId": "balance-after", "reason": "The balance has no observable output."}},
 		}
 	}}, "")
-	result := f.perform(phaseWork(t, node, "plan"))
+	result := f.perform(phaseWork(t, bun, "plan"))
 	equal(t, "problems", result.Plan.ScenarioProblems, []any{map[string]any{"scenarioId": "balance-after", "reason": "The balance has no observable output."}})
 }
 
 func TestPlanIsAnIsolationViolationWithoutAPlanWhenThePlannerChangedItsWorkspace(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	f := newPhaseHarness(t, []modelAction{func(call modelCall) any {
 		write(t, filepath.Join(call.workspace, "ledger/balance.txt"), "written by the planner")
 		return map[string]any{"scenarios": phasePlan()["scenarios"], "notes": "", "scenarioProblems": []any{}}
 	}}, "")
-	result := f.perform(phaseWork(t, node, "plan"))
+	result := f.perform(phaseWork(t, bun, "plan"))
 	matches(t, "result", result, map[string]any{"interrupted": true, "isolationViolated": true})
 	absent(t, result, "plan")
 	matches(t, "candidate", result.Candidate, map[string]any{"kind": "change", "changes": []any{}})
 }
 
 func TestFinishesWithoutAPlanNotInterruptedWhenThePlannerAnswersOutsideThePlanSchema(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	f := newPhaseHarness(t, []modelAction{func(modelCall) any { return map[string]any{"scenarios": phasePlan()["scenarios"]} }}, "")
-	result := f.perform(phaseWork(t, node, "plan"))
+	result := f.perform(phaseWork(t, bun, "plan"))
 	absent(t, result, "interrupted", "stalled", "plan", "isolationViolated")
 }
 
 func TestStallsAsAPlanningProcessWhenThePlannerWritesNothingForTheStallPeriod(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	f := newPhaseHarness(t, []modelAction{func(modelCall) any { return stalledProcess }}, "")
-	result := f.perform(phaseWork(t, node, "plan"))
+	result := f.perform(phaseWork(t, bun, "plan"))
 	matches(t, "result", result, map[string]any{"stalled": true, "stalledProcess": "planning", "usage": nil})
 	absent(t, result, "plan", "interrupted")
 }
@@ -467,12 +467,12 @@ func TestStallsAsAPlanningProcessWhenThePlannerWritesNothingForTheStallPeriod(t 
 func TestBuildsFromTheAdoptedPlanAndRunsNoEvaluation(t *testing.T) {
 	for _, phase := range []string{"", "build"} {
 		t.Run("phase "+phase, func(t *testing.T) {
-			node := nodePath(t)
-			input := phaseWork(t, node, phase)
+			bun := bunPath(t)
+			input := phaseWork(t, bun, phase)
 			input.Run.Profile.Factory = nil
 			input.EvaluationFeedback = contract.Of("The balance still reads before.")
 			// Even probes in the input never reach the build.
-			input.EvaluationProbes = decode[[]contract.EvaluationProbe](t, fixedProbes(node))
+			input.EvaluationProbes = decode[[]contract.EvaluationProbe](t, fixedProbes(bun))
 			f := newPhaseHarness(t, nil, "")
 			result := f.perform(input)
 			if len(f.iso.codexes()) != 0 {
@@ -500,9 +500,9 @@ func TestBuildsFromTheAdoptedPlanAndRunsNoEvaluation(t *testing.T) {
 }
 
 func TestGivesTheWriterOnlyThePlanThenRunsItsProbesOnTheBaseAndTheCandidateAfterItEnded(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	cache := directory(t)
-	input := phaseWork(t, node, "evaluate")
+	input := phaseWork(t, bun, "evaluate")
 	analysis, _ := input.Analysis.Get()
 	var received any
 	var f *phaseHarness
@@ -518,13 +518,13 @@ func TestGivesTheWriterOnlyThePlanThenRunsItsProbesOnTheBaseAndTheCandidateAfter
 		content := read(t, filepath.Join(call.workspace, "PLAN.json"))
 		received = parsed(t, content)
 		for _, value := range []string{call.opts.opts.Input, content} {
-			notContains(t, "evaluator input", value, hidden(t, node)...)
+			notContains(t, "evaluator input", value, hidden(t, bun)...)
 			notContains(t, "evaluator input", value, f.root, fingerprint(t, analysis.WorkScope))
 		}
-		return writeProbes(t, node)(call)
+		return writeProbes(t, bun)(call)
 	}}, cache)
 	result := f.perform(input)
-	equal(t, "plan document", received, planDocument(node))
+	equal(t, "plan document", received, planDocument(bun))
 	// Every probe ran only after the writer had ended: base first, then the candidate, each in a fresh copy.
 	equal(t, "events", f.events, []string{
 		"model:start", "model:end",
@@ -543,7 +543,7 @@ func TestGivesTheWriterOnlyThePlanThenRunsItsProbesOnTheBaseAndTheCandidateAfter
 		t.Fatalf("workspaces = %d", len(workspaces))
 	}
 	probes := result.BusinessAssessment.Probes
-	equal(t, "probes", probes, fixedProbes(node))
+	equal(t, "probes", probes, fixedProbes(bun))
 	equal(t, "assessment", result.BusinessAssessment, map[string]any{
 		"sourceSha":    phaseSHA,
 		"scopeDigest":  fingerprint(t, analysis.WorkScope),
@@ -576,7 +576,7 @@ func TestGivesTheWriterOnlyThePlanThenRunsItsProbesOnTheBaseAndTheCandidateAfter
 		t.Fatal("a session started")
 	}
 	for _, command := range f.commands {
-		if command.argv[0] != node {
+		if command.argv[0] != bun {
 			t.Fatalf("a command other than a probe ran: %v", command.argv)
 		}
 	}
@@ -586,16 +586,16 @@ func TestGivesTheWriterOnlyThePlanThenRunsItsProbesOnTheBaseAndTheCandidateAfter
 }
 
 func TestWritesNothingWhenTheProbesAreFixedAndRunsNoModelWhenTheirReceiptsProveEveryScenario(t *testing.T) {
-	node := nodePath(t)
-	input := phaseWork(t, node, "evaluate")
-	input.EvaluationProbes = decode[[]contract.EvaluationProbe](t, fixedProbes(node))
+	bun := bunPath(t)
+	input := phaseWork(t, bun, "evaluate")
+	input.EvaluationProbes = decode[[]contract.EvaluationProbe](t, fixedProbes(bun))
 	f := newPhaseHarness(t, nil, "")
 	result := f.perform(input)
 	if len(f.iso.codexes()) != 0 {
 		t.Fatal("a model ran")
 	}
 	equal(t, "balances", f.balances(), []any{"before", "after", "before", "after"})
-	probes := fixedProbes(node)
+	probes := fixedProbes(bun)
 	matches(t, "assessment", result.BusinessAssessment, map[string]any{
 		"planRevision": 2,
 		"probes":       probes,
@@ -611,29 +611,29 @@ func TestWritesNothingWhenTheProbesAreFixedAndRunsNoModelWhenTheirReceiptsProveE
 }
 
 func TestAsksAReadOnlyJudgeWithThePlanAndTheReceiptsOnlyWhenTheyDoNotProveEveryScenario(t *testing.T) {
-	node := nodePath(t)
-	input := unchangedBalance(phaseWork(t, node, "evaluate"))
-	input.EvaluationProbes = decode[[]contract.EvaluationProbe](t, fixedProbes(node))
+	bun := bunPath(t)
+	input := unchangedBalance(phaseWork(t, bun, "evaluate"))
+	input.EvaluationProbes = decode[[]contract.EvaluationProbe](t, fixedProbes(bun))
 	f := newPhaseHarness(t, []modelAction{func(call modelCall) any {
 		if !call.opts.opts.ReadOnly {
 			t.Error("the judge may write")
 		}
 		// The probe copies are gone; the judge's workspace holds the plan and the probes alone.
 		equal(t, "files", call.files, []string{".milo-evaluation/balance.cjs", ".milo-evaluation/notes.cjs", "PLAN.json"})
-		notContains(t, "judge prompt", call.opts.opts.Input, hidden(t, node)...)
+		notContains(t, "judge prompt", call.opts.opts.Input, hidden(t, bun)...)
 		data := evaluationData(t, call.opts.opts.Input)
-		equal(t, "plan", data["plan"], planDocument(node))
+		equal(t, "plan", data["plan"], planDocument(bun))
 		// Each receipt reaches the judge as its status and exit code; what a probe printed never does.
 		equal(t, "observations", data["observations"], []any{
 			map[string]any{
 				"scenarioId": "balance-after",
-				"probe":      map[string]any{"files": []any{".milo-evaluation/balance.cjs"}, "command": probeCommand(node, "balance.cjs")},
+				"probe":      map[string]any{"files": []any{".milo-evaluation/balance.cjs"}, "command": probeCommand(bun, "balance.cjs")},
 				"receipts":   map[string]any{"base": map[string]any{"status": "failed", "exitCode": 1}, "candidate": map[string]any{"status": "failed", "exitCode": 1}},
 				"evidence":   "failed",
 			},
 			map[string]any{
 				"scenarioId": "notes-kept",
-				"probe":      map[string]any{"files": []any{".milo-evaluation/notes.cjs"}, "command": probeCommand(node, "notes.cjs")},
+				"probe":      map[string]any{"files": []any{".milo-evaluation/notes.cjs"}, "command": probeCommand(bun, "notes.cjs")},
 				"receipts":   map[string]any{"base": map[string]any{"status": "passed", "exitCode": 0}, "candidate": map[string]any{"status": "passed", "exitCode": 0}},
 				"evidence":   "executed",
 			},
@@ -654,14 +654,14 @@ func TestAsksAReadOnlyJudgeWithThePlanAndTheReceiptsOnlyWhenTheyDoNotProveEveryS
 }
 
 func TestGivesTheJudgeEachProbesStatusAndExitCodeNeverWhatAProbePrinted(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	// A probe whose failure output carries the candidate's own code and a changed path the plan never names,
 	// as a traceback through a changed file does.
 	leaking := "const fs = require(\"node:fs\")\n" +
 		"try { console.error(\"at ledger/extra.md: \" + fs.readFileSync(\"ledger/extra.md\", \"utf8\")) } catch {}\n" +
 		"process.exit(1)\n"
-	input := phaseWork(t, node, "evaluate")
-	probes := fixedProbes(node)
+	input := phaseWork(t, bun, "evaluate")
+	probes := fixedProbes(bun)
 	first := merge(probes[0].(map[string]any))
 	first["files"] = []any{map[string]any{"path": ".milo-evaluation/balance.cjs", "content": leaking}}
 	input.EvaluationProbes = decode[[]contract.EvaluationProbe](t, []any{first, probes[1]})
@@ -673,7 +673,7 @@ func TestGivesTheJudgeEachProbesStatusAndExitCodeNeverWhatAProbePrinted(t *testi
 		t.Fatalf("calls = %d", len(f.calls))
 	}
 	judged := f.calls[0].opts.opts.Input
-	notContains(t, "judge prompt", judged, hidden(t, node)...)
+	notContains(t, "judge prompt", judged, hidden(t, bun)...)
 	receipts := []any{}
 	for _, observation := range evaluationData(t, judged)["observations"].([]any) {
 		receipts = append(receipts, observation.(map[string]any)["receipts"])
@@ -690,25 +690,25 @@ func TestGivesTheJudgeEachProbesStatusAndExitCodeNeverWhatAProbePrinted(t *testi
 }
 
 func TestReportsNoChoiceWhenTheJudgeAnswersOutsideTheVerdictSchema(t *testing.T) {
-	node := nodePath(t)
-	input := unchangedBalance(phaseWork(t, node, "evaluate"))
-	input.EvaluationProbes = decode[[]contract.EvaluationProbe](t, fixedProbes(node))
+	bun := bunPath(t)
+	input := unchangedBalance(phaseWork(t, bun, "evaluate"))
+	input.EvaluationProbes = decode[[]contract.EvaluationProbe](t, fixedProbes(bun))
 	f := newPhaseHarness(t, []modelAction{func(modelCall) any { return map[string]any{"next": "pass", "feedback": "It passed."} }}, "")
 	result := f.perform(input)
 	if len(f.calls) != 1 {
 		t.Fatalf("calls = %d", len(f.calls))
 	}
 	absent(t, result, "interrupted")
-	matches(t, "assessment", result.BusinessAssessment, map[string]any{"probes": fixedProbes(node)})
+	matches(t, "assessment", result.BusinessAssessment, map[string]any{"probes": fixedProbes(bun)})
 	if len(result.BusinessAssessment.Receipts) != 2 || result.BusinessAssessment.Verdict != nil {
 		t.Fatalf("assessment = %s", text(t, result.BusinessAssessment))
 	}
 }
 
 func TestJudgesTheFirstEvaluationTooAfterItsOwnProbesRan(t *testing.T) {
-	node := nodePath(t)
-	input := unchangedBalance(phaseWork(t, node, "evaluate"))
-	f := newPhaseHarness(t, []modelAction{writeProbes(t, node), func(call modelCall) any {
+	bun := bunPath(t)
+	input := unchangedBalance(phaseWork(t, bun, "evaluate"))
+	f := newPhaseHarness(t, []modelAction{writeProbes(t, bun), func(call modelCall) any {
 		if !call.opts.opts.ReadOnly {
 			t.Error("the judge may write")
 		}
@@ -729,11 +729,11 @@ func TestJudgesTheFirstEvaluationTooAfterItsOwnProbesRan(t *testing.T) {
 }
 
 func TestGivesNoEvaluationAtAllWhenTheWriterAnswersOutsideTheProbeSchema(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	f := newPhaseHarness(t, []modelAction{func(modelCall) any {
 		return map[string]any{"probes": []any{map[string]any{"scenarioId": "balance-after"}}}
 	}}, "")
-	result := f.perform(phaseWork(t, node, "evaluate"))
+	result := f.perform(phaseWork(t, bun, "evaluate"))
 	if len(f.calls) != 1 || len(f.commands) != 0 {
 		t.Fatalf("calls %d, commands %d", len(f.calls), len(f.commands))
 	}
@@ -745,9 +745,9 @@ func TestGivesNoEvaluationAtAllWhenTheWriterAnswersOutsideTheProbeSchema(t *test
 func TestIsAnIsolationViolationWithoutAnAssessmentWhenTheWriterWritesOutsideItsDirectory(t *testing.T) {
 	for _, target := range []string{"a file beside the plan", "the plan file"} {
 		t.Run(target, func(t *testing.T) {
-			node := nodePath(t)
+			bun := bunPath(t)
 			f := newPhaseHarness(t, []modelAction{func(call modelCall) any {
-				answer := writeProbes(t, node)(call)
+				answer := writeProbes(t, bun)(call)
 				name := "ledger.txt"
 				if target == "the plan file" {
 					name = "PLAN.json"
@@ -755,7 +755,7 @@ func TestIsAnIsolationViolationWithoutAnAssessmentWhenTheWriterWritesOutsideItsD
 				write(t, filepath.Join(call.workspace, name), "written outside the evaluation directory")
 				return answer
 			}}, "")
-			result := f.perform(phaseWork(t, node, "evaluate"))
+			result := f.perform(phaseWork(t, bun, "evaluate"))
 			matches(t, "result", result, map[string]any{"interrupted": true, "isolationViolated": true})
 			absent(t, result, "businessAssessment")
 			if len(f.commands) != 0 {
@@ -766,9 +766,9 @@ func TestIsAnIsolationViolationWithoutAnAssessmentWhenTheWriterWritesOutsideItsD
 }
 
 func TestStallsAsAnEvaluatingProcessWithoutAnAssessmentWhenTheWriterWritesNothing(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	f := newPhaseHarness(t, []modelAction{func(modelCall) any { return stalledProcess }}, "")
-	result := f.perform(phaseWork(t, node, "evaluate"))
+	result := f.perform(phaseWork(t, bun, "evaluate"))
 	matches(t, "result", result, map[string]any{"stalled": true, "stalledProcess": "evaluating", "usage": nil})
 	absent(t, result, "businessAssessment", "interrupted")
 	if len(f.commands) != 0 {
@@ -777,9 +777,9 @@ func TestStallsAsAnEvaluatingProcessWithoutAnAssessmentWhenTheWriterWritesNothin
 }
 
 func TestStallsAsAnEvaluatingProcessWhenTheJudgeWritesNothingKeepingTheProbesAndTheirReceipts(t *testing.T) {
-	node := nodePath(t)
-	input := unchangedBalance(phaseWork(t, node, "evaluate"))
-	input.EvaluationProbes = decode[[]contract.EvaluationProbe](t, fixedProbes(node))
+	bun := bunPath(t)
+	input := unchangedBalance(phaseWork(t, bun, "evaluate"))
+	input.EvaluationProbes = decode[[]contract.EvaluationProbe](t, fixedProbes(bun))
 	f := newPhaseHarness(t, []modelAction{func(modelCall) any { return stalledProcess }}, "")
 	result := f.perform(input)
 	if len(f.commands) != 4 {
@@ -787,7 +787,7 @@ func TestStallsAsAnEvaluatingProcessWhenTheJudgeWritesNothingKeepingTheProbesAnd
 	}
 	matches(t, "result", result, map[string]any{"stalled": true, "stalledProcess": "evaluating", "usage": nil})
 	// The plan revision keeps the probes its first evaluation wrote; the stall gives no choice.
-	matches(t, "assessment", result.BusinessAssessment, map[string]any{"planRevision": 2, "probes": fixedProbes(node)})
+	matches(t, "assessment", result.BusinessAssessment, map[string]any{"planRevision": 2, "probes": fixedProbes(bun)})
 	if len(result.BusinessAssessment.Receipts) != 2 || result.BusinessAssessment.Verdict != nil {
 		t.Fatalf("assessment = %s", text(t, result.BusinessAssessment))
 	}
@@ -796,8 +796,8 @@ func TestStallsAsAnEvaluatingProcessWhenTheJudgeWritesNothingKeepingTheProbesAnd
 func TestRefusesAnEvaluationWithoutAPlanOrApprovedWordingBeforeAnyProcessStarts(t *testing.T) {
 	for _, fault := range []string{"no adopted plan", "a plan scenario without approved wording"} {
 		t.Run(fault, func(t *testing.T) {
-			node := nodePath(t)
-			input := phaseWork(t, node, "evaluate")
+			bun := bunPath(t)
+			input := phaseWork(t, bun, "evaluate")
 			if fault == "no adopted plan" {
 				input.Plan = contract.Null[contract.EvaluationPlan]()
 			} else {
@@ -817,10 +817,10 @@ func TestRefusesAnEvaluationWithoutAPlanOrApprovedWordingBeforeAnyProcessStarts(
 }
 
 func TestKeepsWhatAReplansPlannerWroteAboutTheCandidateFromTheNextEvaluationAndGivesItToTheBuild(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	// A re-plan starts from the accepted candidate, so its planner reads the candidate's code and which files
 	// it changed. A planner that describes them in its free-text notes:
-	replan := phaseWork(t, node, "plan")
+	replan := phaseWork(t, bun, "plan")
 	replan.Plan = contract.Of(decode[contract.EvaluationPlan](t, phasePlan()))
 	replan.EvaluationFeedback = contract.Of("Test the balance through its command instead.")
 	replan.Run.Changes = decode[[]contract.RuntimeWorkInputRunChange](t, changedLedger())
@@ -839,14 +839,14 @@ func TestKeepsWhatAReplansPlannerWroteAboutTheCandidateFromTheNextEvaluationAndG
 	contains(t, "notes", planned.Plan.Notes, "CHANGED-ONLY-MARKER")
 	adopted := contract.EvaluationPlan{Revision: 3, Scenarios: planned.Plan.Scenarios, Notes: planned.Plan.Notes, CreatedAt: 2}
 	// The next evaluation writes its probes and, as they do not prove every scenario, asks the judge.
-	evaluation := unchangedBalance(phaseWork(t, node, "evaluate"))
+	evaluation := unchangedBalance(phaseWork(t, bun, "evaluate"))
 	evaluation.Plan = contract.Of(adopted)
 	planFile := ""
 	evaluator := newPhaseHarness(t, []modelAction{
 		func(call modelCall) any {
 			equal(t, "files", call.files, []string{"PLAN.json"})
 			planFile = read(t, filepath.Join(call.workspace, "PLAN.json"))
-			return writeProbes(t, node)(call)
+			return writeProbes(t, bun)(call)
 		},
 		func(modelCall) any {
 			return map[string]any{"next": "rebuild", "feedback": "The balance still reads before; store after."}
@@ -858,15 +858,15 @@ func TestKeepsWhatAReplansPlannerWroteAboutTheCandidateFromTheNextEvaluationAndG
 	}
 	writerPrompt, judgePrompt := evaluator.calls[0].opts.opts.Input, evaluator.calls[1].opts.opts.Input
 	for _, value := range []string{planFile, writerPrompt, judgePrompt} {
-		notContains(t, "evaluator input", value, hidden(t, node)...)
+		notContains(t, "evaluator input", value, hidden(t, bun)...)
 		notContains(t, "evaluator input", value, "Earlier builds changed")
 	}
 	// The evaluator receives the plan's scenarios, interfaces and test methods, and no free text.
-	document := planDocument(node)
+	document := planDocument(bun)
 	equal(t, "plan file", parsed(t, planFile), document)
 	equal(t, "judged plan", evaluationData(t, judgePrompt)["plan"], document)
 	// The build, which works on the candidate anyway, still receives the notes.
-	build := phaseWork(t, node, "build")
+	build := phaseWork(t, bun, "build")
 	build.Plan = contract.Of(adopted)
 	build.Run.Profile.Factory = nil
 	builder := newPhaseHarness(t, nil, "")
@@ -877,8 +877,8 @@ func TestKeepsWhatAReplansPlannerWroteAboutTheCandidateFromTheNextEvaluationAndG
 
 // The stalls of an evaluation and a plan, with the conductor's watch.
 
-func stallWork(t *testing.T, node string) contract.RuntimeWorkInput {
-	check := map[string]any{"name": "answer", "command": []any{node, "-e", "process.exit(0)"}}
+func stallWork(t *testing.T, bun string) contract.RuntimeWorkInput {
+	check := map[string]any{"name": "answer", "command": []any{bun, "-e", "process.exit(0)"}}
 	return decode[contract.RuntimeWorkInput](t, map[string]any{
 		"run": merge(entity("stall-work"), map[string]any{
 			"kind": "change", "requestId": nil, "logicalKey": "stall", "actorId": "actor", "originalActorId": "actor",
@@ -938,9 +938,9 @@ func (h *harness) performAny(work contract.RuntimeWorkInput) *contract.RuntimeWo
 }
 
 func TestReturnsTheChangeAndItsChecksWithoutAnyEvaluationEvenWithAScopeAndAnAdoptedPlan(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	f := stallHarness(t)
-	result := f.performAny(stallWork(t, node))
+	result := f.performAny(stallWork(t, bun))
 	if len(f.iso.codexes()) != 0 {
 		t.Fatal("a one-shot model ran")
 	}
@@ -953,9 +953,9 @@ func TestReturnsTheChangeAndItsChecksWithoutAnyEvaluationEvenWithAScopeAndAnAdop
 var stallChanges = []any{map[string]any{"path": "answer.txt", "content": "after", "encoding": "utf8", "executable": false}}
 
 func TestStallsTheEvaluationPhaseWhenItsProbeWriterStallsWithNeitherProbesNorAnAssessment(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	f := stallHarness(t)
-	input := stallWork(t, node)
+	input := stallWork(t, bun)
 	input.Phase = pointer(contract.Evaluate)
 	input.Run.Changes = decode[[]contract.RuntimeWorkInputRunChange](t, stallChanges)
 	result := f.performAny(input)
@@ -973,15 +973,15 @@ func TestStallsTheEvaluationPhaseWhenItsProbeWriterStallsWithNeitherProbesNorAnA
 }
 
 func TestStallsTheEvaluationPhaseWhenItsJudgeStallsAfterTheProbesRan(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	f := stallHarness(t)
 	// The fixed probe fails on both sides, so the receipts prove nothing and the judge runs.
 	probes := []any{map[string]any{
 		"scenarioId": "scenario-1",
 		"files":      []any{map[string]any{"path": ".milo-evaluation/fail.cjs", "content": "process.exit(1)\n"}},
-		"command":    []any{node, ".milo-evaluation/fail.cjs"},
+		"command":    []any{bun, ".milo-evaluation/fail.cjs"},
 	}}
-	input := stallWork(t, node)
+	input := stallWork(t, bun)
 	input.Phase = pointer(contract.Evaluate)
 	input.Run.Changes = decode[[]contract.RuntimeWorkInputRunChange](t, stallChanges)
 	input.EvaluationProbes = decode[[]contract.EvaluationProbe](t, probes)
@@ -999,9 +999,9 @@ func TestStallsTheEvaluationPhaseWhenItsJudgeStallsAfterTheProbesRan(t *testing.
 }
 
 func TestStallsThePlanPhaseAsAPlanningProcessWithoutAPlan(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	f := stallHarness(t)
-	input := stallWork(t, node)
+	input := stallWork(t, bun)
 	input.Phase = pointer(contract.Plan)
 	input.Plan = contract.Null[contract.EvaluationPlan]()
 	result := f.performAny(input)
@@ -1019,9 +1019,9 @@ func TestStallsThePlanPhaseAsAPlanningProcessWithoutAPlan(t *testing.T) {
 // stalledChecker runs a reviewed workflow whose writer hands its change to a read-only checker that stalls,
 // and, with plant, also changes its workspace.
 func stalledChecker(t *testing.T, plant bool) (*harness, *contract.RuntimeWorkResult) {
-	node := nodePath(t)
-	answerCheck := map[string]any{"name": "actual answer", "command": []any{node, "-e", `if(require("node:fs").readFileSync("answer.txt","utf8")!=="after")process.exit(1)`}}
-	input := stallWork(t, node)
+	bun := bunPath(t)
+	answerCheck := map[string]any{"name": "actual answer", "command": []any{bun, "-e", `if(require("node:fs").readFileSync("answer.txt","utf8")!=="after")process.exit(1)`}}
+	input := stallWork(t, bun)
 	input.Run.Profile.Checks = decode[[]contract.Check](t, []any{answerCheck})
 	input.Run.Profile.Workflow = writerAndChecker(t, input.Run.Profile.Checks)
 	input.Analysis = contract.Null[contract.RuntimeWorkInputAnalysis]()

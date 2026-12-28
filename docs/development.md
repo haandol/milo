@@ -60,7 +60,7 @@ The checks that `bun run verify` runs and their order (which checks run concurre
 
 `bun run verify` decides once, before any check starts, and prints its choice with the reasons (`scripts/checks-container.mjs`).
 
-- **Directly** on ARM64 Linux that has the Bun and Go versions the repository declares, the Node.js version of the Code Runtime image (its tests run hooks and checks with it), Git, `/usr/bin/bwrap` and `/usr/bin/unshare`. The CI runs this way. Start the test services with `bun run local:up` first.
+- **Directly** on ARM64 Linux that has the Bun and Go versions the repository declares, Git, `/usr/bin/bwrap` and `/usr/bin/unshare`. The CI runs this way. Start the test services with `bun run local:up` first.
 - **In linux/arm64 containers** on any other ARM64 Linux machine and on macOS (`compose.checks.yaml`, `config/Checks.Dockerfile`). You need only Bun, Git and Docker, and `bun run local:up` is not needed: the run starts its own test services and can run beside the local stack. A machine that is not ARM64 is refused.
 
 A run in containers judges a copy of the working tree as it is at the start: tracked files and new files that Git does not ignore, with uncommitted changes. Go modules come from where the machine's `GOPROXY` says, unless that address holds a credential. Files that Git ignores, `.env` and credentials do not go into the containers, no port is published, and no container gets the Docker socket. `test:runtime`, `test:flow` and `verify:tla:protocols` use containers of their own, which the machine starts. For `test:runtime` and `test:flow` the run builds the development image from the same copy, so it does not change `milo-agentcore:local`. The containers are removed at the end, and only the `milo-checks:local` image and the `milo-checks-cache` volume (Bun's and Go's caches) stay; removing them only makes the next run slower.
@@ -109,7 +109,7 @@ It deploys to the account and region of the current AWS credentials (`AWS_REGION
 
 The CodeBuild project (ARM64 Amazon Linux 2023 standard image, privileged Docker, 90-minute time limit) runs the same checks on every commit pushed to a branch and on the source commit of every created or updated pull request. The order is as follows.
 
-1. Install the same SHA-256-pinned Bun and Go archives as the release builder (`TOOLCHAINS`), and the Node.js of the Code Runtime image for its tests (`RUNTIME_NODE`).
+1. Install the same SHA-256-pinned Bun and Go archives as the release builder (`TOOLCHAINS`).
 2. While `dynamodb` and `objects` of `compose.yaml` start, run `bun install --frozen-lockfile`, `bun run tools:prepare` and `bun run setup`.
 3. Run `bun run verify`.
 

@@ -63,13 +63,12 @@ describe('the release image builder', () => {
 
   it('pulls only the pinned bases of the images it builds', () => {
     const pre = (phases.pre_build.commands as string[]).join('\n')
-    for (const [component, bases] of Object.entries(BASES))
-      for (const base of bases) {
-        expect(base).toMatch(/@sha256:[0-9a-f]{64}$/)
-        expect(pre).toContain(
-          `case " $MILO_COMPONENTS " in *" ${component} "*) docker pull --platform linux/arm64 ${base} || exit 1 ;; esac`
-        )
-      }
+    for (const [component, bases] of Object.entries(BASES)) {
+      for (const base of bases) expect(base).toMatch(/@sha256:[0-9a-f]{64}$/)
+      // Every base of the component, and the build stops when one cannot be pulled.
+      const pulls = bases.map((base) => `docker pull --platform linux/arm64 ${base}`).join(' && ')
+      expect(pre).toContain(`case " $MILO_COMPONENTS " in *" ${component} "*) ${pulls} || exit 1 ;; esac`)
+    }
     expect(pre.match(/docker pull/g)).toHaveLength(Object.values(BASES).flat().length)
     // A build of zips alone pulls nothing and signs in to no registry.
     expect(pre).toContain('if [ -n "$MILO_COMPONENTS" ]; then aws ecr get-login-password')

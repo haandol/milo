@@ -239,7 +239,7 @@
         {
           "path": "docs/adr/platform/server-language/0001-server-language.md",
           "status": "Accepted (2026-12-28)",
-          "summary": "Server components are Go for arm64, the plugin and the repository's tools run on Bun, the definition checker is the server's Go code as WebAssembly, and the full checks run in local Docker."
+          "summary": "Server components are Go for arm64, all of Milo's scripts and tools run on Bun and none on Node.js, the definition checker is the server's Go code as WebAssembly, and the full checks run in local Docker."
         }
       ]
     },

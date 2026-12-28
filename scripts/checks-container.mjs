@@ -14,7 +14,7 @@ import {
   symlinkSync,
 } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
-import { basename, delimiter, dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { parseEnv } from 'node:util'
 import { toolsCheckout } from './tools-lock.mjs'
 
@@ -25,17 +25,6 @@ const goVersion = (root) => /^go (\d+\.\d+\.\d+)$/m.exec(readFileSync(join(root,
 function answer(command, args, env = process.env) {
   const result = spawnSync(command, args, { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
   return result.error || result.status !== 0 ? null : result.stdout.trim()
-}
-
-/** The Node.js of the Code Runtime's image, which its tests run hooks and checks with. */
-const runtimeNode = (root) =>
-  /^FROM .*\/node:(\d+\.\d+\.\d+)-/m.exec(
-    readFileSync(join(root, 'packages/runner/AgentCore.Dockerfile'), 'utf8')
-  )[1]
-/** This machine's Node.js, or null: not Bun, which stands on PATH under that name for the scripts it runs. */
-function machineNode() {
-  const PATH = process.env.PATH.split(delimiter).filter((entry) => !/^bun-node/.test(basename(entry)))
-  return answer('node', ['--version'], { ...process.env, PATH: PATH.join(delimiter) })?.replace(/^v/, '')
 }
 
 /** A setting of the environment, or else of the repository's `.env`. */
@@ -49,10 +38,7 @@ export function setting(root, name, environment = process.env) {
  * Why this machine cannot run the checks directly, one sentence per condition it does not meet; none when it can.
  * A tool the repository declares a version of must have that version.
  */
-export function unmetConditions(
-  root,
-  { platform = process.platform, node = machineNode, tool = answer } = {}
-) {
+export function unmetConditions(root, { platform = process.platform, tool = answer } = {}) {
   if (platform !== 'linux')
     return [`the checks need Linux and this machine runs ${platform === 'darwin' ? 'macOS' : platform}`]
   const unmet = []
@@ -60,7 +46,6 @@ export function unmetConditions(
     if (found !== version) unmet.push(`${name} is ${found ? found : 'missing'}, not ${version}`)
   }
   pinned('Bun', tool('bun', ['--version']), manifest(root).engines.bun)
-  pinned("the Code Runtime's Node.js", node(), runtimeNode(root))
   pinned('Go', tool('go', ['env', 'GOVERSION'])?.replace(/^go/, ''), goVersion(root))
   if (tool('git', ['--version']) === null) unmet.push('Git is missing')
   // The sandbox runs the two at these paths (server/internal/runtime/sandbox).
@@ -97,7 +82,7 @@ export function copyWorkingTree(root, target) {
 export async function imageSettings(root) {
   const { BASES, TOOLCHAINS } = await import(join(root, 'packages/infra/src/toolchains.ts'))
   return {
-    MILO_CHECKS_NODE_IMAGE: BASES.runtime[0],
+    MILO_CHECKS_BASE_IMAGE: BASES.runtime.at(-1),
     MILO_CHECKS_GO_URL: TOOLCHAINS.go.url,
     MILO_CHECKS_GO_SHA256: TOOLCHAINS.go.sha256,
     MILO_CHECKS_BUN_URL: TOOLCHAINS.bun.url,

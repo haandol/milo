@@ -92,16 +92,16 @@ func (h host) Command(ctx context.Context, workspace string, command []string, o
 	})
 }
 
-func bashAndNode(t *testing.T) string {
+func bashAndBun(t *testing.T) string {
 	t.Helper()
 	if _, err := exec.LookPath("bash"); err != nil {
 		t.Skip("the side's script runs with bash, which this host lacks")
 	}
-	node, err := exec.LookPath("node")
+	bun, err := exec.LookPath("bun")
 	if err != nil {
-		t.Skip("the stand-in application runs with Node.js, which this host lacks")
+		t.Skip("the stand-in application runs with Bun, which this host lacks")
 	}
-	return node
+	return bun
 }
 
 func freePort(t *testing.T) int64 {
@@ -150,9 +150,9 @@ func read(t *testing.T, path string) string {
 
 func lines(text string) []string { return strings.Fields(text) }
 
-// server is a Node.js application that answers on port after delay milliseconds.
-func server(node string, port int64, delay int) []string {
-	return []string{node, "-e", "setTimeout(()=>require('http').createServer((q,r)=>r.end('ok')).listen(" +
+// server is an application on Bun that answers on port after delay milliseconds.
+func server(bun string, port int64, delay int) []string {
+	return []string{bun, "-e", "setTimeout(()=>require('http').createServer((q,r)=>r.end('ok')).listen(" +
 		strconv.FormatInt(port, 10) + ",'127.0.0.1')," + strconv.Itoa(delay) + ")"}
 }
 
@@ -339,7 +339,7 @@ func TestScriptStartsTheBrowserItselfUnlessTheLaunchNamesOne(t *testing.T) {
 
 func TestScriptGivesTheAccountsOnlyToTheSeedAfterTheAppIsReady(t *testing.T) {
 	t.Parallel()
-	node := bashAndNode(t)
+	bun := bashAndBun(t)
 	bin, workspace := t.TempDir(), t.TempDir()
 	// The stand-in browser lists its descriptors and echoes what the runner writes on 3 to 4.
 	executable(t, filepath.Join(bin, "chromium"), "#!/bin/bash\nls /proc/$$/fd > chromium.fd\nhead -c 5 <&3 >&4\n")
@@ -348,7 +348,7 @@ func TestScriptGivesTheAccountsOnlyToTheSeedAfterTheAppIsReady(t *testing.T) {
 	l := Launch{
 		Browser: "chromium",
 		// The application records its environment and descriptors, and answers on its port only after a second.
-		Command: append([]string{"bash", "-c", `env > app.env; ls /proc/$$/fd > app.fd; exec "$0" "$@"`}, server(node, appPort, 1000)...),
+		Command: append([]string{"bash", "-c", `env > app.env; ls /proc/$$/fd > app.fd; exec "$0" "$@"`}, server(bun, appPort, 1000)...),
 		Port:    appPort, ReadySeconds: 10,
 		// The seed records what it received, its descriptors, and whether the application already answered.
 		Seed: []string{"bash", "-c", `printf '%s' "$MILO_UI_ACCOUNTS" > seed.json; ls /proc/$$/fd > seed.fd; ` +
@@ -415,7 +415,7 @@ func TestScriptGivesTheAccountsOnlyToTheSeedAfterTheAppIsReady(t *testing.T) {
 
 func TestUnreadyAppAndFailedOrSlowSeedEndTheSideWithTheirReason(t *testing.T) {
 	t.Parallel()
-	node := bashAndNode(t)
+	bun := bashAndBun(t)
 	// A value with a quote and a backslash, which the seed's JSON input escapes.
 	quoted := domain.UIAccountValue{Name: "member", Username: `m"e\m@example.test`, Password: `pa"ss\w0rd`}
 	cases := []struct {
@@ -435,26 +435,26 @@ func TestUnreadyAppAndFailedOrSlowSeedEndTheSideWithTheirReason(t *testing.T) {
 		}, ReasonNotReady, nil},
 		{"a seed that fails", func(t *testing.T) Launch {
 			port := freePort(t)
-			return Launch{Command: server(node, port, 0), Port: port, ReadySeconds: 10,
+			return Launch{Command: server(bun, port, 0), Port: port, ReadySeconds: 10,
 				Seed: []string{"bash", "-c", `echo "seeding with $MILO_UI_ACCOUNTS"; exit 3`}}
 		}, ReasonSeedFailed, nil},
 		{"a seed that fails after it echoes a value its input escapes", func(t *testing.T) Launch {
 			port := freePort(t)
-			return Launch{Command: server(node, port, 0), Port: port, ReadySeconds: 10,
+			return Launch{Command: server(bun, port, 0), Port: port, ReadySeconds: 10,
 				Seed: []string{"bash", "-c", `echo "seeding with $MILO_UI_ACCOUNTS"; exit 3`}}
 		}, ReasonSeedFailed, []domain.UIAccountValue{quoted}},
 		{"a seed past its time", func(t *testing.T) Launch {
 			port := freePort(t)
-			return Launch{Command: server(node, port, 0), Port: port, ReadySeconds: 10, Seed: []string{"sleep", "30"}, SeedSeconds: 1}
+			return Launch{Command: server(bun, port, 0), Port: port, ReadySeconds: 10, Seed: []string{"sleep", "30"}, SeedSeconds: 1}
 		}, ReasonSeedTimedOut, nil},
 		{"a browser that ends before it answers", func(t *testing.T) Launch {
 			port := freePort(t)
-			return Launch{Command: server(node, port, 0), Port: port, ReadySeconds: 10}
+			return Launch{Command: server(bun, port, 0), Port: port, ReadySeconds: 10}
 		}, ReasonBrowserFailed, nil},
 		// The process the seed leaves outlives the side's start window: the browser still starts once the seed ended.
 		{"a browser after a seed that leaves a process running", func(t *testing.T) Launch {
 			port := freePort(t)
-			return Launch{Command: server(node, port, 0), Port: port, ReadySeconds: 10, SeedSeconds: 1,
+			return Launch{Command: server(bun, port, 0), Port: port, ReadySeconds: 10, SeedSeconds: 1,
 				Seed: []string{"bash", "-c", `sleep 20 & echo seeded`}}
 		}, ReasonBrowserFailed, nil},
 	}

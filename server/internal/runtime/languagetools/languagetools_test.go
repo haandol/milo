@@ -206,7 +206,9 @@ func TestRefusesBinDirectoriesOutsideTheToolsRootThatMiseReports(t *testing.T) {
 // unconfirmed is an isolation whose process end is never confirmed.
 type unconfirmed struct{ root string }
 
-func (unconfirmed) Node() string { return "/usr/local/bin/node" }
+func (unconfirmed) Bun(args ...string) []string {
+	return sandbox.BunCommand("/usr/local/bin/bun", args...)
+}
 
 func (u unconfirmed) Options() sandbox.Options { return sandbox.Options{WorkRoot: u.root} }
 
@@ -337,9 +339,8 @@ func TestInstallsInAnEmptyDirectoryBehindTheProxyWithMisesOwnEnvironmentAndNoCre
 	if got := setenv(installArgs); !reflect.DeepEqual(got, want) {
 		t.Fatalf("environment = %v", got)
 	}
-	if got := installArgs[lastIndex(installArgs, "--")+1:]; !slices.Equal(got, []string{
-		f.sandbox.Node(), "-e", hooks.Runner, hooks.ProxySocket, `exec '/usr/local/libexec/milo/mise' 'install' 'python@3.13'`,
-	}) {
+	if got := installArgs[lastIndex(installArgs, "--")+1:]; !slices.Equal(got, f.sandbox.Bun("-e", hooks.Runner, hooks.ProxySocket,
+		`exec '/usr/local/libexec/milo/mise' 'install' 'python@3.13'`)) {
 		t.Fatalf("install command = %q", got)
 	}
 	// The resolution has no network at all, not even the proxy.

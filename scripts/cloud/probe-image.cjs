@@ -1,9 +1,9 @@
-// The offline check of the Code Runtime image. build-image.mjs runs this source with `node -e` inside the image,
+// The offline check of the Code Runtime image. build-image.mjs runs this source with `bun -e` inside the image,
 // with no network and a read-only file system, followed by `probeImage('runtime', <tools.lock.json version>)`. It prints the baked revision
-// and the package proof as one JSON line, or fails. The control image holds no Node.js and has a probe of its own.
+// and the package proof as one JSON line, or fails. The control image holds no Bun and has a probe of its own.
 
 function probeImage(component, toolsVersion) {
-  if (component !== 'runtime') throw Error('only the runtime image is probed with Node.js')
+  if (component !== 'runtime') throw Error('only the runtime image is probed with Bun')
   probeRuntime(toolsVersion)
 }
 
@@ -50,6 +50,14 @@ function probeRuntime(toolsVersion) {
   if (!catalog.models?.length) throw Error('codex model catalog missing')
   const helper = cp.execFileSync('codex-linux-sandbox', ['--help'], { encoding: 'utf8', timeout: 5000 })
   if (!helper.includes('Usage: codex-linux-sandbox')) throw Error('native sandbox helper missing')
+  // Target repositories' commands find Node.js and its package managers.
+  for (const [name, args] of [
+    ['node', ['--version']],
+    ['npm', ['--version']],
+    ['pnpm', ['--version']],
+  ])
+    if (!cp.execFileSync(name, args, { encoding: 'utf8', timeout: 20_000 }).trim())
+      throw Error(name + ' missing')
   console.log(
     JSON.stringify({
       revision,

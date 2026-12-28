@@ -47,10 +47,10 @@ func merge(base map[string]any, extra map[string]any) map[string]any {
 
 // workInput is the change run the gate starts from: one registered check that verifies the isolation and the
 // changed tree independently.
-func workInput(now int64, node string, files []field) map[string]any {
+func workInput(now int64, bun string, files []field) map[string]any {
 	profile := merge(entity(now), map[string]any{
 		"name":                "Native fixture",
-		"checks":              []any{map[string]any{"name": "independent isolation and tree check", "command": []any{node, "check.mjs"}}},
+		"checks":              []any{map[string]any{"name": "independent isolation and tree check", "command": []any{bun, "check.mjs"}}},
 		"requiredCi":          []any{},
 		"limits":              map[string]any{"activeMs": 60_000, "rounds": 3},
 		"stages":              []any{"change"},
@@ -363,12 +363,12 @@ func uiFixtureFiles() []field {
 
 // uiFactory is the profile's factory settings that turn the UI test lane on: the app as a preview, the seed,
 // the account, the declared sign-in, and the `afterCreate` the app needs.
-func uiFactory(node string) map[string]any {
+func uiFactory(bun string) map[string]any {
 	return tree(obj(
 		"hooks", obj("afterCreate", "echo ok > .prepared"),
-		"preview", obj("command", []any{node, "app/server.mjs"}, "port", uiPort, "readySeconds", 20, "routes", []any{"/login", "/dashboard"}),
+		"preview", obj("command", []any{bun, "app/server.mjs"}, "port", uiPort, "readySeconds", 20, "routes", []any{"/login", "/dashboard"}),
 		"uiTest", obj(
-			"seed", []any{node, "scripts/seed.mjs"},
+			"seed", []any{bun, "scripts/seed.mjs"},
 			"seedSeconds", 30,
 			"accounts", obj(uiAccount, obj("username", uiUsername, "password", uiPassword)),
 			"login", obj(
@@ -385,7 +385,7 @@ func uiFactory(node string) map[string]any {
 // uiInput is the evaluation with the UI test lane on: the base adds the app and its seed, the candidate adds the
 // "New order" button, and the round has the time two sides need. The evaluator writes its probe and UI test
 // anew, so nothing is fixed.
-func uiInput(evaluation map[string]any, node string) map[string]any {
+func uiInput(evaluation map[string]any, bun string) map[string]any {
 	ui := clone(evaluation)
 	delete(ui, "evaluationProbes")
 	delete(ui, "evaluationUiTests")
@@ -402,6 +402,6 @@ func uiInput(evaluation map[string]any, node string) map[string]any {
 	run := at(ui, "run")
 	candidate := uiApp(true, uiPort)
 	run["changes"] = tree([]contract.Change{{Path: "app/server.mjs", Content: &candidate, Encoding: "utf8"}})
-	at(run, "profile")["factory"] = uiFactory(node)
+	at(run, "profile")["factory"] = uiFactory(bun)
 	return ui
 }

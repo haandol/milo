@@ -46,7 +46,7 @@ type readinessFixture struct {
 func newReadinessFixture(t *testing.T, root, adrWriter, ontologyWriter string) *readinessFixture {
 	f := &readinessFixture{sandbox: New(Options{
 		CodexExecutable:    self(t),
-		NodeExecutable:     self(t),
+		BunExecutable:      self(t),
 		ADRWriterPath:      adrWriter,
 		OntologyWriterPath: ontologyWriter,
 		WorkRoot:           root,
@@ -216,7 +216,7 @@ func TestFailsTheRealProbeBeforeAnyStepWhenNamespaceToolingIsAbsent(t *testing.T
 	root := directory(t)
 	sandbox := New(Options{
 		CodexExecutable:    self(t),
-		NodeExecutable:     self(t),
+		BunExecutable:      self(t),
 		ADRWriterPath:      root,
 		OntologyWriterPath: root,
 		WorkRoot:           root,
@@ -295,8 +295,8 @@ func TestRunsTheProbeScriptsOfTheIsolationContract(t *testing.T) {
 		codexOptions[1].Timeout != 15*time.Second || codexOptions[1].ReadOnly || filepath.Base(codexOptions[1].SchemaPath) != "private" {
 		t.Fatalf("codex options = %+v", codexOptions)
 	}
-	script := commands[0][2]
-	if commands[0][0] != self(t) || commands[0][1] != "-e" || !strings.HasPrefix(script, "const fs=require('node:fs');const net=require('node:net');\nif(fs.existsSync(\"") ||
+	script := commands[0][len(commands[0])-1]
+	if !reflect.DeepEqual(commands[0], f.sandbox.Bun("-e", script)) || !strings.HasPrefix(script, "const fs=require('node:fs');const net=require('node:net');\nif(fs.existsSync(\"") ||
 		!strings.Contains(script, `/private")||fs.existsSync('/run/milo/schema.json')||fs.existsSync("/codex-state/config.toml"))process.exit(11);`) ||
 		!strings.Contains(script, `if(!/^CapEff:\s+0+$/m.test(status)||!/^NoNewPrivs:\s+1$/m.test(status))process.exit(13);`) {
 		t.Fatalf("sandbox script = %q", script)
@@ -311,7 +311,7 @@ func TestRunsTheProbeScriptsOfTheIsolationContract(t *testing.T) {
 	}
 	cli := codex[1]
 	configuration := f.sandbox.CodexConfiguration(false, "", "", EffortHigh, nil)
-	wantPrefix := append(configuration, "sandbox", "-P", "milo-task", "--", self(t), "-e")
+	wantPrefix := append(append(configuration, "sandbox", "-P", "milo-task", "--"), f.sandbox.Bun("-e")...)
 	if !reflect.DeepEqual(cli[:len(wantPrefix)], wantPrefix) || len(cli) != len(wantPrefix)+1 {
 		t.Fatalf("cli sandbox arguments = %q", cli)
 	}
@@ -319,7 +319,7 @@ func TestRunsTheProbeScriptsOfTheIsolationContract(t *testing.T) {
 	if want := `(function(){const fs=require('node:fs');try{fs.writeFileSync("/codex-state/tmp/arg0-linux/milo-write-probe",'bad');process.exit(17)}catch{}})();` + script[:own] + script[session:strings.Index(script, "})});")]; cli[len(cli)-1] != want {
 		t.Fatalf("cli sandbox script = %q", cli[len(cli)-1])
 	}
-	if want := []string{self(t), "--input-type=module", "-e", `const m=await import("/tools/ontology-writer/scripts/ontology-lib.mjs");if(typeof m.validateModel!=="function")process.exit(1)`}; !reflect.DeepEqual(commands[1], want) {
+	if want := f.sandbox.Bun("-e", `const m=await import("/tools/ontology-writer/scripts/ontology-lib.mjs");if(typeof m.validateModel!=="function")process.exit(1)`); !reflect.DeepEqual(commands[1], want) {
 		t.Fatalf("library check = %q", commands[1])
 	}
 }

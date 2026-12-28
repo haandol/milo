@@ -37,13 +37,12 @@ func digest(value string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// nodePath is the host's Node.js, which the checks, probes and the hook runner of these tests run with, as
-// the TypeScript tests run them with process.execPath.
-func nodePath(t *testing.T) string {
+// bunPath is the host's Bun, which the checks, probes and the hook runner of these tests run with.
+func bunPath(t *testing.T) string {
 	t.Helper()
-	path, err := exec.LookPath("node")
+	path, err := exec.LookPath("bun")
 	if err != nil {
-		t.Skip("the runner's checks, probes and hooks run with Node.js on the host stand-in, which this host lacks")
+		t.Skip("the runner's checks, probes and hooks run with Bun on the host stand-in, which this host lacks")
 	}
 	return path
 }
@@ -335,7 +334,7 @@ type commandCall struct {
 	opts      sandbox.CommandOptions
 }
 
-// isolation stands in for the task session's sandbox: Codex's configuration, the Node.js it mounts and its
+// isolation stands in for the task session's sandbox: Codex's configuration, the Bun it mounts and its
 // options are the real sandbox's; one-shot invocations, sessions and commands are the test's.
 type isolation struct {
 	real *sandbox.Sandbox
@@ -364,8 +363,8 @@ func (s *isolation) recorded() []string {
 	return append([]string{}, s.events...)
 }
 
-func (s *isolation) Node() string             { return s.real.Node() }
-func (s *isolation) Options() sandbox.Options { return s.real.Options() }
+func (s *isolation) Bun(args ...string) []string { return s.real.Bun(args...) }
+func (s *isolation) Options() sandbox.Options    { return s.real.Options() }
 
 func (s *isolation) CodexConfiguration(readOnly bool, gateway, model string, effort sandbox.Effort, tools *sandbox.Tools) []string {
 	if s.configurationFn != nil {
@@ -434,7 +433,7 @@ func (s *isolation) sessions() []sessionCall {
 }
 
 // isHookRunner reports whether argv is the in-sandbox hook runner of a hook or a tool installation.
-func isHookRunner(argv []string) bool { return len(argv) == 5 && argv[2] == hooks.Runner }
+func isHookRunner(argv []string) bool { return len(argv) == 7 && argv[4] == hooks.Runner }
 
 // host runs a command on the host instead of in bubblewrap: the hook runner with the real supervisor proxy
 // (its socket mapped from the bind mount), everything else as it is. The tools mount is mapped to its host
@@ -471,7 +470,7 @@ func (s *isolation) host(ctx context.Context, call commandCall) (process.Result,
 				socket = mount.Source
 			}
 		}
-		argv = []string{argv[0], argv[1], argv[2], socket, argv[4]}
+		argv = []string{argv[0], argv[1], argv[2], argv[3], argv[4], socket, argv[6]}
 	}
 	return process.Run(ctx, argv[0], argv[1:], process.Options{Dir: call.workspace, Timeout: opts.Timeout, Env: env})
 }
@@ -499,7 +498,7 @@ type harness struct {
 func newHarness(t *testing.T, options harnessOptions) *harness {
 	t.Helper()
 	root := directory(t)
-	node := nodePath(t)
+	bun := bunPath(t)
 	validator := filepath.Join(t.TempDir(), "ontology-check.mjs")
 	write(t, validator, "// The tests replace the validator's run.\n")
 	workRoot := root
@@ -508,7 +507,7 @@ func newHarness(t *testing.T, options harnessOptions) *harness {
 	}
 	sandboxOptions := sandbox.Options{
 		CodexExecutable:    "",
-		NodeExecutable:     node,
+		BunExecutable:      bun,
 		ADRWriterPath:      root,
 		OntologyWriterPath: root,
 		WorkRoot:           workRoot,
@@ -519,7 +518,7 @@ func newHarness(t *testing.T, options harnessOptions) *harness {
 		if err != nil {
 			t.Fatal(err)
 		}
-		h.mise = fakeMise(t, bin, node)
+		h.mise = fakeMise(t, bin, bun)
 		sandboxOptions.MiseExecutable = h.mise
 	}
 	h.iso = &isolation{real: sandbox.New(sandboxOptions)}
@@ -571,10 +570,10 @@ func (h *harness) performErr(ctx context.Context, work contract.RuntimeWorkInput
 // `bin-paths` prints the bin directory of each one as the isolation sees it. A version naming `unreachable`
 // fails as an unreachable registry does; one naming `slow` takes 20 seconds; one naming `helper` also brings a
 // `codex-linux-sandbox`. Each invocation is logged with the entries of its working directory.
-func fakeMise(t *testing.T, bin, node string) string {
+func fakeMise(t *testing.T, bin, bun string) string {
 	t.Helper()
 	path := filepath.Join(bin, "mise")
-	script := `#!` + node + `
+	script := `#!` + bun + `
 const fs = require('node:fs')
 const path = require('node:path')
 const [command, ...requests] = process.argv.slice(2)
@@ -588,7 +587,7 @@ for (const request of requests) {
     if (version.includes('slow')) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20000)
     const dir = path.join(data, 'installs', name, version, 'bin')
     fs.mkdirSync(dir, { recursive: true })
-    fs.writeFileSync(path.join(dir, name), '#!/bin/sh\nif [ "$#" -gt 0 ]; then exec ` + node + ` "$@"; fi\necho "' + name + ' ' + version + '"\n', { mode: 0o755 })
+    fs.writeFileSync(path.join(dir, name), '#!/bin/sh\nif [ "$#" -gt 0 ]; then exec ` + bun + ` "$@"; fi\necho "' + name + ' ' + version + '"\n', { mode: 0o755 })
     if (version.includes('helper')) fs.writeFileSync(path.join(dir, 'codex-linux-sandbox'), '#!/bin/sh\n', { mode: 0o755 })
     console.error('mise ' + request + ' installed')
   } else if (command === 'bin-paths') {

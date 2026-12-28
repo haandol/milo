@@ -1406,7 +1406,7 @@ test('every image is built on the bases the builder pulls, each pinned by digest
   assert.throws(() => dockerfileBases('FROM --platform=linux/arm64 node:26 AS runtime\n'), /not pinned/)
   assert.deepEqual(
     dockerfileBases(`FROM ${bases.runtime[0]} AS runtime\nFROM runtime AS development\n`),
-    bases.runtime
+    bases.runtime.slice(0, 1)
   )
 })
 
@@ -3418,13 +3418,15 @@ test('the builder builds with the Go release the executables require, and a deve
   const { goEnvironment } = await import('./build-go.mjs')
   const { ZIPS } = await import('./build-zip.mjs')
   const { LAMBDA_PACKAGES } = await import('../../packages/infra/src/lambda-packages.ts')
-  const { BASES, RUNTIME_NODE, TOOLCHAINS } = await import('../../packages/infra/src/toolchains.ts')
+  const { TOOLCHAINS } = await import('../../packages/infra/src/toolchains.ts')
   assert.equal(`go${TOOLCHAINS.go.version}`, GO_VERSION)
   const { engines, packageManager } = JSON.parse(
     readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
   )
   assert.deepEqual([engines.bun, packageManager], [TOOLCHAINS.bun.version, `bun@${TOOLCHAINS.bun.version}`])
-  assert.ok(BASES.runtime[0].includes(`/node:${RUNTIME_NODE.version}-`))
+  // The Code Runtime image runs Milo's scripts on the same Bun.
+  const image = readFileSync(join(ROOT, 'packages/runner/AgentCore.Dockerfile'), 'utf8')
+  assert.ok(image.includes(TOOLCHAINS.bun.url) && image.includes(TOOLCHAINS.bun.sha256))
   assert.deepEqual(Object.keys(ZIPS), Object.keys(LAMBDA_PACKAGES))
   // A developer's own Go settings cannot change what is built; where modules come from may.
   const environment = goEnvironment({

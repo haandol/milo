@@ -187,7 +187,9 @@ describe('runtime execution contract', () => {
     // The image installs the CLI and the locked tools, the runner reports them and the Go runtime admits them; a
     // partial upgrade would build an image whose readiness probe every runtime refuses.
     const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
-    const image = /@openai\/codex@(\d+\.\d+\.\d+)\b/.exec(read('packages/runner/AgentCore.Dockerfile'))?.[1]
+    const image = /@openai\/codex\/-\/codex-(\d+\.\d+\.\d+)-linux-arm64\.tgz/.exec(
+      read('packages/runner/AgentCore.Dockerfile')
+    )?.[1]
     const limits = read('server/internal/contract/runtime/limits.go')
     expect(`codex-cli ${image}`).toBe(RUNTIME_CODEX_VERSION)
     expect(/^const CodexVersion = "([^"]+)"$/m.exec(limits)?.[1]).toBe(RUNTIME_CODEX_VERSION)

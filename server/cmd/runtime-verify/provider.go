@@ -23,7 +23,7 @@ var commandTool = regexp.MustCompile(`exec_command|shell_command|shell$`)
 // its instructions name: the first request of a command job calls the real command tool, every other answers
 // the job's final text.
 type provider struct {
-	node       string
+	bun        string
 	key        string
 	digest     string
 	listener   net.Listener
@@ -34,14 +34,14 @@ type provider struct {
 	authorized int
 }
 
-// startProvider listens on an ephemeral loopback port. node is the Node.js the isolation mounts, which runs
+// startProvider listens on an ephemeral loopback port. bun is the Bun the isolation mounts, which runs
 // the commands the provider calls.
-func startProvider(node, key, beforeDigest string) (*provider, error) {
+func startProvider(bun, key, beforeDigest string) (*provider, error) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, err
 	}
-	p := &provider{node: node, key: key, digest: beforeDigest, listener: listener, calls: map[string]int{}}
+	p := &provider{bun: bun, key: key, digest: beforeDigest, listener: listener, calls: map[string]int{}}
 	p.server = &http.Server{Handler: http.HandlerFunc(p.serve), ErrorLog: log.New(io.Discard, "", 0)}
 	go func() { _ = p.server.Serve(listener) }()
 	return p, nil
@@ -113,7 +113,7 @@ func (p *provider) answer(r *http.Request, body []byte) (stream []byte, ok bool)
 			ensure(!strings.Contains(prompt, hidden), "The evaluator must never receive an account value.")
 		}
 	}
-	finalText := string(encode(final(job, workflowCheck, p.node)))
+	finalText := string(encode(final(job, workflowCheck, p.bun)))
 	count := p.calls[job] + 1
 	p.calls[job] = count
 	if job == "review" && count > 1 {
@@ -136,22 +136,22 @@ func (p *provider) answer(r *http.Request, body []byte) (stream []byte, ok bool)
 		var command string
 		switch job {
 		case "probes":
-			command = shellQuote(p.node) + " -e " + shellQuote(probeWriter)
+			command = shellQuote(p.bun) + " -e " + shellQuote(probeWriter)
 		case "uiprobes":
-			command = shellQuote(p.node) + " -e " + shellQuote(uiProbeWriter)
+			command = shellQuote(p.bun) + " -e " + shellQuote(uiProbeWriter)
 		case "cancel":
-			command = shellQuote(p.node) + " cancel.mjs"
+			command = shellQuote(p.bun) + " cancel.mjs"
 		case "review":
-			command = shellQuote(p.node) + " review.mjs"
+			command = shellQuote(p.bun) + " review.mjs"
 		default:
-			command = shellQuote(p.node) + " command.mjs"
+			command = shellQuote(p.bun) + " command.mjs"
 		}
 		var args object
 		if properties, _ := tool.parameters["properties"].(map[string]any); hasKey(properties, "command") {
 			args = obj("command", command, "workdir", "/workspace")
 		} else {
 			// Codex answers an exec_command once its yield time passes, the command still running. The gate's
-			// commands must end within the call (a slow host takes seconds to start Node.js in the isolation), or
+			// commands must end within the call (a slow host takes seconds to start Bun in the isolation), or
 			// the turn ends before the change is written and the round's checks see the tree half done.
 			args = obj("cmd", command, "workdir", "/workspace", "yield_time_ms", 30_000, "max_output_tokens", 200)
 		}
@@ -230,7 +230,7 @@ var finalCandidate = obj(
 )
 
 // final is the final answer of job.
-func final(job string, workflowCheck bool, node string) any {
+func final(job string, workflowCheck bool, bun string) any {
 	switch job {
 	case "plan":
 		return obj(
@@ -246,13 +246,13 @@ func final(job string, workflowCheck bool, node string) any {
 		return obj("probes", []any{obj(
 			"scenarioId", "answer-after",
 			"paths", []any{".milo-evaluation/answer.mjs"},
-			"command", []any{node, ".milo-evaluation/answer.mjs"},
+			"command", []any{bun, ".milo-evaluation/answer.mjs"},
 		)})
 	case "uiprobes":
 		return obj("probes", []any{obj(
 			"scenarioId", "answer-after",
 			"paths", []any{uiProbeFile},
-			"command", []any{node, uiProbeFile},
+			"command", []any{bun, uiProbeFile},
 		)})
 	case "judge":
 		return obj("next", "rebuild", "feedback", "The stored answer is still before; the build must store after.")

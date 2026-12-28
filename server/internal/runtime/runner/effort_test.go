@@ -50,7 +50,7 @@ func TestEachStageAsksForItsOwnReasoningEffortWithAndWithoutAWorkflow(t *testing
 		for name, workflow := range map[string]bool{"workflow": true, "single": false} {
 			t.Run(kind+"/"+name, func(t *testing.T) {
 				t.Parallel()
-				work := workflowInput(t, kind, []contract.Check{answerCheck(nodePath(t))})
+				work := workflowInput(t, kind, []contract.Check{answerCheck(bunPath(t))})
 				work.RemainingMS = 60_000
 				if !workflow {
 					work.Run.Profile.Workflow = nil
@@ -68,7 +68,7 @@ func TestAReviewOfFinishedWorkAsksForMediumEffort(t *testing.T) {
 	for _, kind := range []string{"session", "workflow", "pattern"} {
 		t.Run(kind, func(t *testing.T) {
 			t.Parallel()
-			work := workflowInput(t, "review", []contract.Check{answerCheck(nodePath(t))})
+			work := workflowInput(t, "review", []contract.Check{answerCheck(bunPath(t))})
 			work.Run.ReviewID = pointer("review-target")
 			work.Review = pointer(decode[contract.RuntimeReviewEvidence](t, map[string]any{
 				"reviewId": "review-target", "kind": kind, "iterationId": "iteration", "requestId": nil, "ontologyEnabled": false,
@@ -84,7 +84,7 @@ func TestAReviewOfFinishedWorkAsksForMediumEffort(t *testing.T) {
 
 func TestAReadOnlyStepOfAChangeWorkflowKeepsTheHighEffortOfItsStage(t *testing.T) {
 	t.Parallel()
-	work := workflowInput(t, "change", []contract.Check{answerCheck(nodePath(t))})
+	work := workflowInput(t, "change", []contract.Check{answerCheck(bunPath(t))})
 	work.RemainingMS = 60_000
 	work.Run.Profile.Workflow = writerAndChecker(t, work.Run.Profile.Checks)
 	f := newWorkflowHarness(t, &work, []stepAction{writeAnswer(t), checkOnly}, "")
@@ -97,20 +97,20 @@ func TestAReadOnlyStepOfAChangeWorkflowKeepsTheHighEffortOfItsStage(t *testing.T
 
 func TestThePlanAndTheJudgeAskForHighEffortAndTheProbeWriterForMedium(t *testing.T) {
 	t.Parallel()
-	node := nodePath(t)
+	bun := bunPath(t)
 	plan := newPhaseHarness(t, []modelAction{func(modelCall) any {
 		return map[string]any{"scenarios": phasePlan()["scenarios"], "notes": "", "scenarioProblems": []any{}}
 	}}, "")
-	if plan.perform(phaseWork(t, node, "plan")).Plan == nil {
+	if plan.perform(phaseWork(t, bun, "plan")).Plan == nil {
 		t.Fatal("no plan")
 	}
 	equal(t, "plan efforts", efforts(plan.iso), []string{highEffort})
 
 	// The build did not change the balance, so the written probes do not prove it and the judge chooses.
-	evaluate := newPhaseHarness(t, []modelAction{writeProbes(t, node), func(modelCall) any {
+	evaluate := newPhaseHarness(t, []modelAction{writeProbes(t, bun), func(modelCall) any {
 		return map[string]any{"next": "rebuild", "feedback": "Store after."}
 	}}, "")
-	result := evaluate.perform(unchangedBalance(phaseWork(t, node, "evaluate")))
+	result := evaluate.perform(unchangedBalance(phaseWork(t, bun, "evaluate")))
 	if result.BusinessAssessment == nil || result.BusinessAssessment.Verdict == nil {
 		t.Fatal("no verdict")
 	}
@@ -119,9 +119,9 @@ func TestThePlanAndTheJudgeAskForHighEffortAndTheProbeWriterForMedium(t *testing
 
 func TestTheWriterOfProbesAndUIStepsAsksForMediumEffort(t *testing.T) {
 	t.Parallel()
-	node := nodePath(t)
-	s := newUIStand(t, []modelAction{writeUI(t, node, uiFiles(t))})
-	if s.perform(uiWork(t, node)).UIReport == nil {
+	bun := bunPath(t)
+	s := newUIStand(t, []modelAction{writeUI(t, bun, uiFiles(t))})
+	if s.perform(uiWork(t, bun)).UIReport == nil {
 		t.Fatal("no UI test ran")
 	}
 	equal(t, "efforts", efforts(s.iso), []string{mediumEffort})
@@ -166,7 +166,7 @@ func TestNeitherARepairRoundNorTheProfileNorTheRemainingLimitsChangeAStagesEffor
 		} {
 			t.Run(kind+"/"+name, func(t *testing.T) {
 				t.Parallel()
-				work := workflowInput(t, kind, []contract.Check{answerCheck(nodePath(t))})
+				work := workflowInput(t, kind, []contract.Check{answerCheck(bunPath(t))})
 				work.RemainingMS = 60_000
 				vary(&work)
 				f := newWorkflowHarness(t, &work, []stepAction{stageAnswer(t, kind, true)}, "")

@@ -10,7 +10,7 @@ services:
       context: config
       dockerfile: Checks.Dockerfile
       args:
-        NODE_IMAGE: ${MILO_CHECKS_NODE_IMAGE:?use bun run verify}
+        BASE_IMAGE: ${MILO_CHECKS_BASE_IMAGE:?use bun run verify}
         GO_URL: ${MILO_CHECKS_GO_URL:?use bun run verify}
         GO_SHA256: ${MILO_CHECKS_GO_SHA256:?use bun run verify}
         BUN_URL: ${MILO_CHECKS_BUN_URL:?use bun run verify}
@@ -51,6 +51,8 @@ services:
     image: milo-agentcore:${COMPOSE_PROJECT_NAME}
     # Docker's default confinement, unless the developer chose otherwise (compose.gate.unconfined.yaml).
     security_opt: !override ['no-new-privileges:true']
+    # As in compose.gate.yaml: nothing of Milo may need the image's Node.js.
+    volumes: !override ['/dev/null:/usr/local/bin/node:ro']
 volumes:
   # Bun's and Go's caches, kept between runs.
   check-cache:

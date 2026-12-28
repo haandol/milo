@@ -106,7 +106,7 @@ func toolVersion(path, skill string) *string {
 	return &version
 }
 
-// sandboxScript is the probe's isolation check, run by Node.js in both real isolation paths. It exits 0 and
+// sandboxScript is the probe's isolation check, run by Bun in both real isolation paths. It exits 0 and
 // prints milo-sandbox-ok only when the private file, the schema and the Codex home configuration are
 // invisible, no credential variable is set, the process has no capabilities and no new privileges, the PID
 // namespace is its own, repository metadata is read-only, the workspace is writable and the loopback
@@ -220,7 +220,7 @@ func (s *Sandbox) Probe(ctx context.Context) (contract.RuntimeProbeReadiness, er
 
 		stage = contract.Sandbox
 		// The command path is the one hooks, registered checks, probes and previews run in: a loopback of its own.
-		check, err := s.stepCommand(ctx, workspace, []string{s.Node(), "-e", sandboxScript(privatePath, address.Port, true)},
+		check, err := s.stepCommand(ctx, workspace, s.Bun("-e", sandboxScript(privatePath, address.Port, true)),
 			CommandOptions{Timeout: sandboxProbeTimeout, Loopback: true})
 		if err != nil {
 			return none, err
@@ -246,8 +246,8 @@ func (s *Sandbox) Probe(ctx context.Context) (contract.RuntimeProbeReadiness, er
 		}
 
 		stage = contract.CLISandbox
-		cliArgs := append(s.CodexConfiguration(false, "", "", EffortHigh, nil),
-			"sandbox", "-P", CodexPermissionProfile, "--", s.Node(), "-e", launcherWriteScript()+sandboxScript(privatePath, address.Port, false))
+		cliArgs := append(s.CodexConfiguration(false, "", "", EffortHigh, nil), "sandbox", "-P", CodexPermissionProfile, "--")
+		cliArgs = append(cliArgs, s.Bun("-e", launcherWriteScript()+sandboxScript(privatePath, address.Port, false))...)
 		cli, err := s.stepCodex(ctx, workspace, cliArgs, CodexOptions{Timeout: cliProbeTimeout, SchemaPath: privatePath})
 		if err != nil {
 			return none, err
@@ -292,7 +292,7 @@ func (s *Sandbox) Probe(ctx context.Context) (contract.RuntimeProbeReadiness, er
 		}
 
 		stage = contract.Library
-		library, err := s.stepCommand(ctx, workspace, []string{s.Node(), "--input-type=module", "-e", libraryScript},
+		library, err := s.stepCommand(ctx, workspace, s.Bun("-e", libraryScript),
 			CommandOptions{Timeout: libraryProbeTimeout, ReadOnly: true})
 		if err != nil {
 			return none, err

@@ -26,7 +26,7 @@ import (
 	"github.com/haandol/milo/server/internal/runtime/sandbox"
 )
 
-const node = "/usr/local/bin/node"
+const bun = "/usr/local/bin/bun"
 
 // strictly decodes a fixture as the runtime contract type, refusing any member the type does not have, so a
 // fixture field the Go runner would silently drop fails here.
@@ -52,7 +52,7 @@ func valid(t *testing.T, name string, fixture any) {
 // rounds return.
 func fixtures(t *testing.T) map[string]map[string]any {
 	t.Helper()
-	input := workInput(1, node, fixtureFiles("/tmp/milo-native-validation-x/signed-grant-private", 4321))
+	input := workInput(1, bun, fixtureFiles("/tmp/milo-native-validation-x/signed-grant-private", 4321))
 	out := map[string]map[string]any{"complete": input}
 	staged := clone(input)
 	at(staged, "request")["title"] = "native-workflow"
@@ -86,19 +86,19 @@ func fixtures(t *testing.T) map[string]map[string]any {
 	after := "after"
 	changes := tree([]contract.Change{{Path: "answer.txt", Content: &after, Encoding: "utf8"}})
 	zero := int64(0)
-	ran := tree([]contract.CandidateCheck{{Name: "independent isolation and tree check", Command: []string{node, "check.mjs"}, ExitCode: &zero, Status: "passed", Summary: ""}})
+	ran := tree([]contract.CandidateCheck{{Name: "independent isolation and tree check", Command: []string{bun, "check.mjs"}, ExitCode: &zero, Status: "passed", Summary: ""}})
 	at(evaluation, "run")["changes"] = changes
 	at(evaluation, "run")["checks"] = ran
 	out["evaluate"] = evaluation
 	repeated := clone(evaluation)
 	repeated["evaluationProbes"] = []any{map[string]any{
 		"scenarioId": "answer-after", "files": []any{map[string]any{"path": ".milo-evaluation/answer.mjs", "content": "process.exit(1)\n"}},
-		"command": []any{node, ".milo-evaluation/answer.mjs"},
+		"command": []any{bun, ".milo-evaluation/answer.mjs"},
 	}}
 	at(repeated, "run")["changes"] = []any{}
 	out["repeated"] = repeated
 	out["review"] = reviewInput(input, changes, ran)
-	out["ui"] = uiInput(evaluation, node)
+	out["ui"] = uiInput(evaluation, bun)
 	return out
 }
 
@@ -112,7 +112,7 @@ func TestEveryFixtureInputMeetsTheRuntimeContract(t *testing.T) {
 }
 
 func TestFixturesAreCopiesOfTheirBase(t *testing.T) {
-	input := workInput(1, node, fixtureFiles("/private", 1))
+	input := workInput(1, bun, fixtureFiles("/private", 1))
 	business, analysis := businessInput(input)
 	adoptAnalysis(business, analysis)
 	reviewInput(input, []any{}, []any{})
@@ -131,7 +131,7 @@ func TestFixturesAreCopiesOfTheirBase(t *testing.T) {
 }
 
 func TestTheBusinessAnalysisIsACandidateAnalysis(t *testing.T) {
-	_, analysis := businessInput(workInput(1, node, fixtureFiles("/private", 1)))
+	_, analysis := businessInput(workInput(1, bun, fixtureFiles("/private", 1)))
 	valid(t, "candidate", obj("kind", "analysis", "analysis", analysis))
 	broken := clone(analysis)
 	broken["checkCandidates"] = []any{}
@@ -244,7 +244,7 @@ func ask(t *testing.T, p *provider, key string, body any) ([]event, error) {
 
 func started(t *testing.T) *provider {
 	t.Helper()
-	p, err := startProvider(node, "native-fixture-key", sha256Hex("before"))
+	p, err := startProvider(bun, "native-fixture-key", sha256Hex("before"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -287,7 +287,7 @@ func TestTheProviderCallsTheCommandToolFirstAndThenAnswers(t *testing.T) {
 	if err := json.Unmarshal([]byte(item["arguments"].(string)), &args); err != nil {
 		t.Fatal(err)
 	}
-	if args["cmd"] != "'/usr/local/bin/node' command.mjs" || args["workdir"] != "/workspace" || args["yield_time_ms"] != float64(30_000) || args["max_output_tokens"] != float64(200) {
+	if args["cmd"] != "'/usr/local/bin/bun' command.mjs" || args["workdir"] != "/workspace" || args["yield_time_ms"] != float64(30_000) || args["max_output_tokens"] != float64(200) {
 		t.Fatalf("arguments: %v", args)
 	}
 	events, err = ask(t, p, "native-fixture-key", request("native-complete", execTool))
@@ -314,7 +314,7 @@ func TestTheProviderFlattensNamespacesAndPrefersTheCommandParameter(t *testing.T
 		t.Fatal(err)
 	}
 	item := done(t, events)
-	if item["name"] != "functions.shell" || item["arguments"] != `{"command":"'/usr/local/bin/node' cancel.mjs","workdir":"/workspace"}` {
+	if item["name"] != "functions.shell" || item["arguments"] != `{"command":"'/usr/local/bin/bun' cancel.mjs","workdir":"/workspace"}` {
 		t.Fatalf("answer: %v", item)
 	}
 }
@@ -378,11 +378,11 @@ func TestTheProviderDropsWhatBreaksAnExpectation(t *testing.T) {
 }
 
 func TestTheWorkflowCheckerGetsNoCandidate(t *testing.T) {
-	answer := final("workflow", true, node).(object)
+	answer := final("workflow", true, bun).(object)
 	if answer.get("candidate") != nil {
 		t.Fatalf("checker candidate: %v", answer)
 	}
-	if final("workflow", false, node).(object).get("candidate") == nil {
+	if final("workflow", false, bun).(object).get("candidate") == nil {
 		t.Fatal("writer without candidate")
 	}
 }
@@ -451,7 +451,7 @@ func TestTheProviderTellsTheLanesProbeWriterApart(t *testing.T) {
 	if err := json.Unmarshal([]byte(item["arguments"].(string)), &args); err != nil {
 		t.Fatal(err)
 	}
-	if args["cmd"] != shellQuote(node)+" -e "+shellQuote(uiProbeWriter) {
+	if args["cmd"] != shellQuote(bun)+" -e "+shellQuote(uiProbeWriter) {
 		t.Fatalf("the lane's writer command: %v", args["cmd"])
 	}
 	if n, _ := p.count("uiprobes"); n != 1 {
@@ -474,24 +474,24 @@ func TestTheProviderTellsTheLanesProbeWriterApart(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := done(t, events)["content"].([]any)[0].(map[string]any)["text"].(string)
-	if text != string(encode(final("uiprobes", false, node))) {
+	if text != string(encode(final("uiprobes", false, bun))) {
 		t.Fatalf("the lane's writer answer: %s", text)
 	}
 }
 
-// hostNode is the host's Node.js, for running the fixture's scripts outside the isolation.
-func hostNode(t *testing.T) string {
+// hostBun is the host's Bun, for running the fixture's scripts outside the isolation.
+func hostBun(t *testing.T) string {
 	t.Helper()
-	path, err := exec.LookPath("node")
+	path, err := exec.LookPath("bun")
 	if err != nil {
-		t.Skip("Node.js is not installed on this host")
+		t.Skip("Bun is not installed on this host")
 	}
 	return path
 }
 
 func TestTheLanesProbeWriterWritesAProbeAndAnAcceptedUITest(t *testing.T) {
 	t.Parallel()
-	nodePath := hostNode(t)
+	bunPath := hostBun(t)
 	dir := t.TempDir()
 	for _, name := range []string{".git", ".codex"} {
 		if err := os.Mkdir(filepath.Join(dir, name), 0o700); err != nil {
@@ -504,7 +504,7 @@ func TestTheLanesProbeWriterWritesAProbeAndAnAcceptedUITest(t *testing.T) {
 	// The writer reads /workspace, the evaluator's path in the isolation; on the host it reads the directory.
 	script := strings.ReplaceAll(uiProbeWriter, "'/workspace'", "'"+dir+"'")
 	script = strings.ReplaceAll(script, "'/workspace/'", "'"+dir+"/'")
-	command := exec.Command(nodePath, "-e", script)
+	command := exec.Command(bunPath, "-e", script)
 	command.Dir = dir
 	output, err := command.CombinedOutput()
 	if err != nil || string(output) != "native-evaluator-isolated" {
@@ -524,7 +524,7 @@ func TestTheLanesProbeWriterWritesAProbeAndAnAcceptedUITest(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, "app", "server.mjs"), []byte(uiApp(candidate, uiPort)), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		probe := exec.Command(nodePath, uiProbeFile)
+		probe := exec.Command(bunPath, uiProbeFile)
 		probe.Dir = dir
 		err := probe.Run()
 		code := 0
@@ -584,13 +584,13 @@ func exitCode(t *testing.T, command *exec.Cmd) int {
 
 func TestTheFixtureAppRefusesToStartUnpreparedOrWithTheAccounts(t *testing.T) {
 	t.Parallel()
-	nodePath := hostNode(t)
-	unprepared := exec.Command(nodePath, "app/server.mjs")
+	bunPath := hostBun(t)
+	unprepared := exec.Command(bunPath, "app/server.mjs")
 	unprepared.Dir = appDir(t, false, false, freePort(t))
 	if got := exitCode(t, unprepared); got != 1 {
 		t.Fatalf("unprepared app exited %d, want 1", got)
 	}
-	given := exec.Command(nodePath, "app/server.mjs")
+	given := exec.Command(bunPath, "app/server.mjs")
 	given.Dir = appDir(t, false, true, freePort(t))
 	given.Env = append(os.Environ(), "MILO_UI_ACCOUNTS=[]")
 	if got := exitCode(t, given); got != 3 {
@@ -600,18 +600,18 @@ func TestTheFixtureAppRefusesToStartUnpreparedOrWithTheAccounts(t *testing.T) {
 
 func TestTheSeedNeedsTheAppAndTheAppSignsInTheSeededAccount(t *testing.T) {
 	t.Parallel()
-	nodePath := hostNode(t)
+	bunPath := hostBun(t)
 	accounts := string(domain.AccountsJSON([]domain.UIAccountValue{{Name: uiAccount, Username: uiUsername, Password: uiPassword}}))
 	for _, candidate := range []bool{false, true} {
 		port := freePort(t)
 		dir := appDir(t, candidate, true, port)
 		// Before the app answers the seed fails.
-		early := exec.Command(nodePath, "scripts/seed.mjs")
+		early := exec.Command(bunPath, "scripts/seed.mjs")
 		early.Dir, early.Env = dir, append(os.Environ(), "MILO_UI_ACCOUNTS="+accounts)
 		if got := exitCode(t, early); got == 0 {
 			t.Fatal("the seed passed before the app answered")
 		}
-		app := exec.Command(nodePath, "app/server.mjs")
+		app := exec.Command(bunPath, "app/server.mjs")
 		app.Dir = dir
 		app.Env = slices.DeleteFunc(os.Environ(), func(v string) bool { return strings.HasPrefix(v, "MILO_UI_ACCOUNTS=") })
 		if err := app.Start(); err != nil {
@@ -638,7 +638,7 @@ func TestTheSeedNeedsTheAppAndTheAppSignsInTheSeededAccount(t *testing.T) {
 				t.Fatalf("login form lacks %q: %s", want, form)
 			}
 		}
-		seed := exec.Command(nodePath, "scripts/seed.mjs")
+		seed := exec.Command(bunPath, "scripts/seed.mjs")
 		seed.Dir, seed.Env = dir, append(os.Environ(), "MILO_UI_ACCOUNTS="+accounts)
 		echoed, err := seed.Output()
 		if err != nil || !strings.Contains(string(echoed), uiPassword) {

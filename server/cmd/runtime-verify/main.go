@@ -175,8 +175,10 @@ func run(ctx context.Context, root string, expectUnavailable bool, preserve *boo
 	ensure(!expectUnavailable, "Native isolation is available; run the full gate instead of asserting failure.")
 	ensure(readiness.Codex != nil && *readiness.Codex == contract.CodexVersion, "Readiness must report the pinned Codex.")
 
-	node := isolation.Node()
-	provider, err := startProvider(node, "native-fixture-key", sha256Hex("before"))
+	// The fixture repository's commands run with Bun as well: the gate passes in an image whose Node.js is unusable
+	// (compose.gate.yaml), so nothing of Milo needs it. The delivery flows run a target repository's Node.js.
+	bun := isolation.Bun()[0]
+	provider, err := startProvider(bun, "native-fixture-key", sha256Hex("before"))
 	must(err)
 	privateFile := filepath.Join(root, "signed-grant-private")
 	must(os.WriteFile(privateFile, []byte("private-grant-marker"), 0o666))
@@ -198,7 +200,7 @@ func run(ctx context.Context, root string, expectUnavailable bool, preserve *boo
 	}()
 
 	now := time.Now().UnixMilli()
-	input := workInput(now, node, fixtureFiles(privateFile, provider.port()))
+	input := workInput(now, bun, fixtureFiles(privateFile, provider.port()))
 	work := runner.New(runner.Options{
 		Isolation:  runner.Sandboxed(isolation),
 		Readiness:  readiness,
@@ -342,7 +344,7 @@ func run(ctx context.Context, root string, expectUnavailable bool, preserve *boo
 	descriptors := passDescriptors(ctx, isolation, root)
 
 	enter("UI lane round")
-	ui := uiRound(ctx, perform, provider, evaluation, node)
+	ui := uiRound(ctx, perform, provider, evaluation, bun)
 
 	enter("review round")
 	reviewResult := perform(ctx, reviewInput(input, tree(completed.Candidate.Changes), tree(completed.Candidate.Checks)))

@@ -32,7 +32,6 @@ function temporary() {
 
 const read = (path) => readFileSync(join(ROOT, path), 'utf8')
 const declared = {
-  node: /^FROM \S+ \S+\/node:(\d+\.\d+\.\d+)-/m.exec(read('packages/runner/AgentCore.Dockerfile'))[1],
   bun: JSON.parse(read('package.json')).engines.bun,
   go: /^go (\S+)$/m.exec(read('server/go.mod'))[1],
 }
@@ -46,7 +45,7 @@ function machine({ tools = {}, ...changes } = {}) {
     '/usr/bin/unshare': 'unshare from util-linux 2.39',
     ...tools,
   }
-  return { platform: 'linux', node: () => declared.node, tool: (name) => answers[name], ...changes }
+  return { platform: 'linux', tool: (name) => answers[name], ...changes }
 }
 
 test('a Linux machine with every declared tool runs the checks directly', () => {
@@ -54,11 +53,9 @@ test('a Linux machine with every declared tool runs the checks directly', () => 
 })
 
 test('one missing tool, another version, or another system takes the checks to containers and is named', () => {
-  const [major, minor, patch] = declared.node.split('.').map(Number)
   for (const [changes, named] of [
     [{ platform: 'darwin' }, /macOS/],
-    [{ node: () => `${major}.${minor - 1}.${patch}` }, /Node\.js/],
-    [{ node: () => null }, /Node\.js is missing/],
+    [{ tools: { bun: null } }, /Bun is missing/],
     [{ tools: { bun: '1.0.0' } }, /Bun is 1\.0\.0/],
     [{ tools: { go: 'go1.0.1' } }, /Go is 1\.0\.1/],
     [{ tools: { go: null } }, /Go is missing/],
@@ -120,7 +117,10 @@ test('the check image is built from the versions the repository declares', async
   const settings = await imageSettings(ROOT)
   assert.ok(settings.MILO_CHECKS_BUN_URL.includes(`bun-linux-aarch64-${declared.bun}.`))
   assert.ok(settings.MILO_CHECKS_GO_URL.includes(`go${declared.go}.linux-arm64`))
-  assert.ok(settings.MILO_CHECKS_NODE_IMAGE.includes(`node:${declared.node}-`))
+  // The base Milo's own part of the Code Runtime image stands on, which has no Node.js.
+  const image = read('packages/runner/AgentCore.Dockerfile')
+  assert.ok(image.includes(`${settings.MILO_CHECKS_BASE_IMAGE} AS runtime\n`))
+  assert.doesNotMatch(settings.MILO_CHECKS_BASE_IMAGE, /node/)
 })
 
 test('Go modules come from where this machine takes them, unless the address holds a credential', () => {
@@ -201,12 +201,22 @@ test.skipIf(!compose)(
   }
 )
 
-test.skipIf(!compose)('the native gate of a direct run receives no credential of the machine', async () => {
-  const { runtime } = await services(['compose.yaml', 'compose.gate.yaml'])
-  assert.deepEqual(runtime.volumes ?? [], [])
-  assert.ok(!Object.keys(runtime.environment).some((name) => name.startsWith('AWS_')))
-  assert.deepEqual(runtime.security_opt, ['no-new-privileges:true'])
-})
+test.skipIf(!compose)(
+  'the native gate receives no file or credential of the machine, and its Node.js is unusable',
+  async () => {
+    const { runtime: contained } = await resolved()
+    const { runtime: direct } = await services(['compose.yaml', 'compose.gate.yaml'])
+    for (const runtime of [contained, direct]) {
+      // The one mount hides the Node.js the image has for target repositories: nothing of Milo may need it.
+      assert.deepEqual(
+        runtime.volumes.map(({ source, target }) => [source, target]),
+        [['/dev/null', '/usr/local/bin/node']]
+      )
+      assert.deepEqual(runtime.security_opt, ['no-new-privileges:true'])
+    }
+    assert.ok(!Object.keys(direct.environment).some((name) => name.startsWith('AWS_')))
+  }
+)
 
 test.skipIf(!compose)(
   'the delivery flows receive no credential of the machine and publish nothing',

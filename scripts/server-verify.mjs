@@ -5,7 +5,6 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { connect } from 'node:net'
-import { basename, delimiter } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseEnv } from 'node:util'
 
@@ -88,12 +87,6 @@ try {
   )
 }
 
-// The Code Runtime's tests run hooks and checks with the machine's Node.js, as its image does. Bun puts itself on
-// PATH under that name for the scripts it runs (bunfig.toml), which these tests must not take for it.
-const path = process.env.PATH.split(delimiter)
-  .filter((directory) => !/^bun-node/.test(basename(directory)))
-  .join(delimiter)
-
 // The control plane's package alone runs for several minutes, past go test's default ten-minute limit on a slower
 // machine; a hung test still ends the run.
-run('go', ['test', '-timeout', '30m', './...'], server, { ...process.env, PATH: path, ...services })
+run('go', ['test', '-timeout', '30m', './...'], server, { ...process.env, ...services })

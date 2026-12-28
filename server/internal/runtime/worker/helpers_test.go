@@ -153,7 +153,7 @@ func newFixture(t *testing.T) *fixture {
 	}
 	return &fixture{root: root, launcher: dir, sandbox: task.LaunchSandbox{
 		CodexExecutable:    self(t),
-		NodeExecutable:     self(t),
+		BunExecutable:      self(t),
 		ADRWriterPath:      tools,
 		OntologyWriterPath: tools,
 		WorkRoot:           filepath.Join(root, "work"),

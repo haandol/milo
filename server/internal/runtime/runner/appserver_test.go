@@ -112,8 +112,8 @@ const credential = "TEST-CREDENTIAL-7d41e2"
 
 // secretCheck prints its whole environment and the secret on standard output, the secret again on standard
 // error, and passes only on after.
-func secretCheck(node string) contract.Check {
-	return contract.Check{Name: "answer is after", Command: []string{node, "-e",
+func secretCheck(bun string) contract.Check {
+	return contract.Check{Name: "answer is after", Command: []string{bun, "-e",
 		`process.stdout.write(JSON.stringify(process.env));process.stdout.write(["TEST","SECRET","0f3a9c"].join("-"));process.stderr.write(["TEST","SECRET","0f3a9c"].join("-"));if(require("node:fs").readFileSync("answer.txt","utf8")!=="after")process.exit(1)`}}
 }
 
@@ -125,10 +125,10 @@ type turnOptions struct {
 }
 
 func turnWork(t *testing.T, options turnOptions) contract.RuntimeWorkInput {
-	node := nodePath(t)
+	bun := bunPath(t)
 	checks := options.checks
 	if checks == nil {
-		checks = []contract.Check{secretCheck(node)}
+		checks = []contract.Check{secretCheck(bun)}
 	}
 	if options.maxTurns == 0 {
 		options.maxTurns = 20
@@ -178,7 +178,7 @@ type stubOptions struct {
 
 func newStubHarness(t *testing.T, work contract.RuntimeWorkInput, turns []planTurn, options stubOptions) *stubHarness {
 	t.Helper()
-	node := nodePath(t)
+	bun := bunPath(t)
 	f := &stubHarness{harness: newHarness(t, harnessOptions{workRoot: "tasks"}), work: work}
 	script := filepath.Join(f.root, "stub-app-server.cjs")
 	planPath := filepath.Join(f.root, "plan.json")
@@ -205,7 +205,7 @@ func newStubHarness(t *testing.T, work contract.RuntimeWorkInput, turns []planTu
 	f.iso.sessionFn = func(ctx context.Context, call sessionCall) (codexappserver.Session, error) {
 		// The isolation is the sandbox's; this stand-in only replaces the pinned binary behind the same contract.
 		equal(t, "session arguments", call.args, append([]string{"app-server"}, f.iso.real.CodexConfiguration(false, gatewayURL, "fixture-model", sandbox.EffortHigh, nil)...))
-		handle, err := process.Start(ctx, node, []string{script, planPath}, process.Options{
+		handle, err := process.Start(ctx, bun, []string{script, planPath}, process.Options{
 			Dir: call.workspace, Timeout: call.opts.Timeout, OnStdout: call.opts.OnStdout, DiscardStderr: true,
 		})
 		if err != nil {
@@ -342,14 +342,14 @@ func TestContinuesTheSameThreadWithOnlyTheRunnerConfirmedFailureUntilTheChecksPa
 func TestStopsARegisteredCheckAtItsOwnTimeLimitWithItsProcessesAndStillRunsTheNextCheck(t *testing.T) {
 	for _, workflow := range []bool{false, true} {
 		t.Run(map[bool]string{false: "without a workflow", true: "with a workflow"}[workflow], func(t *testing.T) {
-			node := nodePath(t)
+			bun := bunPath(t)
 			pidFile := filepath.Join(t.TempDir(), "child.pid")
 			// The check starts a child that outlives nothing: both hang until the limit stops them. It assembles what it
 			// prints, so the command the result names does not hold it.
-			hangs := contract.Check{Name: "hangs", TimeoutMS: pointer(int64(1_000)), Command: []string{node, "-e",
+			hangs := contract.Check{Name: "hangs", TimeoutMS: pointer(int64(1_000)), Command: []string{bun, "-e",
 				`const c=require("node:child_process").spawn(process.execPath,["-e","setInterval(()=>{},1000)"],{stdio:"ignore"});` +
 					`require("node:fs").writeFileSync(` + strconv.Quote(pidFile) + `,String(c.pid));process.stdout.write(["still","waiting"].join(" "));setInterval(()=>{},1000)`}}
-			work := turnWork(t, turnOptions{workflow: workflow, maxTurns: 1, checks: []contract.Check{hangs, secretCheck(node)}})
+			work := turnWork(t, turnOptions{workflow: workflow, maxTurns: 1, checks: []contract.Check{hangs, secretCheck(bun)}})
 			// A workflow step's copy of a registered check keeps only its name and command; the limit is still the
 			// registered check's.
 			if workflow && work.Run.Profile.Workflow.Steps[0].RequiredChecks[0].TimeoutMS != nil {
@@ -418,11 +418,11 @@ func TestReportsNoQuietModelProcessWhileACheckRuns(t *testing.T) {
 // A check that the end of the work's time stopped, not its own limit, did not fail: what it would have answered is
 // unknown, and the check after it does not start.
 func TestLeavesACheckTheRemainingTimeStoppedUnknown(t *testing.T) {
-	hangs := contract.Check{Name: "hangs", Command: []string{nodePath(t), "-e", "setInterval(()=>{},1000)"}}
+	hangs := contract.Check{Name: "hangs", Command: []string{bunPath(t), "-e", "setInterval(()=>{},1000)"}}
 	work := turnWork(t, turnOptions{})
 	f := newStubHarness(t, work, nil, stubOptions{})
 	result, err := f.run(nil, decode[contract.RuntimeInput](t, map[string]any{
-		"kind": "check", "snapshot": work.Snapshot, "checks": []contract.Check{hangs, secretCheck(nodePath(t))}, "remainingMs": 1_500,
+		"kind": "check", "snapshot": work.Snapshot, "checks": []contract.Check{hangs, secretCheck(bunPath(t))}, "remainingMs": 1_500,
 	}))
 	if err != nil || result.Check == nil {
 		t.Fatalf("result %+v, %v", result, err)
@@ -592,9 +592,9 @@ func TestRecordsTheLatestRateLimitsCodexReported(t *testing.T) {
 }
 
 func TestStopsEveryProcessOfTheSessionWhileChecksRunAndEndsTheSessionAtRoundEnd(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	// The check fails if anything writes to the workspace while it runs.
-	steady := contract.Check{Name: "workspace is steady", Command: []string{node, "-e",
+	steady := contract.Check{Name: "workspace is steady", Command: []string{bun, "-e",
 		`const fs=require("node:fs");const a=fs.readFileSync("activity.log","utf8");setTimeout(()=>process.exit(fs.readFileSync("activity.log","utf8")===a&&fs.readFileSync("answer.txt","utf8")==="after"?0:3),200)`}}
 	f := newStubHarness(t, turnWork(t, turnOptions{checks: []contract.Check{steady}}), []planTurn{{
 		Write: [][2]string{{"answer.txt", "after"}, {"activity.log", ""}}, Background: "activity.log",
@@ -612,8 +612,8 @@ func TestStopsEveryProcessOfTheSessionWhileChecksRunAndEndsTheSessionAtRoundEnd(
 func TestKeepsTheActualChangeAndTheReportedUsageWhenATurnCheckInvalidatesTheRound(t *testing.T) {
 	for _, workflow := range []bool{false, true} {
 		t.Run(map[bool]string{false: "without a workflow", true: "with a workflow"}[workflow], func(t *testing.T) {
-			node := nodePath(t)
-			mutating := contract.Check{Name: "rewrites the source", Command: []string{node, "-e", `require("node:fs").writeFileSync("answer.txt","mutated")`}}
+			bun := bunPath(t)
+			mutating := contract.Check{Name: "rewrites the source", Command: []string{bun, "-e", `require("node:fs").writeFileSync("answer.txt","mutated")`}}
 			f := newStubHarness(t, turnWork(t, turnOptions{workflow: workflow, checks: []contract.Check{mutating}}), []planTurn{
 				{Write: [][2]string{{"answer.txt", "after"}}, Usage: [][2]int{{10, 3}}},
 			}, stubOptions{})

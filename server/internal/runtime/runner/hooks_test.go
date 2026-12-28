@@ -19,8 +19,8 @@ import (
 
 // The workspace hooks of a change round around Codex.
 
-func dependencyCheck(node string) contract.Check {
-	return contract.Check{Name: "uses the hook-installed dependency", Command: []string{node, "-e",
+func dependencyCheck(bun string) contract.Check {
+	return contract.Check{Name: "uses the hook-installed dependency", Command: []string{bun, "-e",
 		`if(require("./node_modules/dep/index.js")!=="dep"||require("node:fs").readFileSync("answer.txt","utf8")!=="after")process.exit(1)`}}
 }
 
@@ -30,10 +30,10 @@ type hookWorkOptions struct {
 }
 
 func hookWork(t *testing.T, hooks map[string]any, options hookWorkOptions) contract.RuntimeWorkInput {
-	node := nodePath(t)
+	bun := bunPath(t)
 	checks := options.checks
 	if checks == nil {
-		checks = []contract.Check{dependencyCheck(node)}
+		checks = []contract.Check{dependencyCheck(bun)}
 	}
 	profile := merge(entity("profile"), map[string]any{
 		"name": "Hooks", "checks": checks, "requiredCi": []any{}, "limits": map[string]any{"activeMs": 60_000, "rounds": 3},
@@ -98,7 +98,7 @@ func hookHarnessWith(t *testing.T, input contract.RuntimeWorkInput, turn func(wo
 	h.iso.commandFn = func(ctx context.Context, call commandCall) (process.Result, error) {
 		h.iso.record(call)
 		if isHookRunner(call.argv) {
-			h.iso.event("hook:" + hookName(hooks, call.argv[4]))
+			h.iso.event("hook:" + hookName(hooks, call.argv[6]))
 			if !call.opts.Loopback {
 				t.Error("a hook runs without its loopback")
 			}
@@ -241,7 +241,7 @@ func TestRecordsTheCacheUseOfAProfileWithoutWorkspaceHooksSoItsRequestCanRemoveI
 func TestRunsTheFourHooksInOrderAroundCodexAndKeepsHookOnlyFilesOutOfTheCandidate(t *testing.T) {
 	for _, workflow := range []bool{true, false} {
 		t.Run(map[bool]string{false: "without a workflow", true: "with a workflow"}[workflow], func(t *testing.T) {
-			node := nodePath(t)
+			bun := bunPath(t)
 			input := hookWork(t, installation(), hookWorkOptions{noWorkflow: !workflow})
 			f := hookHarness(t, input, nil, "")
 			result := f.round(input)
@@ -252,7 +252,7 @@ func TestRunsTheFourHooksInOrderAroundCodexAndKeepsHookOnlyFilesOutOfTheCandidat
 			matches(t, "candidate", result.Candidate, map[string]any{
 				"kind":    "change",
 				"changes": []any{map[string]any{"path": "answer.txt", "content": "after"}},
-				"checks":  []any{map[string]any{"name": dependencyCheck(node).Name, "status": "passed", "exitCode": 0}},
+				"checks":  []any{map[string]any{"name": dependencyCheck(bun).Name, "status": "passed", "exitCode": 0}},
 			})
 			equal(t, "hooks", hookSteps(result), []any{
 				[]any{"afterCreate", "passed"}, []any{"beforeRun", "passed"}, []any{"afterRun", "passed"}, []any{"beforeRemove", "passed"},
@@ -368,7 +368,7 @@ func TestRecordsTheHooksOfARoundThatRanOutOfTimeOrWasCancelledAsNotRun(t *testin
 }
 
 func TestRoundHooksReachAPublicNameOnlyThroughTheFilteringProxyAndTheChecksReadWhatTheyFetched(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("registry-ok")) }))
 	t.Cleanup(origin.Close)
 	var mu sync.Mutex
@@ -392,11 +392,11 @@ func TestRoundHooksReachAPublicNameOnlyThroughTheFilteringProxyAndTheChecksReadW
 		},
 	}
 	fetch := func(url, file string) string {
-		return strconv.Quote(node) + ` -e 'require("http").get(` + strconv.Quote(url) +
+		return strconv.Quote(bun) + ` -e 'require("http").get(` + strconv.Quote(url) +
 			`,r=>{let b="";r.on("data",c=>b+=c);r.on("end",()=>{require("fs").writeFileSync(` + strconv.Quote(file) +
 			`,r.statusCode+" "+b);console.log(r.statusCode)})})'`
 	}
-	check := contract.Check{Name: "reads what the hook fetched", Command: []string{node, "-e",
+	check := contract.Check{Name: "reads what the hook fetched", Command: []string{bun, "-e",
 		`const fs=require("node:fs");if(fs.readFileSync("fetched.txt","utf8")!=="200 registry-ok"||fs.readFileSync("answer.txt","utf8")!=="after")process.exit(1)`}}
 	input := hookWork(t, map[string]any{
 		"afterCreate": fetch("http://registry.example.test/pkg", "fetched.txt"),
@@ -424,14 +424,14 @@ func TestRoundHooksReachAPublicNameOnlyThroughTheFilteringProxyAndTheChecksReadW
 // The runner's boundaries around a model's candidate.
 
 func fixtureWork(t *testing.T, kind string) contract.RuntimeWorkInput {
-	node := nodePath(t)
+	bun := bunPath(t)
 	return decode[contract.RuntimeWorkInput](t, map[string]any{
 		"run": merge(entity("fixture-work"), map[string]any{
 			"projectId": "fixture-project", "kind": kind, "requestId": nil, "logicalKey": "fixture", "actorId": "user", "originalActorId": "user",
 			"resumedBy": []any{}, "status": "running", "stage": kind, "reason": nil, "sourceSha": strings.Repeat("a", 40), "baselineId": nil,
 			"ontologyId": nil,
 			"profile": merge(entity("fixture-work"), map[string]any{
-				"projectId": "fixture-project", "name": "Fixture", "checks": []any{answerCheck(node)}, "requiredCi": []any{},
+				"projectId": "fixture-project", "name": "Fixture", "checks": []any{answerCheck(bun)}, "requiredCi": []any{},
 				"limits": map[string]any{"activeMs": 5_000, "rounds": 3}, "stages": []any{kind}, "harnessInstructions": "",
 				"extensions": []any{}, "compatible": true, "validated": true, "parentId": nil,
 			}),

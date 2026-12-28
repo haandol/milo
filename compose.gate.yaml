@@ -1,8 +1,9 @@
 # `bun run test:runtime` over compose.yaml: the native gate brings its own model provider and object store, so its
-# container receives none of this machine's credentials, which the development runtime does.
+# container receives none of this machine's credentials, which the development runtime does. The image's Node.js, there
+# for target repositories, is unusable in it: a part of Milo that ran on it would fail the gate.
 services:
   runtime:
     env_file: !reset []
-    volumes: !reset []
+    volumes: !override ['/dev/null:/usr/local/bin/node:ro']
     # Docker's default confinement, unless the developer chose otherwise (compose.gate.unconfined.yaml).
     security_opt: !override ['no-new-privileges:true']

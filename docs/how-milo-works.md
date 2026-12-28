@@ -217,7 +217,7 @@ All work that calls a model (analysis, planning, building, evaluation, review, C
 - Only workspace hooks and the installation of `tools` language tools reach public internet addresses, through a filtering proxy. Loopback, link-local and private addresses are blocked. Checks use the files that hooks install, but those files do not go into the PR.
 - Inputs and results are exchanged with S3 permissions signed per task, and the next round continues from the checkpoint the control service accepted. The Runtime has no permission for the canonical table, general S3 or source writes.
 
-The runtime image has Node.js, pnpm, Git, Chromium, Codex CLI and mise. Declare other languages with `tools` in `MILO.md`.
+The runtime image has Node.js, pnpm, Bun, Git, Chromium, Codex CLI and mise. Milo itself runs on Go and Bun; Node.js is there for your repository's commands. Declare other languages with `tools` in `MILO.md`.
 
 ### 8. Rounds: plan → build → evaluation
 

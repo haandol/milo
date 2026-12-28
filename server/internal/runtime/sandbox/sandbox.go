@@ -34,9 +34,9 @@ const (
 	BwrapExecutable = "/usr/bin/bwrap"
 	// UnshareExecutable is the image's unshare, which gives hooks and checks their own network namespace.
 	UnshareExecutable = "/usr/bin/unshare"
-	// DefaultNodeExecutable is the image's Node.js, which the isolation mounts for the hook runner, the
-	// readiness probe's scripts and the tools' library check.
-	DefaultNodeExecutable = "/usr/local/bin/node"
+	// DefaultBunExecutable is the image's Bun, which the isolation mounts for the hook runner, the readiness
+	// probe's scripts, the tools' library check and the ontology check.
+	DefaultBunExecutable = "/usr/local/bin/bun"
 	// CodexPermissionProfile is the permission profile Codex's generated commands run under.
 	CodexPermissionProfile = "milo-task"
 	// CodexHomeConfiguration is the whole home configuration file of the app-server. `codex app-server` takes
@@ -157,9 +157,9 @@ type Mount struct {
 // Options configure a sandbox.
 type Options struct {
 	CodexExecutable string
-	// NodeExecutable is the Node.js the isolation mounts read-only for the runner's own scripts and Codex's
-	// commands may read; DefaultNodeExecutable when empty.
-	NodeExecutable     string
+	// BunExecutable is the Bun the isolation mounts read-only for the runner's own scripts and Codex's
+	// commands may read; DefaultBunExecutable when empty.
+	BunExecutable      string
 	ADRWriterPath      string
 	OntologyWriterPath string
 	// WorkRoot is where the readiness probe makes its temporary task; the system temporary directory when
@@ -218,8 +218,17 @@ func (s *Sandbox) bwrap() string { return or(s.opts.BwrapExecutable, BwrapExecut
 
 func (s *Sandbox) unshare() string { return or(s.opts.UnshareExecutable, UnshareExecutable) }
 
-// Node is the Node.js executable the isolation mounts.
-func (s *Sandbox) Node() string { return or(s.opts.NodeExecutable, DefaultNodeExecutable) }
+func (s *Sandbox) bun() string { return or(s.opts.BunExecutable, DefaultBunExecutable) }
+
+// Bun is the command that runs one of Milo's own scripts inside the isolation with the mounted Bun.
+func (s *Sandbox) Bun(args ...string) []string { return BunCommand(s.bun(), args...) }
+
+// BunCommand is the command that runs one of Milo's own scripts with the Bun at executable. The working directory
+// is the target repository's, whose bunfig.toml names scripts Bun would run first and whose .env it would load;
+// the flags keep both out.
+func BunCommand(executable string, args ...string) []string {
+	return append([]string{executable, "--no-env-file", "--config=/dev/null"}, args...)
+}
 
 func or(value, fallback string) string {
 	if value == "" {
@@ -305,7 +314,7 @@ func (s *Sandbox) arguments(mounts []Mount, command []string, tools *Tools, env 
 		"/",
 	}
 	mounted := map[string]bool{}
-	explicit := append([]string{s.Node(), s.opts.CodexExecutable}, s.opts.RuntimeReadRoots...)
+	explicit := append([]string{s.bun(), s.opts.CodexExecutable}, s.opts.RuntimeReadRoots...)
 	for _, path := range append(slices.Clone(systemRoots), explicit...) {
 		canonical, err := realpath(path)
 		if err != nil {
@@ -386,7 +395,7 @@ func (s *Sandbox) CodexConfiguration(readOnly bool, gateway, model string, effor
 	if tools != nil {
 		roots = append(roots, LanguageToolsRoot)
 	}
-	roots = append(roots, s.Node())
+	roots = append(roots, s.bun())
 	roots = append(roots, s.opts.RuntimeReadRoots...)
 	grants := make([]string, len(roots))
 	for i, root := range roots {
@@ -594,23 +603,13 @@ func (s *Sandbox) CodexSession(ctx context.Context, workspace string, args []str
 }
 
 // CodexInstallationRoots resolves the installation roots of an explicitly supplied Codex executable, for a
-// local native validation: its package root, two levels above the canonical executable, and the platform
-// binary packages beside it that exist.
+// local native validation: its package root, two levels above the canonical executable.
 func CodexInstallationRoots(executable string) ([]string, error) {
 	canonical, err := realpath(executable)
 	if err != nil {
 		return nil, fmt.Errorf("resolve the Codex executable: %w", err)
 	}
-	root := filepath.Dir(filepath.Dir(canonical))
-	roots := []string{root}
-	for _, name := range []string{"codex-linux-x64", "codex-linux-arm64"} {
-		sibling := filepath.Join(filepath.Dir(root), name)
-		// The platform binary package is optional.
-		if syscall.Access(sibling, 0) == nil {
-			roots = append(roots, sibling)
-		}
-	}
-	return roots, nil
+	return []string{filepath.Dir(filepath.Dir(canonical))}, nil
 }
 
 // jsString quotes s as JSON.stringify does for a well-formed string: only the quote, the backslash and

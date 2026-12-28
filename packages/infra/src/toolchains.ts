@@ -1,9 +1,8 @@
 // The pinned toolchains and base images of every build, in a module without CDK so the build scripts' tests read
 // the same values.
 
-// package.json's release; scripts/cloud's tests compare the two, and the Code Runtime's Node.js with its base image.
+// package.json's release; scripts/cloud's tests compare the two, and the Code Runtime image's Bun with them.
 const BUN_VERSION = '1.4.2'
-const NODE_VERSION = '26.14.0'
 // server/go.mod's release, written here beside its archive's digest; scripts/cloud's tests compare the two.
 const GO_VERSION = '1.27.5'
 /**
@@ -27,17 +26,10 @@ export const TOOLCHAINS = {
     bin: '/opt/go/bin',
   },
 }
-/** What the CI installs besides: the Code Runtime's Node.js, which its tests run hooks and checks with. */
-export const RUNTIME_NODE = {
-  version: NODE_VERSION,
-  url: `https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-arm64.tar.xz`,
-  sha256: '99064162db575e6a4cf77a6c34ea278b41d535808078766ec6ebd833915e872b',
-  directory: '/opt',
-  bin: `/opt/node-v${NODE_VERSION}-linux-arm64/bin`,
-}
 /**
  * The base images each image's Dockerfile names (`server/Control.Dockerfile`, `packages/runner/AgentCore.Dockerfile`),
- * pinned by digest and pulled from the public ECR registries under exactly these names.
+ * pinned by digest and pulled from the public ECR registries under exactly these names. The runtime's Node.js image
+ * gives target repositories theirs; Milo runs on none of it.
  */
 export const BASES = {
   worker: [
@@ -45,5 +37,6 @@ export const BASES = {
   ],
   runtime: [
     'public.ecr.aws/docker/library/node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c',
+    'public.ecr.aws/docker/library/debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c',
   ],
 }

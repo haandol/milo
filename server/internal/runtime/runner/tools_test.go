@@ -105,10 +105,10 @@ func toolHarness(t *testing.T, input contract.RuntimeWorkInput) *harness {
 	}
 	h.iso.commandFn = func(ctx context.Context, call commandCall) (process.Result, error) {
 		switch {
-		case isHookRunner(call.argv) && strings.HasPrefix(call.argv[4], "exec '"+h.mise+"' 'install'"):
+		case isHookRunner(call.argv) && strings.HasPrefix(call.argv[6], "exec '"+h.mise+"' 'install'"):
 			call.kind = "install"
 		case isHookRunner(call.argv):
-			call.kind = "hook:" + hookName(hookScripts, call.argv[4])
+			call.kind = "hook:" + hookName(hookScripts, call.argv[6])
 		case call.argv[0] == h.mise:
 			call.kind = "bin-paths"
 		case call.argv[0] == "bash" && call.opts.Loopback:
@@ -272,9 +272,9 @@ func TestInstallsARoundsToolsWithTheHooksProxyOutsideTheRepositoryAndWithNoConfi
 }
 
 func TestInstallsNothingAndKeepsTheFixedPathWithoutDeclaredToolsWhateverTheRepositoryDeclares(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	input := toolWork(t, map[string]any{}, toolWorkOptions{
-		checks: []contract.Check{{Name: "plain", Command: []string{node, "-e", "process.exit(0)"}}},
+		checks: []contract.Check{{Name: "plain", Command: []string{bun, "-e", "process.exit(0)"}}},
 		files:  map[string]string{"answer.txt": "before", ".mise.toml": "[tools]\nfakepy = \"3.13\"\n"},
 		order:  []string{"answer.txt", ".mise.toml"},
 	})
@@ -443,11 +443,11 @@ func TestFailsEveryRecheckWithoutRunningItWhenTheInstallationFailsWithItsEvidenc
 }
 
 func TestInstallsNothingAndReportsNoStepInARecheckWithoutDeclaredTools(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	f := toolHarness(t, toolWork(t, map[string]any{}, toolWorkOptions{}))
 	result := f.recheckResult(decode[contract.RuntimeInput](t, map[string]any{
 		"kind": "check", "snapshot": toolWork(t, map[string]any{}, toolWorkOptions{}).Snapshot,
-		"checks": []any{map[string]any{"name": "plain", "command": []any{node, "-e", "process.exit(0)"}}}, "remainingMs": 60_000,
+		"checks": []any{map[string]any{"name": "plain", "command": []any{bun, "-e", "process.exit(0)"}}}, "remainingMs": 60_000,
 	}))
 	equal(t, "events", f.iso.recorded(), []string{"command"})
 	object := tree(t, result).(map[string]any)
@@ -529,13 +529,13 @@ func unitCheck() contract.Check {
 
 // databaseCheck needs a database server: it connects to a port nothing listens on, as a network namespace
 // with only the check's own loopback refuses it.
-func databaseCheck(node string) contract.Check {
-	return contract.Check{Name: "database", Command: []string{node, "-e",
+func databaseCheck(bun string) contract.Check {
+	return contract.Check{Name: "database", Command: []string{bun, "-e",
 		`require("node:net").connect(5999,"127.0.0.1").on("error",e=>{console.error("Error: connect "+e.code+" 127.0.0.1:5999");process.exit(1)})`}}
 }
 
-func failingCheck(node string) contract.Check {
-	return contract.Check{Name: "lint", Command: []string{node, "-e", "process.exit(2)"}}
+func failingCheck(bun string) contract.Check {
+	return contract.Check{Name: "lint", Command: []string{bun, "-e", "process.exit(2)"}}
 }
 
 var missingCheck = contract.Check{Name: "format", Command: []string{"not-installed-anywhere", "--check"}}
@@ -593,7 +593,7 @@ func newVerificationHarness(t *testing.T, input contract.RuntimeWorkInput, egres
 	f.iso.commandFn = func(ctx context.Context, call commandCall) (process.Result, error) {
 		if isHookRunner(call.argv) {
 			call.kind = "hook:afterCreate"
-			if strings.HasPrefix(call.argv[4], "exec '"+f.mise+"' 'install'") {
+			if strings.HasPrefix(call.argv[6], "exec '"+f.mise+"' 'install'") {
 				call.kind = "install"
 			}
 			f.iso.event(call.kind)
@@ -662,7 +662,7 @@ func verifiedChecksOf(t *testing.T, prompt string) any {
 }
 
 func TestInstallsTheToolsAndRunsAfterCreateThroughTheProxyRunsEachCheckWithoutNetworkThenImports(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("package-ok")) }))
 	t.Cleanup(origin.Close)
 	var mu sync.Mutex
@@ -686,7 +686,7 @@ func TestInstallsTheToolsAndRunsAfterCreateThroughTheProxyRunsEachCheckWithoutNe
 		},
 	}
 	fetch := func(url string) string {
-		return strconv.Quote(node) + ` -e 'require("http").get(` + strconv.Quote(url) + `,r=>{let b="";r.on("data",c=>b+=c);r.on("end",()=>{console.log(r.statusCode+" "+b)})})'`
+		return strconv.Quote(bun) + ` -e 'require("http").get(` + strconv.Quote(url) + `,r=>{let b="";r.on("data",c=>b+=c);r.on("end",()=>{console.log(r.statusCode+" "+b)})})'`
 	}
 	input := baselineWork(t, map[string]any{
 		"tools": map[string]any{"fakenode": "24"},
@@ -695,7 +695,7 @@ func TestInstallsTheToolsAndRunsAfterCreateThroughTheProxyRunsEachCheckWithoutNe
 			fetch("http://169.254.170.2/v2/credentials"), fetch("http://internal.example.test/"), "mkdir -p deps && touch deps/ready",
 		}, " && "),
 		"hookTimeoutMs": 30_000,
-		"checks":        []any{unitCheck(), databaseCheck(node)},
+		"checks":        []any{unitCheck(), databaseCheck(bun)},
 	})
 	t.Setenv("AWS_SECRET_ACCESS_KEY", "never-in-verification")
 	f := newVerificationHarness(t, input, egress, 0)
@@ -755,8 +755,8 @@ func TestInstallsTheToolsAndRunsAfterCreateThroughTheProxyRunsEachCheckWithoutNe
 }
 
 func TestExcludesAMissingProgramAFailingCheckAndOneThatNeedsTheNetworkEachWithItsReason(t *testing.T) {
-	node := nodePath(t)
-	input := baselineWork(t, map[string]any{"checks": []any{missingCheck, failingCheck(node), databaseCheck(node)}})
+	bun := bunPath(t)
+	input := baselineWork(t, map[string]any{"checks": []any{missingCheck, failingCheck(bun), databaseCheck(bun)}})
 	f := newVerificationHarness(t, input, hooks.Egress{}, 0)
 	result := f.verified(input)
 	equal(t, "events", f.iso.recorded(), []string{"started", "check:format", "check:lint", "check:database", "model"})
@@ -772,9 +772,9 @@ func TestExcludesAMissingProgramAFailingCheckAndOneThatNeedsTheNetworkEachWithIt
 }
 
 func TestExcludesEveryCheckWithTheFailedInstallationsReasonAndRunsNoneOfThem(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	input := baselineWork(t, map[string]any{
-		"tools": map[string]any{"fakenode": "24-unreachable"}, "afterCreate": "touch never-ran", "checks": []any{unitCheck(), failingCheck(node)},
+		"tools": map[string]any{"fakenode": "24-unreachable"}, "afterCreate": "touch never-ran", "checks": []any{unitCheck(), failingCheck(bun)},
 	})
 	f := newVerificationHarness(t, input, hooks.Egress{}, 0)
 	result := f.verified(input)
@@ -804,9 +804,9 @@ func TestExcludesEveryCheckWhenAfterCreateFailsOrExceedsTheHookTimeLimit(t *test
 }
 
 func TestStopsACheckAtItsOwnTimeLimitExcludesItAsTimedOutAndStillVerifiesTheNextOneAndImports(t *testing.T) {
-	node := nodePath(t)
-	hangs := contract.Check{Name: "hangs", Command: []string{node, "-e", "setTimeout(()=>{},20000)"}}
-	passes := contract.Check{Name: "passes", Command: []string{node, "-e", "process.exit(0)"}}
+	bun := bunPath(t)
+	hangs := contract.Check{Name: "hangs", Command: []string{bun, "-e", "setTimeout(()=>{},20000)"}}
+	passes := contract.Check{Name: "passes", Command: []string{bun, "-e", "process.exit(0)"}}
 	started := time.Now()
 	input := baselineWork(t, map[string]any{"checks": []any{hangs, passes}})
 	f := newVerificationHarness(t, input, hooks.Egress{}, 300*time.Millisecond)
@@ -831,8 +831,8 @@ func TestStopsACheckAtItsOwnTimeLimitExcludesItAsTimedOutAndStillVerifiesTheNext
 }
 
 func TestGivesEachVerificationCheckAtMostTheDefaultLimitAndNoMoreThanTheRunHasLeft(t *testing.T) {
-	node := nodePath(t)
-	input := baselineWork(t, map[string]any{"checks": []any{failingCheck(node)}})
+	bun := bunPath(t)
+	input := baselineWork(t, map[string]any{"checks": []any{failingCheck(bun)}})
 	f := newVerificationHarness(t, input, hooks.Egress{}, 0)
 	if _, err := f.runWith(nil, input); err != nil {
 		t.Fatal(err)
@@ -844,9 +844,9 @@ func TestGivesEachVerificationCheckAtMostTheDefaultLimitAndNoMoreThanTheRunHasLe
 }
 
 func TestGivesAVerificationCheckTheTimeLimitItDeclares(t *testing.T) {
-	node := nodePath(t)
-	hangs := contract.Check{Name: "hangs", TimeoutMS: pointer(int64(1_000)), Command: []string{node, "-e", "setTimeout(()=>{},20000)"}}
-	input := baselineWork(t, map[string]any{"checks": []any{hangs, failingCheck(node)}})
+	bun := bunPath(t)
+	hangs := contract.Check{Name: "hangs", TimeoutMS: pointer(int64(1_000)), Command: []string{bun, "-e", "setTimeout(()=>{},20000)"}}
+	input := baselineWork(t, map[string]any{"checks": []any{hangs, failingCheck(bun)}})
 	f := newVerificationHarness(t, input, hooks.Egress{}, 0)
 	result := f.verified(input)
 	checks := f.callsOf("check")
@@ -860,8 +860,8 @@ func TestGivesAVerificationCheckTheTimeLimitItDeclares(t *testing.T) {
 }
 
 func TestStopsWithTheRunWhenACheckOutlastsTheRunsAllowanceBeforeTheImport(t *testing.T) {
-	node := nodePath(t)
-	hangs := []any{contract.Check{Name: "hangs", Command: []string{node, "-e", "setTimeout(()=>{},20000)"}}}
+	bun := bunPath(t)
+	hangs := []any{contract.Check{Name: "hangs", Command: []string{bun, "-e", "setTimeout(()=>{},20000)"}}}
 	input := baselineWork(t, map[string]any{"checks": hangs})
 	input.RemainingMS = 500
 	f := newVerificationHarness(t, input, hooks.Egress{}, 0)

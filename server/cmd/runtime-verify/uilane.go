@@ -77,12 +77,12 @@ func passDescriptors(ctx context.Context, isolation uitest.Commander, root strin
 // sign-in comes before the test's steps, the base fails the step only the candidate passes and is captured, no
 // account value is in the result, and the probes, receipts, verdict and model calls are those of an evaluation
 // without the lane. It returns what the gate reports of the lane.
-func uiRound(ctx context.Context, perform func(context.Context, map[string]any) *contract.RuntimeWorkResult, p *provider, evaluation map[string]any, node string) object {
+func uiRound(ctx context.Context, perform func(context.Context, map[string]any) *contract.RuntimeWorkResult, p *provider, evaluation map[string]any, bun string) object {
 	before := map[string]int{}
 	for _, job := range []string{"plan", "probes", "judge"} {
 		before[job], _ = p.count(job)
 	}
-	result := perform(ctx, uiInput(evaluation, node))
+	result := perform(ctx, uiInput(evaluation, bun))
 	ensure(result.Interrupted == nil, "The UI lane's evaluation must not be interrupted.")
 	assessment := result.BusinessAssessment
 	ensure(assessment != nil && len(assessment.Probes) == 1, "The UI lane's evaluation must write one probe.")

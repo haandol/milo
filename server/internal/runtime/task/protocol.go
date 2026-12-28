@@ -79,7 +79,7 @@ type Launch struct {
 // LaunchSandbox is the isolation the worker builds, as the channel carries it; empty fields are its defaults.
 type LaunchSandbox struct {
 	CodexExecutable    string   `json:"codexExecutable"`
-	NodeExecutable     string   `json:"nodeExecutable,omitempty"`
+	BunExecutable      string   `json:"bunExecutable,omitempty"`
 	ADRWriterPath      string   `json:"adrWriterPath"`
 	OntologyWriterPath string   `json:"ontologyWriterPath"`
 	WorkRoot           string   `json:"workRoot,omitempty"`
@@ -95,7 +95,7 @@ type LaunchSandbox struct {
 func NewLaunchSandbox(opts sandbox.Options) LaunchSandbox {
 	return LaunchSandbox{
 		CodexExecutable:    opts.CodexExecutable,
-		NodeExecutable:     opts.NodeExecutable,
+		BunExecutable:      opts.BunExecutable,
 		ADRWriterPath:      opts.ADRWriterPath,
 		OntologyWriterPath: opts.OntologyWriterPath,
 		WorkRoot:           opts.WorkRoot,
@@ -112,7 +112,7 @@ func NewLaunchSandbox(opts sandbox.Options) LaunchSandbox {
 func (s LaunchSandbox) Options() sandbox.Options {
 	return sandbox.Options{
 		CodexExecutable:    s.CodexExecutable,
-		NodeExecutable:     s.NodeExecutable,
+		BunExecutable:      s.BunExecutable,
 		ADRWriterPath:      s.ADRWriterPath,
 		OntologyWriterPath: s.OntologyWriterPath,
 		WorkRoot:           s.WorkRoot,

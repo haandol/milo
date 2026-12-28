@@ -32,7 +32,7 @@ func freePort(t *testing.T) int {
 }
 
 func TestPreviewScriptStartsThePreviewWaitsForItsPortCapturesEachRouteAndStopsThePreview(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	bash, err := exec.LookPath("bash")
 	if err != nil {
 		t.Skip("the preview script runs with bash, which this host lacks")
@@ -49,7 +49,7 @@ func TestPreviewScriptStartsThePreviewWaitsForItsPortCapturesEachRouteAndStopsTh
 	}
 	port := freePort(t)
 	server := "require('http').createServer((q,r)=>r.end('ok')).listen(" + strconv.Itoa(port) + ",'127.0.0.1')"
-	script := PreviewScript([]string{node, "-e", server}, int64(port), []string{"/", "/it's"}, 10, output)
+	script := PreviewScript([]string{bun, "-e", server}, int64(port), []string{"/", "/it's"}, 10, output)
 	started := time.Now()
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()

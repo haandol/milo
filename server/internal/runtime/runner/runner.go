@@ -39,8 +39,8 @@ const InputRequestedSummary = "Codex asked for user input or an approval. The tu
 type Isolation interface {
 	// Command runs a hook, check, probe or preview in the isolation.
 	Command(ctx context.Context, workspace string, command []string, opts sandbox.CommandOptions) (process.Result, error)
-	// Node is the Node.js executable the isolation mounts.
-	Node() string
+	// Bun is the command that runs one of Milo's own scripts with the Bun the isolation mounts.
+	Bun(args ...string) []string
 	// Options are the sandbox's options as given.
 	Options() sandbox.Options
 	// Codex runs the Codex CLI once.

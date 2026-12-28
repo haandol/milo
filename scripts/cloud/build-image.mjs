@@ -21,7 +21,7 @@ export function dockerfileBases(text) {
   const stages = new Set()
   const bases = []
   for (const [, reference, stage] of text.matchAll(/^FROM (?:--platform=\S+ )?(\S+)(?: AS (\S+))?$/gm)) {
-    if (!stages.has(reference)) bases.push(reference)
+    if (!stages.has(reference) && !bases.includes(reference)) bases.push(reference)
     if (stage) stages.add(stage)
   }
   for (const reference of bases)
@@ -240,7 +240,7 @@ export function buildImage(context, component, revision, proofPath, { executable
       : docker([
           ...isolated,
           '--entrypoint',
-          'node',
+          'bun',
           tag,
           '-e',
           `${readFileSync(PROBE, 'utf8')}\nprobeImage(${JSON.stringify(component)}, ${JSON.stringify(toolsProof.toolsVersion)})\n`,

@@ -26,7 +26,7 @@ const ProxySocket = "/run/milo/egress.sock"
 
 // Runner runs inside the hook sandbox, whose network namespace has only a loopback: it listens on 127.0.0.1,
 // pipes every connection to the supervisor's proxy socket, and runs the hook script with the proxy variables
-// set for it alone and its standard error merged into standard output. Node.js runs it with `-e`; its
+// set for it alone and its standard error merged into standard output. Bun runs it with `-e`; its
 // arguments are the socket path and the script.
 const Runner = `'use strict'
 const net = require('node:net')
@@ -70,11 +70,11 @@ type Error struct {
 
 func (e *Error) Error() string { return string(e.Code) }
 
-// Isolation is the part of the task session's sandbox a hook needs: running a command in it, and the Node.js
-// it mounts for the hook runner.
+// Isolation is the part of the task session's sandbox a hook needs: running a command in it, and the
+// command that runs the hook runner with its Bun.
 type Isolation interface {
 	Command(ctx context.Context, workspace string, command []string, opts sandbox.CommandOptions) (process.Result, error)
-	Node() string
+	Bun(args ...string) []string
 }
 
 // Egress replaces the proxy's name resolution and connection to vetted addresses; zero fields keep the
@@ -127,7 +127,7 @@ func RunWithEgress(ctx context.Context, iso Isolation, p Process) (Outcome, erro
 	started := time.Now()
 	mounts := append([]sandbox.Mount{{Source: socketPath, Target: ProxySocket, Writable: true}}, certificateMounts()...)
 	mounts = append(mounts, p.Mounts...)
-	result, err := iso.Command(ctx, p.Workspace, []string{iso.Node(), "-e", Runner, ProxySocket, p.Script}, sandbox.CommandOptions{
+	result, err := iso.Command(ctx, p.Workspace, iso.Bun("-e", Runner, ProxySocket, p.Script), sandbox.CommandOptions{
 		Timeout:         p.Timeout,
 		Loopback:        true,
 		Mounts:          mounts,

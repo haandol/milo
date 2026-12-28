@@ -121,7 +121,7 @@ func recordingSandbox(t *testing.T, stdout string) recording {
 	}
 	s := sandbox.New(sandbox.Options{
 		CodexExecutable:    self(t),
-		NodeExecutable:     self(t),
+		BunExecutable:      self(t),
 		ADRWriterPath:      tools,
 		OntologyWriterPath: tools,
 		WorkRoot:           root,
@@ -198,12 +198,12 @@ func binPath(name, version string) string {
 	return sandbox.LanguageToolsRoot + "/installs/" + name + "/" + version + "/bin"
 }
 
-// node is the host's Node.js, which runs the real in-sandbox hook runner and the stand-in mise.
-func node(t *testing.T) string {
+// bun is the host's Bun, which runs the real in-sandbox hook runner and the stand-in mise.
+func bun(t *testing.T) string {
 	t.Helper()
-	path, err := exec.LookPath("node")
+	path, err := exec.LookPath("bun")
 	if err != nil {
-		t.Skip("the host stand-in runs the hook runner and mise with Node.js, which this host lacks")
+		t.Skip("the host stand-in runs the hook runner and mise with Bun, which this host lacks")
 	}
 	return path
 }
@@ -213,10 +213,10 @@ func node(t *testing.T) string {
 // `bin-paths` prints the bin directory of each one as the isolation sees it. A version naming `unreachable`
 // fails as an unreachable registry does; one naming `slow` takes 20 seconds; one naming `helper` also brings a
 // `codex-linux-sandbox`. Each invocation is logged with the entries of its working directory.
-func fakeMise(t *testing.T, bin, node string) string {
+func fakeMise(t *testing.T, bin, bun string) string {
 	t.Helper()
 	path := filepath.Join(bin, "mise")
-	script := `#!` + node + `
+	script := `#!` + bun + `
 const fs = require('node:fs')
 const path = require('node:path')
 const [command, ...requests] = process.argv.slice(2)
@@ -230,7 +230,7 @@ for (const request of requests) {
     if (version.includes('slow')) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20000)
     const dir = path.join(data, 'installs', name, version, 'bin')
     fs.mkdirSync(dir, { recursive: true })
-    fs.writeFileSync(path.join(dir, name), '#!/bin/sh\nif [ "$#" -gt 0 ]; then exec ` + node + ` "$@"; fi\necho "' + name + ' ' + version + '"\n', { mode: 0o755 })
+    fs.writeFileSync(path.join(dir, name), '#!/bin/sh\nif [ "$#" -gt 0 ]; then exec ` + bun + ` "$@"; fi\necho "' + name + ' ' + version + '"\n', { mode: 0o755 })
     if (version.includes('helper')) fs.writeFileSync(path.join(dir, 'codex-linux-sandbox'), '#!/bin/sh\n', { mode: 0o755 })
     console.error('mise ' + request + ' installed')
   } else if (command === 'bin-paths') {
@@ -258,7 +258,7 @@ type call struct {
 // directory, in the mise data directory and in the PATH entries a command runs with.
 type hostIsolation struct {
 	root    string
-	node    string
+	bun     string
 	mise    string
 	scripts map[string]string
 	// binPaths replaces the result of mise's resolution when set.
@@ -275,13 +275,13 @@ func harness(t *testing.T, scripts map[string]string) *hostIsolation {
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := node(t)
-	return &hostIsolation{root: root, node: n, mise: fakeMise(t, bin, n), scripts: scripts}
+	n := bun(t)
+	return &hostIsolation{root: root, bun: n, mise: fakeMise(t, bin, n), scripts: scripts}
 }
 
 func (h *hostIsolation) toolsRoot() string { return filepath.Join(h.root, "language-tools") }
 
-func (h *hostIsolation) Node() string { return h.node }
+func (h *hostIsolation) Bun(args ...string) []string { return sandbox.BunCommand(h.bun, args...) }
 
 func (h *hostIsolation) Options() sandbox.Options {
 	return sandbox.Options{WorkRoot: h.root, MiseExecutable: h.mise}
@@ -335,11 +335,11 @@ func (h *hostIsolation) Command(ctx context.Context, workspace string, command [
 	var kind string
 	argv := command
 	switch {
-	case len(command) == 5 && command[2] == hooks.Runner:
-		if strings.HasPrefix(command[4], "exec '"+h.mise+"' 'install'") {
+	case len(command) == 7 && command[4] == hooks.Runner:
+		if strings.HasPrefix(command[6], "exec '"+h.mise+"' 'install'") {
 			kind = "install"
 		} else {
-			kind = "hook:" + h.scripts[command[4]]
+			kind = "hook:" + h.scripts[command[6]]
 		}
 		socket := ""
 		for _, mount := range opts.Mounts {
@@ -347,7 +347,7 @@ func (h *hostIsolation) Command(ctx context.Context, workspace string, command [
 				socket = mount.Source
 			}
 		}
-		argv = []string{command[0], command[1], command[2], socket, command[4]}
+		argv = []string{command[0], command[1], command[2], command[3], command[4], socket, command[6]}
 	case command[0] == h.mise:
 		kind = "bin-paths"
 	default:

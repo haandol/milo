@@ -95,7 +95,7 @@ func recordingSandbox(t *testing.T) (string, *sandbox.Sandbox, func() []launch) 
 	}
 	s := sandbox.New(sandbox.Options{
 		CodexExecutable:    self(t),
-		NodeExecutable:     self(t),
+		BunExecutable:      self(t),
 		ADRWriterPath:      tools,
 		OntologyWriterPath: tools,
 		WorkRoot:           root,
@@ -146,12 +146,12 @@ func lastIndex(values []string, value string) int {
 	return -1
 }
 
-// node is the host's Node.js, which runs the real in-sandbox hook runner in the host stand-in.
-func node(t *testing.T) string {
+// bun is the host's Bun, which runs the real in-sandbox hook runner in the host stand-in.
+func bun(t *testing.T) string {
 	t.Helper()
-	path, err := exec.LookPath("node")
+	path, err := exec.LookPath("bun")
 	if err != nil {
-		t.Skip("the host stand-in runs the hook runner with Node.js, which this host lacks")
+		t.Skip("the host stand-in runs the hook runner with Bun, which this host lacks")
 	}
 	return path
 }
@@ -159,26 +159,26 @@ func node(t *testing.T) string {
 // hostIsolation runs commands on the host instead of in bubblewrap: a hook through the real in-sandbox runner
 // and the real supervisor proxy, its socket path mapped from the bind mount.
 type hostIsolation struct {
-	node  string
+	bun   string
 	mu    sync.Mutex
 	calls []sandbox.CommandOptions
 }
 
-func (h *hostIsolation) Node() string { return h.node }
+func (h *hostIsolation) Bun(args ...string) []string { return sandbox.BunCommand(h.bun, args...) }
 
 func (h *hostIsolation) Command(ctx context.Context, workspace string, command []string, opts sandbox.CommandOptions) (process.Result, error) {
 	h.mu.Lock()
 	h.calls = append(h.calls, opts)
 	h.mu.Unlock()
 	options := process.Options{Dir: workspace, Timeout: opts.Timeout}
-	if len(command) == 5 && command[2] == Runner {
+	if len(command) == 7 && command[4] == Runner {
 		socket := ""
 		for _, mount := range opts.Mounts {
 			if mount.Target == ProxySocket {
 				socket = mount.Source
 			}
 		}
-		return process.Run(ctx, command[0], []string{command[1], command[2], socket, command[4]}, options)
+		return process.Run(ctx, command[0], []string{command[1], command[2], command[3], command[4], socket, command[6]}, options)
 	}
 	return process.Run(ctx, command[0], command[1:], options)
 }

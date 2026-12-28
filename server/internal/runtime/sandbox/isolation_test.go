@@ -33,7 +33,7 @@ func TestMountsToolsReadOnlyAndPutsTheirBinDirectoriesBeforeTheFixedPath(t *test
 	if _, err := f.sandbox.Command(ctx, workspace, []string{"python", "-V"}, CommandOptions{Timeout: 10 * time.Second, Tools: tools}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.sandbox.Command(ctx, workspace, []string{f.sandbox.Node(), "-v"}, CommandOptions{Timeout: 10 * time.Second}); err != nil {
+	if _, err := f.sandbox.Command(ctx, workspace, f.sandbox.Bun("-v"), CommandOptions{Timeout: 10 * time.Second}); err != nil {
 		t.Fatal(err)
 	}
 	launches := f.launches()
@@ -51,7 +51,7 @@ func TestMountsToolsReadOnlyAndPutsTheirBinDirectoriesBeforeTheFixedPath(t *test
 		t.Fatalf("PATH = %q", got)
 	}
 	// An added variable never replaces a fixed one.
-	_, err := f.sandbox.Command(ctx, workspace, []string{f.sandbox.Node(), "-v"}, CommandOptions{
+	_, err := f.sandbox.Command(ctx, workspace, f.sandbox.Bun("-v"), CommandOptions{
 		Timeout: 10 * time.Second, Env: []Variable{{"PATH", "/tmp/evil"}},
 	})
 	wantRuntimeError(t, err, contract.InvalidInput)
@@ -138,7 +138,7 @@ func TestGivesAHookAndACheckOfTheSameTaskOneWritableDependencyCache(t *testing.T
 			t.Fatal(err)
 		}
 	}
-	if _, err := f.sandbox.Command(ctx, workspace, []string{f.sandbox.Node(), "-v"}, CommandOptions{Timeout: 10 * time.Second}); err != nil {
+	if _, err := f.sandbox.Command(ctx, workspace, f.sandbox.Bun("-v"), CommandOptions{Timeout: 10 * time.Second}); err != nil {
 		t.Fatal(err)
 	}
 	launches := f.launches()
@@ -192,7 +192,7 @@ func TestMountsTheToolsForCodexWhoseOwnPathStaysFixed(t *testing.T) {
 }
 
 func TestGrantsCodexCommandsTheLanguageToolsOnlyWhenInstalled(t *testing.T) {
-	sandbox := New(Options{NodeExecutable: DefaultNodeExecutable})
+	sandbox := New(Options{BunExecutable: DefaultBunExecutable})
 	tools := &Tools{Source: "/host/tools", Path: []string{binPath("fakepy", "3.13"), binPath("fakejava", "21")}}
 	with := sandbox.CodexConfiguration(false, "http://127.0.0.1:1/v1", "fixture-model", EffortMedium, tools)
 	want := `PATH="` + binPath("fakepy", "3.13") + ":" + binPath("fakejava", "21") + ":" + FixedCommandPath + `"`
@@ -213,8 +213,8 @@ func TestGrantsCodexCommandsTheLanguageToolsOnlyWhenInstalled(t *testing.T) {
 
 func TestCodexConfigurationIsTheIsolationContract(t *testing.T) {
 	sandbox := New(Options{
-		NodeExecutable:   DefaultNodeExecutable,
-		RuntimeReadRoots: []string{"/opt/codex", "/opt/codex-linux-arm64"},
+		BunExecutable:    DefaultBunExecutable,
+		RuntimeReadRoots: []string{"/opt/codex", "/opt/codex-tools"},
 	})
 	tools := &Tools{Source: "/s", Path: []string{"/opt/milo-tools/installs/python/3.13.1/bin", "/opt/milo-tools/installs/go/1.27/bin"}}
 	settings := []string{
@@ -245,7 +245,7 @@ func TestCodexConfigurationIsTheIsolationContract(t *testing.T) {
 		`model_providers.milo.capabilities.remote_compaction="unsupported"`,
 		`model_providers.milo.request_max_retries=0`,
 		`model_providers.milo.stream_max_retries=0`,
-		`permissions.milo-task.filesystem={ ":root"="deny", ":minimal"="read", "/tmp"="deny", "/tmp/task"="write", "/codex-state/tmp/arg0-linux"="read", "/workspace"="read", "/workspace/.git"="read", "/workspace/.codex"="read", "/workspace/.agents"="read", "/tools"="read", "/opt/milo-tools"="read", "/usr/local/bin/node"="read", "/opt/codex"="read", "/opt/codex-linux-arm64"="read" }`,
+		`permissions.milo-task.filesystem={ ":root"="deny", ":minimal"="read", "/tmp"="deny", "/tmp/task"="write", "/codex-state/tmp/arg0-linux"="read", "/workspace"="read", "/workspace/.git"="read", "/workspace/.codex"="read", "/workspace/.agents"="read", "/tools"="read", "/opt/milo-tools"="read", "/usr/local/bin/bun"="read", "/opt/codex"="read", "/opt/codex-tools"="read" }`,
 		`permissions.milo-task.network.enabled=false`,
 		`shell_environment_policy.inherit="none"`,
 		`shell_environment_policy.set={ PATH="/opt/milo-tools/installs/python/3.13.1/bin:/opt/milo-tools/installs/go/1.27/bin:/usr/local/bin:/usr/bin:/bin", LANG="C.UTF-8", HOME="/tmp/task", TMPDIR="/tmp/task", TMP="/tmp/task", TEMP="/tmp/task" }`,
@@ -347,7 +347,7 @@ func TestRefusesAMissingRuntimeExecutableAndAMissingRequiredMount(t *testing.T) 
 	mkdir(t, workspace)
 	missing := New(Options{
 		CodexExecutable:    filepath.Join(f.root, "not-installed-codex"),
-		NodeExecutable:     self(t),
+		BunExecutable:      self(t),
 		ADRWriterPath:      filepath.Join(f.root, "tools"),
 		OntologyWriterPath: filepath.Join(f.root, "tools"),
 		UnshareExecutable:  f.sandbox.Options().UnshareExecutable,
@@ -377,7 +377,7 @@ func TestMarksTheWorkspaceUntrustedThroughAReadOnlyCodexHomeFile(t *testing.T) {
 	launcher, launches := recorder(t, root)
 	sandbox := New(Options{
 		CodexExecutable:    self(t),
-		NodeExecutable:     self(t),
+		BunExecutable:      self(t),
 		ADRWriterPath:      tools,
 		OntologyWriterPath: tools,
 		WorkRoot:           root,
@@ -435,7 +435,7 @@ func TestMountsTheWorkspaceGitReadOnlyWhenItExists(t *testing.T) {
 			// The real unshare runs; only bubblewrap is the stand-in.
 			sandbox := New(Options{
 				CodexExecutable:    self(t),
-				NodeExecutable:     self(t),
+				BunExecutable:      self(t),
 				ADRWriterPath:      tools,
 				OntologyWriterPath: tools,
 				WorkRoot:           root,
@@ -470,7 +470,7 @@ func TestKeepsACommandInAnEmptyNetworkNamespaceWithAClearedEnvironment(t *testin
 	t.Setenv("AWS_SECRET_ACCESS_KEY", "never-in-a-hook")
 	t.Setenv("AWS_CONTAINER_CREDENTIALS_FULL_URI", "http://169.254.170.2/v2/credentials")
 	t.Setenv("MILO_MODEL_KEY", "never-in-a-hook")
-	command := []string{f.sandbox.Node(), "-e", "runner", "/run/milo/egress.sock", "npm ci"}
+	command := f.sandbox.Bun("-e", "runner", "/run/milo/egress.sock", "npm ci")
 	result, err := f.sandbox.Command(context.Background(), workspace, command, CommandOptions{
 		Timeout:  10 * time.Second,
 		Loopback: true,
@@ -512,12 +512,11 @@ func TestKeepsACommandInAnEmptyNetworkNamespaceWithAClearedEnvironment(t *testin
 	}
 }
 
-func TestResolvesCodexInstallationRootsWithTheirPlatformPackages(t *testing.T) {
+func TestResolvesTheCodexInstallationRootThroughItsLink(t *testing.T) {
 	root := directory(t)
-	modules := filepath.Join(root, "lib", "node_modules", "@openai")
-	executable := filepath.Join(modules, "codex", "bin", "codex.js")
+	installation := filepath.Join(root, "lib", "codex")
+	executable := filepath.Join(installation, "bin", "codex")
 	writeFile(t, executable, "")
-	mkdir(t, filepath.Join(modules, "codex-linux-arm64"))
 	link := filepath.Join(root, "bin", "codex")
 	mkdir(t, filepath.Dir(link))
 	if err := os.Symlink(executable, link); err != nil {
@@ -527,7 +526,7 @@ func TestResolvesCodexInstallationRootsWithTheirPlatformPackages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{filepath.Join(modules, "codex"), filepath.Join(modules, "codex-linux-arm64")}; !slices.Equal(roots, want) {
+	if want := []string{installation}; !slices.Equal(roots, want) {
 		t.Fatalf("roots = %q, want %q", roots, want)
 	}
 	if _, err := CodexInstallationRoots(filepath.Join(root, "absent")); err == nil {

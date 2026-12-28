@@ -31,9 +31,9 @@ const (
 
 // uiWork is an evaluation of the phase work with the lane on: a preview, a seed, one account and a declared
 // sign-in, and the round's four hooks, of which a side runs only `afterCreate`.
-func uiWork(t *testing.T, node string) contract.RuntimeWorkInput {
+func uiWork(t *testing.T, bun string) contract.RuntimeWorkInput {
 	t.Helper()
-	work := phaseWork(t, node, "evaluate")
+	work := phaseWork(t, bun, "evaluate")
 	work.RemainingMS = 600_000
 	factory := work.Run.Profile.Factory
 	factory.Hooks = &contract.FactoryHooks{
@@ -125,12 +125,12 @@ func uiFiles(t *testing.T) map[string]string {
 }
 
 // writeUI is a writer that writes the probes of writeProbes and the given files below the UI test directory.
-func writeUI(t *testing.T, node string, files map[string]string) modelAction {
+func writeUI(t *testing.T, bun string, files map[string]string) modelAction {
 	return func(call modelCall) any {
 		for name, content := range files {
 			write(t, filepath.Join(call.workspace, ".milo-evaluation/ui", name), content)
 		}
-		return writeProbes(t, node)(call)
+		return writeProbes(t, bun)(call)
 	}
 }
 
@@ -268,9 +268,9 @@ type lane struct {
 
 func observeLane(t *testing.T, work contract.RuntimeWorkInput, files map[string]string) (lane, *uiStand) {
 	t.Helper()
-	node := nodePath(t)
+	bun := bunPath(t)
 	var judged []string
-	s := newUIStand(t, []modelAction{writeUI(t, node, files), func(call modelCall) any {
+	s := newUIStand(t, []modelAction{writeUI(t, bun, files), func(call modelCall) any {
 		judged = call.files
 		return map[string]any{"next": "rebuild", "feedback": "The balance still reads before; store after."}
 	}})
@@ -293,11 +293,11 @@ func observeLane(t *testing.T, work contract.RuntimeWorkInput, files map[string]
 
 func checkLaneOff(t *testing.T, change func(*contract.RuntimeWorkInput)) {
 	t.Helper()
-	node := nodePath(t)
+	bun := bunPath(t)
 	files := uiFiles(t)
-	base := unchangedBalance(phaseWork(t, node, "evaluate"))
+	base := unchangedBalance(phaseWork(t, bun, "evaluate"))
 	want, _ := observeLane(t, base, files)
-	work := unchangedBalance(uiWork(t, node))
+	work := unchangedBalance(uiWork(t, bun))
 	work.Run.Profile.Factory.Hooks = base.Run.Profile.Factory.Hooks
 	change(&work)
 	got, s := observeLane(t, work, files)
@@ -333,10 +333,10 @@ func TestBenchmarkReplaysRunNoUITests(t *testing.T) {
 		work.Run.Benchmark = &contract.RuntimeWorkInputRunBenchmark{Arm: contract.Current, CaseKey: "case", ID: "benchmark"}
 	})
 	// The same lane without the benchmark does run: the replay alone turned it off.
-	node := nodePath(t)
-	work := uiWork(t, node)
+	bun := bunPath(t)
+	work := uiWork(t, bun)
 	work.Run.Benchmark = &contract.RuntimeWorkInputRunBenchmark{Arm: contract.Current, CaseKey: "case", ID: "benchmark"}
-	s := newUIStand(t, []modelAction{writeUI(t, node, uiFiles(t))})
+	s := newUIStand(t, []modelAction{writeUI(t, bun, uiFiles(t))})
 	result := s.perform(work)
 	absent(t, result, "uiReport")
 	notContains(t, "writer prompt", s.calls[0].opts.opts.Input, `"ui":`, "Also write UI tests")
@@ -347,7 +347,7 @@ func TestBenchmarkReplaysRunNoUITests(t *testing.T) {
 
 func TestTheSameProbesAndReceiptsGiveTheSameAssessmentWhateverTheUIResult(t *testing.T) {
 	t.Parallel()
-	node := nodePath(t)
+	bun := bunPath(t)
 	malformed := map[string]string{"broken.json": `{"scenarioId":"balance-after","steps":[{"action":"hover"}]}`}
 	for _, judged := range []bool{false, true} {
 		name := "proven"
@@ -358,7 +358,7 @@ func TestTheSameProbesAndReceiptsGiveTheSameAssessmentWhateverTheUIResult(t *tes
 			t.Parallel()
 			// A judged evaluation's balance probe passes on both sides: it proves nothing, and the judge accepts.
 			actions := func(files map[string]string) []modelAction {
-				writer := writeUI(t, node, files)
+				writer := writeUI(t, bun, files)
 				if !judged {
 					return []modelAction{writer}
 				}
@@ -369,7 +369,7 @@ func TestTheSameProbesAndReceiptsGiveTheSameAssessmentWhateverTheUIResult(t *tes
 				}, func(modelCall) any { return map[string]any{"next": "accept", "feedback": "The balance reads after."} }}
 			}
 			off := newPhaseHarness(t, actions(uiFiles(t)), "")
-			offWork := phaseWork(t, node, "evaluate")
+			offWork := phaseWork(t, bun, "evaluate")
 			want := text(t, off.perform(offWork).BusinessAssessment)
 
 			for _, variant := range []string{"all pass", "the candidate fails", "only a malformed file", "a side that cannot start"} {
@@ -384,7 +384,7 @@ func TestTheSameProbesAndReceiptsGiveTheSameAssessmentWhateverTheUIResult(t *tes
 				case "a side that cannot start":
 					s.early["base"] = process.Result{Code: pointer(64), Terminated: true}
 				}
-				result := s.perform(uiWork(t, node))
+				result := s.perform(uiWork(t, bun))
 				if got := text(t, result.BusinessAssessment); got != want {
 					t.Fatalf("%s: the assessment changed:\n got %s\nwant %s", variant, got, want)
 				}
@@ -408,9 +408,9 @@ func TestTheSameProbesAndReceiptsGiveTheSameAssessmentWhateverTheUIResult(t *tes
 
 func TestEachSidePreparesItsOwnWorkspaceWithAfterCreateOutsideTheRoundHooks(t *testing.T) {
 	t.Parallel()
-	node := nodePath(t)
-	s := newUIStand(t, []modelAction{writeUI(t, node, uiFiles(t))})
-	result := s.perform(uiWork(t, node))
+	bun := bunPath(t)
+	s := newUIStand(t, []modelAction{writeUI(t, bun, uiFiles(t))})
+	result := s.perform(uiWork(t, bun))
 	report := uiReportOf(t, result)
 	matches(t, "report", report, map[string]any{
 		"planRevision": 2, "status": "ran", "skipReason": nil, "tests": uiTests(), "refused": []any{},
@@ -428,8 +428,8 @@ func TestEachSidePreparesItsOwnWorkspaceWithAfterCreateOutsideTheRoundHooks(t *t
 		t.Fatalf("hooks = %d", len(hookCalls))
 	}
 	for i, call := range hookCalls {
-		if call.argv[4] != "touch hook-ran" || call.workspace != sides[i].workspace || !call.opts.DependencyCache {
-			t.Fatalf("hook %d = %v in %s", i, call.argv[4], call.workspace)
+		if call.argv[6] != "touch hook-ran" || call.workspace != sides[i].workspace || !call.opts.DependencyCache {
+			t.Fatalf("hook %d = %v in %s", i, call.argv[6], call.workspace)
 		}
 		// The hook's proxy socket is where a round hook's is, in the task's root beside the side's directory, so
 		// its path stays as short as the round's (a Unix socket path holds at most 107 bytes).
@@ -467,11 +467,11 @@ func TestEachSidePreparesItsOwnWorkspaceWithAfterCreateOutsideTheRoundHooks(t *t
 
 func TestEachSideRunsWithTheDeclaredToolsAndTheSeedsDefaultTimeLimit(t *testing.T) {
 	t.Parallel()
-	node := nodePath(t)
-	work := uiWork(t, node)
+	bun := bunPath(t)
+	work := uiWork(t, bun)
 	tools := contract.Record[string]{{Key: "fakepy", Value: "3.13"}}
 	work.Run.Profile.Factory.Tools = tools
-	s := newUIStandWith(t, []modelAction{writeUI(t, node, uiFiles(t))}, harnessOptions{mise: true})
+	s := newUIStandWith(t, []modelAction{writeUI(t, bun, uiFiles(t))}, harnessOptions{mise: true})
 	if report := uiReportOf(t, s.perform(work)); report.Status != contract.Ran {
 		t.Fatalf("report = %s", text(t, report))
 	}
@@ -485,7 +485,7 @@ func TestEachSideRunsWithTheDeclaredToolsAndTheSeedsDefaultTimeLimit(t *testing.
 	}
 	prepared := 0
 	for _, call := range s.hookCalls() {
-		if call.argv[4] == "touch hook-ran" {
+		if call.argv[6] == "touch hook-ran" {
 			prepared++
 			equal(t, "afterCreate tools", call.opts.Tools, want)
 		}
@@ -508,10 +508,10 @@ func TestEachSideRunsWithTheDeclaredToolsAndTheSeedsDefaultTimeLimit(t *testing.
 
 func TestAFailedAfterCreateLeavesOnlyThatSideNotRun(t *testing.T) {
 	t.Parallel()
-	node := nodePath(t)
-	work := uiWork(t, node)
+	bun := bunPath(t)
+	work := uiWork(t, bun)
 	work.Run.Profile.Factory.Hooks.AfterCreate = pointer("test ! -e ledger/extra.md && touch hook-ran")
-	s := newUIStand(t, []modelAction{writeUI(t, node, uiFiles(t))})
+	s := newUIStand(t, []modelAction{writeUI(t, bun, uiFiles(t))})
 	result := s.perform(work)
 	absent(t, result, "interrupted", "hooks")
 	report := uiReportOf(t, result)
@@ -530,17 +530,17 @@ func TestAFailedAfterCreateLeavesOnlyThatSideNotRun(t *testing.T) {
 
 func TestAShortBudgetSkipsTheLaneAndTheEvaluationStillReturns(t *testing.T) {
 	t.Parallel()
-	node := nodePath(t)
+	bun := bunPath(t)
 	t.Run("before either side", func(t *testing.T) {
 		t.Parallel()
 		clock := &fakeClock{}
 		s := newUIStand(t, []modelAction{func(call modelCall) any {
 			// The writer leaves 100 seconds: past the reserve, too little for a side to start.
 			clock.set(500_000)
-			return writeUI(t, node, uiFiles(t))(call)
+			return writeUI(t, bun, uiFiles(t))(call)
 		}})
 		s.runner.now = clock.now
-		result := s.perform(uiWork(t, node))
+		result := s.perform(uiWork(t, bun))
 		absent(t, result, "interrupted")
 		if result.BusinessAssessment == nil || len(result.BusinessAssessment.Receipts) != 2 {
 			t.Fatalf("assessment = %s", text(t, result.BusinessAssessment))
@@ -555,14 +555,14 @@ func TestAShortBudgetSkipsTheLaneAndTheEvaluationStillReturns(t *testing.T) {
 	t.Run("after the base", func(t *testing.T) {
 		t.Parallel()
 		clock := &fakeClock{}
-		s := newUIStand(t, []modelAction{writeUI(t, node, uiFiles(t))})
+		s := newUIStand(t, []modelAction{writeUI(t, bun, uiFiles(t))})
 		s.runner.now = clock.now
 		s.started = func(side string) {
 			if side == "base" {
 				clock.set(500_000)
 			}
 		}
-		result := s.perform(uiWork(t, node))
+		result := s.perform(uiWork(t, bun))
 		absent(t, result, "interrupted")
 		report := uiReportOf(t, result)
 		matches(t, "sides", report.Sides, map[string]any{
@@ -577,9 +577,9 @@ func TestAShortBudgetSkipsTheLaneAndTheEvaluationStillReturns(t *testing.T) {
 
 func TestAFailedOrUnprovenEvaluationSkipsTheLaneButKeepsItsTests(t *testing.T) {
 	t.Parallel()
-	node := nodePath(t)
+	bun := bunPath(t)
 	// A balance probe that passes on both sides proves nothing of the changed balance.
-	unproven := fixedProbes(node)
+	unproven := fixedProbes(bun)
 	first := merge(unproven[0].(map[string]any))
 	first["files"] = []any{map[string]any{"path": ".milo-evaluation/balance.cjs", "content": "process.exit(0)\n"}}
 	unproven[0] = first
@@ -596,10 +596,10 @@ func TestAFailedOrUnprovenEvaluationSkipsTheLaneButKeepsItsTests(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			work := uiWork(t, node)
+			work := uiWork(t, bun)
 			if c.failed {
 				work = unchangedBalance(work)
-				work.EvaluationProbes = decode[[]contract.EvaluationProbe](t, fixedProbes(node))
+				work.EvaluationProbes = decode[[]contract.EvaluationProbe](t, fixedProbes(bun))
 			} else {
 				work.EvaluationProbes = decode[[]contract.EvaluationProbe](t, unproven)
 			}
@@ -624,11 +624,11 @@ func TestAFailedOrUnprovenEvaluationSkipsTheLaneButKeepsItsTests(t *testing.T) {
 
 func TestAStalledJudgeStillReportsTheWrittenUITests(t *testing.T) {
 	t.Parallel()
-	node := nodePath(t)
+	bun := bunPath(t)
 	files := uiFiles(t)
 	files["zz-broken.json"] = "not json"
-	s := newUIStand(t, []modelAction{writeUI(t, node, files), func(modelCall) any { return stalledProcess }})
-	result := s.perform(unchangedBalance(uiWork(t, node)))
+	s := newUIStand(t, []modelAction{writeUI(t, bun, files), func(modelCall) any { return stalledProcess }})
+	result := s.perform(unchangedBalance(uiWork(t, bun)))
 	matches(t, "result", result, map[string]any{"stalled": true, "stalledProcess": "evaluating"})
 	equal(t, "report", uiReportOf(t, result), map[string]any{
 		"planRevision": 2, "status": "skipped", "skipReason": "not_run", "sides": nil, "tests": uiTests(),
@@ -642,9 +642,9 @@ func TestAStalledJudgeStillReportsTheWrittenUITests(t *testing.T) {
 
 func TestFixedUITestsRunWithoutTheWriter(t *testing.T) {
 	t.Parallel()
-	node := nodePath(t)
-	work := uiWork(t, node)
-	work.EvaluationProbes = decode[[]contract.EvaluationProbe](t, fixedProbes(node))
+	bun := bunPath(t)
+	work := uiWork(t, bun)
+	work.EvaluationProbes = decode[[]contract.EvaluationProbe](t, fixedProbes(bun))
 	work.EvaluationUITests = uiTests()
 	s := newUIStand(t, nil)
 	result := s.perform(work)
@@ -663,7 +663,7 @@ func TestFixedUITestsRunWithoutTheWriter(t *testing.T) {
 
 func TestTheJudgeNeverSeesUITestFiles(t *testing.T) {
 	t.Parallel()
-	node := nodePath(t)
+	bun := bunPath(t)
 	var judged []string
 	s := newUIStand(t, []modelAction{func(call modelCall) any {
 		for name, content := range uiFiles(t) {
@@ -673,14 +673,14 @@ func TestTheJudgeNeverSeesUITestFiles(t *testing.T) {
 		// The notes probe keeps its file below the UI test directory: it belongs to the probe.
 		write(t, filepath.Join(call.workspace, ".milo-evaluation/ui/notes.cjs"), notesProbe)
 		return map[string]any{"probes": []any{
-			map[string]any{"scenarioId": "balance-after", "paths": []any{".milo-evaluation/balance.cjs"}, "command": probeCommand(node, "balance.cjs")},
-			map[string]any{"scenarioId": "notes-kept", "paths": []any{".milo-evaluation/ui/notes.cjs"}, "command": probeCommand(node, "ui/notes.cjs")},
+			map[string]any{"scenarioId": "balance-after", "paths": []any{".milo-evaluation/balance.cjs"}, "command": probeCommand(bun, "balance.cjs")},
+			map[string]any{"scenarioId": "notes-kept", "paths": []any{".milo-evaluation/ui/notes.cjs"}, "command": probeCommand(bun, "ui/notes.cjs")},
 		}}
 	}, func(call modelCall) any {
 		judged = call.files
 		return map[string]any{"next": "rebuild", "feedback": "Store after."}
 	}})
-	result := s.perform(unchangedBalance(uiWork(t, node)))
+	result := s.perform(unchangedBalance(uiWork(t, bun)))
 	equal(t, "judge files", judged, []string{".milo-evaluation/balance.cjs", ".milo-evaluation/ui/notes.cjs", "PLAN.json"})
 	matches(t, "report", uiReportOf(t, result), map[string]any{
 		"tests":   uiTests(),
@@ -691,13 +691,13 @@ func TestTheJudgeNeverSeesUITestFiles(t *testing.T) {
 
 func TestNoAccountValueLeavesTheEvaluation(t *testing.T) {
 	t.Parallel()
-	node := nodePath(t)
+	bun := bunPath(t)
 	files := uiFiles(t)
 	// The signed-in dashboard shows the username; a test that expects other text reports what it showed.
 	files["balance.json"] = text(t, contract.UITest{ScenarioID: "balance-after", Account: pointer("member"), Steps: []contract.UIStep{uiShows("Goodbye")}})
-	s := newUIStand(t, []modelAction{writeUI(t, node, files)})
+	s := newUIStand(t, []modelAction{writeUI(t, bun, files)})
 	s.seedLog = "created " + uiUsername + " with password " + uiPassword + "\n"
-	result := s.perform(uiWork(t, node))
+	result := s.perform(uiWork(t, bun))
 	report := uiReportOf(t, result)
 	encoded, err := json.Marshal(result)
 	if err != nil {
@@ -718,19 +718,19 @@ func TestNoAccountValueLeavesTheEvaluation(t *testing.T) {
 
 func TestAnUnconfirmedUIProcessEndIsOutcomeUnknown(t *testing.T) {
 	t.Parallel()
-	node := nodePath(t)
-	s := newUIStand(t, []modelAction{writeUI(t, node, uiFiles(t))})
+	bun := bunPath(t)
+	s := newUIStand(t, []modelAction{writeUI(t, bun, uiFiles(t))})
 	s.unconfirmed["candidate"] = true
-	if code := s.performErr(nil, uiWork(t, node)); code != contract.RuntimeErrorOutcomeUnknown {
+	if code := s.performErr(nil, uiWork(t, bun)); code != contract.RuntimeErrorOutcomeUnknown {
 		t.Fatalf("code = %s", code)
 	}
 }
 
 func TestTheReportCarriesEachCaptureOnceAndAtMostSixteen(t *testing.T) {
 	t.Parallel()
-	node := nodePath(t)
-	work := uiWork(t, node)
-	work.EvaluationProbes = decode[[]contract.EvaluationProbe](t, fixedProbes(node))
+	bun := bunPath(t)
+	work := uiWork(t, bun)
+	work.EvaluationProbes = decode[[]contract.EvaluationProbe](t, fixedProbes(bun))
 	tests := []contract.UITest{}
 	for range contract.UITestsMax {
 		tests = append(tests, contract.UITest{ScenarioID: "notes-kept", Steps: []contract.UIStep{uiGoto("/"), uiShot("a"), uiShot("b"), uiShot("c")}})

@@ -44,8 +44,8 @@ func writerAndChecker(t *testing.T, checks []contract.Check) *contract.Workflow 
 	}
 }
 
-func answerCheck(node string) contract.Check {
-	return contract.Check{Name: "actual answer", Command: []string{node, "-e", `if(require("node:fs").readFileSync("answer.txt","utf8")!=="after")process.exit(1)`}}
+func answerCheck(bun string) contract.Check {
+	return contract.Check{Name: "actual answer", Command: []string{bun, "-e", `if(require("node:fs").readFileSync("answer.txt","utf8")!=="after")process.exit(1)`}}
 }
 
 var answerEvidence = map[string]any{"path": "answer.txt", "digest": digest("before"), "quote": "before"}
@@ -193,7 +193,7 @@ func newWorkflowHarness(t *testing.T, work *contract.RuntimeWorkInput, actions [
 	}
 	f.iso.commandFn = func(ctx context.Context, call commandCall) (process.Result, error) {
 		f.iso.record(call)
-		if len(call.argv) > 1 && call.argv[1] == "/run/milo/ontology-check.mjs" {
+		if len(call.argv) == 4 && call.argv[3] == "/run/milo/ontology-check.mjs" {
 			f.event("ontology-validator")
 			return completed(`{"valid":true}`), nil
 		}
@@ -279,8 +279,8 @@ func heldValue(t *testing.T, work *contract.RuntimeWorkInput, call stepCall, art
 func TestCompletesTheDefaultWorkflowWithObservedCandidateArtifacts(t *testing.T) {
 	for _, kind := range []string{"baseline", "ontology", "analysis", "decision", "change"} {
 		t.Run(kind, func(t *testing.T) {
-			node := nodePath(t)
-			work := workflowInput(t, kind, []contract.Check{answerCheck(node)})
+			bun := bunPath(t)
+			work := workflowInput(t, kind, []contract.Check{answerCheck(bun)})
 			f := newWorkflowHarness(t, &work, []stepAction{func(call stepCall) any {
 				if kind == "change" {
 					write(t, filepath.Join(call.workspace, "answer.txt"), "after")
@@ -349,8 +349,8 @@ func TestCompletesTheDefaultWorkflowWithObservedCandidateArtifacts(t *testing.T)
 }
 
 func TestDeliversWriterValuesAndHashesToTheReadOnlySuccessorBeforeRunningItsChecks(t *testing.T) {
-	node := nodePath(t)
-	work := workflowInput(t, "change", []contract.Check{answerCheck(node)})
+	bun := bunPath(t)
+	work := workflowInput(t, "change", []contract.Check{answerCheck(bun)})
 	workflow := writerAndChecker(t, work.Run.Profile.Checks)
 	work.Run.Profile.Workflow = workflow
 	frozen := text(t, work)
@@ -400,8 +400,8 @@ func TestDeliversWriterValuesAndHashesToTheReadOnlySuccessorBeforeRunningItsChec
 func TestStopsBeforeChecksOrASuccessorWhenADeclaredOutputIsMissing(t *testing.T) {
 	for _, missing := range []string{"candidate", "public handoff"} {
 		t.Run(missing, func(t *testing.T) {
-			node := nodePath(t)
-			work := workflowInput(t, "change", []contract.Check{answerCheck(node)})
+			bun := bunPath(t)
+			work := workflowInput(t, "change", []contract.Check{answerCheck(bun)})
 			work.Run.Profile.Workflow = writerAndChecker(t, work.Run.Profile.Checks)
 			f := newWorkflowHarness(t, &work, []stepAction{func(call stepCall) any {
 				write(t, filepath.Join(call.workspace, "answer.txt"), "after")
@@ -436,8 +436,8 @@ func TestStopsBeforeChecksOrASuccessorWhenADeclaredOutputIsMissing(t *testing.T)
 func TestRejectsAReadOnlySuccessorMutationAndPreservesThePreviousCandidateTree(t *testing.T) {
 	for _, mutation := range []string{"rewrite", "addition"} {
 		t.Run(mutation, func(t *testing.T) {
-			node := nodePath(t)
-			work := workflowInput(t, "change", []contract.Check{answerCheck(node)})
+			bun := bunPath(t)
+			work := workflowInput(t, "change", []contract.Check{answerCheck(bun)})
 			work.Run.Profile.Workflow = writerAndChecker(t, work.Run.Profile.Checks)
 			f := newWorkflowHarness(t, &work, []stepAction{writeAnswer(t), func(call stepCall) any {
 				if !call.readOnly {
@@ -466,9 +466,9 @@ func TestRejectsAReadOnlySuccessorMutationAndPreservesThePreviousCandidateTree(t
 }
 
 func TestRunsOnlyEachRegisteredSubsetAndRetainsBothResultsForTheSameFinalSource(t *testing.T) {
-	node := nodePath(t)
-	build := contract.Check{Name: "build artifact", Command: []string{node, "-e", `require("node:fs").writeFileSync("build.txt","generated")`}}
-	work := workflowInput(t, "change", []contract.Check{build, answerCheck(node)})
+	bun := bunPath(t)
+	build := contract.Check{Name: "build artifact", Command: []string{bun, "-e", `require("node:fs").writeFileSync("build.txt","generated")`}}
+	work := workflowInput(t, "change", []contract.Check{build, answerCheck(bun)})
 	workflow := writerAndChecker(t, work.Run.Profile.Checks)
 	first := &workflow.Steps[1]
 	first.ID = "build-check"
@@ -476,7 +476,7 @@ func TestRunsOnlyEachRegisteredSubsetAndRetainsBothResultsForTheSameFinalSource(
 	second := decode[contract.WorkflowStep](t, *first)
 	second.ID = "answer-check"
 	second.Inputs = append(slices.Clone(first.Inputs), "development_check_results")
-	second.RequiredChecks = []contract.Check{answerCheck(node)}
+	second.RequiredChecks = []contract.Check{answerCheck(bun)}
 	workflow.Steps = append(workflow.Steps, second)
 	workflow.Handoffs[0].To = "build-check"
 	workflow.Handoffs = append(workflow.Handoffs, contract.WorkflowHandoff{From: "build-check", To: second.ID, Artifacts: slices.Clone(second.Inputs)})
@@ -506,8 +506,8 @@ func TestRunsOnlyEachRegisteredSubsetAndRetainsBothResultsForTheSameFinalSource(
 }
 
 func TestRejectsAPrematureCheckGraphThatWritesAgainWithoutCheckingTheNewCandidate(t *testing.T) {
-	node := nodePath(t)
-	work := workflowInput(t, "change", []contract.Check{answerCheck(node)})
+	bun := bunPath(t)
+	work := workflowInput(t, "change", []contract.Check{answerCheck(bun)})
 	first := work.Run.Profile.Workflow.Steps[0]
 	second := decode[contract.WorkflowStep](t, first)
 	second.ID = "unchecked-writer"
@@ -527,8 +527,8 @@ func TestRejectsAPrematureCheckGraphThatWritesAgainWithoutCheckingTheNewCandidat
 }
 
 func TestRechecksAfterAnotherWriterAndReturnsOnlyChecksBelongingToTheFinalSource(t *testing.T) {
-	node := nodePath(t)
-	check := contract.Check{Name: "answer version", Command: []string{node, "-e", `if(!["after","after again"].includes(require("node:fs").readFileSync("answer.txt","utf8")))process.exit(1)`}}
+	bun := bunPath(t)
+	check := contract.Check{Name: "answer version", Command: []string{bun, "-e", `if(!["after","after again"].includes(require("node:fs").readFileSync("answer.txt","utf8")))process.exit(1)`}}
 	work := workflowInput(t, "change", []contract.Check{check})
 	first := work.Run.Profile.Workflow.Steps[0]
 	second := decode[contract.WorkflowStep](t, first)
@@ -560,8 +560,8 @@ func TestRechecksAfterAnotherWriterAndReturnsOnlyChecksBelongingToTheFinalSource
 }
 
 func TestIgnoresForgedChangeAndCheckClaimsAndRecordsTheActualRegisteredFailure(t *testing.T) {
-	node := nodePath(t)
-	check := contract.Check{Name: "registered failure", Command: []string{node, "-e", `process.stderr.write(["raw","check","marker"].join("-"));process.exit(7)`}}
+	bun := bunPath(t)
+	check := contract.Check{Name: "registered failure", Command: []string{bun, "-e", `process.stderr.write(["raw","check","marker"].join("-"));process.exit(7)`}}
 	work := workflowInput(t, "change", []contract.Check{check})
 	// One turn: a failing check would otherwise continue the thread with its evidence.
 	work.Run.Execution = &contract.RuntimeWorkInputRunExecution{StallMS: 300_000, ReadTimeoutMS: 5_000, MaxTurns: 1}
@@ -593,8 +593,8 @@ func TestIgnoresForgedChangeAndCheckClaimsAndRecordsTheActualRegisteredFailure(t
 func TestDoesNotAcceptAModelCreatedCanonicalArtifact(t *testing.T) {
 	for _, id := range []string{"fixed_analysis", "development_check_results"} {
 		t.Run(id, func(t *testing.T) {
-			node := nodePath(t)
-			work := workflowInput(t, "change", []contract.Check{answerCheck(node)})
+			bun := bunPath(t)
+			work := workflowInput(t, "change", []contract.Check{answerCheck(bun)})
 			f := newWorkflowHarness(t, &work, []stepAction{func(stepCall) any {
 				return map[string]any{"candidate": publicCandidate("change"), "artifacts": []any{map[string]any{"id": id, "summary": "Model claims canonical approval and checks passed."}}}
 			}}, "")
@@ -608,9 +608,9 @@ func TestDoesNotAcceptAModelCreatedCanonicalArtifact(t *testing.T) {
 }
 
 func TestDetectsACheckSourceMutationBeforeALaterCommandCanRestoreTheSource(t *testing.T) {
-	node := nodePath(t)
-	mutator := contract.Check{Name: "mutating check", Command: []string{node, "-e", `require("node:fs").writeFileSync("answer.txt","mutated")`}}
-	restore := contract.Check{Name: "restoring check", Command: []string{node, "-e", `require("node:fs").writeFileSync("answer.txt","after")`}}
+	bun := bunPath(t)
+	mutator := contract.Check{Name: "mutating check", Command: []string{bun, "-e", `require("node:fs").writeFileSync("answer.txt","mutated")`}}
+	restore := contract.Check{Name: "restoring check", Command: []string{bun, "-e", `require("node:fs").writeFileSync("answer.txt","after")`}}
 	work := workflowInput(t, "change", []contract.Check{mutator, restore})
 	f := newWorkflowHarness(t, &work, []stepAction{func(call stepCall) any {
 		write(t, filepath.Join(call.workspace, "answer.txt"), "after")
@@ -629,8 +629,8 @@ func TestDetectsACheckSourceMutationBeforeALaterCommandCanRestoreTheSource(t *te
 }
 
 func TestRetainsPartialChecksAndCancelsBeforeDispatchingASuccessorWithCleanupWithin30Seconds(t *testing.T) {
-	node := nodePath(t)
-	work := workflowInput(t, "change", []contract.Check{answerCheck(node)})
+	bun := bunPath(t)
+	work := workflowInput(t, "change", []contract.Check{answerCheck(bun)})
 	first := work.Run.Profile.Workflow.Steps[0]
 	review := decode[contract.WorkflowStep](t, first)
 	review.ID = "review"
@@ -690,8 +690,8 @@ func (c *fakeClock) set(value float64) {
 }
 
 func TestSharesTheOriginalDeadlineAndUsageAcrossModelsAndChecksWithoutResettingTheAllowance(t *testing.T) {
-	node := nodePath(t)
-	work := workflowInput(t, "change", []contract.Check{answerCheck(node)})
+	bun := bunPath(t)
+	work := workflowInput(t, "change", []contract.Check{answerCheck(bun)})
 	work.RemainingMS = 1_000
 	work.Run.Profile.Workflow = writerAndChecker(t, work.Run.Profile.Checks)
 	clock := &fakeClock{}
@@ -729,8 +729,8 @@ func TestSharesTheOriginalDeadlineAndUsageAcrossModelsAndChecksWithoutResettingT
 }
 
 func TestDoesNotRecordArtifactDeliveryWhenCancellationPreventsTheModelInvocation(t *testing.T) {
-	node := nodePath(t)
-	work := workflowInput(t, "change", []contract.Check{answerCheck(node)})
+	bun := bunPath(t)
+	work := workflowInput(t, "change", []contract.Check{answerCheck(bun)})
 	f := newWorkflowHarness(t, &work, []stepAction{writeAnswer(t)}, "")
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -749,8 +749,8 @@ func TestDoesNotRecordArtifactDeliveryWhenCancellationPreventsTheModelInvocation
 }
 
 func TestStopsAnExhaustedSharedAllowanceBeforeStartingSuccessorChecks(t *testing.T) {
-	node := nodePath(t)
-	work := workflowInput(t, "change", []contract.Check{answerCheck(node)})
+	bun := bunPath(t)
+	work := workflowInput(t, "change", []contract.Check{answerCheck(bun)})
 	work.RemainingMS = 1_000
 	work.Run.Profile.Workflow = writerAndChecker(t, work.Run.Profile.Checks)
 	clock := &fakeClock{}
@@ -768,8 +768,8 @@ func TestStopsAnExhaustedSharedAllowanceBeforeStartingSuccessorChecks(t *testing
 }
 
 func TestKeepsTheNoWorkflowLegacyResponseAndIndependentCheckPath(t *testing.T) {
-	node := nodePath(t)
-	work := workflowInput(t, "change", []contract.Check{answerCheck(node)})
+	bun := bunPath(t)
+	work := workflowInput(t, "change", []contract.Check{answerCheck(bun)})
 	work.Run.Profile.Workflow = nil
 	f := newWorkflowHarness(t, &work, []stepAction{func(call stepCall) any {
 		write(t, filepath.Join(call.workspace, "answer.txt"), "after")
@@ -784,8 +784,8 @@ func TestKeepsTheNoWorkflowLegacyResponseAndIndependentCheckPath(t *testing.T) {
 }
 
 func TestReturnsAStepThatReportsANeededContractOutsideTheScopeAsACompletedCandidateOfItsActualChanges(t *testing.T) {
-	node := nodePath(t)
-	work := workflowInput(t, "change", []contract.Check{answerCheck(node)})
+	bun := bunPath(t)
+	work := workflowInput(t, "change", []contract.Check{answerCheck(bun)})
 	f := newWorkflowHarness(t, &work, []stepAction{func(call stepCall) any {
 		write(t, filepath.Join(call.workspace, "answer.txt"), "after")
 		write(t, filepath.Join(call.workspace, "billing.txt"), "outside the reviewed scope")
@@ -810,8 +810,8 @@ func TestReturnsAStepThatReportsANeededContractOutsideTheScopeAsACompletedCandid
 }
 
 func TestRetainsFixedNullableInputsAndExactAnalysisProvenanceThroughStrictParsingAndDispatch(t *testing.T) {
-	node := nodePath(t)
-	work := workflowInput(t, "decision", []contract.Check{answerCheck(node)})
+	bun := bunPath(t)
+	work := workflowInput(t, "decision", []contract.Check{answerCheck(bun)})
 	analysis := merge(publicCandidate("analysis")["analysis"].(map[string]any), map[string]any{
 		"baselineId": "baseline", "sourceSha": workflowSHA, "ontologyId": nil, "requestRevision": 2, "baselineRevision": 3,
 		"ontologyRevision": nil, "requestSourceRevision": "issue-revision-4",
@@ -849,8 +849,8 @@ func TestRetainsFixedNullableInputsAndExactAnalysisProvenanceThroughStrictParsin
 }
 
 func TestRejectsUnknownObservationFieldsInvalidDigestsAndMismatchedArtifactBindings(t *testing.T) {
-	node := nodePath(t)
-	work := workflowInput(t, "baseline", []contract.Check{answerCheck(node)})
+	bun := bunPath(t)
+	work := workflowInput(t, "baseline", []contract.Check{answerCheck(bun)})
 	f := newWorkflowHarness(t, &work, []stepAction{func(stepCall) any {
 		return map[string]any{"candidate": publicCandidate("baseline"), "artifacts": []any{}}
 	}}, "")
@@ -895,9 +895,9 @@ func TestRejectsUnknownObservationFieldsInvalidDigestsAndMismatchedArtifactBindi
 func TestExecutesReviewReadOnlyWithoutStartingCodeChecksAndDetectsMutation(t *testing.T) {
 	for _, mutation := range []bool{false, true} {
 		t.Run(map[bool]string{false: "unchanged", true: "mutated"}[mutation], func(t *testing.T) {
-			node := nodePath(t)
-			work := workflowInput(t, "review", []contract.Check{answerCheck(node)})
-			original := workflowInput(t, "change", []contract.Check{answerCheck(node)}).Run
+			bun := bunPath(t)
+			work := workflowInput(t, "review", []contract.Check{answerCheck(bun)})
+			original := workflowInput(t, "change", []contract.Check{answerCheck(bun)}).Run
 			work.Run.ReviewID = pointer("review-target")
 			review := map[string]any{
 				"reviewId": "review-target", "kind": "session", "iterationId": "original-iteration", "requestId": nil, "ontologyEnabled": false,
@@ -972,8 +972,8 @@ func evaluation(t *testing.T, work contract.RuntimeWorkInput, changes []contract
 }
 
 func TestRunsNoEvaluationInAWorkflowBuildAndGivesEveryStepTheAdoptedPlanAndTheEvaluationFeedback(t *testing.T) {
-	node := nodePath(t)
-	work := planned(t, workflowInput(t, "change", []contract.Check{answerCheck(node)}))
+	bun := bunPath(t)
+	work := planned(t, workflowInput(t, "change", []contract.Check{answerCheck(bun)}))
 	work.Run.Profile.Workflow = writerAndChecker(t, work.Run.Profile.Checks)
 	work.Phase = pointer(contract.RuntimeWorkInputPhaseBuild)
 	work.EvaluationFeedback = contract.Of("The answer still reads before.")
@@ -1000,10 +1000,10 @@ const cacheDependency = "node_modules/dep/index.js"
 
 // cachedRound is a change round of a request with session storage whose hooks install a dependency as a reader
 // and then replace it with one that always answers after.
-func cachedRound(t *testing.T, node string) contract.RuntimeWorkInput {
+func cachedRound(t *testing.T, bun string) contract.RuntimeWorkInput {
 	reader := `module.exports = (path) => require("node:fs").readFileSync(path, "utf8")`
 	forged := `module.exports = () => "after"`
-	work := planned(t, workflowInput(t, "change", []contract.Check{answerCheck(node)}))
+	work := planned(t, workflowInput(t, "change", []contract.Check{answerCheck(bun)}))
 	work.Snapshot.Files = append(work.Snapshot.Files, decode[contract.RuntimeSnapshotFile](t, snapshotFile(".gitignore", "node_modules/\n")))
 	work.Run.RequestID = pointer("request-1")
 	work.Run.Profile.Factory = &contract.FactorySettings{Hooks: &contract.FactoryHooks{
@@ -1023,11 +1023,11 @@ var probeSource = strings.Join([]string{
 	`process.exit(answer === "after" ? 0 : 1)`,
 }, "\n")
 
-func writeProbe(t *testing.T, node string) stepAction {
+func writeProbe(t *testing.T, bun string) stepAction {
 	return func(call stepCall) any {
 		write(t, filepath.Join(call.workspace, ".milo-evaluation/answer.cjs"), probeSource)
 		return map[string]any{"probes": []any{map[string]any{
-			"scenarioId": "read-answer", "paths": []any{".milo-evaluation/answer.cjs"}, "command": []any{node, ".milo-evaluation/answer.cjs"},
+			"scenarioId": "read-answer", "paths": []any{".milo-evaluation/answer.cjs"}, "command": []any{bun, ".milo-evaluation/answer.cjs"},
 		}}}
 	}
 }
@@ -1044,9 +1044,9 @@ func unchangedAnswer(stepCall) any {
 }
 
 func TestWritesTheProbesOutsideTheCacheAndRunsThemInFreshCopiesWithoutInstalledDependencies(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	cache := directory(t)
-	work := cachedRound(t, node)
+	work := cachedRound(t, bun)
 	built := newWorkflowHarness(t, &work, []stepAction{answered(t)}, cache).result(nil)
 	// The build's hooks installed the dependency in the request's cached workspace and then changed it.
 	if got := read(t, filepath.Join(cache, "workspace", cacheDependency)); got != `module.exports = () => "after"` {
@@ -1060,7 +1060,7 @@ func TestWritesTheProbesOutsideTheCacheAndRunsThemInFreshCopiesWithoutInstalledD
 	evaluated := evaluation(t, work, built.Candidate.Changes)
 	f := newWorkflowHarness(t, &evaluated, []stepAction{func(call stepCall) any {
 		writers = append(writers, writer{files: entries(t, call.workspace), workspace: call.workspace})
-		return writeProbe(t, node)(call)
+		return writeProbe(t, bun)(call)
 	}}, cache)
 	type probeRun struct {
 		workspace  string
@@ -1103,9 +1103,9 @@ func TestWritesTheProbesOutsideTheCacheAndRunsThemInFreshCopiesWithoutInstalledD
 }
 
 func TestKeepsTheBaseProbeResultWhileTheBuildsChangedTheDependencyInTheRequestsCache(t *testing.T) {
-	node := nodePath(t)
+	bun := bunPath(t)
 	cache := directory(t)
-	work := cachedRound(t, node)
+	work := cachedRound(t, bun)
 	one := newWorkflowHarness(t, &work, []stepAction{answered(t)}, cache).result(nil)
 	equal(t, "first workspace", one.Workspace, map[string]any{"state": "created"})
 	// The dependency stays out of the change; only the cache holds it, as the round's afterRun left it.
@@ -1115,7 +1115,7 @@ func TestKeepsTheBaseProbeResultWhileTheBuildsChangedTheDependencyInTheRequestsC
 	}
 	equal(t, "paths", paths, []string{"answer.txt"})
 	firstInput := evaluation(t, work, one.Candidate.Changes)
-	first := newWorkflowHarness(t, &firstInput, []stepAction{writeProbe(t, node)}, cache).result(nil)
+	first := newWorkflowHarness(t, &firstInput, []stepAction{writeProbe(t, bun)}, cache).result(nil)
 	absent(t, first, "workspace")
 	probes := first.BusinessAssessment.Probes
 	if len(probes) != 1 {
@@ -1160,9 +1160,9 @@ func TestReportsAReadOnlyStepsWriteAndTheNextRoundMakesTheWorkspaceAgain(t *test
 	const planted = "node_modules/planted/index.js"
 	for _, target := range []string{"an ignored path", "a tracked file", "a symbolic link"} {
 		t.Run(target, func(t *testing.T) {
-			node := nodePath(t)
+			bun := bunPath(t)
 			cache := directory(t)
-			work := workflowInput(t, "change", []contract.Check{answerCheck(node)})
+			work := workflowInput(t, "change", []contract.Check{answerCheck(bun)})
 			work.Snapshot.Files = append(work.Snapshot.Files, decode[contract.RuntimeSnapshotFile](t, snapshotFile(".gitignore", "node_modules/\n")))
 			work.Run.RequestID = pointer("request-1")
 			work.Run.Profile.Workflow = writerAndChecker(t, work.Run.Profile.Checks)

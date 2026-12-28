@@ -113,7 +113,7 @@ func (t *task) validateOntology(ctx context.Context, root string, ws *workspace.
 	if err != nil {
 		return err
 	}
-	result, err := t.iso.Command(ctx, ws.Path, []string{t.iso.Node(), ontologyValidatorMount}, sandbox.CommandOptions{
+	result, err := t.iso.Command(ctx, ws.Path, t.iso.Bun(ontologyValidatorMount), sandbox.CommandOptions{
 		Timeout:  min(ontologyCheckTimeout, remaining),
 		ReadOnly: true,
 		Mounts: []sandbox.Mount{
