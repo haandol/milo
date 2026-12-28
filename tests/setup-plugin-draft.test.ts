@@ -41,6 +41,42 @@ const leftOut = (items: { kind: string; name: string; reason: string }[], name: 
   items.find((item) => item.name === name)
 
 describe('the MILO.md draft from repository evidence', () => {
+  it("declares a yarn repository's own yarn, which the image lacks, and installs with it", async () => {
+    for (const [version, extra, install] of [
+      ['1.22.22', {}, 'yarn install --frozen-lockfile'],
+      ['4.5.0', { '.yarnrc.yml': 'nodeLinker: node-modules\n' }, 'yarn install --immutable'],
+    ] as const) {
+      const manifest = { packageManager: `yarn@${version}+sha512.abc123`, scripts: { test: 'jest' } }
+      const files = { 'package.json': JSON.stringify(manifest), 'yarn.lock': '', ...extra }
+      const definition = accepted((await buildDraft(tree(files), null)).text)
+      expect(definition).toMatchObject({ tools: { yarn: version }, hooks: { after_create: install } })
+    }
+  })
+
+  it('drafts no yarn install when the repository names no explicit yarn version, and says why', async () => {
+    for (const manifest of [{}, { packageManager: 'yarn' }, { packageManager: 'yarn@stable' }]) {
+      const draft = await buildDraft(
+        tree({ 'package.json': JSON.stringify(manifest), 'yarn.lock': '' }),
+        null
+      )
+      const definition = accepted(draft.text)
+      expect(definition).not.toHaveProperty('tools')
+      expect(definition).not.toHaveProperty('hooks.after_create')
+      expect(leftOut(draft.leftOut, 'yarn install --frozen-lockfile')?.reason).toContain('needs yarn')
+    }
+  })
+
+  it("names a nested yarn project's version with the install it leaves out", async () => {
+    const draft = await buildDraft(
+      tree({
+        'site/package.json': JSON.stringify({ packageManager: 'yarn@1.22.22' }),
+        'site/yarn.lock': '',
+      }),
+      null
+    )
+    expect(leftOut(draft.leftOut, 'site/yarn.lock')?.reason).toContain('tools.yarn: "1.22.22"')
+  })
+
   it("fills every key no evidence decides with Milo's own default, and leaves the body empty", async () => {
     const draft = await buildDraft(tree({}), null)
     const parsed = parseFactoryDefinition(draft.text)

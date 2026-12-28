@@ -9,8 +9,11 @@ import { sha256 } from './io.mjs'
 
 export const FACTORY_PATH = 'MILO.md'
 export const TICKET_REVIEW_LABEL = 'milo-ticket-reviewed'
-/** What Milo's execution image already has, so a hook needing only these needs no declared tool. */
-export const IMAGE_TOOLS = new Set(['node', 'npm', 'pnpm', 'yarn', 'git', 'bash'])
+/**
+ * What Milo's execution image has for a repository's commands, so a hook needing only these needs no declared tool.
+ * The image's Bun is Milo's own and changes with Milo, so a repository that uses Bun declares its version.
+ */
+export const IMAGE_TOOLS = new Set(['node', 'npm', 'pnpm', 'git', 'bash'])
 const TOOLS_MAX = 10
 const CHECKS_MAX = 30
 const STATES_MAX = 50
@@ -114,13 +117,37 @@ function scriptKind(body) {
 }
 
 /**
- * The explicit tool versions a nested lockfile's own directory names: the Go of its go.mod for go.sum, the
- * Python of its .python-version for uv.lock and poetry.lock. Only named in the left-out reason, never drafted,
+ * The package manager a package.json names that Milo's image does not have for repositories, with its version. The
+ * image's npm and pnpm serve the others.
+ * @param {string | null} text
+ * @returns {{ name: string, version: string } | null}
+ */
+function packageManager(text) {
+  let named
+  try {
+    named = text && JSON.parse(text)?.packageManager
+  } catch {
+    return null
+  }
+  // A hash of the release may follow the version after a plus sign.
+  const match = typeof named === 'string' ? /^(yarn|bun)@([^+]+)/.exec(named) : null
+  return match && { name: match[1], version: match[2] }
+}
+
+/**
+ * The explicit tool versions a nested lockfile's own directory names: the yarn or Bun of its package.json for their
+ * lockfiles, the Go of its go.mod for go.sum, the Python of its .python-version for uv.lock and poetry.lock. Only named in the left-out reason, never drafted,
  * since whether the checks need that directory is the project's.
  * @returns {Promise<{ name: string, version: string, evidence: string }[]>}
  */
 async function nestedTools(tree, dir, file) {
   const found = []
+  if (['yarn.lock', 'bun.lock'].includes(file)) {
+    const manager = packageManager(await tree.read(`${dir}/package.json`))
+    const version = manager && explicitVersion(manager.version)
+    if (version && file === `${manager.name}.lock`)
+      found.push({ name: manager.name, version, evidence: `${dir}/package.json packageManager` })
+  }
   if (file === 'go.sum') {
     const goMod = await tree.read(`${dir}/go.mod`)
     const toolchain = goMod && /^toolchain\s+go(\S+)/m.exec(goMod)?.[1]
@@ -247,6 +274,8 @@ export async function buildDraft(tree, tracker, options = {}) {
         `"${comment(manifest.engines.node)}" is a range, not an explicit version`
       )
   }
+  const manager = packageManager(packageText)
+  if (manager) offer(manager.name, manager.version, 'package.json packageManager')
   const pom = await tree.read('pom.xml')
   const javaInPom =
     pom &&
@@ -281,7 +310,7 @@ export async function buildDraft(tree, tracker, options = {}) {
       'yarn.lock',
       'yarn',
       tree.has('.yarnrc.yml') ? 'yarn install --immutable' : 'yarn install --frozen-lockfile',
-      [],
+      ['yarn'],
     ],
     ['bun.lock', 'bun', 'bun install --frozen-lockfile', ['bun']],
     ['bun.lockb', 'bun', 'bun install --frozen-lockfile', ['bun']],

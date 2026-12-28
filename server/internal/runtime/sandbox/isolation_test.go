@@ -330,6 +330,7 @@ func TestBuildsTheCommandIsolationArgumentsOfTheContract(t *testing.T) {
 		"--setenv", "MAVEN_OPTS", "-Dmaven.repo.local=/cache/m2/repository",
 		"--setenv", "npm_config_cache", "/cache/npm",
 		"--setenv", "YARN_CACHE_FOLDER", "/cache/yarn",
+		"--setenv", "YARN_GLOBAL_FOLDER", "/cache/yarn/global",
 		"--setenv", "PIP_CACHE_DIR", "/cache/pip",
 		"--setenv", "UV_CACHE_DIR", "/cache/uv",
 		"--setenv", "POETRY_CACHE_DIR", "/cache/poetry",

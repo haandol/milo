@@ -105,6 +105,8 @@ func DependencyCacheEnvironment() []Variable {
 		{"MAVEN_OPTS", "-Dmaven.repo.local=" + DependencyCacheRoot + "/m2/repository"},
 		{"npm_config_cache", DependencyCacheRoot + "/npm"},
 		{"YARN_CACHE_FOLDER", DependencyCacheRoot + "/yarn"},
+		// yarn 4 keeps the packages a Plug'n'Play project loads at run time here.
+		{"YARN_GLOBAL_FOLDER", DependencyCacheRoot + "/yarn/global"},
 		{"PIP_CACHE_DIR", DependencyCacheRoot + "/pip"},
 		{"UV_CACHE_DIR", DependencyCacheRoot + "/uv"},
 		{"POETRY_CACHE_DIR", DependencyCacheRoot + "/poetry"},

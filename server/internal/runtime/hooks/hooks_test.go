@@ -89,6 +89,15 @@ func TestTheWorkspacesBunSettingsNeverReachTheHookRunner(t *testing.T) {
 	}
 }
 
+func TestAHookGetsTheProxyByEveryNameItsPackageManagersRead(t *testing.T) {
+	result, _ := hook(t, contract.HookResultHookAfterCreate,
+		`for name in HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy YARN_HTTP_PROXY YARN_HTTPS_PROXY; do `+
+			`[ -n "$HTTPS_PROXY" ] && [ "${!name}" = "$HTTPS_PROXY" ] || echo "$name"; done`, 10*time.Second, Egress{})
+	if result.Status != contract.HookResultStatusPassed || result.Output != "" {
+		t.Fatalf("names without the proxy = %+v", result)
+	}
+}
+
 func TestFailsAHookThatExitsNonZeroAndKeepsItsOutput(t *testing.T) {
 	result, workspace := hook(t, contract.HookResultHookAfterCreate, "printf partial > partial.txt; echo install failed; exit 3", 10*time.Second, Egress{})
 	if result.Status != contract.HookResultStatusFailed || result.Output != "install failed\n" {

@@ -26,7 +26,8 @@ const ProxySocket = "/run/milo/egress.sock"
 
 // Runner runs inside the hook sandbox, whose network namespace has only a loopback: it listens on 127.0.0.1,
 // pipes every connection to the supervisor's proxy socket, and runs the hook script with the proxy variables
-// set for it alone and its standard error merged into standard output. Bun runs it with `-e`; its
+// set for it alone and its standard error merged into standard output. Node.js and yarn 2 and later follow a proxy
+// only by settings of their own. Bun runs it with `-e`; its
 // arguments are the socket path and the script.
 const Runner = `'use strict'
 const net = require('node:net')
@@ -42,7 +43,7 @@ const server = net.createServer((client) => {
 server.on('error', () => process.exit(125))
 server.listen(0, '127.0.0.1', () => {
   const proxy = 'http://127.0.0.1:' + server.address().port
-  const env = { ...process.env, HTTP_PROXY: proxy, HTTPS_PROXY: proxy, ALL_PROXY: proxy, http_proxy: proxy, https_proxy: proxy, all_proxy: proxy, NODE_USE_ENV_PROXY: '1' }
+  const env = { ...process.env, HTTP_PROXY: proxy, HTTPS_PROXY: proxy, ALL_PROXY: proxy, http_proxy: proxy, https_proxy: proxy, all_proxy: proxy, NODE_USE_ENV_PROXY: '1', YARN_HTTP_PROXY: proxy, YARN_HTTPS_PROXY: proxy }
   delete env.NO_PROXY
   delete env.no_proxy
   const child = spawn('/bin/bash', ['-c', script], { stdio: ['ignore', 1, 1], env })
