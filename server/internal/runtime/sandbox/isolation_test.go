@@ -223,6 +223,8 @@ func TestCodexConfigurationIsTheIsolationContract(t *testing.T) {
 		`web_search="disabled"`,
 		`allow_login_shell=false`,
 		`check_for_update_on_startup=false`,
+		`analytics.enabled=false`,
+		`otel.metrics_exporter="none"`,
 		`features.apps=false`,
 		`features.hooks=false`,
 		`features.multi_agent=false`,

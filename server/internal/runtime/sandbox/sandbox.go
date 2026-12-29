@@ -413,6 +413,10 @@ func (s *Sandbox) CodexConfiguration(readOnly bool, gateway, model string, effor
 		`web_search="disabled"`,
 		"allow_login_shell=false",
 		"check_for_update_on_startup=false",
+		// The isolation reaches only the gateway: Codex would otherwise wait five seconds, as each invocation
+		// ends, for its own usage report to leave.
+		"analytics.enabled=false",
+		`otel.metrics_exporter="none"`,
 		"features.apps=false",
 		"features.hooks=false",
 		"features.multi_agent=false",
