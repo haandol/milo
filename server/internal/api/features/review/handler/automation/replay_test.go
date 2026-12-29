@@ -1307,8 +1307,7 @@ func rpRunRecord(t *testing.T, value any) *Run {
 
 // rpNormalized is a record's text with the provider's answers it keeps — a pull request's or an example's
 // remote, a receipt's result — in sorted key order: the Go server writes them in the generated type's field
-// order, the TypeScript one in the order its provider listed them (see docs/go-migration.md). Every other part
-// keeps its order.
+// order, the TypeScript one in the order its provider listed them. Every other part keeps its order.
 func rpNormalized(kind, body string) string {
 	value, err := jsjson.Parse(body)
 	object, ok := value.(*jsjson.Object)

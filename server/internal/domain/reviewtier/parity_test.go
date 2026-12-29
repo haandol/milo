@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/haandol/milo/server/internal/contract/runtime"
 	cstore "github.com/haandol/milo/server/internal/contract/store"
 	"github.com/haandol/milo/server/internal/domain"
 )
@@ -117,8 +118,26 @@ func TestAcceptsRubricsAndReviewsAsTypeScriptDoes(t *testing.T) {
 	}
 	for _, item := range fixture.Reviews {
 		text, want := item[0].(string), item[1].(bool)
-		if _, err := ParsePullReview([]byte(text)); (err == nil) != want {
+		if predatesDefectTitles(t, text) {
+			want = false
+		}
+		if err := runtime.Validate("pullReview", []byte(text)); (err == nil) != want {
 			t.Errorf("review accepted = %v, want %v: %.300s", err == nil, want, text)
 		}
 	}
+}
+
+// predatesDefectTitles reports whether a recorded review states a defect without its title or without whether it
+// is pre-existing. The recording accepts such a review; the contract has since required both.
+func predatesDefectTitles(t *testing.T, text string) bool {
+	t.Helper()
+	var review struct {
+		Defects []map[string]json.RawMessage `json:"defects"`
+	}
+	if json.Unmarshal([]byte(text), &review) != nil {
+		return false // a recorded review of another shape, which both refuse
+	}
+	return slices.ContainsFunc(review.Defects, func(defect map[string]json.RawMessage) bool {
+		return defect["title"] == nil || defect["preExisting"] == nil
+	})
 }

@@ -1115,8 +1115,8 @@ func sorted(value any) any {
 
 // normalize sorts, in place, the provider answers an object keeps whose key order differs between the languages:
 // a pull request's or an example's remote (an object), and a receipt's result (JSON text). The Go server writes
-// them in the generated type's field order, the TypeScript one in the order its provider listed them (see
-// docs/go-migration.md); every other part keeps its order.
+// them in the generated type's field order, the TypeScript one in the order its provider listed them;
+// every other part keeps its order.
 func normalize(object *jsjson.Object, remote, result bool) {
 	if remote {
 		if value, ok := object.Object("remote"); ok {

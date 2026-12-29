@@ -890,7 +890,7 @@ func (w *world) call(item *jsjson.Object) (any, error) {
 
 // normalized is a record's text with the provider's answers it keeps — a pull request's remote, a receipt's
 // result — in sorted key order: the Go server writes them in the generated type's field order, the TypeScript
-// one in the order its provider listed them (see docs/go-migration.md). Every other part keeps its order.
+// one in the order its provider listed them. Every other part keeps its order.
 func normalized(kind, body string) string {
 	value, err := jsjson.Parse(body)
 	object, ok := value.(*jsjson.Object)

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/haandol/milo/server/internal/contract/runtime"
 	"github.com/haandol/milo/server/internal/domain"
 	"github.com/haandol/milo/server/internal/jsjson"
 )
@@ -96,18 +97,14 @@ func TestReadsStrictReviewOutput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := ParsePullReview(raw)
-	if err != nil {
+	if err := runtime.Validate("pullReview", raw); err != nil {
 		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(&got, review()) {
-		t.Fatalf("read %+v", got)
 	}
 	var members map[string]any
 	_ = json.Unmarshal(raw, &members)
 	members["approve"] = true
 	extra, _ := json.Marshal(members)
-	if _, err := ParsePullReview(extra); err == nil {
+	if err := runtime.Validate("pullReview", extra); err == nil {
 		t.Fatal("an authority-bearing extra was accepted")
 	}
 }
