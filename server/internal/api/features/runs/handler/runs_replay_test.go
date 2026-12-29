@@ -594,8 +594,13 @@ func callRuns(t *testing.T, runs *Runs, c replaytest.Case, args runsArgs, conduc
 
 // storeState is every record of the store of the recorded kinds, by kind and id, each as its JSON.
 func storeState(t *testing.T, s *store.Store) map[string]map[string]string {
+	return storeStateOf(t, s, runsKinds...)
+}
+
+// storeStateOf is storeState of these kinds alone.
+func storeStateOf(t *testing.T, s *store.Store, kinds ...string) map[string]map[string]string {
 	out := map[string]map[string]string{}
-	for _, kind := range runsKinds {
+	for _, kind := range kinds {
 		raws, err := s.List(context.Background(), store.Kind(kind), nil)
 		if err != nil {
 			t.Error(err)
@@ -752,7 +757,7 @@ func compareAudits(t *testing.T, f *replaytest.Fixture, c replaytest.Case, w *re
 	for id := range replaytest.StateRecords(t, f, c.After)["projects"] {
 		projects = append(projects, id)
 	}
-	for id := range storeState(t, w.Store)["projects"] {
+	for id := range storeStateOf(t, w.Store, "projects")["projects"] {
 		if !slices.Contains(projects, id) {
 			projects = append(projects, id)
 		}

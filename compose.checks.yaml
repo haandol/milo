@@ -29,7 +29,7 @@ services:
       execution: { aliases: [dynamodb-test, objects] }
     volumes: ['check-cache:/cache']
   dynamodb-test:
-    command: [-Xmx1g, -jar, DynamoDBLocal.jar, -sharedDb, -inMemory, -disableTelemetry, -port, '8007']
+    command: [-Xmx1g, -jar, DynamoDBLocal.jar, -inMemory, -disableTelemetry, -port, '8007']
     network_mode: service:checks
     networks: !reset null
     ports: !reset []

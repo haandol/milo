@@ -128,6 +128,7 @@ const coPriorityCase = "the only free place, wanted by a priority-1 ticket queue
 // tests/claim-order-beside-reads.test.ts > the only free place, wanted by a priority-1 ticket queued after work of
 // lower priority > goes to the priority-1 ticket in the pass the end of a conductor starts
 func TestClaimOrderGivesTheFreePlaceToThePriorityTicketInAnAnnouncedPass(t *testing.T) {
+	t.Parallel()
 	f := newCoPriority(t, coPriorityCase+"goes to the priority-1 ticket in the pass the end of a conductor starts", coPriorityOptions{})
 	f.endX(false)
 	freedAt := f.clock.Now()
@@ -139,8 +140,10 @@ func TestClaimOrderGivesTheFreePlaceToThePriorityTicketInAnAnnouncedPass(t *test
 // lower priority > goes to the priority-1 ticket in the next scheduled pass once that notice was lost (its tracker
 // answers in %i ms)
 func TestClaimOrderGivesTheFreePlaceToThePriorityTicketInTheNextScheduledPass(t *testing.T) {
+	t.Parallel()
 	for _, latency := range []int64{0, 1_000} {
 		t.Run(fmt.Sprint(latency), func(t *testing.T) {
+			t.Parallel()
 			f := newCoPriority(t, fmt.Sprintf("%sgoes to the priority-1 ticket in the next scheduled pass once that notice was lost (its tracker answers in %d ms)", coPriorityCase, latency),
 				coPriorityOptions{latency: latency})
 			f.endX(false)
@@ -157,8 +160,10 @@ func TestClaimOrderGivesTheFreePlaceToThePriorityTicketInTheNextScheduledPass(t 
 // lower priority > reads the priority-1 ticket once in that scheduled pass, by the re-read its claim tick starts
 // (its tracker answers in %i ms)
 func TestClaimOrderReadsThePriorityTicketOnceInThatScheduledPass(t *testing.T) {
+	t.Parallel()
 	for _, latency := range []int64{1_000, 3_000} {
 		t.Run(fmt.Sprint(latency), func(t *testing.T) {
+			t.Parallel()
 			f := newCoPriority(t, fmt.Sprintf("%sreads the priority-1 ticket once in that scheduled pass, by the re-read its claim tick starts (its tracker answers in %d ms)", coPriorityCase, latency),
 				coPriorityOptions{latency: latency})
 			f.endX(false)
@@ -190,6 +195,7 @@ func TestClaimOrderReadsThePriorityTicketOnceInThatScheduledPass(t *testing.T) {
 // lower priority > goes to the priority-1 ticket before a priority-3 ticket of another connection whose tracker
 // answers sooner
 func TestClaimOrderGivesTheFreePlaceToThePriorityTicketBeforeASoonerLowerTicket(t *testing.T) {
+	t.Parallel()
 	f := newCoPriority(t, coPriorityCase+"goes to the priority-1 ticket before a priority-3 ticket of another connection whose tracker answers sooner",
 		coPriorityOptions{latency: 3_000, lowerTicket: true})
 	f.endX(true)
@@ -205,6 +211,7 @@ func TestClaimOrderGivesTheFreePlaceToThePriorityTicketBeforeASoonerLowerTicket(
 // tests/claim-order-beside-reads.test.ts > the only free place, wanted by a priority-1 ticket queued after work of
 // lower priority > goes to the priority-1 ticket after this process read that ticket within the interval before
 func TestClaimOrderGivesTheFreePlaceToThePriorityTicketAfterThisProcessReadIt(t *testing.T) {
+	t.Parallel()
 	f := newCoPriority(t, coPriorityCase+"goes to the priority-1 ticket after this process read that ticket within the interval before", coPriorityOptions{})
 	// A scheduled pass of this process reads P's ticket beside its ticks while X still holds the place.
 	at := f.clock.Now() + trMinute
@@ -226,6 +233,7 @@ func TestClaimOrderGivesTheFreePlaceToThePriorityTicketAfterThisProcessReadIt(t 
 // lower priority > goes to the work after it while the read of the priority-1 ticket fails, which changes nothing
 // of that work
 func TestClaimOrderGivesTheFreePlaceToTheNextWorkWhileThePriorityTicketsReadFails(t *testing.T) {
+	t.Parallel()
 	f := newCoPriority(t, coPriorityCase+"goes to the work after it while the read of the priority-1 ticket fails, which changes nothing of that work", coPriorityOptions{})
 	f.events.answers("team/repository", trNever)
 	f.endX(false)
@@ -266,8 +274,10 @@ const coOwnerCase = "the only free place, wanted by a priority-1 ticket whose co
 // owner is no longer an administrator > goes to the work after it in the pass the end of a conductor starts, which
 // reads that ticket once (owner %s)
 func TestClaimOrderGivesThePlaceOnInAnAnnouncedPassWhenTheConnectionOwnerIsNoAdministrator(t *testing.T) {
+	t.Parallel()
 	for _, loss := range []string{"contributor", "removed"} {
 		t.Run(loss, func(t *testing.T) {
+			t.Parallel()
 			f := newCoPriority(t, fmt.Sprintf("%sgoes to the work after it in the pass the end of a conductor starts, which reads that ticket once (owner %s)", coOwnerCase, loss),
 				coPriorityOptions{ownerLoss: true})
 			f.endX(false)
@@ -298,8 +308,10 @@ func TestClaimOrderGivesThePlaceOnInAnAnnouncedPassWhenTheConnectionOwnerIsNoAdm
 // owner is no longer an administrator > goes to the work after it in the next scheduled pass once that notice was
 // lost (owner %s)
 func TestClaimOrderGivesThePlaceOnInTheNextScheduledPassWhenTheConnectionOwnerIsNoAdministrator(t *testing.T) {
+	t.Parallel()
 	for _, loss := range []string{"contributor", "removed"} {
 		t.Run(loss, func(t *testing.T) {
+			t.Parallel()
 			f := newCoPriority(t, fmt.Sprintf("%sgoes to the work after it in the next scheduled pass once that notice was lost (owner %s)", coOwnerCase, loss),
 				coPriorityOptions{ownerLoss: true})
 			f.endX(false)
@@ -331,6 +343,7 @@ func TestClaimOrderGivesThePlaceOnInTheNextScheduledPassWhenTheConnectionOwnerIs
 // owner is no longer an administrator > leaves every free place to the work after three such tickets in the next
 // scheduled pass
 func TestClaimOrderLeavesEveryPlaceToTheWorkAfterThreeSuchTickets(t *testing.T) {
+	t.Parallel()
 	b := newTrBase(t, coOwnerCase+"leaves every free place to the work after three such tickets in the next scheduled pass", 3,
 		func(rec *recordedTestCase) *recordedCall { return rec.call(t, "dispatchPass", 0) })
 	var tickets []*jsjson.Object
@@ -415,6 +428,7 @@ const coImprovementCase = "one free place wanted by factory-improvement work and
 // queued after it > goes to the request work of a ticket before %s in a scheduled pass (the ticket's tracker
 // answers in %i ms)
 func TestClaimOrderGivesThePlaceToTicketRequestWorkBeforeImprovementWork(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		label   string
 		latency int64
@@ -423,6 +437,7 @@ func TestClaimOrderGivesThePlaceToTicketRequestWorkBeforeImprovementWork(t *test
 		{"an improvement request", 3_000, "batch"}, {"an improvement request", 6_000, "batch"},
 		{"a comparison replay", 3_000, "replay"}, {"a comparison replay", 6_000, "replay"}} {
 		t.Run(fmt.Sprint(c.kind, c.latency), func(t *testing.T) {
+			t.Parallel()
 			f := newCoImprovement(t, fmt.Sprintf("%sgoes to the request work of a ticket before %s in a scheduled pass (the ticket's tracker answers in %d ms)", coImprovementCase, c.label, c.latency),
 				true, c.latency, c.kind)
 			f.pass()
@@ -444,6 +459,7 @@ func TestClaimOrderGivesThePlaceToTicketRequestWorkBeforeImprovementWork(t *test
 // queued after it > goes to the request work of a request without a ticket before a pattern review in a scheduled
 // pass
 func TestClaimOrderGivesThePlaceToTicketlessRequestWorkBeforeAPatternReview(t *testing.T) {
+	t.Parallel()
 	f := newCoImprovement(t, coImprovementCase+"goes to the request work of a request without a ticket before a pattern review in a scheduled pass",
 		false, 0, "pattern")
 	f.pass()
@@ -456,6 +472,7 @@ func TestClaimOrderGivesThePlaceToTicketlessRequestWorkBeforeAPatternReview(t *t
 // queued after it > goes to the pattern review while the read of the request ticket fails, which changes nothing
 // of that request
 func TestClaimOrderGivesThePlaceToThePatternReviewWhileTheTicketReadFails(t *testing.T) {
+	t.Parallel()
 	// The reviewed requests' pull requests are closed (the source answers as it answered the TypeScript case), so
 	// no review of theirs is request work waiting meanwhile.
 	f := newCoImprovement(t, coImprovementCase+"goes to the pattern review while the read of the request ticket fails, which changes nothing of that request",

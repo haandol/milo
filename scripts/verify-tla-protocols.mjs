@@ -4,12 +4,15 @@
 // finding the model made (of the design before its fix, once fixed), the assumption a guarantee rests on, something
 // the design does not guarantee, a broken rule, or a state that must be reachable (`action` marks an action property).
 //
+// A check whose model and scripts did not change since it passed is answered from node_modules/.cache/tla.
+//
 //   bun run verify:tla:protocols [--only name[,name...]] [--traces]
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { hash } from './cloud/common.mjs'
 import { JAVA_IMAGE, outcome, tools } from './verify-tla.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -230,18 +233,43 @@ function run(jar, model, check) {
   }
 }
 
+/** What decides a check's result: its module, its configuration, and how these scripts run TLC and judge it. */
+const digest = (check) => {
+  const model = MODELS[check.name.split('-')[0]]
+  const scripts = ['verify-tla-protocols.mjs', 'verify-tla.mjs'].map((name) => join(root, 'scripts', name))
+  const inputs = [join(root, 'specs', model.path), ...scripts].map((path) => readFileSync(path, 'utf8'))
+  return hash(JSON.stringify([check.name, configuration(model, check), ...inputs]))
+}
+/** Each check's last pass, by the digest of what decided it. A check named by --only or shown by --traces runs. */
+const record = join(root, 'node_modules/.cache/tla/protocols.json')
+const recorded = () => {
+  try {
+    return JSON.parse(readFileSync(record, 'utf8'))
+  } catch {
+    return {}
+  }
+}
+
 const args = process.argv.slice(2)
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1]?.split(',') : null
 const selected = CHECKS.filter((check) => (only ? only.includes(check.name) : !check.long))
 if (only && selected.length !== only.length) throw new Error('Unknown check in --only.')
 const jar = await tools()
+const passes = recorded()
 for (const check of selected) {
+  const inputs = digest(check)
+  const known = passes[check.name]
+  if (known?.inputs === inputs && !only && !args.includes('--traces')) {
+    console.log(`ok   ${check.name}: ${known.found} (cached)`)
+    continue
+  }
   const result = run(jar, MODELS[check.name.split('-')[0]], check)
   const ok = check.violates ? result.property === check.violates : result.result === 'pass'
-  const found = result.property ? `${result.property} violated` : result.result
-  console.log(
-    `${ok ? 'ok  ' : 'FAIL'} ${check.name}: ${found} (${result.states?.distinct ?? '?'} distinct states)`
-  )
-  if (!ok) process.exitCode = 1
+  const found = `${result.property ? `${result.property} violated` : result.result} (${result.states?.distinct ?? '?'} distinct states)`
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${check.name}: ${found}`)
+  if (ok) {
+    passes[check.name] = { inputs, found }
+    writeFileSync(record, JSON.stringify(passes, null, 2))
+  } else process.exitCode = 1
   if (!ok || (args.includes('--traces') && check.violates)) console.log(result.output)
 }

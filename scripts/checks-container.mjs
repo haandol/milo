@@ -2,15 +2,18 @@
 // the CI's build host does, and otherwise in linux/arm64 containers (compose.checks.yaml) that judge a copy of the
 // working tree. The decision is the machine's, made once per run before any check starts.
 import { spawn, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
   copyFileSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   readlinkSync,
   rmSync,
   symlinkSync,
+  utimesSync,
 } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import { basename, dirname, join } from 'node:path'
@@ -66,9 +69,22 @@ export function copyWorkingTree(root, target) {
     const to = join(target, path)
     mkdirSync(dirname(to), { recursive: true })
     if (stat.isSymbolicLink()) symlinkSync(readlinkSync(from), to)
-    else copyFileSync(from, to)
+    else {
+      copyFileSync(from, to)
+      utimesSync(to, contentTime(to), contentTime(to))
+    }
   }
+  for (const path of readdirSync(target, { recursive: true }))
+    if (lstatSync(join(target, path)).isDirectory()) utimesSync(join(target, path), COPIED, COPIED)
 }
+/** The copy's directories' time, and the first of its files' times, in seconds: the past. */
+const COPIED = 1_000_000_000
+/**
+ * A file's modification time in the copy, which its content alone decides. `go test` answers a package whose files
+ * keep their size and time from its cache, so a copy as new as the run would run every test every time.
+ */
+const contentTime = (path) =>
+  COPIED + (createHash('sha256').update(readFileSync(path)).digest().readUInt32BE() % 500_000_000)
 
 /** The check image's build arguments, each read from the file of `root` that declares it. */
 export async function imageSettings(root) {

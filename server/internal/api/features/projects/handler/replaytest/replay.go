@@ -340,7 +340,7 @@ func replayOne(t *testing.T, f *Fixture, c Case, s *store.Store, db *apitest.Dat
 	for id := range StateRecords(t, f, c.After)["projects"] {
 		projects = append(projects, id)
 	}
-	for id := range storeRecords(t, s)["projects"] {
+	for id := range storeRecords(t, s, "projects")["projects"] {
 		if !slices.Contains(projects, id) {
 			projects = append(projects, id)
 		}
@@ -392,7 +392,9 @@ func Start(t *testing.T, f *Fixture, c Case, calls []SourceCall, configure ...fu
 }
 
 // Records are every record of the store by kind and id, each as its JSON.
-func (w *World) Records(t *testing.T) map[string]map[string]string { return storeRecords(t, w.Store) }
+func (w *World) Records(t *testing.T) map[string]map[string]string {
+	return storeRecords(t, w.Store, Kinds...)
+}
 
 // Find is the first recorded call of the test whose name holds test and of the call, at or after index skip of
 // those.
@@ -419,9 +421,10 @@ func Code(err error) domain.Code {
 	return ""
 }
 
-func storeRecords(t *testing.T, s *store.Store) map[string]map[string]string {
+// storeRecords are the store's records of the kinds, by kind and id.
+func storeRecords(t *testing.T, s *store.Store, kinds ...string) map[string]map[string]string {
 	out := map[string]map[string]string{}
-	for _, kind := range Kinds {
+	for _, kind := range kinds {
 		raws, err := s.List(t.Context(), store.Kind(kind), nil)
 		if err != nil {
 			t.Fatal(err)
@@ -444,7 +447,7 @@ func expectRecords(t *testing.T, f *Fixture, c Case, s *store.Store) map[string]
 	t.Helper()
 	before := StateRecords(t, f, c.Before)
 	wanted := StateRecords(t, f, c.After)
-	goAfter := storeRecords(t, s)
+	goAfter := storeRecords(t, s, Kinds...)
 	mapping := freshIDs(t, before, goAfter, wanted)
 	for _, kind := range Kinds {
 		records := wanted[kind]

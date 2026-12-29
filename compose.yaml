@@ -89,10 +89,12 @@ services:
     # Every long-lived service comes back with the Docker daemon, so the stack returns whole after a reboot.
     restart: unless-stopped
   # The test suites' own server, apart from the development data. Each test creates and drops a table, which is
-  # several times slower on disk, so this one keeps everything in memory.
+  # several times slower on disk, so this one keeps everything in memory. Without -sharedDb each access key has a
+  # database of its own, and the tests spread their tables over a few (server/internal/store/storetest), because one
+  # database serves one request at a time.
   dynamodb-test:
     <<: *dynamodb
-    command: [-Xmx1g, -jar, DynamoDBLocal.jar, -sharedDb, -inMemory, -disableTelemetry]
+    command: [-Xmx1g, -jar, DynamoDBLocal.jar, -inMemory, -disableTelemetry]
     ports: ['127.0.0.1:${MILO_TEST_DYNAMODB_PORT:-8007}:8000']
     volumes: []
   objects:

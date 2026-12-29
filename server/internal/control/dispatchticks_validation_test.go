@@ -116,6 +116,7 @@ func (r *dtReviews) release() { r.once.Do(func() { close(r.gate) }) }
 // tests/dispatch-ticks.test.ts > work a tick starts beside itself > detaches at the handoff a validation the last
 // tick of a scheduled pass admits, so each pass hands over in time and the next continues it
 func TestDispatchTicksDetachesAValidationAtTheHandoffAndTheNextPassContinuesIt(t *testing.T) {
+	t.Parallel()
 	f := dtTicketWorkCase(t, dtBeside+"detaches at the handoff a validation the last tick of a scheduled pass admits, so each pass hands over in time and the next continues it", 200, 1)
 	// The pull requests 10, 11 and 12 are marked examples — 10 for training, 11 and 12 for validation — and a policy
 	// is drafted from the first, as the TypeScript case did through the review automation before its passes.

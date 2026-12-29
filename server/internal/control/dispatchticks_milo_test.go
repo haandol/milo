@@ -120,10 +120,12 @@ func (c *dtCase) track(loop *controlhandler.LoopServices, interval int64, applie
 // tests/dispatch-ticks.test.ts > a polling interval a MILO.md change sets > times the polls after the tick that
 // applied it: from %i ms to %i ms
 func TestDispatchTicksTimesThePollsAfterTheTickThatAppliedANewInterval(t *testing.T) {
+	t.Parallel()
 	for _, c := range dtIntervalChanges {
 		writtenBefore, written := c[0], c[1]
 		before, after := dtMoved(writtenBefore), dtMoved(written)
 		t.Run(fmt.Sprint(writtenBefore, "/", written), func(t *testing.T) {
+			t.Parallel()
 			// The project's connection, and its MILO.md at the interval before, observed before the passes.
 			f := dtSeed(t, dtPollingInterval+fmt.Sprintf("times the polls after the tick that applied it: from %d ms to %d ms", writtenBefore, written), "dispatchPass", worldOptions{})
 			profiles := len(f.records("profiles", nil))
@@ -271,6 +273,7 @@ func (c *dtCase) otherProcess(change func(loop *controlhandler.LoopServices)) *s
 // The interval a read applies after the project's next poll was scheduled times the polls scheduled after it; the
 // one already scheduled keeps its time (Symphony SPEC 5.3.2, 16.2), in both directions.
 func TestDispatchTicksKeepsThePollAlreadyScheduledWhenALateReadAppliesANewInterval(t *testing.T) {
+	t.Parallel()
 	type variant struct {
 		before, after int64
 		where         string
@@ -283,6 +286,7 @@ func TestDispatchTicksKeepsThePollAlreadyScheduledWhenALateReadAppliesANewInterv
 	}
 	for _, v := range variants {
 		t.Run(fmt.Sprint(v.before, "/", v.after, "/", v.where), func(t *testing.T) {
+			t.Parallel()
 			notified := v.where == "a pass a change announcement starts"
 			f := dtSeed(t, dtPollingInterval+fmt.Sprintf("keeps the poll already scheduled and times the ones after it by the interval from %d ms to %d ms that %s applies", v.before, v.after, v.where), "dispatchPass", worldOptions{})
 			clock := f.w.clock

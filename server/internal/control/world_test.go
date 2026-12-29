@@ -432,6 +432,7 @@ type fakeRunner struct {
 	attached   []string
 	executions map[string]any
 	sweeps     []sweepCall
+	glances    bool
 	sweepHook  func(followed map[string]bool, olderThanMS int64, collected runtimeplatform.CollectedRounds) error
 	canSweep   bool
 	respond    func(ctx context.Context, input any, workID string) (*runtimeplatform.WorkResult, error)
@@ -460,6 +461,20 @@ func (r *fakeRunner) release() {
 		close(r.gate)
 		r.gate = nil
 	}
+}
+
+// glance makes the runner end a step that follows held work as soon as that work runs, as the real runner does once
+// a status read answered so (runtimeplatform.Lifecycle.Glance), until the returned function is called. A step that
+// is to leave its work running takes it, instead of following the work until its slice ends. Without it held work
+// answers no status read, so the step follows it until the work or the step ends.
+func (r *fakeRunner) glance() (restore func()) {
+	set := func(glances bool) {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		r.glances = glances
+	}
+	set(true)
+	return func() { set(false) }
 }
 
 func (r *fakeRunner) Readiness(context.Context) (runtimeplatform.ToolReadiness, error) {
@@ -517,9 +532,12 @@ func (r *fakeRunner) Perform(ctx context.Context, input any, lifecycle *runtimep
 	}
 	if phase := phaseOf(input); phase != "plan" && phase != "evaluate" {
 		r.mu.Lock()
-		gate := r.gate
+		gate, glances := r.gate, r.glances
 		r.mu.Unlock()
 		if gate != nil {
+			if glances && ctx.Err() == nil && lifecycle != nil && lifecycle.Glance && lifecycle.Detach != nil {
+				return nil, runtimeplatform.ErrWorkDetached
+			}
 			var detach <-chan struct{}
 			if lifecycle != nil && lifecycle.Detach != nil {
 				detach = lifecycle.Detach.Done()
@@ -877,6 +895,7 @@ type world struct {
 // recorded_test.go) or with put. Without a reachable local DynamoDB the test is skipped.
 func newWorld(t *testing.T, options worldOptions) *world {
 	t.Helper()
+	ownGoroutines(t)
 	database := apitest.NewDatabase(t)
 	s := database.Store()
 	now := options.Now

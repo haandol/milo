@@ -82,8 +82,10 @@ func (f *dtTwoProjects) work() *jsjson.Object {
 // tests/dispatch-ticks.test.ts > work that becomes ready while another project ticks > starts at once when its
 // readiness is announced %i ms into a minute, and only once when the next tick runs
 func TestDispatchTicksStartsWorkAtOnceWhenItsReadinessIsAnnounced(t *testing.T) {
+	t.Parallel()
 	for _, offset := range []int64{3_000, 23_000, 57_000} {
 		t.Run(fmt.Sprint(offset), func(t *testing.T) {
+			t.Parallel()
 			f := dtTwoProjectsCase(t, fmt.Sprintf("starts at once when its readiness is announced %d ms into a minute, and only once when the next tick runs", offset), 0)
 			readyAt := f.first + dtMinute + offset
 			passes := f.schedule(dtScheduleOptions{start: f.first + dtMinute, passes: 2, latencyMS: 200,
@@ -112,6 +114,7 @@ func TestDispatchTicksStartsWorkAtOnceWhenItsReadinessIsAnnounced(t *testing.T) 
 // tests/dispatch-ticks.test.ts > work that becomes ready while another project ticks > starts as soon as a tick that
 // holds the lease when its readiness is announced lets it go
 func TestDispatchTicksStartsReadyWorkOnceTheTickHoldingTheLeaseLetsItGo(t *testing.T) {
+	t.Parallel()
 	f := dtTwoProjectsCase(t, "starts as soon as a tick that holds the lease when its readiness is announced lets it go", 0)
 	readyAt := f.first + dtMinute + 13_000
 	leases := dtNewLeases(f.w.clock, 200)
@@ -139,6 +142,7 @@ func TestDispatchTicksStartsReadyWorkOnceTheTickHoldingTheLeaseLetsItGo(t *testi
 // tests/dispatch-ticks.test.ts > work that becomes ready while another project ticks > keeps ready work waiting while
 // the installation has no free place, and starts it once a conductor end frees one
 func TestDispatchTicksStartsReadyWorkOnceAConductorEndFreesAPlace(t *testing.T) {
+	t.Parallel()
 	// B was ready before the first pass, which queued its work behind A's, which holds the only place.
 	f := dtTwoProjectsCase(t, "keeps ready work waiting while the installation has no free place, and starts it once a conductor end frees one", 1)
 	if work := f.work(); work == nil || textAt(work, "status") != "queued" {

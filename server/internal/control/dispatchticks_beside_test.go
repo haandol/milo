@@ -3,7 +3,6 @@ package control
 import (
 	"context"
 	"fmt"
-	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -56,8 +55,7 @@ func dtSlowPollOf(f *dtTicketWork, ms int64) *dtSlowPoll {
 
 // dtWithin reports whether the calling goroutine runs inside the function named.
 func dtWithin(function string) bool {
-	buf := make([]byte, 1<<16)
-	return strings.Contains(string(buf[:runtime.Stack(buf, false)]), function)
+	return strings.Contains(stackText(false), function)
 }
 
 func (p *dtSlowPoll) admitted() (int64, bool) {
@@ -139,11 +137,13 @@ func (f *dtTicketWork) keptReading(movedAt, slackMS int64) {
 // tests/dispatch-ticks.test.ts > work a tick starts beside itself > keeps the tickets of running work read 30
 // seconds apart while a control job that %s admits takes 45 seconds
 func TestDispatchTicksKeepsReadingWhileAJobATickAdmitsTakes45Seconds(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		where    string
 		queuedAt int64
 	}{{"the first tick of a scheduled pass", -1_000}, {"the last tick of a scheduled pass", 10_000}} {
 		t.Run(c.where, func(t *testing.T) {
+			t.Parallel()
 			f := dtTicketWorkCase(t, dtBeside+fmt.Sprintf("keeps the tickets of running work read 30 seconds apart while a control job that %s admits takes 45 seconds", c.where), 200, 1)
 			poll := dtSlowPollOf(f, 45_000)
 			queues := &dtHappening{at: f.start + dtMinute + c.queuedAt, act: poll.queue}
@@ -171,8 +171,10 @@ func TestDispatchTicksKeepsReadingWhileAJobATickAdmitsTakes45Seconds(t *testing.
 // seconds apart, every scheduled pass handing over in time, while a manual poll that cannot continue later takes %i
 // ms in a pass of its own
 func TestDispatchTicksRunsAManualPollInAPassOfItsOwn(t *testing.T) {
+	t.Parallel()
 	for _, ms := range []int64{45_000, 280_000} {
 		t.Run(fmt.Sprint(ms), func(t *testing.T) {
+			t.Parallel()
 			f := dtTicketWorkCase(t, dtBeside+fmt.Sprintf("keeps the tickets of running work read 30 seconds apart, every scheduled pass handing over in time, while a manual poll that cannot continue later takes %d ms in a pass of its own", ms), 200, 1)
 			poll := dtSlowPollOf(f, ms)
 			// The poll is queued, and its own announcement lost, ten seconds into a scheduled pass.
@@ -206,8 +208,10 @@ func TestDispatchTicksRunsAManualPollInAPassOfItsOwn(t *testing.T) {
 // tests/dispatch-ticks.test.ts > work a tick starts beside itself > runs a manual poll whose own and first scheduled
 // announcements are lost one scheduled pass later, at a polling interval of %i ms
 func TestDispatchTicksRunsAManualPollWhoseAnnouncementsAreLost(t *testing.T) {
+	t.Parallel()
 	for _, interval := range []int64{30_000, 600_000} {
 		t.Run(fmt.Sprint(interval), func(t *testing.T) {
+			t.Parallel()
 			f := dtTicketWorkCase(t, dtBeside+fmt.Sprintf("runs a manual poll whose own and first scheduled announcements are lost one scheduled pass later, at a polling interval of %d ms", interval), 200, 1)
 			poll := dtSlowPollOf(f, 5_000)
 			// The poll is queued, and its own announcement lost, ten seconds into a minute; so is the first announcement a
@@ -244,8 +248,10 @@ func TestDispatchTicksRunsAManualPollWhoseAnnouncementsAreLost(t *testing.T) {
 // tests/dispatch-ticks.test.ts > work a tick starts beside itself > keeps the tickets of running work read 30
 // seconds apart while a control job that the pass of an announcement %i ms into a minute admits takes 45 seconds
 func TestDispatchTicksKeepsReadingWhileAJobAnAnnouncedPassAdmitsTakes45Seconds(t *testing.T) {
+	t.Parallel()
 	for _, offset := range []int64{10_000, 29_900} {
 		t.Run(fmt.Sprint(offset), func(t *testing.T) {
+			t.Parallel()
 			f := dtTicketWorkCase(t, dtBeside+fmt.Sprintf("keeps the tickets of running work read 30 seconds apart while a control job that the pass of an announcement %d ms into a minute admits takes 45 seconds", offset), 200, 1)
 			poll := dtSlowPollOf(f, 45_000)
 			leases := dtNewLeases(f.w.clock, 200)
@@ -378,11 +384,13 @@ func (d dtSlowWriteBack) ReconcileAll(ctx context.Context, until float64) error 
 // tests/dispatch-ticks.test.ts > work a tick starts beside itself > ends every scheduled pass at its handoff and
 // keeps the tickets of running work read 30 seconds apart while the %s a tick starts beside itself take %i ms
 func TestDispatchTicksEndsEveryPassAtItsHandoffWhileSlowWorkGoesOnBeside(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		work string
 		ms   int64
 	}{{"definitions", 280_000}, {"definitions", 330_000}, {"write-back", 280_000}} {
 		t.Run(fmt.Sprint(c.work, "/", c.ms), func(t *testing.T) {
+			t.Parallel()
 			f := dtTicketWorkCase(t, dtBeside+fmt.Sprintf("ends every scheduled pass at its handoff and keeps the tickets of running work read 30 seconds apart while the %s a tick starts beside itself take %d ms", c.work, c.ms), 200, 1)
 			slow := dtSlowBesideOf(f, c.work, f.start+dtMinute+5_000, c.ms)
 			passes := f.passes(1, int((c.ms+dtMinute-1)/dtMinute)+2, dtScheduleOptions{meanwhile: slow.meanwhile, announced: &[]int64{}})
@@ -402,6 +410,7 @@ func TestDispatchTicksEndsEveryPassAtItsHandoffWhileSlowWorkGoesOnBeside(t *test
 // tests/dispatch-ticks.test.ts > work a tick starts beside itself > marks a stop whose notices are all lost within
 // 30 seconds of its first judgement while the definition reads beside the ticks take 330 seconds
 func TestDispatchTicksMarksALostStopWhileSlowDefinitionReadsGoOn(t *testing.T) {
+	t.Parallel()
 	f := dtTicketWorkCase(t, dtBeside+"marks a stop whose notices are all lost within 30 seconds of its first judgement while the definition reads beside the ticks take 330 seconds", 200, 1)
 	slow := dtSlowBesideOf(f, "definitions", f.start+dtMinute+5_000, 330_000)
 	// The run's conductor ends with its notice lost, the running executions cannot be read, and the run is cancelled

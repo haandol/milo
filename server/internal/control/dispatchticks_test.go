@@ -3,7 +3,6 @@ package control
 import (
 	"context"
 	"encoding/json"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -452,21 +451,16 @@ func (c *dtCase) fail(failure error) {
 }
 
 // startRound takes the conductor's first step of the run, which answers continue once it started the run's round,
-// as the TypeScript cases' runs.advance(run, conductor, 50) does. The Go step prepares the round through the store
-// in real time, which may take longer than the TypeScript in-memory fixture's 50 ms slice: a step whose slice ended
-// before the round started parks the work, and the next step, with a longer slice, starts it.
+// as the TypeScript cases' runs.advance(run, conductor, 50) does: the step ends once the held round runs.
 func (c *dtCase) startRound(runID, conductor string) {
 	c.t.Helper()
-	for _, slice := range []int64{50, 250, 1_000, 5_000} {
-		if next := c.advance(runID, conductor, slice); next != ports.Continue {
-			c.t.Fatalf("the first step of %s answered %s, want continue", runID, next)
-		}
-		run := c.w.record("runs", runID)
-		if textAt(run, "status") == "running" && dtNumber(run, "rounds") >= 1 {
-			return
-		}
+	defer c.w.runner.glance()()
+	if next := c.advance(runID, conductor, dtContinueSliceMS); next != ports.Continue {
+		c.t.Fatalf("the first step of %s answered %s, want continue", runID, next)
 	}
-	c.t.Fatalf("no step of %s started its round", runID)
+	if run := c.w.record("runs", runID); textAt(run, "status") != "running" || dtNumber(run, "rounds") < 1 {
+		c.t.Fatalf("the first step of %s left it %s without its round", runID, textAt(run, "status"))
+	}
 }
 
 // cancel cancels the run as its administrator does and answers when its cancellation was requested.
@@ -915,7 +909,7 @@ func (w *dtWakes) following(clock *testClock, ended <-chan struct{}) Sleep {
 	}
 }
 
-// dtSettle waits, in real time, until no goroutine of the process makes progress without the test clock moving:
+// dtSettle waits, in real time, until no goroutine of the test makes progress without the test clock moving:
 // none runs, or waits for the store, but each waits for something else — a pass, a tick, the clock or the test.
 // The TypeScript tests' clock moves only once what their in-memory ports answered at once has landed (their
 // passes yield to the event loop first); the Go services land it through the store in real time, so a test clock
@@ -943,14 +937,12 @@ func dtSettle(wake <-chan struct{}) bool {
 	}
 }
 
-// dtProgressing reports whether a goroutine of the services runs or waits for the store. A goroutine that settles
+// dtProgressing reports whether a goroutine of the test's services runs or waits for the store. A goroutine that settles
 // is not, but for a pass that settles as it lets the controller lease go (see dtLeases): it goes on deciding how
 // long it waits once it settled, reading the clock, so a settle that goes on to move the clock waits for it; one
 // that settles as it lets the lease go itself (releasing) does not.
 func dtProgressing(releasing bool) bool {
-	buf := make([]byte, 1<<22)
-	stacks := string(buf[:runtime.Stack(buf, true)])
-	for _, stack := range strings.Split(stacks, "\n\n") {
+	for _, stack := range testStacks() {
 		if !strings.Contains(stack, "milo/server/internal/") {
 			continue
 		}

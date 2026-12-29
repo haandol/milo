@@ -188,9 +188,11 @@ func (f *dtLiveConductor) unconfirmed(what string) *jsjson.Object {
 // tests/dispatch-ticks.test.ts > ticketless work whose conductor ends between ticks > stops a run whose conductor
 // ended %i ms into a minute and that was cancelled at %i ms within 30 seconds of the next tick that judged it
 func TestDispatchTicksStopsARunWhoseConductorEndedAndThatWasCancelled(t *testing.T) {
+	t.Parallel()
 	for _, c := range [][2]int64{{2_000, 5_000}, {5_000, 20_000}, {30_000, 40_000}, {2_000, 55_000}, {50_000, 57_000}} {
 		endsAt, cancelledAt := c[0], c[1]
 		t.Run(fmt.Sprint(endsAt, "/", cancelledAt), func(t *testing.T) {
+			t.Parallel()
 			f := dtLiveConductorCase(t, fmt.Sprintf("stops a run whose conductor ended %d ms into a minute and that was cancelled at %d ms within 30 seconds of the next tick that judged it", endsAt, cancelledAt))
 			start := f.w.clock.Now()
 			dtHandedOver(t, f.passes(start, []*dtHappening{f.ends(start+endsAt, false), f.cancels(start + cancelledAt)}, dtScheduleOptions{}))
@@ -208,6 +210,7 @@ func TestDispatchTicksStopsARunWhoseConductorEndedAndThatWasCancelled(t *testing
 // tests/dispatch-ticks.test.ts > ticketless work whose conductor ends between ticks > stops a run within 30 seconds
 // of its cancellation when the end of its conductor is delivered
 func TestDispatchTicksStopsARunWhenTheEndOfItsConductorIsDelivered(t *testing.T) {
+	t.Parallel()
 	f := dtLiveConductorCase(t, "stops a run within 30 seconds of its cancellation when the end of its conductor is delivered")
 	start := f.w.clock.Now()
 	// The execution ends five seconds in; its end is delivered, the cancellation's announcement is lost.
@@ -225,8 +228,10 @@ func TestDispatchTicksStopsARunWhenTheEndOfItsConductorIsDelivered(t *testing.T)
 // into a minute unconfirmed when its conductor ended and the running executions cannot be read, never before its
 // grace
 func TestDispatchTicksMarksARunUnconfirmedWhenTheRunningExecutionsCannotBeRead(t *testing.T) {
+	t.Parallel()
 	for _, cancelledAt := range []int64{40_000, 27_000} {
 		t.Run(fmt.Sprint(cancelledAt), func(t *testing.T) {
+			t.Parallel()
 			f := dtLiveConductorCase(t, fmt.Sprintf("marks a run cancelled %d ms into a minute unconfirmed when its conductor ended and the running executions cannot be read, never before its grace", cancelledAt))
 			start := f.w.clock.Now()
 			dtHandedOver(t, f.passes(start, []*dtHappening{f.ends(start+5_000, true), f.cancels(start + cancelledAt)}, dtScheduleOptions{}))
@@ -248,6 +253,7 @@ func TestDispatchTicksMarksARunUnconfirmedWhenTheRunningExecutionsCannotBeRead(t
 // tests/dispatch-ticks.test.ts > ticketless work whose conductor ends between ticks > leaves a cancelled run its live
 // conductor follows to that conductor across ticks
 func TestDispatchTicksLeavesACancelledRunToItsLiveConductor(t *testing.T) {
+	t.Parallel()
 	f := dtLiveConductorCase(t, "leaves a cancelled run its live conductor follows to that conductor across ticks")
 	start := f.w.clock.Now()
 	dtHandedOver(t, f.passes(start, []*dtHappening{f.cancels(start + 5_000)}, dtScheduleOptions{settled: func() bool { return false }}))
@@ -269,8 +275,10 @@ func TestDispatchTicksLeavesACancelledRunToItsLiveConductor(t *testing.T) {
 // tests/dispatch-ticks.test.ts > ticketless work whose conductor ends between ticks > stops a run within 30 seconds
 // of its announced cancellation while the running executions still list its ended conductor (interval %i ms)
 func TestDispatchTicksStopsAnAnnouncedCancellationWhileTheListLags(t *testing.T) {
+	t.Parallel()
 	for _, interval := range []int64{30_000, 600_000} {
 		t.Run(fmt.Sprint(interval), func(t *testing.T) {
+			t.Parallel()
 			f := dtLiveConductorCase(t, fmt.Sprintf("stops a run within 30 seconds of its announced cancellation while the running executions still list its ended conductor (interval %d ms)", interval))
 			start := f.w.clock.Now()
 			// The conductor ends half a second before the cancellation, whose announcement comes; the notice of the end
@@ -292,11 +300,13 @@ func TestDispatchTicksStopsAnAnnouncedCancellationWhileTheListLags(t *testing.T)
 // of the first judgement when every notice is lost and the running executions still list its ended conductor
 // (interval %i ms)
 func TestDispatchTicksStopsARunWhoseNoticesAreLostWhileTheListLags(t *testing.T) {
+	t.Parallel()
 	// The conductor ends half a second before the next scheduled pass's first tick, so the list still names it then;
 	// the recorded 30-second project reads as the 60-second floor and ticks only at each scheduled pass.
 	for _, c := range [][3]int64{{30_000, 20_000, 59_500}, {600_000, 20_000, 59_500}} {
 		interval, cancelledAt, endsAt := c[0], c[1], c[2]
 		t.Run(fmt.Sprint(interval), func(t *testing.T) {
+			t.Parallel()
 			f := dtLiveConductorCase(t, fmt.Sprintf("stops a run within 30 seconds of the first judgement when every notice is lost and the running executions still list its ended conductor (interval %d ms)", interval))
 			start := f.w.clock.Now()
 			// The list names the ended conductor for three seconds after its end.
@@ -319,8 +329,10 @@ func TestDispatchTicksStopsARunWhoseNoticesAreLostWhileTheListLags(t *testing.T)
 // grace end, with no new conductor, when the running executions list its ended conductor for %i ms after its
 // announced cancellation
 func TestDispatchTicksMarksARunUnconfirmedWhenTheListLagsPastANewConductorsChance(t *testing.T) {
+	t.Parallel()
 	for _, lag := range []int64{21_000, 25_000, 29_000} {
 		t.Run(fmt.Sprint(lag), func(t *testing.T) {
+			t.Parallel()
 			f := dtLiveConductorCase(t, fmt.Sprintf("marks a run unconfirmed at its grace end, with no new conductor, when the running executions list its ended conductor for %d ms after its announced cancellation", lag))
 			start := f.w.clock.Now()
 			// The conductor ends half a second before the cancellation, whose announcement comes; the notice of the end is
@@ -346,11 +358,13 @@ func TestDispatchTicksMarksARunUnconfirmedWhenTheListLagsPastANewConductorsChanc
 // grace end, with no new conductor, when the list names its ended conductor for %i ms after its announced
 // cancellation and another notification is judged %i ms after it
 func TestDispatchTicksMarksARunUnconfirmedWhenANotificationComesTooLateForANewConductor(t *testing.T) {
+	t.Parallel()
 	// A new conductor's first step comes two seconds after it was recorded here: one recorded this close to the
 	// deadline could stop the work only after it.
 	for _, c := range [][2]int64{{25_000, 29_000}, {22_000, 28_500}} {
 		lag, other := c[0], c[1]
 		t.Run(fmt.Sprint(lag, "/", other), func(t *testing.T) {
+			t.Parallel()
 			f := dtLiveConductorCase(t, fmt.Sprintf("marks a run unconfirmed by its grace end, with no new conductor, when the list names its ended conductor for %d ms after its announced cancellation and another notification is judged %d ms after it", lag, other))
 			start := f.w.clock.Now()
 			f.lags(start + 1_000 + lag)
@@ -370,8 +384,10 @@ func TestDispatchTicksMarksARunUnconfirmedWhenANotificationComesTooLateForANewCo
 // 30 seconds of its first judgement, with no new conductor, when every notice is lost, the list names its ended
 // conductor for 25 seconds after that judgement and a notification is judged %i ms after it
 func TestDispatchTicksMarksALostStopUnconfirmedWithinItsFirstJudgementsGrace(t *testing.T) {
+	t.Parallel()
 	for _, other := range []int64{29_500, 28_500} {
 		t.Run(fmt.Sprint(other), func(t *testing.T) {
+			t.Parallel()
 			f := dtLiveConductorCase(t, fmt.Sprintf("marks a run unconfirmed within 30 seconds of its first judgement, with no new conductor, when every notice is lost, the list names its ended conductor for 25 seconds after that judgement and a notification is judged %d ms after it", other))
 			start := f.w.clock.Now()
 			// Cancelled a second into a pass after its conductor ended, both notices lost: the next scheduled pass's
@@ -397,6 +413,7 @@ func TestDispatchTicksMarksALostStopUnconfirmedWithinItsFirstJudgementsGrace(t *
 // tests/dispatch-ticks.test.ts > ticketless work whose conductor ends between ticks > still hands work whose ended
 // conductor left the list in time to a new conductor that stops it within the grace
 func TestDispatchTicksHandsWorkToANewConductorWhenTheListCaughtUpInTime(t *testing.T) {
+	t.Parallel()
 	f := dtLiveConductorCase(t, "still hands work whose ended conductor left the list in time to a new conductor that stops it within the grace")
 	start := f.w.clock.Now()
 	// The list catches up 15 seconds after the cancellation and a notification is judged at 18 seconds.

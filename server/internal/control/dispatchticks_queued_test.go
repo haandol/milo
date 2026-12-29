@@ -77,6 +77,7 @@ func (c *dtCase) failReads(failing bool) {
 // tests/dispatch-ticks.test.ts > queued work whose ticket left the work states since its last read > never starts on
 // the tick of a pass an announcement starts when the ticket moved to %s, reading it once
 func TestDispatchTicksNeverStartsQueuedWorkWhoseTicketMoved(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		state   string
 		run     []any
@@ -86,6 +87,7 @@ func TestDispatchTicksNeverStartsQueuedWorkWhoseTicketMoved(t *testing.T) {
 		{"Backlog", []any{"status", "queued"}, []any{"hold.reason", "inactive"}},
 	} {
 		t.Run(c.state, func(t *testing.T) {
+			t.Parallel()
 			f := dtQueuedCase(t, fmt.Sprintf("never starts on the tick of a pass an announcement starts when the ticket moved to %s, reading it once", c.state))
 			f.w.tracker.setTicket("701", dtTicket(c.state, 1))
 			if answer := f.announced(); answer.Status != Dispatched {
@@ -109,6 +111,7 @@ func TestDispatchTicksNeverStartsQueuedWorkWhoseTicketMoved(t *testing.T) {
 // tests/dispatch-ticks.test.ts > queued work whose ticket left the work states since its last read > starts once its
 // ticket read back is still in the work states
 func TestDispatchTicksStartsQueuedWorkWhoseTicketIsStillInTheWorkStates(t *testing.T) {
+	t.Parallel()
 	f := dtQueuedCase(t, "starts once its ticket read back is still in the work states")
 	f.announced()
 	if reads := f.readIDs(); dtJSON(reads) != `[["701"]]` {
@@ -123,9 +126,11 @@ func TestDispatchTicksStartsQueuedWorkWhoseTicketIsStillInTheWorkStates(t *testi
 // tests/dispatch-ticks.test.ts > queued work whose ticket left the work states since its last read > claims nothing on
 // the tick of %s when its read of the tickets fails, changing nothing, and starts once a later tick reads them
 func TestDispatchTicksClaimsNothingWhenTheTicketReadFails(t *testing.T) {
+	t.Parallel()
 	// A tick whose read of the tickets fails claims nothing, as Symphony skips dispatch on a failed candidate fetch.
 	for _, tick := range []string{"a pass an announcement starts", "its project"} {
 		t.Run(tick, func(t *testing.T) {
+			t.Parallel()
 			f := dtQueuedCase(t, fmt.Sprintf("claims nothing on the tick of %s when its read of the tickets fails, changing nothing, and starts once a later tick reads them", tick))
 			before := f.w.record("requests", f.request)
 			f.failReads(true)
@@ -159,6 +164,7 @@ func TestDispatchTicksClaimsNothingWhenTheTicketReadFails(t *testing.T) {
 // tests/dispatch-ticks.test.ts > queued work whose ticket left the work states since its last read > reads nothing
 // when no work is about to start
 func TestDispatchTicksReadsNothingWhenNoWorkIsAboutToStart(t *testing.T) {
+	t.Parallel()
 	// Its retry is not due yet: nothing would start. The case set it before its pass, which the replay wrote.
 	f := dtQueuedCase(t, "reads nothing when no work is about to start")
 	run := f.w.record("runs", f.queued)
@@ -175,6 +181,7 @@ func TestDispatchTicksReadsNothingWhenNoWorkIsAboutToStart(t *testing.T) {
 // tests/dispatch-ticks.test.ts > queued work whose ticket left the work states since its last read > never starts on
 // the tick of another project when its ticket closed
 func TestDispatchTicksNeverStartsWorkWhoseTicketClosedOnAnotherProjectsTick(t *testing.T) {
+	t.Parallel()
 	// Another project polled every 30 seconds ticks now; the first project's tick is not due. The case created it
 	// before its pass, which the replay wrote.
 	f := dtQueuedCase(t, "never starts on the tick of another project when its ticket closed")
@@ -196,8 +203,10 @@ func TestDispatchTicksNeverStartsWorkWhoseTicketClosedOnAnotherProjectsTick(t *t
 // tests/dispatch-ticks.test.ts > queued work while the ticket read of one connection fails > starts every other work
 // on the tick of %s, and the failing connection's ticket work once a later tick reads it
 func TestDispatchTicksStartsOtherWorkWhileOneConnectionsReadFails(t *testing.T) {
+	t.Parallel()
 	for _, tick := range []string{"a pass an announcement starts", "the projects"} {
 		t.Run(tick, func(t *testing.T) {
+			t.Parallel()
 			// Two projects polled every ten minutes, none ticked yet, with places for all their work: each has a ticket's
 			// code work through its own connection and a request's code work without a ticket, all four queued.
 			c := dtSeed(t, fmt.Sprintf("queued work while the ticket read of one connection fails > starts every other work on the tick of %s, and the failing connection's ticket work once a later tick reads it", tick), "dispatchPass", worldOptions{Concurrency: 4})

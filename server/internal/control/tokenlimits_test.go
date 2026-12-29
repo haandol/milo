@@ -40,6 +40,7 @@ func tlLimited(limit float64) worldOptions {
 // While the installation's runs recorded its daily cap within the last 24 hours, a pass starts no queued work
 // and changes nothing of it; once that use is older than the window, the next pass starts it.
 func TestNoNewWorkStartsWhileTheInstallationIsAtItsDailyTokenLimit(t *testing.T) {
+	t.Parallel()
 	f := dtQueuedCaseWith(t, tlCase, tlLimited(1_000))
 	tlSpend(f, 1_000, false)
 	before := asJSON(f.w.record("runs", f.queued))
@@ -62,6 +63,7 @@ func TestNoNewWorkStartsWhileTheInstallationIsAtItsDailyTokenLimit(t *testing.T)
 // Work that already runs when the installation reaches its daily cap is not stopped by a pass: a pass neither
 // stops nor cancels it (its own step holds back its next phase).
 func TestRunningWorkGoesOnAtTheInstallationsDailyTokenLimit(t *testing.T) {
+	t.Parallel()
 	f := dtQueuedCaseWith(t, tlCase, tlLimited(1_000))
 	f.announced()
 	dtField(t, "the run", f.w.record("runs", f.queued), "status", "running")
@@ -76,6 +78,7 @@ func TestRunningWorkGoesOnAtTheInstallationsDailyTokenLimit(t *testing.T) {
 // retry_waiting with what it did, counted as no failure and due after the profile's longest retry wait; once the
 // window falls below the cap, a pass starts it again.
 func TestRunningWorkStartsNoFurtherPhaseAtTheInstallationsDailyTokenLimit(t *testing.T) {
+	t.Parallel()
 	f := dtQueuedCaseWith(t, tlCase, tlLimited(1_000))
 	f.announced()
 	run := f.w.record("runs", f.queued)
@@ -107,6 +110,7 @@ func TestRunningWorkStartsNoFurtherPhaseAtTheInstallationsDailyTokenLimit(t *tes
 // Below the installation's cap, the request's own token limit decides: work of a request whose model work
 // recorded its limit never starts and ends with its allowance used up; one token below it, the work starts.
 func TestWorkOfARequestAtItsTokenLimitEndsWithoutStarting(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name   string
 		tokens float64
@@ -116,6 +120,7 @@ func TestWorkOfARequestAtItsTokenLimitEndsWithoutStarting(t *testing.T) {
 		{"below it", domain.DefaultTokenLimit - 1, []any{"status", "running"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			f := dtQueuedCase(t, tlCase)
 			tlSpend(f, c.tokens, false)
 			f.announced()
@@ -132,6 +137,7 @@ func TestWorkOfARequestAtItsTokenLimitEndsWithoutStarting(t *testing.T) {
 // Claimed work whose request reached its token limit before its step starts no execution: the step ends it with
 // its allowance used up.
 func TestAStepOfARequestAtItsTokenLimitStartsNothing(t *testing.T) {
+	t.Parallel()
 	f := dtQueuedCase(t, tlCase)
 	f.announced()
 	run := f.w.record("runs", f.queued)
@@ -148,6 +154,7 @@ func TestAStepOfARequestAtItsTokenLimitStartsNothing(t *testing.T) {
 // Tokens a model result spent but whose usage is not on record never count as none: the request's work does not
 // start.
 func TestWorkOfARequestWithLostUsageDoesNotStart(t *testing.T) {
+	t.Parallel()
 	f := dtQueuedCase(t, tlCase)
 	tlSpend(f, 0, true)
 	f.announced()

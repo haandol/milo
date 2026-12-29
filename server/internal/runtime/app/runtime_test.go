@@ -475,7 +475,13 @@ func (w *watchingTask) Run(ctx context.Context, input contract.RuntimeInput, hoo
 			close(stopped)
 		})
 	})
-	<-stopped
+	select {
+	case <-stopped:
+	case <-ctx.Done():
+		// The runtime closes with the round still running, as a real task ends when it is cancelled.
+		cancelled := contract.RuntimeErrorCancelled
+		return task.Outcome{Error: &cancelled, Terminated: true, ActiveMS: 10}
+	}
 	stalled, process := true, contract.RuntimeWorkResultStalledProcessModifying
 	result := *w.outcome.Result
 	result.Stalled, result.StalledProcess = &stalled, &process

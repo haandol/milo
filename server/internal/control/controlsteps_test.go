@@ -695,6 +695,13 @@ func (c *csCase) stepOn(process *services.Services, event map[string]any, sliceM
 	return ConductorStep(context.Background(), process, raw, c.conductors, sliceMS, 0)
 }
 
+// heldStep runs a conductor step of the event in process that leaves the held build running.
+func (c *csCase) heldStep(process *services.Services, event map[string]any) (StepAnswer, error) {
+	c.t.Helper()
+	defer c.runner.glance()()
+	return c.stepOn(process, event, csHeldSliceMS)
+}
+
 // snapshotReads is how many snapshots the source read; setUnavailable makes its reads fail or answer again.
 func (s *csSource) snapshotReads() int {
 	s.mu.Lock()
@@ -765,11 +772,9 @@ func csVirtualSleep(clock *testClock) Sleep {
 // csLandingMS is how long, in real time, a virtual sleep lets the work beside a pass land.
 const csLandingMS = 3_000
 
-// The slices of the conductor steps, in real time. The TypeScript cases give a step whose build is held 50 ms,
-// within which the TypeScript runs service, over an in-memory store, starts the build; the Go service over
-// DynamoDB takes far longer to reach it (about 0.4 s, 2 s under -race), so such a step takes csHeldSliceMS. A
-// step the TypeScript case gives 5 seconds to run the change to its end takes csFinishSliceMS, which it only uses
-// up when the work does not end.
+// The slices of the conductor steps, in real time: bounds a step only uses up when it does not end as it should. A
+// step whose build is held ends once that build runs (fakeRunner.glance), where the TypeScript cases give it 50 ms,
+// and takes csHeldSliceMS; a step that runs the change to its end takes csFinishSliceMS.
 const (
 	csHeldSliceMS   = 10_000
 	csFinishSliceMS = 60_000
@@ -858,6 +863,7 @@ func TestAPassEndsExecutionsNoWorkFollowsAndKeepsTheOnesAStepFollows(t *testing.
 		t.Fatal(err)
 	}
 	conductor := c.conductor(c.queued)
+	defer c.runner.glance()()
 	outcome, err := c.services.Runs.Advance(context.Background(), c.queued, conductor, csHeldSliceMS)
 	if err != nil || outcome != (ports.StepOutcome{Next: ports.Continue}) {
 		t.Fatalf("advance answered %+v, %v", outcome, err)
@@ -994,7 +1000,7 @@ func TestAConductorStepAnswersTheIdentityTheStepCountAndWhereToGoNext(t *testing
 		t.Fatal(err)
 	}
 	conductor := c.conductor(c.queued)
-	answer, err := c.step(map[string]any{"runId": c.queued, "conductor": conductor, "loop": 0}, csHeldSliceMS)
+	answer, err := c.heldStep(c.services, map[string]any{"runId": c.queued, "conductor": conductor, "loop": 0})
 	if want := (StepAnswer{RunID: c.queued, Conductor: conductor, Loop: 1, Next: ports.Continue}); err != nil || answer != want {
 		t.Fatalf("answered %+v, %v; want %+v", answer, err, want)
 	}
@@ -1019,7 +1025,7 @@ func TestAConductorStepHandsALongRunningRunToANewConductor(t *testing.T) {
 		t.Fatal(err)
 	}
 	first := c.conductor(c.queued)
-	answer, err := c.step(map[string]any{"runId": c.queued, "conductor": first, "loop": HandoverSteps - 1}, csHeldSliceMS)
+	answer, err := c.heldStep(c.services, map[string]any{"runId": c.queued, "conductor": first, "loop": HandoverSteps - 1})
 	if err != nil || answer.Next != ports.End {
 		t.Fatalf("answered %+v, %v", answer, err)
 	}
@@ -1081,7 +1087,9 @@ func TestAConductorStepKeepsARunCancelledAsItsStepEndedForItsNextStepToStop(t *t
 	}
 	first := c.conductor(c.queued)
 	event, _ := json.Marshal(map[string]any{"runId": c.queued, "conductor": first, "loop": HandoverSteps - 1})
+	restore := c.runner.glance()
 	answer, err := conductorStep(context.Background(), &csCancelling{c: c}, c.services.FactoryTelemetry, event, c.conductors, csHeldSliceMS, 0)
+	restore()
 	// No new conductor, whose first step would come later: the same conductor's next step stops the work.
 	if err != nil || answer.Next != ports.Continue {
 		t.Fatalf("answered %+v, %v", answer, err)

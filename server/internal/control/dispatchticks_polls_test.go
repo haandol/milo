@@ -51,9 +51,11 @@ func (p *dtPolls) after(at int64) []int64 {
 // first read. An interval shorter than the schedule's minute is out of the bounds now and is read as the 60-second
 // floor: the connection is polled once each scheduled pass, at most that interval after the last.
 func TestDispatchTicksPollsAConnectionOfAShorterRecordedIntervalOnceAPass(t *testing.T) {
+	t.Parallel()
 	for _, c := range [][2]int64{{10_000, 200}, {10_000, 1_000}, {25_000, 200}, {25_000, 1_000}} {
 		interval, latency := c[0], c[1]
 		t.Run(fmt.Sprint(interval, "/", latency), func(t *testing.T) {
+			t.Parallel()
 			// The case's project has its connection, and its MILO.md sets the interval, observed before the passes.
 			f := dtSeed(t, fmt.Sprintf("a connection polled more often than the schedule, across scheduled passes a minute apart > is polled at each tick, at most its interval of %d ms after the last, when a tick takes %d ms before its first read", interval, latency), "dispatchPass", worldOptions{})
 			polls := f.recordPolls()
@@ -73,8 +75,10 @@ func TestDispatchTicksPollsAConnectionOfAShorterRecordedIntervalOnceAPass(t *tes
 // tests/dispatch-ticks.test.ts > the factory gauges > are queued at every scheduled pass of a quiet installation
 // whose project polls every %i ms
 func TestDispatchTicksQueuesTheFactoryGaugesAtEveryScheduledPass(t *testing.T) {
+	t.Parallel()
 	for _, interval := range []int64{30_000, 600_000} {
 		t.Run(fmt.Sprint(interval), func(t *testing.T) {
+			t.Parallel()
 			// A request waiting for a person gives the gauges something to count.
 			f := dtSeed(t, fmt.Sprintf("the factory gauges > are queued at every scheduled pass of a quiet installation whose project polls every %d ms", interval), "dispatchPass", worldOptions{Telemetry: true})
 			passes := f.schedule(dtScheduleOptions{start: f.w.clock.Now(), passes: 5, latencyMS: 200})
@@ -99,8 +103,10 @@ func TestDispatchTicksQueuesTheFactoryGaugesAtEveryScheduledPass(t *testing.T) {
 // tests/dispatch-ticks.test.ts > a tick that cannot take the controller lease in time > is not counted as run, so
 // its project ticks at the first scheduled pass after the lease is let go (interval %i ms)
 func TestDispatchTicksCountsNoTickThatCouldNotTakeTheLease(t *testing.T) {
+	t.Parallel()
 	for _, interval := range []int64{600_000, 120_000, 30_000} {
 		t.Run(fmt.Sprint(interval), func(t *testing.T) {
+			t.Parallel()
 			f := dtTicketWorkCase(t, fmt.Sprintf("a tick that cannot take the controller lease in time > is not counted as run, so its project ticks at the first scheduled pass after the lease is let go (interval %d ms)", interval), 200, 1)
 			leases := dtNewLeases(f.w.clock, 200)
 			// The project's tick comes due again at this scheduled minute, while another tick holds the lease for 36

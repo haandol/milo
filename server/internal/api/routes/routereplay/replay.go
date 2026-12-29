@@ -481,7 +481,7 @@ func replayOne(t *testing.T, f *Fixture, c Case, s *store.Store, db *apitest.Dat
 	for id := range StateRecords(t, f, c.After)["projects"] {
 		projects = append(projects, id)
 	}
-	for id := range storeRecords(t, s)["projects"] {
+	for id := range storeRecords(t, s, "projects")["projects"] {
 		if !slices.Contains(projects, id) {
 			projects = append(projects, id)
 		}
@@ -514,9 +514,10 @@ func replayOne(t *testing.T, f *Fixture, c Case, s *store.Store, db *apitest.Dat
 	}
 }
 
-func storeRecords(t *testing.T, s *store.Store) map[string]map[string]string {
+// storeRecords are the store's records of the kinds, by kind and id.
+func storeRecords(t *testing.T, s *store.Store, kinds ...string) map[string]map[string]string {
 	out := map[string]map[string]string{}
-	for _, kind := range Kinds {
+	for _, kind := range kinds {
 		raws, err := s.List(t.Context(), store.Kind(kind), nil)
 		if err != nil {
 			t.Fatal(err)
@@ -546,7 +547,7 @@ func expectRecords(t *testing.T, f *Fixture, c Case, s *store.Store) map[string]
 	t.Helper()
 	before := StateRecords(t, f, c.Before)
 	wanted := StateRecords(t, f, c.After)
-	goAfter := storeRecords(t, s)
+	goAfter := storeRecords(t, s, Kinds...)
 	mapping := freshIDs(t, before, goAfter, wanted)
 	for _, kind := range Kinds {
 		records := wanted[kind]

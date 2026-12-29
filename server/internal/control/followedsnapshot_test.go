@@ -16,7 +16,7 @@ func TestStepsFollowingARunningRoundReadTheSourceOncePerProcess(t *testing.T) {
 		t.Fatal(err)
 	}
 	conductor := c.conductor(c.queued)
-	answer, err := c.step(map[string]any{"runId": c.queued, "conductor": conductor, "loop": 0}, csHeldSliceMS)
+	answer, err := c.heldStep(c.services, map[string]any{"runId": c.queued, "conductor": conductor, "loop": 0})
 	if err != nil || answer.Next != ports.Continue {
 		t.Fatalf("the first step answered %+v, %v", answer, err)
 	}
@@ -25,7 +25,7 @@ func TestStepsFollowingARunningRoundReadTheSourceOncePerProcess(t *testing.T) {
 		t.Fatal("the round started without reading its source")
 	}
 	for loop := 1; loop <= 2; loop++ {
-		answer, err = c.step(map[string]any{"runId": c.queued, "conductor": conductor, "loop": loop}, csHeldSliceMS)
+		answer, err = c.heldStep(c.services, map[string]any{"runId": c.queued, "conductor": conductor, "loop": loop})
 		if err != nil || answer.Next != ports.Continue {
 			t.Fatalf("following step %d answered %+v, %v", loop, answer, err)
 		}
@@ -53,13 +53,13 @@ func TestAFollowingStepWhoseSourceReadIsUnansweredLeavesTheRoundToTheNextStep(t 
 		t.Fatal(err)
 	}
 	conductor := c.conductor(c.queued)
-	answer, err := c.step(map[string]any{"runId": c.queued, "conductor": conductor, "loop": 0}, csHeldSliceMS)
+	answer, err := c.heldStep(c.services, map[string]any{"runId": c.queued, "conductor": conductor, "loop": 0})
 	if err != nil || answer.Next != ports.Continue {
 		t.Fatalf("the first step answered %+v, %v", answer, err)
 	}
 	other := c.compose()
 	c.src.setUnavailable(true)
-	answer, err = c.stepOn(other, map[string]any{"runId": c.queued, "conductor": conductor, "loop": 1}, csHeldSliceMS)
+	answer, err = c.heldStep(other, map[string]any{"runId": c.queued, "conductor": conductor, "loop": 1})
 	if err != nil || answer.Next != ports.Continue {
 		t.Fatalf("the step whose read went unanswered answered %+v, %v", answer, err)
 	}

@@ -6,14 +6,16 @@ package storetest
 import (
 	"cmp"
 	"context"
-	"crypto/rand"
+	cryptorand "crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"math/rand/v2"
 	"net/url"
 	"os"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -78,14 +80,23 @@ type Table struct {
 	Name   string
 }
 
+// databases is how many databases the tests' tables are spread over. DynamoDB Local serves one database one
+// request at a time, and without -sharedDb keeps each access key's tables in a database of its own, which costs it
+// threads until it stops: a few let tests run side by side without one for every table.
+const databases = 8
+
 var local struct {
 	once   sync.Once
 	client *dynamodb.Client
-	err    error
+	// databases are the clients of the databases New creates tables in.
+	databases [databases]*dynamodb.Client
+	err       error
 }
 
 // Endpoint is the loopback test DynamoDB: MILO_TEST_DYNAMODB_ENDPOINT, or the one bun run local:up starts.
 func Endpoint(t testing.TB) string {
+	// Read so that go test's cache knows a pass by the server it was against (scripts/server-verify.mjs).
+	_ = os.Getenv("MILO_TEST_DYNAMODB_IMAGE")
 	value := os.Getenv("MILO_TEST_DYNAMODB_ENDPOINT")
 	if value == "" {
 		value = localEndpoint
@@ -105,18 +116,26 @@ func Endpoint(t testing.TB) string {
 func New(t testing.TB) *Table {
 	t.Helper()
 	x := Named(t)
+	x.Client = local.databases[rand.Uint32()%databases]
 	if err := table.Create(context.Background(), x.Client, x.Name); err != nil {
 		t.Fatal(err)
 	}
 	return x
 }
 
-// Named names a table for the test without creating it.
+// Named names a table for the test without creating it, in the database that table.LocalClient reaches.
 func Named(t testing.TB) *Table {
 	t.Helper()
 	endpoint := Endpoint(t)
 	local.once.Do(func() {
 		local.client = table.LocalClient(endpoint, "us-east-1")
+		for i := range local.databases {
+			local.databases[i] = dynamodb.New(local.client.Options(), func(o *dynamodb.Options) {
+				o.Credentials = aws.CredentialsProviderFunc(func(context.Context) (aws.Credentials, error) {
+					return aws.Credentials{AccessKeyID: "test" + strconv.Itoa(i), SecretAccessKey: "local", Source: "milo-test"}, nil
+				})
+			})
+		}
 		_, local.err = local.client.ListTables(context.Background(), &dynamodb.ListTablesInput{Limit: aws.Int32(1)})
 	})
 	if local.err != nil {
@@ -126,7 +145,7 @@ func Named(t testing.TB) *Table {
 		t.Fatal(local.err)
 	}
 	suffix := make([]byte, 16)
-	_, _ = rand.Read(suffix)
+	_, _ = cryptorand.Read(suffix)
 	x := &Table{t: t, Client: local.client, Name: "milo-test-" + hex.EncodeToString(suffix)}
 	t.Cleanup(func() {
 		_, _ = x.Client.DeleteTable(context.Background(), &dynamodb.DeleteTableInput{TableName: &x.Name})

@@ -10,9 +10,9 @@ import (
 	"github.com/haandol/milo/server/internal/jsjson"
 )
 
-// dtContinueSliceMS is how long a step that should start a round and answer continue follows its work in these
-// ports, where the TypeScript cases give it 50 ms: the Go step prepares the round through the store in real time.
-const dtContinueSliceMS = 2_000
+// dtContinueSliceMS bounds, in real time, a step that should start a round and answer continue, which it does once
+// the round it started runs (fakeRunner.glance).
+const dtContinueSliceMS = 10_000
 
 // dtRetry is a ticket's code work whose round failed on infrastructure under its conductor: it waits for its retry
 // (the TypeScript retryWaiting()), and the case's clock is at the retry's due instant.
@@ -73,6 +73,7 @@ const dtRetryItsConductorClaims = "a retry its own conductor claims after an inf
 // tests/dispatch-ticks.test.ts > a retry its own conductor claims after an infrastructure failure > reads the ticket
 // before the retry starts and starts no round when it moved to %s
 func TestDispatchTicksReadsTheTicketBeforeARetryStarts(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		state   string
 		run     []any
@@ -82,6 +83,7 @@ func TestDispatchTicksReadsTheTicketBeforeARetryStarts(t *testing.T) {
 		{"Backlog", []any{"status", "queued", "stage", "retry_waiting"}, []any{"hold.reason", "inactive"}},
 	} {
 		t.Run(c.state, func(t *testing.T) {
+			t.Parallel()
 			f := dtRetryCase(t, dtRetryItsConductorClaims+fmt.Sprintf("reads the ticket before the retry starts and starts no round when it moved to %s", c.state), "In Progress")
 			f.w.tracker.setTicket("701", dtTicket(c.state, 1))
 			if next := f.advance(f.queued, f.conductor, 5_000); next != ports.End {
@@ -103,7 +105,9 @@ func TestDispatchTicksReadsTheTicketBeforeARetryStarts(t *testing.T) {
 // tests/dispatch-ticks.test.ts > a retry its own conductor claims after an infrastructure failure > starts the retry
 // once its ticket read back is still in the work states
 func TestDispatchTicksStartsARetryWhoseTicketIsStillInTheWorkStates(t *testing.T) {
+	t.Parallel()
 	f := dtRetryCase(t, dtRetryItsConductorClaims+"starts the retry once its ticket read back is still in the work states", "In Progress")
+	defer f.w.runner.glance()()
 	if next := f.advance(f.queued, f.conductor, dtContinueSliceMS); next != ports.Continue {
 		t.Fatalf("the step answered %s, want continue", next)
 	}
@@ -119,6 +123,7 @@ func TestDispatchTicksStartsARetryWhoseTicketIsStillInTheWorkStates(t *testing.T
 // tests/dispatch-ticks.test.ts > a retry its own conductor claims after an infrastructure failure > starts nothing
 // while the read fails, changing nothing but the retry wait, and starts once a read succeeds
 func TestDispatchTicksStartsNoRetryWhileItsTicketReadFails(t *testing.T) {
+	t.Parallel()
 	f := dtRetryCase(t, dtRetryItsConductorClaims+"starts nothing while the read fails, changing nothing but the retry wait, and starts once a read succeeds", "In Progress")
 	before := f.w.record("requests", f.request)
 	f.failReads(true)
@@ -140,6 +145,7 @@ func TestDispatchTicksStartsNoRetryWhileItsTicketReadFails(t *testing.T) {
 	dtField(t, "the request", f.w.record("requests", f.request), "state", member(before, "state"), "ticket", member(before, "ticket"), "hold", nil)
 	f.failReads(false)
 	f.w.clock.Set(due)
+	defer f.w.runner.glance()()
 	if next := f.advance(f.queued, f.conductor, dtContinueSliceMS); next != ports.Continue {
 		t.Fatalf("the step answered %s, want continue", next)
 	}
@@ -168,6 +174,7 @@ func dtSubtaskCase(t *testing.T, name, call string) (c *dtCase, parent, queued s
 // tests/dispatch-ticks.test.ts > a subtask's queued work whose parent ticket left the work states since its last
 // read > reads its parent ticket once before the tick of a pass an announcement starts, which finds it %s
 func TestDispatchTicksReadsASubtasksParentTicketBeforeItsWorkStarts(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		state  string
 		run    []any
@@ -178,6 +185,7 @@ func TestDispatchTicksReadsASubtasksParentTicketBeforeItsWorkStarts(t *testing.T
 		{"Todo", []any{"status", "running"}, []any{"state", "split", "hold", nil}},
 	} {
 		t.Run(c.state, func(t *testing.T) {
+			t.Parallel()
 			f, parent, queued := dtSubtaskCase(t, fmt.Sprintf("reads its parent ticket once before the tick of a pass an announcement starts, which finds it %s", c.state), "dispatchPass")
 			f.w.tracker.setTicket("701", dtTicket(c.state, 1))
 			f.pass(dtNewLeases(f.w.clock, 0), PassOptions{BudgetMS: MS(0), Notified: true})
@@ -205,6 +213,7 @@ func TestDispatchTicksReadsASubtasksParentTicketBeforeItsWorkStarts(t *testing.T
 // tests/dispatch-ticks.test.ts > a subtask's queued work whose parent ticket left the work states since its last
 // read > reads its parent ticket before a retry its conductor claims, and starts no round once that moved to Done
 func TestDispatchTicksReadsASubtasksParentTicketBeforeARetry(t *testing.T) {
+	t.Parallel()
 	f, _, queued := dtSubtaskCase(t, "reads its parent ticket before a retry its conductor claims, and starts no round once that moved to Done", "runs.advance")
 	// Its first round fails on infrastructure at once, and the work waits for its retry. The dispatch that claimed
 	// it ran before the case's first recorded call.

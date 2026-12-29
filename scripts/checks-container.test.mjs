@@ -8,7 +8,9 @@ import {
   readlinkSync,
   readdirSync,
   rmSync,
+  statSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -16,6 +18,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, test } from 'vitest'
 import { requireArm64 } from './architecture.mjs'
+import { alwaysRun } from './go-tests.mjs'
 import { copyWorkingTree, imageSettings, moduleProxy, unmetConditions } from './checks-container.mjs'
 import { STAGES, chosenWay, runChecks } from './checks-run.mjs'
 
@@ -111,6 +114,42 @@ test('the copy holds tracked and new files as they are now, and nothing Git igno
   assert.equal(spawnSync(join(copy, 'run.sh')).status, 0)
   // Its branches, index, hooks and changes are as they were.
   assert.deepEqual(repository(), before)
+})
+
+test('a file and a directory have the same time in every copy, until the file changes', () => {
+  const root = temporary()
+  execFileSync('git', ['init', '--quiet', root])
+  mkdirSync(join(root, 'testdata'))
+  writeFileSync(join(root, 'testdata/a.json'), '1')
+  writeFileSync(join(root, 'testdata/b.json'), '1')
+  const times = () => {
+    const copy = temporary()
+    copyWorkingTree(root, copy)
+    return ['testdata', 'testdata/a.json', 'testdata/b.json'].map(
+      (path) => statSync(join(copy, path)).mtimeMs
+    )
+  }
+  const [directory, a, b] = times()
+  // As after `git switch` and back.
+  utimesSync(join(root, 'testdata/a.json'), 1, 1)
+  assert.deepEqual(times(), [directory, a, b])
+  writeFileSync(join(root, 'testdata/a.json'), '2')
+  const [, edited, kept] = times()
+  assert.notEqual(edited, a)
+  assert.equal(kept, b)
+})
+
+test('a Go package whose tests use what the test cache cannot see runs every time', () => {
+  const server = temporary()
+  const write = (path, text) => {
+    mkdirSync(dirname(join(server, path)), { recursive: true })
+    writeFileSync(join(server, path), text)
+  }
+  write('internal/plain/a_test.go', 'package plain')
+  write('internal/runs/a_test.go', 'import "os/exec"')
+  write('internal/files/a_test.go', 'raw, err := os.ReadFile(filepath.Join(apitest.Root(), "SPEC.md"))')
+  write('internal/runtime/task/a_test.go', 'package task')
+  assert.deepEqual(alwaysRun(server), ['internal/files', 'internal/runs', 'internal/runtime/task'])
 })
 
 test('the check image is built from the versions the repository declares', async () => {

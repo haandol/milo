@@ -367,6 +367,7 @@ func sjEqual(a, b []string) bool { return slices.Equal(a, b) }
 // tests/stop-judgement.test.ts > work that has to stop while no live conductor follows it > gives a cancelled run
 // whose conductor ended a new conductor at once, which stops the work within the grace
 func TestACancelledRunWhoseConductorEndedGetsANewConductorThatStopsItWithinTheGrace(t *testing.T) {
+	t.Parallel()
 	f := sjLostConductor(t, "work that has to stop while no live conductor follows it > gives a cancelled run whose conductor ended a new conductor at once")
 	f.clock.Add(5_000)
 	stop := f.cancel()
@@ -400,6 +401,7 @@ func TestACancelledRunWhoseConductorEndedGetsANewConductorThatStopsItWithinTheGr
 // tests/stop-judgement.test.ts > work that has to stop while no live conductor follows it > marks a cancelled run
 // unconfirmed at the end of its grace when no conductor can be started
 func TestACancelledRunNoConductorCanFollowIsMarkedUnconfirmedAtTheEndOfItsGrace(t *testing.T) {
+	t.Parallel()
 	f := sjLostConductor(t, "work that has to stop while no live conductor follows it > marks a cancelled run unconfirmed at the end of its grace when no conductor can be started")
 	f.setFailing(true)
 	f.clock.Add(5_000)
@@ -427,9 +429,11 @@ func TestACancelledRunNoConductorCanFollowIsMarkedUnconfirmedAtTheEndOfItsGrace(
 // tests/stop-judgement.test.ts > work that has to stop while no live conductor follows it > marks a run whose
 // allowance ended %i ms after a pass unconfirmed within the grace when no conductor runs
 func TestARunWhoseAllowanceEndedIsMarkedUnconfirmedWithinTheGraceWhenNoConductorRuns(t *testing.T) {
+	t.Parallel()
 	// Scheduled passes come a minute apart; the allowance ends this long after one of them.
 	for _, offset := range []int64{0, 10_000, 25_000, 40_000, 55_000} {
 		t.Run(jsNumber(offset), func(t *testing.T) {
+			t.Parallel()
 			f := sjLostConductor(t, "work that has to stop while no live conductor follows it > marks a run whose allowance ended "+
 				jsNumber(offset)+" ms after a pass unconfirmed within the grace when no conductor runs")
 			f.setFailing(true)
@@ -461,6 +465,7 @@ func jsNumber(n int64) string { return string(jsjson.MustStringify(float64(n))) 
 // tests/stop-judgement.test.ts > work that has to stop while no live conductor follows it > marks only once the
 // grace is over when the running conductors cannot be read
 func TestAStopIsMarkedOnlyOnceTheGraceIsOverWhenTheRunningConductorsCannotBeRead(t *testing.T) {
+	t.Parallel()
 	f := sjLostConductor(t, "work that has to stop while no live conductor follows it > marks only once the grace is over when the running conductors cannot be read")
 	f.unreadable()
 	f.clock.Add(5_000)
@@ -477,6 +482,7 @@ func TestAStopIsMarkedOnlyOnceTheGraceIsOverWhenTheRunningConductorsCannotBeRead
 // tests/stop-judgement.test.ts > work that has to stop while no live conductor follows it > leaves stopping work a
 // live conductor follows to that conductor
 func TestStoppingWorkALiveConductorFollowsIsLeftToThatConductor(t *testing.T) {
+	t.Parallel()
 	f := sjLostConductor(t, "work that has to stop while no live conductor follows it > leaves stopping work a live conductor follows to that conductor")
 	// The conductor still runs: its step stops the work and judges the grace itself.
 	f.setRunning(f.lost, true)
@@ -503,6 +509,7 @@ func sjExecutionEnd(name, status, machine string) json.RawMessage {
 // tests/stop-judgement.test.ts > the record of a conductor execution end that the conductor step receives >
 // records the end on the run that names the conductor, whatever the running executions list
 func TestAConductorsEndIsRecordedOnTheRunThatNamesIt(t *testing.T) {
+	t.Parallel()
 	f := sjLostConductor(t, "the record of a conductor execution end that the conductor step receives > records the end on the run that names the conductor")
 	f.setRunning(f.lost, true)
 	ctx := context.Background()
@@ -525,6 +532,7 @@ func TestAConductorsEndIsRecordedOnTheRunThatNamesIt(t *testing.T) {
 // tests/stop-judgement.test.ts > the record of a conductor execution end that the conductor step receives >
 // records nothing for a step, the schedule, a change announcement, a running execution or another machine
 func TestNothingButAConductorsEndOfTheMachineIsRecorded(t *testing.T) {
+	t.Parallel()
 	f := sjLostConductor(t, "the record of a conductor execution end that the conductor step receives > records nothing for a step")
 	ctx := context.Background()
 	before := asJSON(f.record("runs", f.runID))
@@ -672,6 +680,7 @@ func (f *sjFixture) replacedAt() float64 {
 // tests/stop-judgement.test.ts > work that has to stop while a busy pass runs > hands work whose allowance ended
 // while the pass waited for its background work to a new conductor within the grace
 func TestWorkWhoseAllowanceEndedWhileABusyPassWaitedIsHandedToANewConductor(t *testing.T) {
+	t.Parallel()
 	f := sjLostConductor(t, "work that has to stop while a busy pass runs > hands work whose allowance ended while the pass waited for its background work")
 	// The conductor still ran when the pass began; it ends a second before the allowance does.
 	f.setRunning(f.lost, true)
@@ -698,6 +707,7 @@ func TestWorkWhoseAllowanceEndedWhileABusyPassWaitedIsHandedToANewConductor(t *t
 // tests/stop-judgement.test.ts > work that has to stop while a busy pass runs > hands work cancelled while the
 // pass waited for its background work to a new conductor within the grace
 func TestWorkCancelledWhileABusyPassWaitedForItsBackgroundWorkIsHandedToANewConductor(t *testing.T) {
+	t.Parallel()
 	f := sjLostConductor(t, "work that has to stop while a busy pass runs > hands work cancelled while the pass waited for its background work")
 	var stop int64
 	f.busyPass("background", func() {
@@ -714,6 +724,7 @@ func TestWorkCancelledWhileABusyPassWaitedForItsBackgroundWorkIsHandedToANewCond
 // tests/stop-judgement.test.ts > work that has to stop while a busy pass runs > hands work cancelled while the
 // pass read tickets and the provider to a new conductor within the grace
 func TestWorkCancelledWhileABusyPassReadIsHandedToANewConductor(t *testing.T) {
+	t.Parallel()
 	f := sjLostConductor(t, "work that has to stop while a busy pass runs > hands work cancelled while the pass read tickets and the provider")
 	var stop int64
 	// The reads before any claim take 45 seconds; the cancellation comes five seconds into them.
@@ -733,6 +744,7 @@ func TestWorkCancelledWhileABusyPassReadIsHandedToANewConductor(t *testing.T) {
 // tests/stop-judgement.test.ts > work that has to stop while a busy pass runs > marks work no conductor can follow
 // unconfirmed within its grace while the pass stays busy, and starts nothing
 func TestWorkNoConductorCanFollowIsMarkedWithinItsGraceWhileThePassStaysBusy(t *testing.T) {
+	t.Parallel()
 	f := sjLostConductor(t, "work that has to stop while a busy pass runs > marks work no conductor can follow unconfirmed within its grace")
 	f.setFailing(true)
 	var stop int64
@@ -971,9 +983,11 @@ func (f *sjFixture) endedByDeadline(run *cstore.RunsClass, status string, stop i
 // it > marks a run cancelled %i ms after a quiet pass at the end of its grace while the running conductors cannot
 // be read
 func TestARunCancelledAfterAQuietPassIsMarkedAtTheEndOfItsGraceWhileTheConductorsCannotBeRead(t *testing.T) {
+	t.Parallel()
 	// The cancellation comes this long after a quiet scheduled pass began; its announcement is lost.
 	for _, offset := range []int64{5_000, 20_000, 25_000, 29_000, 45_000} {
 		t.Run(jsNumber(offset), func(t *testing.T) {
+			t.Parallel()
 			f := sjLostConductor(t, "work that has to stop between passes while no live conductor is known to follow it > marks a run cancelled "+
 				jsNumber(offset)+" ms after a quiet pass")
 			f.unreadable()
@@ -997,10 +1011,12 @@ func TestARunCancelledAfterAQuietPassIsMarkedAtTheEndOfItsGraceWhileTheConductor
 // it > stops a run cancelled %i ms after a pass within the grace though its young conductor ended and the
 // announcement was lost
 func TestARunCancelledAfterAPassIsStoppedWithinTheGraceThoughItsYoungConductorEnded(t *testing.T) {
+	t.Parallel()
 	// The run's conductor was recorded with the pass, so it is within its takeover delay when the cancellation
 	// comes this long after the pass began; the cancellation's announcement is lost.
 	for _, offset := range []int64{10_000, 20_000, 40_000} {
 		t.Run(jsNumber(offset), func(t *testing.T) {
+			t.Parallel()
 			f := sjLostConductor(t, "work that has to stop between passes while no live conductor is known to follow it > stops a run cancelled "+
 				jsNumber(offset)+" ms after a pass")
 			start := f.clock.Now()
@@ -1074,6 +1090,7 @@ func (f *sjFixture) awaitJudgement(timeout time.Duration) {
 // tests/stop-judgement.test.ts > work that has to stop between passes while no live conductor is known to follow
 // it > judges running work its live conductor follows at each tick of its project, holding no lease between ticks
 func TestRunningWorkALiveConductorFollowsIsJudgedAtEachTickOfItsProject(t *testing.T) {
+	t.Parallel()
 	f := sjLostConductor(t, "work that has to stop between passes while no live conductor is known to follow it > judges running work its live conductor follows")
 	f.setRunning(f.lost, true)
 	judging := f.spyJudgements()
@@ -1125,10 +1142,12 @@ const sjQuietPass = "work whose conductor execution ends after a quiet pass, bef
 // announcement is lost > stops a run whose conductor ended %i ms after the pass and that was cancelled at %i ms
 // within the grace
 func TestARunWhoseConductorEndedAfterAQuietPassIsStoppedWithinTheGraceOfItsCancellation(t *testing.T) {
+	t.Parallel()
 	// The conductor ends this long after the quiet pass began, and the cancellation comes later still.
 	for _, c := range [][2]int64{{2_000, 5_000}, {5_000, 20_000}, {30_000, 40_000}, {2_000, 55_000}} {
 		endsAt, cancelledAt := c[0], c[1]
 		t.Run(jsNumber(endsAt)+"-"+jsNumber(cancelledAt), func(t *testing.T) {
+			t.Parallel()
 			f := sjLiveConductor(t, sjQuietPass+"stops a run whose conductor ended "+jsNumber(endsAt)+
 				" ms after the pass and that was cancelled at "+jsNumber(cancelledAt)+" ms within the grace")
 			start := f.clock.Now()
@@ -1148,8 +1167,10 @@ func TestARunWhoseConductorEndedAfterAQuietPassIsStoppedWithinTheGraceOfItsCance
 // announcement is lost > stops a run whose conductor ended %i ms after the pass and whose allowance then ends,
 // within the grace
 func TestARunWhoseConductorEndedAfterAQuietPassIsStoppedWithinTheGraceOfItsAllowance(t *testing.T) {
+	t.Parallel()
 	for _, endsAt := range []int64{2_000, 5_000} {
 		t.Run(jsNumber(endsAt), func(t *testing.T) {
+			t.Parallel()
 			f := sjLiveConductor(t, sjQuietPass+"stops a run whose conductor ended "+jsNumber(endsAt)+" ms after the pass and whose allowance then ends")
 			end := f.allowanceEnd(f.running)
 			// The allowance ends 20 seconds after the quiet pass began; nothing announces it.
@@ -1167,6 +1188,7 @@ func TestARunWhoseConductorEndedAfterAQuietPassIsStoppedWithinTheGraceOfItsAllow
 // announcement is lost > marks a run cancelled after its conductor ended at the end of its grace when the running
 // conductors then cannot be read
 func TestARunCancelledAfterItsConductorEndedIsMarkedAtItsGraceEndWhenTheConductorsCannotBeRead(t *testing.T) {
+	t.Parallel()
 	f := sjLiveConductor(t, sjQuietPass+"marks a run cancelled after its conductor ended at the end of its grace")
 	start := f.clock.Now()
 	var stop int64
@@ -1185,6 +1207,7 @@ func TestARunCancelledAfterItsConductorEndedIsMarkedAtItsGraceEndWhenTheConducto
 // announcement is lost > leaves cancelled work its live conductor follows to it when another conductor’s end starts
 // a pass
 func TestCancelledWorkItsLiveConductorFollowsIsLeftToItWhenAnotherConductorsEndStartsAPass(t *testing.T) {
+	t.Parallel()
 	f := sjLiveConductor(t, sjQuietPass+"leaves cancelled work its live conductor follows to it")
 	start := f.clock.Now()
 	var stop int64
@@ -1237,11 +1260,13 @@ func (f *sjFixture) endsListed(at int64) sjNotice { return sjNotice{at: at, ende
 // tests/stop-judgement.test.ts > work whose conductor execution ended while the running executions still list it
 // > stops a run whose conductor ended %i ms after the pass and that was cancelled at %i ms within the grace
 func TestARunWhoseEndedConductorIsStillListedIsStoppedWithinTheGraceOfItsCancellation(t *testing.T) {
+	t.Parallel()
 	// The conductor ends this long after the quiet pass began, and the cancellation comes later: within the pass its
 	// end started, or after it, when only scheduled passes come.
 	for _, c := range [][2]int64{{2_000, 5_000}, {5_000, 20_000}, {2_000, 55_000}, {2_000, 110_000}} {
 		endsAt, cancelledAt := c[0], c[1]
 		t.Run(jsNumber(endsAt)+"-"+jsNumber(cancelledAt), func(t *testing.T) {
+			t.Parallel()
 			f := sjLiveConductor(t, sjStillListed+"stops a run whose conductor ended "+jsNumber(endsAt)+
 				" ms after the pass and that was cancelled at "+jsNumber(cancelledAt)+" ms within the grace")
 			start := f.clock.Now()
@@ -1261,6 +1286,7 @@ func TestARunWhoseEndedConductorIsStillListedIsStoppedWithinTheGraceOfItsCancell
 // tests/stop-judgement.test.ts > work whose conductor execution ended while the running executions still list it
 // > stops a run whose allowance ends after its conductor ended within the grace
 func TestARunWhoseAllowanceEndsAfterItsStillListedConductorEndedIsStoppedWithinTheGrace(t *testing.T) {
+	t.Parallel()
 	f := sjLiveConductor(t, sjStillListed+"stops a run whose allowance ends after its conductor ended within the grace")
 	end := f.allowanceEnd(f.running)
 	start := end - 20_000
@@ -1280,6 +1306,7 @@ func TestARunWhoseAllowanceEndsAfterItsStillListedConductorEndedIsStoppedWithinT
 // > stops a run cancelled after its conductor ended within the grace although the running executions then cannot
 // be read
 func TestARunCancelledAfterItsConductorEndedIsStoppedWithinTheGraceThoughTheConductorsCannotBeRead(t *testing.T) {
+	t.Parallel()
 	f := sjLiveConductor(t, sjStillListed+"stops a run cancelled after its conductor ended within the grace although")
 	start := f.clock.Now()
 	var stop int64
@@ -1316,6 +1343,7 @@ func TestARunCancelledAfterItsConductorEndedIsStoppedWithinTheGraceThoughTheCond
 // > replaces the ended conductor of running work after the takeover delay though the running executions still
 // list it
 func TestTheEndedConductorOfRunningWorkIsReplacedThoughTheRunningExecutionsStillListIt(t *testing.T) {
+	t.Parallel()
 	f := sjLiveConductor(t, sjStillListed+"replaces the ended conductor of running work after the takeover delay")
 	start := f.clock.Now()
 	f.schedule(start, []*sjHappening{f.recordsEnd(start + 2_000)}, func() bool { return false }, []sjNotice{f.endsListed(start + 2_000)}, nil)
@@ -1338,6 +1366,7 @@ func TestTheEndedConductorOfRunningWorkIsReplacedThoughTheRunningExecutionsStill
 // tests/stop-judgement.test.ts > work whose conductor execution ended while the running executions still list it
 // > leaves a run its live conductor follows to it when an execution end names another conductor
 func TestARunItsLiveConductorFollowsIsLeftToItWhenAnEndNamesAnotherConductor(t *testing.T) {
+	t.Parallel()
 	f := sjLiveConductor(t, sjStillListed+"leaves a run its live conductor follows to it when an execution end names another conductor")
 	start := f.clock.Now()
 	var stop int64
@@ -1360,6 +1389,7 @@ func TestARunItsLiveConductorFollowsIsLeftToItWhenAnEndNamesAnotherConductor(t *
 // instant (until it waits past it, or a judgement at it ended), and the leases are renewed every few real
 // milliseconds, as often as the faked renewals came for the clock.
 func TestWorkCancelledWhileABusyPassWaitsIsMarkedAtTheEndOfItsGraceWhenTheConductorsCannotBeRead(t *testing.T) {
+	t.Parallel()
 	f := sjLostConductor(t, "work that has to stop while a busy pass cannot read the running conductors > marks work cancelled while the pass waits")
 	f.unreadable()
 	// The work the pass waits for beside itself (ticket write-back, definition reads) goes on for minutes.

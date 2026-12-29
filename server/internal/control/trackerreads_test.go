@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -70,6 +69,9 @@ type trWait struct {
 type trTimeline struct {
 	t     testing.TB
 	clock *testClock
+	// beside reports whether the control loop's work beside the ticks has ended (nil: the case has none). It waits
+	// for the store alone, so the clock stands still for it.
+	beside func() bool
 
 	mu    sync.Mutex
 	waits []*trWait
@@ -155,7 +157,7 @@ func trClosed(wake <-chan struct{}) bool {
 
 // settle lets what the ended waits started react, as the TypeScript clock lets promise chains settle before it
 // moves on: each act runs to its end, and every tracker read beside the ticks — each goroutine of a read session's
-// flight — has landed or waits for the clock in the tracker again.
+// flight — has landed or waits for the clock in the tracker again, and the control loop's work beside them ended.
 func (l *trTimeline) settle() {
 	l.mu.Lock()
 	ended := l.ended
@@ -169,29 +171,20 @@ func (l *trTimeline) settle() {
 		}
 	}
 	deadline := time.Now().Add(10 * time.Second)
-	for !trReadsQuiet() {
+	for !trReadsQuiet() || (l.beside != nil && !l.beside()) {
 		if time.Now().After(deadline) {
-			l.t.Errorf("the tracker reads beside the ticks did not settle at %d", l.now())
+			l.t.Errorf("the work beside the ticks did not settle at %d", l.now())
 			return
 		}
 		time.Sleep(time.Millisecond)
 	}
 }
 
-// trReadsQuiet reports whether every flight of a tracker read session (ticketshandler ReadSession.begin) waits
+// trReadsQuiet reports whether every flight of the test's tracker read session (ticketshandler ReadSession.begin) waits
 // for the test clock in the tracker, or for a tick to write what it read: none prepares its read, lands what it
 // read or ends.
 func trReadsQuiet() bool {
-	buffer := make([]byte, 1<<20)
-	for {
-		n := runtime.Stack(buffer, true)
-		if n < len(buffer) {
-			buffer = buffer[:n]
-			break
-		}
-		buffer = make([]byte, 2*len(buffer))
-	}
-	for _, goroutine := range strings.Split(string(buffer), "\n\n") {
+	for _, goroutine := range testStacks() {
 		if !strings.Contains(goroutine, "handler.(*ReadSession).begin.func") {
 			continue
 		}
@@ -510,6 +503,7 @@ func newTrBase(t *testing.T, name string, concurrency int, first func(rec *recor
 	w := newWorld(t, worldOptions{Now: call.Now, Concurrency: concurrency,
 		Configure: func(d *platform.Dependencies) { d.Events = tracker }})
 	line := newTrTimeline(t, w.clock)
+	line.beside = func() bool { return w.services.Loop.Quiet() }
 	tracker.line = line
 	tracker.clock = w.clock
 	seedState(t, w.store, recordedFixture(t), call)
@@ -720,7 +714,9 @@ func (b *trBase) carry(from, to int, changed func(kind string) bool, call *recor
 
 // app is the application the case's passes run on: the timed lease store and the services.
 func (b *trBase) app() Application {
-	app := Application{Store: b.timed, Services: b.services}
+	// What answers at once lands before the pass goes on, by the reads' own state and not within a time of its own.
+	app := Application{Store: b.timed, Services: b.services,
+		landing: func(func() <-chan struct{}, func() bool) { b.line.settle() }}
 	if b.runsHooks != nil {
 		app.runs = b.runsHooks
 	}
@@ -757,15 +753,15 @@ func (b *trBase) advance(runID, conductor string, sliceMS int64) ports.Next {
 	return outcome.Next
 }
 
-// trFirstSliceMS is how long, in real time, the first step of work the runner's gate holds follows that work: the
-// TypeScript cases' 50 ms is enough for their in-memory store to start the round, which the Go services' store
-// on DynamoDB Local may take longer for; the step ends with the work held by the gate all the same.
-const trFirstSliceMS = 2_000
+// trFirstSliceMS bounds, in real time, the first step of work the runner's gate holds, which ends once that work
+// runs (fakeRunner.glance).
+const trFirstSliceMS = 10_000
 
 // firstStep runs the first conductor step of the run, which starts its round: the runner's gate holds its work,
 // running under the execution it started, when the step ends.
 func (b *trBase) firstStep(runID string) {
 	b.t.Helper()
+	defer b.runner.glance()()
 	if next := b.advance(runID, b.conductorOf(runID), trFirstSliceMS); next != ports.Continue {
 		b.t.Fatalf("the first step of %s answered %s, want continue", runID, next)
 	}
@@ -1041,10 +1037,12 @@ func trPolled(interval int64) int64 { return max(interval, trFloorMS) }
 // few seconds > is read again at most an interval plus that answer apart, and its work stops within as much of a
 // move (polled every %i ms beside a project polled every %i ms, answers in %i ms)
 func TestTrackerReadsRereadSlowTicketsAnIntervalPlusTheirAnswerApart(t *testing.T) {
+	t.Parallel()
 	for _, c := range [][3]int64{{30_000, 10_000, 3_000}, {30_000, 10_000, 6_000}, {10_000, 30_000, 3_000}, {10_000, 30_000, 6_000}} {
 		interval, other, latency := c[0], c[1], c[2]
 		polled := trPolled(interval)
 		t.Run(fmt.Sprint(c), func(t *testing.T) {
+			t.Parallel()
 			f := newTrWorld(t, trCase("the ticket of running work whose tracker answers each request in a few seconds > ",
 				"is read again at most an interval plus that answer apart, and its work stops within as much of a move (polled every %d ms beside a project polled every %d ms, answers in %d ms)",
 				interval, other, latency), trWorldOptions{interval: interval, tracker: latency,
@@ -1099,9 +1097,11 @@ func (b *trBase) startedRun(runID string) {
 // seconds > starts within two scheduled passes without an announcement (polled every %i ms beside a project polled
 // every %i ms, answers in %i ms)
 func TestTrackerReadsStartQueuedWorkOfASlowTrackerWithinTwoPasses(t *testing.T) {
+	t.Parallel()
 	for _, c := range [][3]int64{{30_000, 10_000, 3_000}, {30_000, 10_000, 6_000}, {10_000, 30_000, 3_000}, {10_000, 30_000, 6_000}} {
 		interval, other, latency := c[0], c[1], c[2]
 		t.Run(fmt.Sprint(c), func(t *testing.T) {
+			t.Parallel()
 			f := newTrWorld(t, trCase("a ticket's queued work whose tracker answers each request in a few seconds > ",
 				"starts within two scheduled passes without an announcement (polled every %d ms beside a project polled every %d ms, answers in %d ms)",
 				interval, other, latency), trWorldOptions{interval: interval, tracker: latency, queued: true,
@@ -1123,8 +1123,10 @@ func TestTrackerReadsStartQueuedWorkOfASlowTrackerWithinTwoPasses(t *testing.T) 
 // tests/tracker-reads-beside-ticks.test.ts > a ticket's queued work whose tracker answers each request in a few
 // seconds > starts in a pass an announcement starts once its ticket was read again, its tracker answering in %i ms
 func TestTrackerReadsStartQueuedWorkInAnAnnouncedPassOnceItsTicketWasRead(t *testing.T) {
+	t.Parallel()
 	for _, latency := range []int64{3_000, 6_000} {
 		t.Run(fmt.Sprint(latency), func(t *testing.T) {
+			t.Parallel()
 			f := newTrWorld(t, trCase("a ticket's queued work whose tracker answers each request in a few seconds > ",
 				"starts in a pass an announcement starts once its ticket was read again, its tracker answering in %d ms", latency),
 				trWorldOptions{interval: 30_000, tracker: latency, queued: true,
@@ -1161,6 +1163,7 @@ func TestTrackerReadsStartQueuedWorkInAnAnnouncedPassOnceItsTicketWasRead(t *tes
 // tests/tracker-reads-beside-ticks.test.ts > a ticket's queued work whose tracker answers each request in a few
 // seconds > claims nothing in a pass an announcement starts while its ticket moved to Backlog, holding its request
 func TestTrackerReadsClaimNothingInAnAnnouncedPassWhileTheTicketMovedToBacklog(t *testing.T) {
+	t.Parallel()
 	f := newTrWorld(t, "a ticket's queued work whose tracker answers each request in a few seconds > claims nothing in a pass an announcement starts while its ticket moved to Backlog, holding its request",
 		trWorldOptions{interval: 30_000, tracker: 6_000, queued: true})
 	f.line.advance(f.start+3*trMinute, nil)
@@ -1179,6 +1182,7 @@ func TestTrackerReadsClaimNothingInAnAnnouncedPassWhileTheTicketMovedToBacklog(t
 // seconds > claims nothing while the read of its ticket fails, changing nothing, and starts once a later read
 // answers
 func TestTrackerReadsClaimNothingWhileTheReadFailsAndStartOnceALaterReadAnswers(t *testing.T) {
+	t.Parallel()
 	f := newTrWorld(t, "a ticket's queued work whose tracker answers each request in a few seconds > claims nothing while the read of its ticket fails, changing nothing, and starts once a later read answers",
 		trWorldOptions{interval: 30_000, tracker: trNever, queued: true})
 	requestID := textAt(f.record("runs", f.queued), "requestId")
@@ -1211,6 +1215,7 @@ func TestTrackerReadsClaimNothingWhileTheReadFailsAndStartOnceALaterReadAnswers(
 // in 6 seconds > takes in an issue filed with it within a few ticks and keeps its running ticket read at most 16
 // seconds apart — now polled at the 60-second floor, so at most an interval and that answer apart.
 func TestTrackerReadsTakeInAFiledIssueAndKeepTheRunningTicketReadOfAFastSlowProject(t *testing.T) {
+	t.Parallel()
 	f := newTrWorld(t, "a project polled every 10 seconds whose tracker answers each request in 6 seconds > takes in an issue filed with it within a few ticks and keeps its running ticket read at most 16 seconds apart",
 		trWorldOptions{interval: 10_000, tracker: 6_000, others: []trOther{{interval: 30_000, tracker: trAtOnce, unconnected: true}}})
 	filedAt := f.clock.Now()
@@ -1280,8 +1285,10 @@ var trHung = []struct {
 // tests/tracker-reads-beside-ticks.test.ts > running work beside trackers that never answer > keeps its ticket
 // read an interval apart, stops its work within the interval of a move, and hands every pass over in time (%s)
 func TestTrackerReadsKeepRunningWorkReadBesideTrackersThatNeverAnswer(t *testing.T) {
+	t.Parallel()
 	for _, c := range trHung {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			f := newTrWorld(t, "running work beside trackers that never answer > keeps its ticket read an interval apart, stops its work within the interval of a move, and hands every pass over in time ("+c.name+")",
 				trWorldOptions{interval: c.interval, others: c.others})
 			// A person moves the running ticket just after one of its reads.
@@ -1340,8 +1347,10 @@ func TestTrackerReadsKeepRunningWorkReadBesideTrackersThatNeverAnswer(t *testing
 // conductor can follow unconfirmed within 30 seconds of the stop a move of its ticket asks for, beside %i such
 // trackers
 func TestTrackerReadsMarkUnfollowedWorkUnconfirmedBesideTrackersThatNeverAnswer(t *testing.T) {
+	t.Parallel()
 	for _, count := range []int{1, 2, 3} {
 		t.Run(fmt.Sprint(count), func(t *testing.T) {
+			t.Parallel()
 			var others []trOther
 			for range count {
 				others = append(others, trOther{interval: 30_000, tracker: trNever, work: "received"})
@@ -1445,8 +1454,10 @@ func newTrLateGrace(t *testing.T, name string, hung, unreadable bool, offset int
 // read of the pass, so work no conductor can follow is marked unconfirmed within 30 s of its allowance end
 // (another tracker never answers: %s)
 func TestTrackerReadsJudgeFirstInAScheduledPass(t *testing.T) {
+	t.Parallel()
 	for _, hung := range []bool{false, true} {
 		t.Run(fmt.Sprint(hung), func(t *testing.T) {
+			t.Parallel()
 			f := newTrLateGrace(t, fmt.Sprintf("the first judgement of a scheduled pass > comes before any tracker read of the pass, so work no conductor can follow is marked unconfirmed within 30 s of its allowance end (another tracker never answers: %t)", hung),
 				hung, false, 36_000)
 			ran := f.passes(2)
@@ -1475,8 +1486,10 @@ func TestTrackerReadsJudgeFirstInAScheduledPass(t *testing.T) {
 // may still run unconfirmed at the end of its grace while the running executions cannot be read (another tracker
 // never answers: %s)
 func TestTrackerReadsMarkWorkUnconfirmedAtItsGraceEndWhileExecutionsCannotBeRead(t *testing.T) {
+	t.Parallel()
 	for _, hung := range []bool{false, true} {
 		t.Run(fmt.Sprint(hung), func(t *testing.T) {
+			t.Parallel()
 			f := newTrLateGrace(t, fmt.Sprintf("the first judgement of a scheduled pass > marks work whose conductor may still run unconfirmed at the end of its grace while the running executions cannot be read (another tracker never answers: %t)", hung),
 				hung, true, 32_000)
 			ran := f.passes(2)
@@ -1543,9 +1556,11 @@ func trClaimed(runs []*jsjson.Object) bool {
 // few seconds > starts the analysis of an issue filed with it (answers in %i ms, beside a project polled every %i
 // ms)
 func TestTrackerReadsStartTheAnalysisOfAnIssueFiledWithASlowTracker(t *testing.T) {
+	t.Parallel()
 	for _, c := range [][2]int64{{3_000, 10_000}, {6_000, 10_000}, {6_000, 30_000}} {
 		latency, fast := c[0], c[1]
 		t.Run(fmt.Sprint(c), func(t *testing.T) {
+			t.Parallel()
 			f := newTrSlowBesideFast(t, fmt.Sprintf("the work of a ticket request whose tracker answers each request in a few seconds > starts the analysis of an issue filed with it (answers in %d ms, beside a project polled every %d ms)", latency, fast), latency)
 			filedAt := f.start
 			f.events.setTicket("900", trTicket("Todo", "ABC-900", trPriority(2)))
@@ -1578,9 +1593,11 @@ func TestTrackerReadsStartTheAnalysisOfAnIssueFiledWithASlowTracker(t *testing.T
 // few seconds > starts the analyses of the subtasks split from a ticket request's analysis (answers in %i ms,
 // beside a project polled every %i ms)
 func TestTrackerReadsStartTheAnalysesOfSubtasksOfASlowTicket(t *testing.T) {
+	t.Parallel()
 	for _, c := range [][2]int64{{3_000, 10_000}, {6_000, 10_000}, {6_000, 30_000}} {
 		latency, fast := c[0], c[1]
 		t.Run(fmt.Sprint(c), func(t *testing.T) {
+			t.Parallel()
 			f := newTrSlowBesideFast(t, fmt.Sprintf("the work of a ticket request whose tracker answers each request in a few seconds > starts the analyses of the subtasks split from a ticket request's analysis (answers in %d ms, beside a project polled every %d ms)", latency, fast), latency)
 			// The parent ticket's request was analysed and split before the first pass, as the recording shows.
 			f.events.setTicket("903", trTicket("In Progress", "ABC-903", trPriority(2)))
@@ -1693,11 +1710,13 @@ func (f *trQueuedAfterMove) claimed(runID string) (int64, bool) {
 // its last re-read > starts nothing once a place frees, a read sent after the claim picked it showing the move
 // (polled every %i ms beside a 10-second project, moved to %s)
 func TestTrackerReadsStartNothingOnceAPlaceFreesForATicketMovedAfterItsReread(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		interval int64
 		state    string
 	}{{30_000, "Backlog"}, {600_000, "Backlog"}, {30_000, "Done"}} {
 		t.Run(fmt.Sprint(c.interval, c.state), func(t *testing.T) {
+			t.Parallel()
 			f := newTrQueuedAfterMove(t, fmt.Sprintf("queued work whose ticket a person moved out of the work states after its last re-read > starts nothing once a place frees, a read sent after the claim picked it showing the move (polled every %d ms beside a 10-second project, moved to %s)", c.interval, c.state),
 				c.interval, c.state, true)
 			// The pass at two minutes is the next tick after the place frees.
@@ -1739,6 +1758,7 @@ func TestTrackerReadsStartNothingOnceAPlaceFreesForATicketMovedAfterItsReread(t 
 // its last re-read > starts it on the next tick once a place frees, on a read of its ticket sent after the claim
 // picked it
 func TestTrackerReadsStartQueuedWorkOnTheNextTickOnceAPlaceFrees(t *testing.T) {
+	t.Parallel()
 	f := newTrQueuedAfterMove(t, "queued work whose ticket a person moved out of the work states after its last re-read > starts it on the next tick once a place frees, on a read of its ticket sent after the claim picked it",
 		30_000, "", true)
 	// The pass at two minutes is the next tick after the place frees.
@@ -1769,6 +1789,7 @@ func TestTrackerReadsStartQueuedWorkOnTheNextTickOnceAPlaceFrees(t *testing.T) {
 // tests/tracker-reads-beside-ticks.test.ts > queued work whose ticket a person moved out of the work states after
 // its last re-read > starts nothing for it without another project ticking between the re-reads
 func TestTrackerReadsStartNothingWithoutAnotherProjectTickingBetweenRereads(t *testing.T) {
+	t.Parallel()
 	f := newTrQueuedAfterMove(t, "queued work whose ticket a person moved out of the work states after its last re-read > starts nothing for it without another project ticking between the re-reads",
 		30_000, "Backlog", false)
 	ran := f.passes(2)

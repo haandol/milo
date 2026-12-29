@@ -84,8 +84,10 @@ func (f *dtTicketWork) run(index int) *jsjson.Object { return f.w.record("runs",
 // every tick, at most 30 seconds apart across scheduled minutes, when a tick takes %i ms before its first read —
 // now at the 60-second floor: one read a scheduled pass, at most one interval apart.
 func TestDispatchTicksReadsRunningWorkTicketsAtEveryTick(t *testing.T) {
+	t.Parallel()
 	for _, latency := range []int64{200, 1_000} {
 		t.Run(fmt.Sprint(latency), func(t *testing.T) {
+			t.Parallel()
 			f := dtTicketWorkCase(t, dtTicketsOfRunningWork+fmt.Sprintf("are read again at every tick, at most 30 seconds apart across scheduled minutes, when a tick takes %d ms before its first read", latency), latency, 1)
 			passes := f.passes(1, 4, dtScheduleOptions{})
 			dtHandedOver(t, passes)
@@ -106,8 +108,10 @@ func TestDispatchTicksReadsRunningWorkTicketsAtEveryTick(t *testing.T) {
 // tick when a person moves one out of the work states right after a tick read it (%i ms before the first read):
 // within one polling interval, 60 seconds now.
 func TestDispatchTicksStopsWorkWhoseTicketMovedRightAfterARead(t *testing.T) {
+	t.Parallel()
 	for _, latency := range []int64{200, 1_000} {
 		t.Run(fmt.Sprint(latency), func(t *testing.T) {
+			t.Parallel()
 			f := dtTicketWorkCase(t, dtTicketsOfRunningWork+fmt.Sprintf("stop at the next tick when a person moves one out of the work states right after a tick read it (%d ms before the first read)", latency), latency, 1)
 			dtHandedOver(t, f.passes(1, 1, dtScheduleOptions{}))
 			// A person moves the ticket to Backlog just after the last read; nothing tells Milo.
@@ -142,6 +146,7 @@ func TestDispatchTicksStopsWorkWhoseTicketMovedRightAfterARead(t *testing.T) {
 // tests/dispatch-ticks.test.ts > the tickets of running work at their project polling interval > of one connection
 // cost one tracker read per tick, however many run
 func TestDispatchTicksReadsTheTicketsOfOneConnectionOncePerTick(t *testing.T) {
+	t.Parallel()
 	f := dtTicketWorkCase(t, dtTicketsOfRunningWork+"of one connection cost one tracker read per tick, however many run", 200, 10)
 	running := f.records("runs", func(record *jsjson.Object) bool { return textAt(record, "status") == "running" })
 	if len(running) != 10 {
@@ -169,6 +174,7 @@ func TestDispatchTicksReadsTheTicketsOfOneConnectionOncePerTick(t *testing.T) {
 // interval, each within a scheduled pass. A 10-second interval is out of the bounds now and is read as the
 // 60-second floor: the project ticks once in each scheduled pass, never more than an interval after the last.
 func TestDispatchTicksTickOnceAScheduledPassAtTheFloorInterval(t *testing.T) {
+	t.Parallel()
 	f := dtTicketWorkCase(t, "project ticks at the polling interval > come six times a minute at a 10-second interval, each within a scheduled pass", 200, 1)
 	passes := f.passes(1, 4, dtScheduleOptions{})
 	dtHandedOver(t, passes)
@@ -192,6 +198,7 @@ func TestDispatchTicksTickOnceAScheduledPassAtTheFloorInterval(t *testing.T) {
 // tests/dispatch-ticks.test.ts > project ticks at the polling interval > come once in ten minutes at a 10-minute
 // interval, and the passes in between hold the dispatcher no longer than a tick
 func TestDispatchTicksTickOnceInTenMinutesAtA10MinuteInterval(t *testing.T) {
+	t.Parallel()
 	f := dtTicketWorkCase(t, "project ticks at the polling interval > come once in ten minutes at a 10-minute interval, and the passes in between hold the dispatcher no longer than a tick", 200, 1)
 	passes := f.passes(1, 21, dtScheduleOptions{})
 	dtHandedOver(t, passes)
