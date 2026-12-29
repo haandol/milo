@@ -176,7 +176,7 @@ func run(ctx context.Context, root string, expectUnavailable bool, preserve *boo
 	ensure(readiness.Codex != nil && *readiness.Codex == contract.CodexVersion, "Readiness must report the pinned Codex.")
 
 	// The fixture repository's commands run with Bun as well: the gate passes in an image whose Node.js is unusable
-	// (compose.gate.yaml), so nothing of Milo needs it. The delivery flows run a target repository's Node.js.
+	// (`runtime-gate` of compose.yaml), so nothing of Milo needs it. The delivery flows run a target repository's Node.js.
 	bun := isolation.Bun()[0]
 	provider, err := startProvider(bun, "native-fixture-key", sha256Hex("before"))
 	must(err)

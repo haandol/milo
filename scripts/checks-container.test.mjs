@@ -140,6 +140,7 @@ const compose = spawnSync('docker', ['compose', 'version'], { stdio: 'ignore' })
 async function resolved(...more) {
   return services(['compose.yaml', 'compose.checks.yaml', ...more])
 }
+/** The services of the Compose files `names`, with those of every check. */
 async function services(names) {
   const files = names.flatMap((file) => ['--file', file])
   const empty = join(temporary(), 'empty.env')
@@ -153,6 +154,7 @@ async function services(names) {
       empty,
       '--project-name',
       'milo-checks-test',
+      ...['checks', 'gate', 'flow'].flatMap((profile) => ['--profile', profile]),
       'config',
       '--format',
       'json',
@@ -186,14 +188,11 @@ test.skipIf(!compose)(
   async () => {
     const loose = (service) =>
       (service.security_opt ?? []).filter((option) => option !== 'no-new-privileges:true')
+    const isolating = ['checks', 'runtime-gate', 'runtime-flow']
     const kept = await resolved()
-    for (const name of ['checks', 'runtime']) assert.deepEqual(loose(kept[name]), [], name)
-    const chosen = await resolved(
-      'compose.unconfined.yaml',
-      'compose.checks.unconfined.yaml',
-      'compose.gate.unconfined.yaml'
-    )
-    for (const name of ['checks', 'runtime']) {
+    for (const name of isolating) assert.deepEqual(loose(kept[name]), [], name)
+    const chosen = await resolved('compose.unconfined.yaml')
+    for (const name of isolating) {
       assert.ok(loose(chosen[name]).length > 0, name)
       assert.ok(chosen[name].security_opt.includes('no-new-privileges:true'), name)
     }
@@ -204,28 +203,24 @@ test.skipIf(!compose)(
 test.skipIf(!compose)(
   'the native gate receives no file or credential of the machine, and its Node.js is unusable',
   async () => {
-    const { runtime: contained } = await resolved()
-    const { runtime: direct } = await services(['compose.yaml', 'compose.gate.yaml'])
-    for (const runtime of [contained, direct]) {
+    for (const { 'runtime-gate': runtime } of [await resolved(), await services(['compose.yaml'])]) {
       // The one mount hides the Node.js the image has for target repositories: nothing of Milo may need it.
       assert.deepEqual(
         runtime.volumes.map(({ source, target }) => [source, target]),
         [['/dev/null', '/usr/local/bin/node']]
       )
       assert.deepEqual(runtime.security_opt, ['no-new-privileges:true'])
+      assert.deepEqual(runtime.environment ?? {}, {})
+      assert.deepEqual(runtime.env_file ?? [], [])
+      assert.deepEqual(runtime.ports ?? [], [])
     }
-    assert.ok(!Object.keys(direct.environment).some((name) => name.startsWith('AWS_')))
   }
 )
 
 test.skipIf(!compose)(
   'the delivery flows receive no credential of the machine and publish nothing',
   async () => {
-    for (const files of [
-      ['compose.yaml', 'compose.gate.yaml', 'compose.flow.yaml'],
-      ['compose.yaml', 'compose.checks.yaml', 'compose.flow.yaml'],
-    ]) {
-      const { runtime } = await services(files)
+    for (const { 'runtime-flow': runtime } of [await resolved(), await services(['compose.yaml'])]) {
       assert.deepEqual(
         (runtime.volumes ?? []).map((volume) => [volume.target, volume.read_only]),
         [['/repo/tests/fixtures', true]]

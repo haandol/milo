@@ -1,4 +1,4 @@
-// Command operator manages the local installation's users for pnpm operator: create-user <name> records an
+// Command operator manages the local installation's users for bun run operator: create-user <name> records an
 // enabled user who is no operator with a new private token written under the data directory (users/<id>.token,
 // mode 0600), disable-user <id> disables one so its sessions no longer authorize access, and check reports
 // whether the development operator's token is recorded and how many users there are. Production users sign in

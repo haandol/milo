@@ -390,15 +390,6 @@ func agedReceipt(t *testing.T, text string, now float64) string {
 	return string(jsjson.MustStringify(receipt.Set("updatedAt", now-ports.StoppedAdmissionMS)))
 }
 
-func rebased(tuples []string) []string {
-	out := make([]string, len(tuples))
-	for i := range tuples {
-		n := i * 5
-		out[i] = fmt.Sprintf("($%d,$%d,$%d,$%d,$%d)", n+1, n+2, n+3, n+4, n+5)
-	}
-	return out
-}
-
 // World is what one replayed request runs on: the store, the composed services and the application.
 type World struct {
 	Store    *store.Store
@@ -521,15 +512,6 @@ func replayOne(t *testing.T, f *Fixture, c Case, s *store.Store, db *apitest.Dat
 	if !slices.Equal(audits, wantAudits) {
 		t.Errorf("audit entries:\n got %q\nwant %q", audits, wantAudits)
 	}
-}
-
-// Code is the public code of a failure, "" for none.
-func Code(err error) domain.Code {
-	var public *domain.Error
-	if errors.As(err, &public) {
-		return public.Code
-	}
-	return ""
 }
 
 func storeRecords(t *testing.T, s *store.Store) map[string]map[string]string {

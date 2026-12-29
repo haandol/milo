@@ -18,8 +18,8 @@
     "lint": "eslint --cache --cache-location node_modules/.cache/eslint/ packages tests scripts plugins",
     "test": "vitest run",
     "test:connections": "bun scripts/connections.mjs",
-    "test:flow": "bun run local --flow run --rm runtime",
-    "test:runtime": "bun run local --gate run --rm --no-deps --entrypoint /opt/milo/bin/runtime-verify runtime",
+    "test:flow": "bun run local run --rm runtime-flow",
+    "test:runtime": "bun run local run --rm --no-deps runtime-gate",
     "quality": "bun scripts/quality.ts",
     "verify": "bun scripts/verify.mjs",
     "operator": "bun scripts/operator.ts",
@@ -51,7 +51,6 @@
     "packages/*"
   ],
   "devDependencies": {
-    "@aws-sdk/client-cloudwatch": "3.1141.0",
     "@eslint/js": "9.39.1",
     "@milo/core": "workspace:*",
     "@milo/runner": "workspace:*",

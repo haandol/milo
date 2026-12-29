@@ -114,12 +114,13 @@ services:
       timeout: 2s
       retries: 30
     restart: unless-stopped
-  runtime:
-    image: milo-agentcore:local
+  # The Code Runtime. `bun run verify` names an image of its own, so it does not change the local stack's.
+  runtime: &runtime
+    image: ${MILO_RUNTIME_IMAGE:-milo-agentcore:local}
     user: '${MILO_LOCAL_UID:-1000}:${MILO_LOCAL_GID:-1000}'
-    # The release image with the development assembly, the native gate (`bun run test:runtime`) and the delivery
-    # flows (`bun run test:flow`), from the
-    # executables `bun run local` builds into .milo/executables with the release's Go settings and flags.
+    # The release image with the development assembly, the native gate (`runtime-gate`) and the delivery flows
+    # (`runtime-flow`), from the executables `bun run local` builds into .milo/executables with the release's Go
+    # settings and flags.
     build:
       context: .
       dockerfile: packages/runner/AgentCore.Dockerfile
@@ -163,6 +164,38 @@ services:
     networks: [execution]
     depends_on: [objects]
     restart: unless-stopped
+  # The native gate (`bun run test:runtime`) in the runtime's image. It brings its own model provider and object
+  # store, so it receives no file or credential of this machine, which the development runtime does. The image's
+  # Node.js, there for target repositories, is unusable in it: a part of Milo that ran on it would fail the gate.
+  runtime-gate: &runtime-gate
+    <<: *runtime
+    profiles: [gate]
+    entrypoint: ['/opt/milo/bin/runtime-verify']
+    command: []
+    environment: {}
+    env_file: []
+    volumes: ['/dev/null:/usr/local/bin/node:ro']
+    ports: []
+    # Docker's default confinement, unless the developer chose otherwise (compose.unconfined.yaml).
+    security_opt: ['no-new-privileges:true']
+    depends_on: []
+    restart: 'no'
+  # The delivery flows (`bun run test:flow`) in the runtime's image beside the test services, with the runtime they
+  # start themselves on the container's loopback. They run a target repository's Node.js.
+  runtime-flow:
+    <<: *runtime-gate
+    profiles: [flow]
+    entrypoint: ['/opt/milo/bin/fixtureserver', '-flow', all]
+    working_dir: /repo
+    environment:
+      MILO_TEST_DYNAMODB_ENDPOINT: http://dynamodb-test:${MILO_FLOW_TABLE_PORT:-8000}
+      MILO_FLOW_OBJECT_ENDPOINT: http://objects:${MILO_FLOW_OBJECT_PORT:-9000}
+    volumes: ['./tests/fixtures:/repo/tests/fixtures:ro']
+    healthcheck: { disable: true }
+    networks: [control, execution]
+    depends_on:
+      dynamodb-test: { condition: service_healthy }
+      objects: { condition: service_healthy }
   # Creates the canonical table and the bucket when they are missing.
   local-setup:
     <<: *milo-control

@@ -8,11 +8,12 @@ import { execFile, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseArgs, parseEnv } from 'node:util'
+import { parseArgs } from 'node:util'
 import { DEFAULT_MODEL, OPENAI_PROFILE } from '../packages/infra/src/config.js'
 import { GO_VERSION } from './cloud/build-go.mjs'
 import { REGION_NAME } from './cloud/common.mjs'
 import { inferenceProfileProblem } from './cloud/deploy/checks.mjs'
+import { settings } from './settings.mjs'
 import { toolsCheckout } from './tools-lock.mjs'
 
 /** Runs a program without a shell and answers its standard output; rejects with `stderr` when it fails. */
@@ -67,12 +68,6 @@ function goRelease(version: string): [number, number] {
 
 /** The Go release the runtime is built with, from the release toolchain (`GO_VERSION`, server/go.mod's). */
 const GO_RELEASE = goRelease(GO_VERSION)
-
-/** The `.env` values, by key; empty when there is no `.env`. */
-function settings(root: string): Record<string, string | undefined> {
-  const path = join(root, '.env')
-  return existsSync(path) ? parseEnv(readFileSync(path, 'utf8')) : {}
-}
 
 /** The last non-empty line a failed command wrote to its standard error, cut short. */
 function reason(error: unknown): string {
@@ -177,7 +172,7 @@ async function hostChecks(
       status: 'warn',
       detail:
         "Docker's AppArmor profile stops bubblewrap's mounts in the runtime container: set " +
-        'MILO_LOCAL_SANDBOX=unconfined in .env so bun run local adds compose.unconfined.yaml to the runtime only',
+        'MILO_LOCAL_SANDBOX=unconfined in .env so bun run local adds compose.unconfined.yaml',
     })
   if (platform !== 'linux') {
     checks.push({

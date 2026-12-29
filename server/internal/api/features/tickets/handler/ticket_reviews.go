@@ -249,24 +249,6 @@ func PassedTicketReview(ctx context.Context, c *platform.Context, request *cstor
 	return review, nil
 }
 
-// FixedReview is what a ticket request's analysis keeps as it is of the passed review its content already has.
-type FixedReview struct {
-	Items     cstore.TicketReviewItems
-	Scenarios []cstore.TicketReviewScenario
-}
-
-// FixedTicketReview is the items and scenarios a ticket request's analysis keeps as they are: those of the
-// passed review its content already has, so a re-analysis — after a baseline or business-model change, or to
-// rebuild what a recovered review does not carry — never reviews it again. Nil when the analysis reviews the
-// content.
-func FixedTicketReview(ctx context.Context, c *platform.Context, request *cstore.WorkRequest) (*FixedReview, error) {
-	review, err := PassedTicketReview(ctx, c, request)
-	if err != nil || review == nil {
-		return nil, err
-	}
-	return &FixedReview{Items: review.Items, Scenarios: review.Scenarios}, nil
-}
-
 // RedactedReview is a review's texts with the project's secrets removed, as every model output Milo keeps: each
 // item's text, each scenario's criterion, input, expected outcome and check method detail, and the questions.
 func RedactedReview(redact func(string) string, review ticket.PayloadRecord) ticket.PayloadRecord {

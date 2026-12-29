@@ -343,7 +343,6 @@ type stepRecorder struct {
 	calls    []string
 	outcome  ports.StepOutcome
 	handover bool
-	sent     int
 }
 
 func (r *stepRecorder) Advance(_ context.Context, id, conductor string, sliceMS int64) (ports.StepOutcome, error) {

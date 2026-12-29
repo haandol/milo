@@ -118,26 +118,6 @@ func ExactTarget(ctx context.Context, c *platform.Context, projectID string, ref
 	return object, nil
 }
 
-// AssertIndependentAdoption refuses (not_ready) a separate adoption of a record that is a target of a pending
-// coordinated change: separate adoption entry points cannot activate one member of it.
-func AssertIndependentAdoption(ctx context.Context, c *platform.Context, projectID, id string) error {
-	evolutions, err := listObjects(ctx, c.Store, "evolutions", &projectID)
-	if err != nil {
-		return err
-	}
-	for _, bundle := range evolutions {
-		if member(bundle, "status") != string(cstore.EvolutionStatusProposed) {
-			continue
-		}
-		for _, target := range items(member(bundle, "targets")) {
-			if member(target, "id") == id {
-				return fail(domain.NotReady)
-			}
-		}
-	}
-	return nil
-}
-
 // ReviewOwner is the project of a review whose work the actor has authority over: a request's review belongs to
 // whoever owns the request's work (see platform.Context.OwnRequest), a project's to its administrators.
 func ReviewOwner(ctx context.Context, c *platform.Context, actorID string, review *cstore.Review) (*cstore.Project, error) {

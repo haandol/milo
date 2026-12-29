@@ -60,21 +60,6 @@ func LeavableOut(run *cstore.RunsClass) []string {
 	return ids
 }
 
-// EndedBatch is the batch run recording that it ended at `at` for reason, by actorID (nil: Milo). The end
-// lets go of a comparison claim it still carries: a live one meets the end in its record's transaction and
-// records nothing.
-func EndedBatch(run cstore.RunsClass, reason string, actorID *string, at float64) cstore.RunsClass {
-	improvement := cstore.RunImprovement{}
-	if run.Improvement != nil {
-		improvement = *run.Improvement
-	}
-	improvement.Comparing = nil
-	improvement.Ended = &cstore.RunImprovementEnded{Reason: reason, ActorID: actorID, At: at}
-	run.Improvement = &improvement
-	run.UpdatedAt = at
-	return run
-}
-
 // ComparisonClaimed reports whether a comparison that may still record claims the batch at now: a claim
 // younger than ComparisonClaimMS. An older one is no one's: it refuses no end, and what sees it may let it go.
 func ComparisonClaimed(improvement *cstore.RunImprovement, now float64) bool {

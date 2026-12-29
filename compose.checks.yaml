@@ -23,7 +23,7 @@ services:
     init: true
     cap_drop: ['ALL']
     security_opt: ['no-new-privileges:true']
-    # The delivery flows' container reaches the test services by these names (compose.flow.yaml).
+    # The delivery flows' container reaches the test services by these names (`runtime-flow`).
     networks:
       default:
       execution: { aliases: [dynamodb-test, objects] }
@@ -46,13 +46,6 @@ services:
     healthcheck:
       test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:9006/health']
     restart: 'no'
-  # The native gate's image of this working tree, apart from the local stack's `milo-agentcore:local`.
-  runtime:
-    image: milo-agentcore:${COMPOSE_PROJECT_NAME}
-    # Docker's default confinement, unless the developer chose otherwise (compose.gate.unconfined.yaml).
-    security_opt: !override ['no-new-privileges:true']
-    # As in compose.gate.yaml: nothing of Milo may need the image's Node.js.
-    volumes: !override ['/dev/null:/usr/local/bin/node:ro']
 volumes:
   # Bun's and Go's caches, kept between runs.
   check-cache:

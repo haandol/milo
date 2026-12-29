@@ -60,9 +60,6 @@ var fixedArtifactIDs = []string{
 	"fixed_review",
 }
 
-// FixedArtifactIDs are the identities of the canonical artifacts of the fixed work input, in a fixed order.
-func FixedArtifactIDs() []string { return append([]string(nil), fixedArtifactIDs...) }
-
 // IsFixed reports whether id names a canonical artifact of the fixed work input.
 func IsFixed(id string) bool {
 	for _, fixed := range fixedArtifactIDs {

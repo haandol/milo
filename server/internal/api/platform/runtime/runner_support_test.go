@@ -173,7 +173,7 @@ func TestClientFailureIsAnUnknownOutcomeKeepingThePrimaryCategory(t *testing.T) 
 func TestPauseWaitsOnePollOrEndsWithTheStepOrTheCall(t *testing.T) {
 	stopped := func(err error) error { return errors.Join(errors.New("stopped"), err) }
 	started := time.Now()
-	if err := Pause(context.Background(), nil, stopped); err != nil {
+	if err := pauseFor(PollMS*time.Millisecond, context.Background(), nil, stopped); err != nil {
 		t.Fatal(err)
 	}
 	if elapsed := time.Since(started); elapsed < PollMS*time.Millisecond {
@@ -181,13 +181,13 @@ func TestPauseWaitsOnePollOrEndsWithTheStepOrTheCall(t *testing.T) {
 	}
 	detach, end := context.WithCancel(context.Background())
 	go func() { time.Sleep(50 * time.Millisecond); end() }()
-	if err := Pause(context.Background(), detach, stopped); !errors.Is(err, ErrWorkDetached) {
+	if err := pauseFor(PollMS*time.Millisecond, context.Background(), detach, stopped); !errors.Is(err, ErrWorkDetached) {
 		t.Fatalf("detached pause = %v", err)
 	}
 	// The call's own end wins over the step's: it is the caller's stop, not a detached step.
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := Pause(ctx, detach, stopped); err == nil || errors.Is(err, ErrWorkDetached) || !errors.Is(err, context.Canceled) {
+	if err := pauseFor(PollMS*time.Millisecond, ctx, detach, stopped); err == nil || errors.Is(err, ErrWorkDetached) || !errors.Is(err, context.Canceled) {
 		t.Fatalf("stopped pause = %v", err)
 	}
 }

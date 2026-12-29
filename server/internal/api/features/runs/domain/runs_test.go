@@ -33,15 +33,6 @@ func field(item any, name string) any {
 	return value
 }
 
-func parsed(t *testing.T, text any) any {
-	t.Helper()
-	value, err := jsjson.Parse(text.(string))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return value
-}
-
 func decode(t *testing.T, value any, out any) {
 	t.Helper()
 	if err := json.Unmarshal(jsjson.MustStringify(value), out); err != nil {

@@ -217,19 +217,6 @@ func absent(t *testing.T, value any, keys ...string) {
 	}
 }
 
-func field(t *testing.T, value any, path ...string) any {
-	t.Helper()
-	current := tree(t, value)
-	for _, key := range path {
-		object, ok := current.(map[string]any)
-		if !ok {
-			return nil
-		}
-		current = object[key]
-	}
-	return current
-}
-
 func notContains(t *testing.T, label, haystack string, needles ...string) {
 	t.Helper()
 	for _, needle := range needles {

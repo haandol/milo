@@ -23,16 +23,6 @@ import (
 // These stand-ins prove the runner's decisions, not S3 or AgentCore acceptance or native isolation. They mirror
 // the TypeScript tests' agentcore-client fixture.
 
-func parseJSON(t testing.TB, text string) *jsjson.Object {
-	t.Helper()
-	value, err := jsjson.Parse(text)
-	object, ok := value.(*jsjson.Object)
-	if err != nil || !ok {
-		t.Fatalf("fixture JSON: %v", err)
-	}
-	return object
-}
-
 func mustObject(text string) *jsjson.Object {
 	value, err := jsjson.Parse(text)
 	if err != nil {

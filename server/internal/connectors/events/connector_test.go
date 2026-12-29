@@ -49,7 +49,6 @@ func caps(flags string) Capabilities {
 type base struct {
 	provider string
 	declared Capabilities
-	calls    *atomic.Int32
 }
 
 func (b base) Provider() string           { return b.provider }

@@ -1,12 +1,12 @@
 // `bun run local [--app] <docker compose arguments>` runs Docker Compose on compose.yaml for the local installation.
 // Without `--app` it is the development services `bun run dev` works with: DynamoDB Local, the object store and the
 // development Code Runtime. With `--app` it adds the `app` profile, the full local stack in containers
-// (`bun run local:app`): the table and bucket preparation, the API, the place of the user's own screen and the worker, on the same build as
-// the runtime. With `--gate` the runtime is the native gate's (`bun run test:runtime`, compose.gate.yaml), and with
-// `--flow` that of the delivery flows (`bun run test:flow`, compose.flow.yaml).
+// (`bun run local:app`): the table and bucket preparation, the API, the place of the user's own screen and the
+// worker, on the same build as the runtime. The native gate (`runtime-gate`) and the delivery flows (`runtime-flow`)
+// are services of their own, which `bun run test:runtime` and `bun run test:flow` run.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { lstatSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { requireArm64 } from './architecture.mjs'
 import {
@@ -15,26 +15,12 @@ import {
   buildDevelopmentExecutables,
   executablesRevision,
 } from './cloud/build-go.mjs'
+import { setting as readSetting } from './settings.mjs'
 import { toolsCheckout } from './tools-lock.mjs'
 
-/** `.env` values, for the settings this wrapper reads itself. */
-function localSettings(): Record<string, string> {
-  if (!existsSync('.env')) return {}
-  return Object.fromEntries(
-    readFileSync('.env', 'utf8')
-      .split('\n')
-      .map((line) => /^([A-Z0-9_]+)=(.*)$/.exec(line.trim()))
-      .filter((match): match is RegExpExecArray => match !== null)
-      .map((match) => [match[1]!, match[2]!])
-  )
-}
-
-const settings = localSettings()
-const setting = (name: string) => process.env[name] ?? settings[name]
+const setting = (name: string) => readSetting('.', name)
 const app = process.argv[2] === '--app'
-const flow = process.argv[2] === '--flow'
-const gate = flow || process.argv[2] === '--gate'
-const args = process.argv.slice(app || gate ? 3 : 2)
+const args = process.argv.slice(app ? 3 : 2)
 const builds = ['up', 'build', 'run', 'create'].includes(args[0] ?? '')
 /** The private files the full stack's containers mount; `bun run setup` creates each. */
 const PRIVATE_FILES = ['data-key', 'runtime-token', 'admin-token', 'model-secret.json']
@@ -80,14 +66,10 @@ if (builds) {
   }
 }
 
-// Hosts whose Docker profile stops bubblewrap opt into the runtime-only override.
+// Hosts whose Docker profile stops bubblewrap opt into the override of the containers that isolate commands.
 const files = [
   'compose.yaml',
-  ...(gate ? ['compose.gate.yaml'] : []),
-  ...(setting('MILO_LOCAL_SANDBOX') === 'unconfined'
-    ? ['compose.unconfined.yaml', ...(gate ? ['compose.gate.unconfined.yaml'] : [])]
-    : []),
-  ...(flow ? ['compose.flow.yaml'] : []),
+  ...(setting('MILO_LOCAL_SANDBOX') === 'unconfined' ? ['compose.unconfined.yaml'] : []),
 ].flatMap((file) => ['-f', file])
 // Match private bind-mounted credentials to the current local user without changing their permissions. The
 // runtime image takes the locked tools' checkout as its `milo-tools` build context.

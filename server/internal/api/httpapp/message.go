@@ -179,15 +179,6 @@ func (w *Response) SetHeader(name, value string) *Response {
 	return w
 }
 
-func (w *Response) header(name string) (string, bool) {
-	for _, h := range w.headers {
-		if h.Name == name {
-			return h.Value, true
-		}
-	}
-	return "", false
-}
-
 // SetCookie sets a response cookie as @fastify/cookie does: one cookie per name, domain and path.
 func (w *Response) SetCookie(name, value string, options CookieOptions) *Response {
 	path := options.Path

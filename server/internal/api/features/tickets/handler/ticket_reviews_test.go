@@ -487,7 +487,7 @@ func TestNeedsTicketReviewAndTheFixedReview(t *testing.T) {
 			t.Errorf("%s has a passed review: %v", name, err)
 		}
 	}
-	if fixed, err := FixedTicketReview(t.Context(), w.ctx, request); err != nil || fixed != nil {
+	if fixed, err := PassedTicketReview(t.Context(), w.ctx, request); err != nil || fixed != nil {
 		t.Fatalf("fixed before a review: %+v %v", fixed, err)
 	}
 	if err := w.atomic(t, func(ctx context.Context) error {
@@ -496,7 +496,7 @@ func TestNeedsTicketReviewAndTheFixedReview(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	fixed, err := FixedTicketReview(t.Context(), w.ctx, request)
+	fixed, err := PassedTicketReview(t.Context(), w.ctx, request)
 	if err != nil || fixed == nil || fixed.Items.Intent == nil || len(fixed.Scenarios) != 1 || fixed.Scenarios[0].ID != "one-step" {
 		t.Fatalf("fixed %+v %v", fixed, err)
 	}
@@ -507,7 +507,7 @@ func TestNeedsTicketReviewAndTheFixedReview(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if fixed, err := FixedTicketReview(t.Context(), w.ctx, failure); err != nil || fixed != nil {
+	if fixed, err := PassedTicketReview(t.Context(), w.ctx, failure); err != nil || fixed != nil {
 		t.Fatalf("a failure fixes %+v %v", fixed, err)
 	}
 }

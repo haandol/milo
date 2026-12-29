@@ -135,13 +135,8 @@ var ErrWorkDetached = errors.New("the step ended while its work kept running")
 var ErrStartRefused = fmt.Errorf("the recorded execution is settled or no longer awaited; nothing was sent: %w",
 	domain.NewError(domain.Conflict))
 
-// Pause waits one poll. It fails with ErrWorkDetached when detach (the end of the caller's step, nil for none)
-// ends first and ctx has not, and with what stopped answers for ctx's error when ctx ends.
-func Pause(ctx, detach context.Context, stopped func(error) error) error {
-	return pauseFor(PollMS*time.Millisecond, ctx, detach, stopped)
-}
-
-// pauseFor is Pause for a wait of d.
+// pauseFor waits d, one poll. It fails with ErrWorkDetached when detach (the end of the caller's step, nil for
+// none) ends first and ctx has not, and with what stopped answers for ctx's error when ctx ends.
 func pauseFor(d time.Duration, ctx, detach context.Context, stopped func(error) error) error {
 	timer := time.NewTimer(d)
 	defer timer.Stop()

@@ -128,21 +128,6 @@ func TestLeavableOut(t *testing.T) {
 	}
 }
 
-func TestEndedBatchLetsGoOfTheClaim(t *testing.T) {
-	var run cstore.RunsClass
-	decode(t, field(recorded(t, "leavable"), "run"), &run)
-	ended := list(recorded(t, "ended"))
-	actor := "actor-1"
-	for i, got := range []cstore.RunsClass{EndedBatch(run, "Closed by a person.", &actor, 500), EndedBatch(run, "Milo ended it.", nil, 501)} {
-		if goJSON(t, got.Improvement) != recordJSON(t, field(ended[i], "improvement")) || got.UpdatedAt != field(ended[i], "updatedAt") {
-			t.Errorf("EndedBatch = %s, TypeScript %s", goJSON(t, got.Improvement), recordJSON(t, field(ended[i], "improvement")))
-		}
-	}
-	if run.Improvement.Comparing == nil || run.Improvement.Ended != nil || run.UpdatedAt != 1 {
-		t.Error("EndedBatch changed the run it was given")
-	}
-}
-
 func TestComparisonClaimed(t *testing.T) {
 	for _, item := range list(recorded(t, "claims")) {
 		var improvement *cstore.RunImprovement

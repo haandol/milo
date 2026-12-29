@@ -1,8 +1,0 @@
-# The check container's part of the developer's MILO_LOCAL_SANDBOX=unconfined, as compose.unconfined.yaml is the
-# runtime's: the Go sandbox tests create namespaces in it. The test services keep Docker's default confinement.
-services:
-  checks:
-    security_opt:
-      - seccomp:./config/agentcore-seccomp.json
-      - apparmor=unconfined
-      - systempaths=unconfined

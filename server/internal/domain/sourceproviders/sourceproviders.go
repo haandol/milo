@@ -1,20 +1,12 @@
-// Package sourceproviders holds the rules of the source providers a project connects: which take new work,
-// which have pull request labels, the commit limits a change is split by, and the shapes of a CodeCommit origin
-// and of a role delegation.
+// Package sourceproviders holds the rules of the source providers a project connects: which have pull request
+// labels, the commit limits a change is split by, and the shapes of a CodeCommit origin and of a role delegation.
 package sourceproviders
 
 import (
 	"regexp"
-	"slices"
 
 	cstore "github.com/haandol/milo/server/internal/contract/store"
 )
-
-// ActiveProviders are the providers new connections and repository work use; GitLab history stays readable.
-var ActiveProviders = []cstore.Provider{cstore.ProviderGithub, cstore.Codecommit}
-
-// Active reports whether the provider takes new connections and repository work.
-func Active(provider cstore.Provider) bool { return slices.Contains(ActiveProviders, provider) }
 
 // SupportsLabels reports whether the provider has pull request labels. Without them Milo shows review tiers in
 // a pull request comment only.

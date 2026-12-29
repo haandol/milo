@@ -130,10 +130,10 @@ func TestKeepsTheFixedInputsIdentitiesAndNullsInItsCanonicalArtifacts(t *testing
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(artifacts) != len(item.Artifacts) || len(artifacts) != len(FixedArtifactIDs()) {
+		if len(artifacts) != len(item.Artifacts) || len(artifacts) != len(fixedArtifactIDs) {
 			t.Fatalf("fixture %d: %d artifacts, want %d", i, len(artifacts), len(item.Artifacts))
 		}
-		for _, id := range FixedArtifactIDs() {
+		for _, id := range fixedArtifactIDs {
 			got, want := artifacts[id], item.Artifacts[id]
 			if got.ID != id {
 				t.Fatalf("fixture %d: artifact %s has id %q", i, id, got.ID)
@@ -329,8 +329,8 @@ func TestJudgesWhenAModifyingStepsAnswerIsDueForItsChecks(t *testing.T) {
 func TestNamesTheFixedAndBuiltInArtifacts(t *testing.T) {
 	want := []string{"fixed_source", "fixed_profile", "adopted_baseline", "fixed_request", "fixed_ontology",
 		"fixed_analysis", "decision_approvals", "fixed_review"}
-	if !reflect.DeepEqual(FixedArtifactIDs(), want) {
-		t.Fatalf("fixed %v", FixedArtifactIDs())
+	if !reflect.DeepEqual(fixedArtifactIDs, want) {
+		t.Fatalf("fixed %v", fixedArtifactIDs)
 	}
 	for _, id := range want {
 		if !IsFixed(id) || IsBuiltIn(id) {

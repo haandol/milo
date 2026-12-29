@@ -1625,11 +1625,10 @@ func TestTrackerReadsStartTheAnalysesOfSubtasksOfASlowTicket(t *testing.T) {
 // A's place. No pass ticks between the scheduled minutes, so the pass at two minutes is the next tick.
 type trQueuedAfterMove struct {
 	*trWorld
-	waiting           string
-	movedAt, freedAt  int64
-	mu                sync.Mutex
-	claimedAt         map[string]int64
-	cancelled, ending chan struct{}
+	waiting          string
+	movedAt, freedAt int64
+	mu               sync.Mutex
+	claimedAt        map[string]int64
 }
 
 func newTrQueuedAfterMove(t *testing.T, name string, interval int64, state string, beside bool) *trQueuedAfterMove {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/haandol/milo/server/internal/api/apitest"
 	deliveryhandler "github.com/haandol/milo/server/internal/api/features/delivery/handler"
+	profilehandler "github.com/haandol/milo/server/internal/api/features/profile/handler"
 	"github.com/haandol/milo/server/internal/api/platform"
 	cstore "github.com/haandol/milo/server/internal/contract/store"
 	"github.com/haandol/milo/server/internal/domain"
@@ -277,7 +278,7 @@ func TestAssertIndependentAdoption(t *testing.T) {
 	for _, item := range items(member(recorded, "adoptions")) {
 		t.Run(text(item, "name"), func(t *testing.T) {
 			w := newWorld(t, member(item, "state"))
-			err := AssertIndependentAdoption(t.Context(), w.ctx, text(recorded, "projectId"), text(item, "id"))
+			err := profilehandler.AssertIndependentAdoption(t.Context(), w.ctx, text(recorded, "projectId"), text(item, "id"))
 			if asJSON(codeOf(err)) != asJSON(member(item, "failure")) {
 				t.Fatalf("got %v, want %s", err, asJSON(member(item, "failure")))
 			}

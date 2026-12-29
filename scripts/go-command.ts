@@ -1,16 +1,14 @@
 // Runs one of the Go server's commands (`server/cmd/<name>`) with the repository's settings, as the local
 // services read them: `.env`, with the process's own environment winning.
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { parseEnv } from 'node:util'
+import { settings } from './settings.mjs'
 
 export const root = fileURLToPath(new URL('..', import.meta.url))
 
 /** The repository's settings as the local services read them; the process's own environment wins. */
 export function localEnvironment(): NodeJS.ProcessEnv {
-  const configured = existsSync(`${root}.env`) ? parseEnv(readFileSync(`${root}.env`, 'utf8')) : {}
-  return { ...configured, ...process.env }
+  return { ...settings(root), ...process.env }
 }
 
 /** Runs `go run ./cmd/<name> <args>` in `server/` and answers its exit status. */

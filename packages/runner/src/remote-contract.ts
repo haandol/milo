@@ -230,7 +230,6 @@ export const PROBE_STAGES = [
   'library',
   'model',
 ] as const
-export type ProbeStage = (typeof PROBE_STAGES)[number]
 export const probeFailureSchema = z
   .object({
     stage: z.enum(PROBE_STAGES),
@@ -238,7 +237,6 @@ export const probeFailureSchema = z
     timedOut: z.boolean(),
   })
   .strict()
-export type ProbeFailure = z.infer<typeof probeFailureSchema>
 
 export const runtimeProbeSchema = z
   .object({
@@ -1260,9 +1258,7 @@ export const runtimeOutputSchema = z
 
 export type RuntimeProbe = z.infer<typeof runtimeProbeSchema>
 export type RuntimeInput = z.input<typeof runtimeInputSchema>
-export type RuntimeErrorCode = z.infer<typeof runtimeErrorSchema>
 export type RuntimeOutput = z.input<typeof runtimeOutputSchema>
-export type RuntimeResult = WorkResult | ReviewTaskResult | CheckTaskResult
 
 /** Caller and Runtime share these exact keys; a grant cannot point at a sibling job. */
 export function runtimeObjectKey(id: string, kind: 'input' | 'output'): string {

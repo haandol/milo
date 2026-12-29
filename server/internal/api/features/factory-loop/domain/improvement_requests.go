@@ -79,26 +79,6 @@ func text(value *string) any {
 	return *value
 }
 
-// ImprovementAnalysisInput is what an improvement request's fixed analysis is made from: the points it
-// answers, the evaluation cases it keeps, and the baseline, source version and ontology it starts from.
-type ImprovementAnalysisInput struct {
-	Points     []cstore.ImprovementPoint
-	Kept       []cstore.EvaluationCase
-	BaselineID string
-	SourceSHA  string
-	OntologyID *string
-}
-
-// notCheckable is how every scenario of an improvement request is verified: by the benchmark comparison.
-func notCheckable() cstore.ScenarioVerification {
-	return cstore.ScenarioVerification{
-		Source:   cstore.SourceRequest,
-		Kind:     cstore.NotCheckable,
-		Detail:   "벤치마크 비교가 고정 사례를 현재 정의와 바뀐 정의로 재실행해 판정합니다.",
-		Evidence: []cstore.Evidence{},
-	}
-}
-
 // PointCriterion is the criterion of a point's scenario: its cause stops recurring, with the enforcement the
 // point plans where it records one, and that guidance alone cannot fix a point that needs a check.
 func PointCriterion(point cstore.ImprovementPoint) string {
@@ -110,85 +90,6 @@ func PointCriterion(point cstore.ImprovementPoint) string {
 		criterion += " · 지침 문장만으로 고칠 수 없음"
 	}
 	return criterion
-}
-
-// ImprovementAnalysis is the fixed analysis an improvement request works from, as a ticket request's approved
-// analysis is: each point a behavior to change (its cause should stop recurring), each kept evaluation case a
-// behavior to preserve, and the one work unit the files an improvement may change. The benchmark comparison,
-// not a probe the build sees, judges them; no decision is needed, since nothing of the business meaning
-// changes.
-func ImprovementAnalysis(input ImprovementAnalysisInput) cstore.Analysis {
-	changed := cstore.Changed
-	preserved := cstore.Preserved
-	scenarios := []cstore.BusinessScenario{}
-	for _, point := range input.Points {
-		scenarios = append(scenarios, cstore.BusinessScenario{
-			ID:              point.ID,
-			Source:          cstore.SourceRequest,
-			Criterion:       PointCriterion(point),
-			Input:           "근거 요청 " + strings.Join(point.RequestIDS, ", ") + "의 고정 사례",
-			ExpectedOutcome: "바뀐 정의로 재실행한 근거 요청의 사례가 통과한다",
-			Behavior:        &changed,
-			RuleIDS:         []string{},
-			HandoffIDS:      []string{},
-			CheckRefs:       []string{},
-			Evidence:        []cstore.Evidence{},
-			Verification:    notCheckable(),
-		})
-	}
-	for _, kept := range input.Kept {
-		scenario := kept.Scenario
-		scenario.ID = "case-" + kept.ID
-		scenario.Behavior = &preserved
-		scenario.Verification = notCheckable()
-		scenarios = append(scenarios, scenario)
-	}
-	const reason = "팩토리 개선은 업무 모델을 바꾸지 않습니다."
-	return cstore.Analysis{
-		Kind:            cstore.Bug,
-		Summary:         "반복된 실패 원인을 줄이도록 팩토리 정의·하네스 지침·검사를 고칩니다.",
-		AffectedPaths:   slices.Clone(ImprovementPaths),
-		CheckCandidates: []string{"벤치마크 비교"},
-		Evidence:        []cstore.Evidence{},
-		Importance:      cstore.ImportanceUnknown,
-		Uncertainties:   []string{},
-		ContractChanges: false,
-		BaselineID:      input.BaselineID,
-		SourceSHA:       input.SourceSHA,
-		OntologyID:      input.OntologyID,
-		RequestRevision: 1,
-		WorkScope: &cstore.WorkScope{
-			Basis:    cstore.Source,
-			Contexts: []cstore.BoundedContext{},
-			Rules:    []cstore.BusinessRule{},
-			Steps:    []cstore.BusinessStep{},
-			Handoffs: []cstore.BusinessHandoff{},
-			Coverage: cstore.WorkScopeCoverage{
-				Contexts: cstore.WorkScopeCoverageContexts{Status: cstore.NotApplicable, Reason: reason, Evidence: []cstore.Evidence{}},
-				Rules:    cstore.WorkScopeCoverageRules{Status: cstore.NotApplicable, Reason: reason, Evidence: []cstore.Evidence{}},
-				Flows:    cstore.WorkScopeCoverageFlows{Status: cstore.NotApplicable, Reason: reason, Evidence: []cstore.Evidence{}},
-				Handoffs: cstore.WorkScopeCoverageHandoffs{Status: cstore.NotApplicable, Reason: reason, Evidence: []cstore.Evidence{}},
-			},
-			Concepts: []cstore.WorkScopeConcept{},
-			WorkUnits: []cstore.WorkUnit{{
-				ID:             "factory",
-				ContextID:      "factory",
-				Responsibility: "팩토리 정의·하네스 지침·등록 검사가 실행하는 기계적 검사",
-				RuleIDS:        []string{},
-				StepIDS:        []string{},
-				HandoffIDS:     []string{},
-				AllowedPaths:   slices.Clone(ImprovementPaths),
-				Realizations:   []cstore.Evidence{},
-				Preconditions:  []cstore.WorkUnitPrecondition{},
-				Evidence:       []cstore.Evidence{},
-				SourceVerdict:  cstore.Stated,
-			}},
-			SharedScope:        []cstore.SharedWorkScope{},
-			Scenarios:          scenarios,
-			ImportanceEvidence: []cstore.Evidence{},
-			Uncertainties:      []string{},
-		},
-	}
 }
 
 // harnessInstructions are the repository's harness instructions an improvement may change.

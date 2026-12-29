@@ -154,11 +154,6 @@ func TestKeepsTheRuntimeSettingBounds(t *testing.T) {
 			t.Errorf("%s bounds do not include exactly their range", name)
 		}
 	}
-	for ms, want := range map[int64]bool{0: true, 59_999: false, 60_000: true, 1_800_000: true, 1_800_001: false, -1: false} {
-		if StallTime(ms) != want {
-			t.Errorf("StallTime(%d) = %v", ms, !want)
-		}
-	}
 	constants := map[string][2]any{
 		"max active minutes": {FactoryMaxActiveMinutes, 480},
 		"termination grace":  {TerminationGraceMS, 30_000},

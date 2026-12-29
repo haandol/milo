@@ -47,10 +47,6 @@ const (
 	UITestFixtureMax  = 200
 )
 
-// StallTime reports whether ms is a stall time Milo may pin for a run's executions: 0 turns quiet-time stall
-// judgement off, and any other value lies within FactoryStallMS.
-func StallTime(ms int64) bool { return ms == 0 || FactoryStallMS.Within(ms) }
-
 // TerminationGraceMS is the grace a stopped execution has to end after it is told to stop.
 const TerminationGraceMS = 30_000
 

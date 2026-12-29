@@ -11,12 +11,10 @@ import (
 // recorded is what the TypeScript source provider rules answered: testdata/providers.json, the recorded
 // TypeScript behavior.
 type recorded struct {
-	ActiveProviders []cstore.Provider `json:"activeProviders"`
-	CommitFiles     int               `json:"commitFiles"`
-	CommitFileBytes int               `json:"commitFileBytes"`
+	CommitFiles     int `json:"commitFiles"`
+	CommitFileBytes int `json:"commitFileBytes"`
 	Providers       []struct {
 		Provider cstore.Provider `json:"provider"`
-		Active   bool            `json:"active"`
 		Labels   bool            `json:"labels"`
 		Limits   *struct {
 			CommitFiles int `json:"commitFiles"`
@@ -45,25 +43,14 @@ func fixture(t *testing.T) recorded {
 	return out
 }
 
-// The active providers, labels and commit limits of each provider are the TypeScript server's.
+// The labels and commit limits of each provider are the TypeScript server's.
 func TestProviderRules(t *testing.T) {
 	f := fixture(t)
-	if len(f.ActiveProviders) != len(ActiveProviders) {
-		t.Fatalf("active providers %v, want %v", ActiveProviders, f.ActiveProviders)
-	}
-	for i, provider := range f.ActiveProviders {
-		if ActiveProviders[i] != provider {
-			t.Fatalf("active providers %v, want %v", ActiveProviders, f.ActiveProviders)
-		}
-	}
 	if CodeCommitCommitFiles != f.CommitFiles || CodeCommitCommitFileBytes != f.CommitFileBytes {
 		t.Fatalf("commit limits %d files and %d bytes, want %d and %d", CodeCommitCommitFiles, CodeCommitCommitFileBytes,
 			f.CommitFiles, f.CommitFileBytes)
 	}
 	for _, item := range f.Providers {
-		if got := Active(item.Provider); got != item.Active {
-			t.Errorf("Active(%s) = %v", item.Provider, got)
-		}
 		if got := SupportsLabels(item.Provider); got != item.Labels {
 			t.Errorf("SupportsLabels(%s) = %v", item.Provider, got)
 		}

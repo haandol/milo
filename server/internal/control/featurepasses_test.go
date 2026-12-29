@@ -1499,13 +1499,13 @@ func fpReview(t *testing.T, input *jsjson.Object) *rt.RuntimeReviewResult {
 // until released.
 type fpTiers struct {
 	*fpCase
-	project, policy string
-	mu              sync.Mutex
-	holdRemote      string
-	remotes         map[string]*cstore.RemotePull
-	reached         chan struct{}
-	reachedOnce     sync.Once
-	release         chan struct{}
+	project     string
+	mu          sync.Mutex
+	holdRemote  string
+	remotes     map[string]*cstore.RemotePull
+	reached     chan struct{}
+	reachedOnce sync.Once
+	release     chan struct{}
 }
 
 func fpReviewTiers(t *testing.T, name string) *fpTiers {

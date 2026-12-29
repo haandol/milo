@@ -3,10 +3,9 @@
 // formatted as gofmt formats it, go vet passes, no module or standard-library vulnerability the code reaches is
 // known (govulncheck), and go test passes against the local DynamoDB and object store.
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 import { connect } from 'node:net'
 import { fileURLToPath } from 'node:url'
-import { parseEnv } from 'node:util'
+import { setting as readSetting } from './settings.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const server = fileURLToPath(new URL('../server', import.meta.url))
@@ -34,13 +33,7 @@ function reachable(address) {
 }
 
 // Only the services' addresses are read from .env; the rest of it never reaches the tests.
-let local = {}
-try {
-  local = parseEnv(readFileSync(fileURLToPath(new URL('../.env', import.meta.url)), 'utf8'))
-} catch (error) {
-  if (error.code !== 'ENOENT') throw error
-}
-const setting = (name) => process.env[name] ?? local[name]
+const setting = (name) => readSetting(root, name)
 if (setting('MILO_ENVIRONMENT') === 'production') fail('The server gate requires local test services.')
 // The store and artifact tests run against the services bun run local:up starts, or the loopback ones these
 // variables name. With the variables set, a test that cannot reach its service fails instead of skipping.

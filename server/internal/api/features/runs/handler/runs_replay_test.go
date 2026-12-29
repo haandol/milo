@@ -115,17 +115,16 @@ func refused(kind, text string) error {
 
 // replayHooks answers the composed hooks as the TypeScript hooks answered, and writes what a TypeScript hook wrote.
 type replayHooks struct {
-	t       *testing.T
-	f       *replaytest.Fixture
-	c       replaytest.Case
-	w       *replaytest.World
-	mu      sync.Mutex
-	calls   []hookEntry
-	next    int
-	clock   *replayClock
-	m       *mismatches
-	called  []string
-	mapping map[string]string
+	t      *testing.T
+	f      *replaytest.Fixture
+	c      replaytest.Case
+	w      *replaytest.World
+	mu     sync.Mutex
+	calls  []hookEntry
+	next   int
+	clock  *replayClock
+	m      *mismatches
+	called []string
 	// outcomes are the recorded pull task answers the executor gave, by the outcome it answered.
 	outcomes map[*PullTaskOutcome]*jsjson.Object
 }

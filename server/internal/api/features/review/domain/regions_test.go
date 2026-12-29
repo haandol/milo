@@ -64,7 +64,7 @@ func TestTestLinesAsTypeScript(t *testing.T) {
 // every sample is test code and the code it tests is not, so deleting the test line changes the test lines and
 // rewriting the tested code leaves them as they are.
 func TestFindsTestCodeByLanguageMarkers(t *testing.T) {
-	type sample struct{ path, source, line, code string }
+	type sample struct{ path, source string }
 	var samples []sample
 	cases := regionCases(t).TestLines
 	for _, item := range cases {

@@ -329,14 +329,6 @@ func isJSON(contentType string) bool {
 var runtimeARN = regexp.MustCompile(`^arn:aws(?:-cn|-us-gov)?:bedrock-agentcore:[a-z0-9-]+:\d{12}:runtime/[A-Za-z0-9_-]+$`)
 var revisionPattern = regexp.MustCompile(`^[a-f0-9]{40}$`)
 
-// agentCore is the part of the AgentCore data plane client a transport uses.
-type agentCore interface {
-	InvokeAgentRuntime(ctx context.Context, input *bedrockagentcore.InvokeAgentRuntimeInput,
-		optFns ...func(*bedrockagentcore.Options)) (*bedrockagentcore.InvokeAgentRuntimeOutput, error)
-	StopRuntimeSession(ctx context.Context, input *bedrockagentcore.StopRuntimeSessionInput,
-		optFns ...func(*bedrockagentcore.Options)) (*bedrockagentcore.StopRuntimeSessionOutput, error)
-}
-
 // AWSTransport calls a Code Runtime on AgentCore with the AWS SDK. Its client makes one attempt per call: a
 // control may change the runtime, so it is never repeated by the SDK.
 type AWSTransport struct {

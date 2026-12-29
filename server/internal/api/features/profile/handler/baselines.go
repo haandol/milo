@@ -60,8 +60,7 @@ func NewBaselines(c *platform.Context, ports BaselinePorts) *Baselines {
 }
 
 // AssertIndependentAdoption refuses (not_ready) adopting a record a proposed evolution bundle targets: separate
-// adoption entry points cannot activate one member of a pending coordinated change. It is the review feature's rule
-// (reviewhandler.AssertIndependentAdoption), defined here as well because the review feature imports this one.
+// adoption entry points cannot activate one member of a pending coordinated change.
 func AssertIndependentAdoption(ctx context.Context, c *platform.Context, projectID, id string) error {
 	bundles, err := c.Store.List(ctx, "evolutions", &projectID)
 	if err != nil {

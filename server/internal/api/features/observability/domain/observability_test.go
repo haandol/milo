@@ -46,10 +46,20 @@ func keep(text string) string         { return text }
 
 var run = cstore.RunsClass{ID: "run-1", ProjectID: "project-1", Kind: "change"}
 
+// spanJSON is the span as the recorded agent traces hold it.
+func spanJSON(s AgentSpan) *jsjson.Object {
+	var parent any
+	if s.ParentSpanID != nil {
+		parent = *s.ParentSpanID
+	}
+	return jsjson.Obj("traceId", s.TraceID, "spanId", s.SpanID, "parentSpanId", parent, "name", s.Name, "kind", s.Kind,
+		"start", s.Start, "end", s.End, "attributes", s.Attributes, "failed", s.Failed)
+}
+
 func spansJSON(spans []AgentSpan) string {
 	list := make([]any, len(spans))
 	for i, span := range spans {
-		list[i] = span.JSON()
+		list[i] = spanJSON(span)
 	}
 	return stringify(list)
 }

@@ -1,4 +1,4 @@
-// Command local-setup prepares the development stores for pnpm local:up: it creates the canonical table and the
+// Command local-setup prepares the development stores for bun run local:up: it creates the canonical table and the
 // job artifacts bucket with versioning on the development endpoints, keeping what exists. An installation's are
 // made by its deployment, so it refuses a production environment. Its settings are the API's (see package
 // persistence).

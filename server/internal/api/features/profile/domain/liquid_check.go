@@ -572,7 +572,6 @@ func checkHash(h *hashArgs, scope scopeShapes) error {
 type walked struct {
 	scope    scopeShapes
 	assigned map[string]bool
-	order    []string
 }
 
 func copyScope(s scopeShapes) scopeShapes {

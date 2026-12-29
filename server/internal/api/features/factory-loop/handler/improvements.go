@@ -704,8 +704,7 @@ func (m *Improvements) batchRun(ctx context.Context, input batchInput) (*jsjson.
 		Set("model", nil).Set("toolVersion", nil).Set("usage", nil).Set("resultId", nil), nil
 }
 
-// improvementAnalysis is the fixed analysis an improvement request works from, in the TypeScript key order
-// (see factoryloopdomain.ImprovementAnalysis): each point (as the run records it) a behavior to change, each kept
+// improvementAnalysis is the fixed analysis an improvement request works from, in the TypeScript key order: each point (as the run records it) a behavior to change, each kept
 // evaluation case (as stored) a behavior to preserve, and the one work unit the files an improvement may change.
 func improvementAnalysis(points []cstore.ImprovementPoint, kept []*jsjson.Object, baselineID, sourceSHA string, ontologyID any) *jsjson.Object {
 	verification := func() *jsjson.Object {

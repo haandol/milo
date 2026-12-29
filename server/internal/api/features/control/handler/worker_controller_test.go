@@ -254,9 +254,6 @@ func TestLostRenewalDrainsOnceAndStaysStopped(t *testing.T) {
 	if s.count(&s.stops) != 1 || work.stops.Load() != 1 || work.closes.Load() != 1 {
 		t.Fatalf("admission stops %d, work stops %d, closes %d", s.stops, work.stops.Load(), work.closes.Load())
 	}
-	if c.Healthy() {
-		t.Fatal("healthy after a lost renewal")
-	}
 	if got := c.Wake(); got != Stopped {
 		t.Fatalf("wake: %s", got)
 	}
@@ -293,8 +290,8 @@ func TestTicksNeverOverlapAndFailuresStopTheController(t *testing.T) {
 	work.tickErr.Store(&failure)
 	c.Tick()
 	c.Close()
-	if c.Healthy() {
-		t.Fatal("healthy after a failed tick")
+	if got := c.Status(); got != Stopped {
+		t.Fatalf("status after a failed tick: %s", got)
 	}
 }
 

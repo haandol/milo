@@ -1437,8 +1437,7 @@ func evaluationInput(input, run *jsjson.Object, phase string) *jsjson.Object {
 }
 
 // execFixedTicketReview is the items and scenarios of the passed review a ticket request's content already
-// has, as its record keeps them; null when the analysis reviews the content (see
-// ticketshandler.FixedTicketReview).
+// has, as its record keeps them; null when the analysis reviews the content.
 func (r *Runs) execFixedTicketReview(ctx context.Context, request *cstore.WorkRequest) (any, error) {
 	review, err := ticketshandler.PassedTicketReview(ctx, r.ctx, request)
 	if err != nil || review == nil {

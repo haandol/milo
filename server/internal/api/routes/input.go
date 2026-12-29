@@ -137,17 +137,6 @@ func PositiveInt() Rule {
 	}
 }
 
-// Number is z.number(): a finite number.
-func Number() Rule {
-	return func(value any, present bool) (any, bool, bool) {
-		number, ok := value.(float64)
-		if !present || !ok || math.IsInf(number, 0) || math.IsNaN(number) {
-			return nil, false, false
-		}
-		return number, true, true
-	}
-}
-
 // Boolean is z.boolean().
 func Boolean() Rule {
 	return func(value any, present bool) (any, bool, bool) {
@@ -229,11 +218,6 @@ func Array(rule Rule, minimum, maximum int) Rule {
 		}
 		return out, true, true
 	}
-}
-
-// Unknown is z.unknown(): any value, an absent one included (and kept absent).
-func Unknown() Rule {
-	return func(value any, present bool) (any, bool, bool) { return value, present, true }
 }
 
 // zod 4's default email pattern (z.email()).

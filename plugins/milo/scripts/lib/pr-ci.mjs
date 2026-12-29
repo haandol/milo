@@ -16,7 +16,6 @@ export const BUILD_IMAGES = {
   x86_64: 'aws/codebuild/amazonlinux-x86_64-standard:5.0',
   arm64: 'aws/codebuild/amazonlinux-aarch64-standard:3.0',
 }
-export const BUILD_IMAGE = BUILD_IMAGES.x86_64
 const CONTAINER_TYPES = { x86_64: 'LINUX_CONTAINER', arm64: 'ARM_CONTAINER' }
 const COMPUTE = /^BUILD_GENERAL1_(SMALL|MEDIUM|LARGE|XLARGE|2XLARGE)$/
 const IMAGE = /^[a-z0-9][a-z0-9._/:@-]{0,254}$/

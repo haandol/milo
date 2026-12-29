@@ -4,7 +4,6 @@
 import { spawn, spawnSync } from 'node:child_process'
 import {
   copyFileSync,
-  existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
@@ -15,7 +14,7 @@ import {
 } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import { basename, dirname, join } from 'node:path'
-import { parseEnv } from 'node:util'
+import { setting } from './settings.mjs'
 import { toolsCheckout } from './tools-lock.mjs'
 
 const manifest = (root) => JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
@@ -25,13 +24,6 @@ const goVersion = (root) => /^go (\d+\.\d+\.\d+)$/m.exec(readFileSync(join(root,
 function answer(command, args, env = process.env) {
   const result = spawnSync(command, args, { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
   return result.error || result.status !== 0 ? null : result.stdout.trim()
-}
-
-/** A setting of the environment, or else of the repository's `.env`. */
-export function setting(root, name, environment = process.env) {
-  if (environment[name] !== undefined) return environment[name]
-  const path = join(root, '.env')
-  return existsSync(path) ? parseEnv(readFileSync(path, 'utf8'))[name] : undefined
 }
 
 /**
@@ -114,12 +106,14 @@ export class CheckContainers {
     mkdirSync(join(root, '.milo'), { recursive: true, mode: 0o700 })
     this.tree = mkdtempSync(join(root, `.milo/checks-${process.pid}-`))
     this.project = basename(this.tree).toLowerCase().replace('checks-', 'milo-checks-')
+    // Apart from the local stack's `milo-agentcore:local`.
+    this.image = `milo-agentcore:${this.project}`
     this.unconfined = setting(root, 'MILO_LOCAL_SANDBOX') === 'unconfined'
   }
 
   /** Whether `command`, run in the copied tree with none of the machine's Milo or Compose settings, succeeds. */
-  async #run(command, args, stdio = 'inherit', environment = this.environment) {
-    const child = spawn(command, args, { cwd: this.tree, env: environment, stdio })
+  async #run(command, args, stdio = 'inherit') {
+    const child = spawn(command, args, { cwd: this.tree, env: this.environment, stdio })
     return await new Promise((done) => {
       child.once('error', () => done(false))
       child.once('exit', (code) => done(code === 0))
@@ -149,10 +143,10 @@ export class CheckContainers {
       COMPOSE_FILE: [
         'compose.yaml',
         'compose.checks.yaml',
-        ...(this.unconfined
-          ? ['compose.unconfined.yaml', 'compose.checks.unconfined.yaml', 'compose.gate.unconfined.yaml']
-          : []),
+        ...(this.unconfined ? ['compose.unconfined.yaml'] : []),
       ].join(':'),
+      COMPOSE_PROFILES: 'checks',
+      MILO_RUNTIME_IMAGE: this.image,
       // The test services' ports in the check container (compose.checks.yaml), which the flows reach by name.
       MILO_FLOW_TABLE_PORT: '8007',
       MILO_FLOW_OBJECT_PORT: '9006',
@@ -209,20 +203,9 @@ export class CheckContainers {
   /** Whether check `name` passes. Those that use containers of their own start them from here. */
   async run(name) {
     if (name === 'verify:tla:protocols') return this.#run('bun', ['scripts/verify-tla-protocols.mjs'])
-    const once = ['run', '--rm', '-T', '--no-deps']
-    if (name === 'test:runtime')
-      return (
-        (await this.#runtimeImage()) &&
-        this.#compose(...once, '--entrypoint', '/opt/milo/bin/runtime-verify', 'runtime')
-      )
-    if (name === 'test:flow')
-      return (
-        (await this.#runtimeImage()) &&
-        this.#run('docker', ['compose', ...once, 'runtime'], 'inherit', {
-          ...this.environment,
-          COMPOSE_FILE: `${this.environment.COMPOSE_FILE}:compose.flow.yaml`,
-        })
-      )
+    const service = { 'test:runtime': 'runtime-gate', 'test:flow': 'runtime-flow' }[name]
+    if (service)
+      return (await this.#runtimeImage()) && this.#compose('run', '--rm', '-T', '--no-deps', service)
     return this.#inside('bun', 'run', name)
   }
 
@@ -230,11 +213,11 @@ export class CheckContainers {
   #runtimeImage() {
     const build = "import('./scripts/cloud/build-go.mjs').then((go) => go.buildDevelopmentExecutables())"
     mkdirSync(join(this.tree, '.milo'), { recursive: true })
-    return (this.image ??= this.#inside('bun', '--eval', build).then(
+    return (this.built ??= this.#inside('bun', '--eval', build).then(
       async (built) =>
         built &&
         (await this.#compose('cp', 'checks:/work/milo/.milo/.', '.milo')) &&
-        (await this.#compose('build', 'runtime'))
+        (await this.#compose('build', 'runtime-gate'))
     ))
   }
 
@@ -263,7 +246,7 @@ export class CheckContainers {
       const down = ['compose', '--progress', 'quiet', 'down', '--volumes', '--timeout', '5']
       if (!(await this.#run('docker', down, quiet)))
         console.error(`The containers of Compose project ${this.project} could not be removed.`)
-      await this.#run('docker', ['image', 'rm', `milo-agentcore:${this.project}`], 'ignore')
+      await this.#run('docker', ['image', 'rm', this.image], 'ignore')
     }
     rmSync(this.tree, { recursive: true, force: true })
   }

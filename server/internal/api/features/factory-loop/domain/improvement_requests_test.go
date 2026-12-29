@@ -272,10 +272,9 @@ func TestRefusesATestFileARegisteredCheckNamesAndAnyExternalCiPipelineFile(t *te
 	}
 }
 
-func TestWritesTheImprovementRequestAndItsFixedAnalysisAsTypeScript(t *testing.T) {
+func TestWritesTheImprovementRequestAsTypeScript(t *testing.T) {
 	fixture := recordedLoop(t)
-	input := fixture.Analysis.Input
-	title, body := ImprovementRequest(input.Points)
+	title, body := ImprovementRequest(fixture.Analysis.Input.Points)
 	if title != fixture.Request.Title || body != fixture.Request.Body {
 		t.Fatalf("request\n%q %q\n%q %q", title, body, fixture.Request.Title, fixture.Request.Body)
 	}
@@ -283,10 +282,6 @@ func TestWritesTheImprovementRequestAndItsFixedAnalysisAsTypeScript(t *testing.T
 	if title != fixture.EmptyRequest.Title || body != fixture.EmptyRequest.Body {
 		t.Fatalf("empty request %q %q", title, body)
 	}
-	sameJSON(t, ImprovementAnalysis(ImprovementAnalysisInput{
-		Points: input.Points, Kept: input.Kept, BaselineID: input.BaselineID, SourceSHA: input.SourceSHA,
-		OntologyID: input.OntologyID,
-	}), fixture.Analysis.Output)
 }
 
 // violations are what the changes alter that an improvement must not (see ImprovementChanges).

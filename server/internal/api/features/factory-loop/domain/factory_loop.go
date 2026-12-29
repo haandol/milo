@@ -201,14 +201,6 @@ func storeSchedule(schedule runtime.PatternSchedule) *cstore.FactoryLoopDefiniti
 	}
 }
 
-// or is value when it is set, otherwise fallback.
-func or[T any](value, fallback *T) *T {
-	if value != nil {
-		return value
-	}
-	return fallback
-}
-
 // FactoryLoopCandidate is the factory loop definition a definition file yields over the active one (nil
 // without one): as for `MILO.md`, a key it leaves out keeps the active value and a key written empty clears it
 // (no schedule, the default limits, no added checks or setting). A file without a body keeps the active

@@ -1,5 +1,5 @@
 // Package httpauth is the HTTP contract of the authentication routes: the request input each route reads and
-// the body each answers with. Its source is the hand-written documents under contracts/http/auth; `pnpm
+// the body each answers with. Its source is the hand-written documents under contracts/http/auth; `bun run
 // contracts` copies them under schema/, with the canonical-record documents they reference at their paths
 // under contracts/, and generates the types in types.go from them.
 package httpauth

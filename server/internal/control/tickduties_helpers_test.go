@@ -24,7 +24,6 @@ import (
 	"github.com/haandol/milo/server/internal/domain"
 	"github.com/haandol/milo/server/internal/domain/reviewtier"
 	"github.com/haandol/milo/server/internal/jsjson"
-	"github.com/haandol/milo/server/internal/store"
 )
 
 // This file is the support of the dispatcher tick-duty tests (tests/dispatch-tick-duties.test.ts): a stateful
@@ -46,9 +45,6 @@ func tdDigest(text string) string {
 
 // tdBase is the fixtures' base commit.
 var tdBase = tdSHA("base")
-
-// tdIdentity is the identity the fixture connection writes as (FIXTURE_IDENTITY).
-const tdIdentity = "milo-fixture-bot"
 
 // tdBaseFiles are the fixtures' baseFiles.
 var tdBaseFiles = [][2]string{
@@ -1410,16 +1406,6 @@ func (tw *tdWorld) pausePolicy(id string) {
 	}
 }
 
-// cancelRequest cancels the case's request in the store, as the case's atomic write does.
-func (tw *tdWorld) cancelRequest() {
-	tw.t.Helper()
-	requests := tw.list("requests")
-	if len(requests) != 1 {
-		tw.t.Fatalf("%d requests, want one", len(requests))
-	}
-	tw.edit("requests", textAt(requests[0], "id"), func(record *jsjson.Object) { record.Set("state", "cancelled") })
-}
-
 // raise raises the pull request's tier floor as actor.
 func (tw *tdWorld) raise(actor *cstore.User, tier string) *jsjson.Object {
 	tw.t.Helper()
@@ -1483,27 +1469,4 @@ func tdReasons(record *jsjson.Object) string {
 		lines = append(lines, reason.(string))
 	}
 	return strings.Join(lines, "\n")
-}
-
-// tdRecords are the store's records of the kind by id, as JSON texts.
-func (tw *tdWorld) storeText(kind store.Kind, id string) string { return asJSON(tw.record(kind, id)) }
-
-// ops are the operations called since the mark, each with its first argument when it is a remote id.
-func (s *tdSource) ops(since int) string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	var out []string
-	for _, call := range s.calls[since:] {
-		label := call.Operation
-		if len(call.Args) > 0 {
-			switch arg := call.Args[0].(type) {
-			case string:
-				label += "(" + arg[:min(len(arg), 8)] + ")"
-			case *cstore.RemotePull:
-				label += "(" + arg.RemoteID + ")"
-			}
-		}
-		out = append(out, label)
-	}
-	return strings.Join(out, " ")
 }

@@ -108,7 +108,6 @@ type WorkerController struct {
 	renewing  *flight[struct{}]
 	closing   chan struct{}
 	stopped   bool
-	failed    bool
 	tickStop  chan struct{}
 	renewStop chan struct{}
 
@@ -160,13 +159,6 @@ func (c *WorkerController) Status() Status {
 		return Running
 	}
 	return Standby
-}
-
-// Healthy reports whether the controller neither failed nor stopped.
-func (c *WorkerController) Healthy() bool {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return !c.failed && !c.stopped
 }
 
 func (c *WorkerController) join() {
@@ -227,7 +219,7 @@ func (c *WorkerController) start() Status {
 		return err
 	})
 	if err != nil {
-		c.fail()
+		c.beginClose()
 		return Stopped
 	}
 	return status
@@ -330,7 +322,7 @@ func (c *WorkerController) Tick() {
 			return c.work.Tick(c.base)
 		})
 		if err != nil {
-			c.fail()
+			c.beginClose()
 		}
 		c.mu.Lock()
 		c.ticking = nil
@@ -373,7 +365,7 @@ func (c *WorkerController) Heartbeat() {
 			return nil
 		})
 		if err != nil {
-			c.fail()
+			c.beginClose()
 		}
 		c.mu.Lock()
 		c.renewing = nil
@@ -381,14 +373,6 @@ func (c *WorkerController) Heartbeat() {
 		close(f.done)
 	}()
 	<-f.done
-}
-
-// fail marks the controller failed and starts closing it without waiting for the drain.
-func (c *WorkerController) fail() {
-	c.mu.Lock()
-	c.failed = true
-	c.mu.Unlock()
-	c.beginClose()
 }
 
 // Close stops the controller for good and waits for its drain; every call shares the one drain. Admission

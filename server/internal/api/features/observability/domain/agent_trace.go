@@ -68,16 +68,6 @@ type AgentSpan struct {
 	Failed     bool
 }
 
-// JSON is the span as the agent trace records it.
-func (s AgentSpan) JSON() *jsjson.Object {
-	var parent any
-	if s.ParentSpanID != nil {
-		parent = *s.ParentSpanID
-	}
-	return jsjson.Obj("traceId", s.TraceID, "spanId", s.SpanID, "parentSpanId", parent, "name", s.Name, "kind", s.Kind,
-		"start", s.Start, "end", s.End, "attributes", s.Attributes, "failed", s.Failed)
-}
-
 // TraceSubject is whose rounds an agent trace describes: a run, or a rubric validation that runs reviews
 // without one.
 type TraceSubject struct {

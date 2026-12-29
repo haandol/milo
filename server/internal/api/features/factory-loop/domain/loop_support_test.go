@@ -69,13 +69,8 @@ type typescriptLoop struct {
 	EmptyRequest struct{ Title, Body string } `json:"emptyRequest"`
 	Analysis     struct {
 		Input struct {
-			Points     []cstore.ImprovementPoint `json:"points"`
-			Kept       []cstore.EvaluationCase   `json:"kept"`
-			BaselineID string                    `json:"baselineId"`
-			SourceSHA  string                    `json:"sourceSha"`
-			OntologyID *string                   `json:"ontologyId"`
+			Points []cstore.ImprovementPoint `json:"points"`
 		} `json:"input"`
-		Output json.RawMessage `json:"output"`
 	} `json:"analysis"`
 }
 

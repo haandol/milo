@@ -59,12 +59,6 @@ type PassOptions struct {
 	renew time.Duration
 }
 
-// MS is a pointer to a number of milliseconds, for PassOptions.
-func MS(value int64) *int64 { return &value }
-
-// Wait is a pointer to a duration, for PassOptions.
-func Wait(value time.Duration) *time.Duration { return &value }
-
 // realSleep waits ms milliseconds of real time, or until wake closes or ctx ends.
 func realSleep(ctx context.Context, ms float64, wake <-chan struct{}) {
 	timer := time.NewTimer(time.Duration(math.Max(0, ms) * float64(time.Millisecond)))

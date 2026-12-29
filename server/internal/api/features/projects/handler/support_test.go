@@ -175,14 +175,6 @@ func editRecord(kind, id string, edit func(record *jsjson.Object)) func(string, 
 	}
 }
 
-func edits(all ...func(string, *jsjson.Object)) func(string, *jsjson.Object) {
-	return func(kind string, record *jsjson.Object) {
-		for _, edit := range all {
-			edit(kind, record)
-		}
-	}
-}
-
 // ids is the recorded id of the name.
 func ids(t *testing.T, name string) string {
 	t.Helper()
