@@ -11,7 +11,7 @@ function probeRuntime(toolsVersion) {
   const fs = require('node:fs')
   const cp = require('node:child_process')
   const revision = fs.readFileSync('/opt/milo/revision', 'utf8').trim()
-  // The runtime is the Go executables; each is a static linux/arm64 ELF the image runs as is. The development
+  // The runtime is the server's executables; each is a static linux/arm64 ELF the image runs as is. The development
   // assembly, the native gate and the delivery flows belong to the local development image only.
   const executables = ['runtime', 'runtime-worker']
   for (const name of ['runtime-development', 'runtime-verify', 'fixtureserver'])

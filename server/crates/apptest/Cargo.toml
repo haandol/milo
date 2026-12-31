@@ -1,0 +1,38 @@
+[package]
+name = "milo-apptest"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "apptest"
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+milo-access.workspace = true
+milo-apitest.workspace = true
+milo-application.workspace = true
+milo-base.workspace = true
+milo-connectors.workspace = true
+milo-cruntime.workspace = true
+milo-cstore.workspace = true
+milo-ctx.workspace = true
+milo-domain.workspace = true
+milo-events.workspace = true
+milo-httpapp.workspace = true
+milo-jsjson.workspace = true
+milo-platform.workspace = true
+milo-ports.workspace = true
+milo-replaytest.workspace = true
+milo-reviewtier.workspace = true
+milo-services.workspace = true
+milo-store.workspace = true
+milo-storetest.workspace = true
+milo-trackers.workspace = true
+serde.workspace = true

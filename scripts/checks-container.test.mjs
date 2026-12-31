@@ -2,24 +2,30 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readlinkSync,
   readdirSync,
   rmSync,
-  statSync,
   symlinkSync,
-  utimesSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { delimiter, dirname, join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { afterEach, test } from 'vitest'
 import { requireArm64 } from './architecture.mjs'
-import { alwaysRun } from './go-tests.mjs'
-import { copyWorkingTree, imageSettings, moduleProxy, unmetConditions } from './checks-container.mjs'
+import { CHECK_TOOLCHAINS } from '../packages/infra/src/toolchains.ts'
+import {
+  CheckContainers,
+  DirectChecks,
+  copyWorkingTree,
+  imageSettings,
+  unmetConditions,
+} from './checks-container.mjs'
 import { STAGES, chosenWay, runChecks } from './checks-run.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -36,19 +42,29 @@ function temporary() {
 const read = (path) => readFileSync(join(ROOT, path), 'utf8')
 const declared = {
   bun: JSON.parse(read('package.json')).engines.bun,
-  go: /^go (\S+)$/m.exec(read('server/go.mod'))[1],
+  rust: /^channel = "(\S+)"$/m.exec(read('server/rust-toolchain.toml'))[1],
 }
-/** A machine that has every declared tool, changed by `changes`. */
+/** A machine that has every declared tool, changed by `changes`; a tool that answers null is missing. */
 function machine({ tools = {}, ...changes } = {}) {
   const answers = {
-    bun: declared.bun,
-    go: `go${declared.go}`,
-    git: 'git version 2.50.0',
-    '/usr/bin/bwrap': 'bubblewrap 0.9.0',
-    '/usr/bin/unshare': 'unshare from util-linux 2.39',
+    'bun --version': declared.bun,
+    'rustc --version': `rustc ${declared.rust} (0123456789 2026-01-01)`,
+    'cargo clippy --version': 'clippy 0.1.0',
+    'cargo fmt --version': 'rustfmt 1.0.0',
+    'cargo-deny --version': `cargo-deny ${CHECK_TOOLCHAINS.deny.version}`,
+    'cc --version': 'cc 14.2.0',
+    'ar --version': 'GNU ar 2.44',
+    'git --version': 'git version 2.50.0',
+    '/usr/bin/bwrap --version': 'bubblewrap 0.9.0',
+    '/usr/bin/unshare --version': 'unshare from util-linux 2.39',
     ...tools,
   }
-  return { platform: 'linux', tool: (name) => answers[name], ...changes }
+  const tool = (command, args) => {
+    // Whether the standard library of the last argument's target is there.
+    const name = command === 'sh' ? args.at(-1) : [command, ...args].join(' ')
+    return answers[name] === undefined && command === 'sh' ? '' : answers[name]
+  }
+  return { platform: 'linux', tool, ...changes }
 }
 
 test('a Linux machine with every declared tool runs the checks directly', () => {
@@ -58,19 +74,28 @@ test('a Linux machine with every declared tool runs the checks directly', () => 
 test('one missing tool, another version, or another system takes the checks to containers and is named', () => {
   for (const [changes, named] of [
     [{ platform: 'darwin' }, /macOS/],
-    [{ tools: { bun: null } }, /Bun is missing/],
-    [{ tools: { bun: '1.0.0' } }, /Bun is 1\.0\.0/],
-    [{ tools: { go: 'go1.0.1' } }, /Go is 1\.0\.1/],
-    [{ tools: { go: null } }, /Go is missing/],
-    [{ tools: { git: null } }, /Git/],
-    [{ tools: { '/usr/bin/bwrap': null } }, /bubblewrap/],
-    [{ tools: { '/usr/bin/unshare': null } }, /util-linux/],
+    [{ tools: { 'bun --version': null } }, /Bun is missing/],
+    [{ tools: { 'bun --version': '1.0.0' } }, /Bun is 1\.0\.0/],
+    [{ tools: { 'rustc --version': 'rustc 1.0.1 (0123456789 2015-01-01)' } }, /Rust is 1\.0\.1/],
+    [{ tools: { 'rustc --version': null } }, /Rust is missing/],
+    [{ tools: { 'cargo clippy --version': null } }, /clippy is missing/],
+    [{ tools: { 'cargo fmt --version': null } }, /rustfmt is missing/],
+    [{ tools: { 'aarch64-unknown-linux-musl': null } }, /library for aarch64-unknown-linux-musl/],
+    [{ tools: { 'wasm32-unknown-unknown': null } }, /library for wasm32-unknown-unknown/],
+    [{ tools: { 'cargo-deny --version': 'cargo-deny 0.1.0' } }, /cargo-deny is 0\.1\.0/],
+    [{ tools: { 'cargo-deny --version': null } }, /cargo-deny is missing/],
+    [{ tools: { 'cc --version': null } }, /C compiler/],
+    [{ tools: { 'ar --version': null } }, /archiver/],
+    [{ tools: { 'git --version': null } }, /Git/],
+    [{ tools: { '/usr/bin/bwrap --version': null } }, /bubblewrap/],
+    [{ tools: { '/usr/bin/unshare --version': null } }, /util-linux/],
   ]) {
     const unmet = unmetConditions(ROOT, machine(changes))
     assert.equal(unmet.length, 1, String(named))
     assert.match(unmet[0], named)
   }
-  assert.equal(unmetConditions(ROOT, machine({ tools: { go: null, git: null } })).length, 2)
+  const both = machine({ tools: { 'cargo-deny --version': null, 'git --version': null } })
+  assert.equal(unmetConditions(ROOT, both).length, 2)
 })
 
 test('the copy holds tracked and new files as they are now, and nothing Git ignores', () => {
@@ -116,62 +141,37 @@ test('the copy holds tracked and new files as they are now, and nothing Git igno
   assert.deepEqual(repository(), before)
 })
 
-test('a file and a directory have the same time in every copy, until the file changes', () => {
-  const root = temporary()
-  execFileSync('git', ['init', '--quiet', root])
-  mkdirSync(join(root, 'testdata'))
-  writeFileSync(join(root, 'testdata/a.json'), '1')
-  writeFileSync(join(root, 'testdata/b.json'), '1')
-  const times = () => {
-    const copy = temporary()
-    copyWorkingTree(root, copy)
-    return ['testdata', 'testdata/a.json', 'testdata/b.json'].map(
-      (path) => statSync(join(copy, path)).mtimeMs
-    )
-  }
-  const [directory, a, b] = times()
-  // As after `git switch` and back.
-  utimesSync(join(root, 'testdata/a.json'), 1, 1)
-  assert.deepEqual(times(), [directory, a, b])
-  writeFileSync(join(root, 'testdata/a.json'), '2')
-  const [, edited, kept] = times()
-  assert.notEqual(edited, a)
-  assert.equal(kept, b)
-})
-
-test('a Go package whose tests use what the test cache cannot see runs every time', () => {
-  const server = temporary()
-  const write = (path, text) => {
-    mkdirSync(dirname(join(server, path)), { recursive: true })
-    writeFileSync(join(server, path), text)
-  }
-  write('internal/plain/a_test.go', 'package plain')
-  write('internal/runs/a_test.go', 'import "os/exec"')
-  write('internal/files/a_test.go', 'raw, err := os.ReadFile(filepath.Join(apitest.Root(), "SPEC.md"))')
-  write('internal/runtime/task/a_test.go', 'package task')
-  assert.deepEqual(alwaysRun(server), ['internal/files', 'internal/runs', 'internal/runtime/task'])
-})
-
 test('the check image is built from the versions the repository declares', async () => {
   const settings = await imageSettings(ROOT)
-  assert.ok(settings.MILO_CHECKS_BUN_URL.includes(`bun-linux-aarch64-${declared.bun}.`))
-  assert.ok(settings.MILO_CHECKS_GO_URL.includes(`go${declared.go}.linux-arm64`))
+  const words = settings.MILO_CHECKS_TOOLCHAINS.split(' ')
+  assert.equal(words.length % 4, 0)
+  const archives = Array.from({ length: words.length / 4 }, (_, index) =>
+    words.slice(4 * index, 4 * index + 4)
+  )
+  for (const [directory, strip, sha256, url] of archives) {
+    assert.match(directory, /^\/[a-z/-]+$/)
+    assert.match(strip, /^\d$/)
+    assert.match(sha256, /^[0-9a-f]{64}$/)
+    assert.match(url, /^https:\/\//)
+  }
+  const from = (part) => archives.filter(([, , , url]) => url.includes(part)).length
+  assert.equal(from(`bun-linux-aarch64-${declared.bun}.`), 1)
+  // The compiler, cargo, clippy, rustfmt and the standard library of the executables and of the plugin's checker.
+  for (const part of ['rustc', 'cargo', 'clippy', 'rustfmt'])
+    assert.equal(from(`/${part}-${declared.rust}-aarch64-unknown-linux-`), 1, part)
+  for (const target of ['aarch64-unknown-linux-musl', 'wasm32-unknown-unknown'])
+    assert.equal(from(`/rust-std-${declared.rust}-${target}`), 1, target)
+  assert.equal(from(`cargo-deny-${CHECK_TOOLCHAINS.deny.version}-aarch64-`), 1)
+  // Every directory of programs belongs to one of them.
+  for (const bin of settings.MILO_CHECKS_TOOLCHAIN_PATH.split(':'))
+    assert.ok(
+      archives.some(([directory]) => bin === directory || bin.startsWith(`${directory}/`)),
+      bin
+    )
   // The base Milo's own part of the Code Runtime image stands on, which has no Node.js.
   const image = read('packages/runner/AgentCore.Dockerfile')
   assert.ok(image.includes(`${settings.MILO_CHECKS_BASE_IMAGE} AS runtime\n`))
   assert.doesNotMatch(settings.MILO_CHECKS_BASE_IMAGE, /node/)
-})
-
-test('Go modules come from where this machine takes them, unless the address holds a credential', () => {
-  const host = (value) => () => value
-  assert.equal(moduleProxy({}, host('direct')), 'direct')
-  assert.equal(
-    moduleProxy({ GOPROXY: 'https://proxy.example,direct' }, host('off')),
-    'https://proxy.example,direct'
-  )
-  assert.equal(moduleProxy({ GOPROXY: 'https://user:secret@proxy.example' }, host('direct')), '')
-  // A machine without Go.
-  assert.equal(moduleProxy({}, host(null)), '')
 })
 
 const compose = spawnSync('docker', ['compose', 'version'], { stdio: 'ignore' }).status === 0
@@ -217,8 +217,7 @@ test.skipIf(!compose)('the check containers publish nothing and receive nothing 
     assert.notEqual(service.privileged, true, name)
     assert.deepEqual(service.cap_drop ?? ['ALL'], ['ALL'], name)
   }
-  // Only where Go modules come from.
-  assert.deepEqual(services.checks.environment, { GOPROXY: '' })
+  assert.deepEqual(services.checks.environment ?? {}, {})
   for (const name of ['dynamodb-test', 'objects']) assert.equal(services[name].network_mode, 'service:checks')
 })
 
@@ -274,6 +273,65 @@ test.skipIf(!compose)(
   }
 )
 
+/**
+ * The containers of a run in `root`, with a stand-in for Docker that notes the process group and the arguments of each
+ * command. One whose arguments match `waits` runs until a signal ends it, which it notes too; one that matches `fails`
+ * fails.
+ */
+function standIn(root, { waits = '(?!)', fails = '(?!)' } = {}) {
+  const asked = join(root, 'asked')
+  const docker = `#!/usr/bin/perl
+    sub note { open my $to, '>>', '${asked}'; print $to getpgrp, " @_\\n"; close $to }
+    $SIG{TERM} = sub { select undef, undef, undef, 0.2; note 'ended'; exit 143 };
+    note @ARGV;
+    sleep 60 if "@ARGV" =~ m{${waits}};
+    exit 1 if "@ARGV" =~ m{${fails}};\n`
+  writeFileSync(join(root, 'docker'), docker, { mode: 0o755 })
+  const containers = new CheckContainers(root)
+  containers.environment = { PATH: `${root}${delimiter}${process.env.PATH}` }
+  const commands = () => {
+    if (!existsSync(asked)) return []
+    const lines = readFileSync(asked, 'utf8').trim().split('\n')
+    return lines.map((line) => ({ group: line.split(' ')[0], command: line.slice(line.indexOf(' ')) }))
+  }
+  return { containers, commands }
+}
+
+test('the containers of a run are removed apart from the terminal, and after an interruption without a wait', async () => {
+  // A terminal's signals reach a whole process group.
+  const own = execFileSync('perl', ['-e', 'print getpgrp'], { encoding: 'utf8' })
+  for (const isInterrupted of [false, true]) {
+    const root = temporary()
+    const { containers, commands } = standIn(root)
+    await Promise.all([containers.close({ isInterrupted }), containers.close()])
+    assert.ok(commands().every(({ group }) => group !== own))
+    const steps = [/ exec .* leave$/, / down .*--volumes .*--remove-orphans/, / image rm /]
+    const expected = steps.slice(isInterrupted ? 1 : 0)
+    assert.equal(commands().length, expected.length)
+    expected.forEach((step, index) => assert.match(commands()[index].command, step))
+    assert.deepEqual(readdirSync(join(root, '.milo')), [])
+  }
+})
+
+test('an interruption ends what Docker still does before the containers are removed', async () => {
+  const { containers, commands } = standIn(temporary(), { waits: ' exec ' })
+  const check = containers.run('lint')
+  while (commands().length === 0) await delay(10)
+  await containers.close({ isInterrupted: true })
+  assert.equal(await check, false)
+  const [asked, ended, removed] = commands().map(({ command }) => command)
+  assert.match(asked, / exec .* lint$/)
+  assert.equal(ended.trim(), 'ended')
+  assert.match(removed, / down /)
+})
+
+test('a check that runs on the machine first finds its imports in the container, by their letter case', async () => {
+  const { containers, commands } = standIn(temporary(), { fails: ' bun build ' })
+  // The machine's own command would fail too: the run has no copy of its script.
+  assert.equal(await containers.run('verify:tla:protocols'), false)
+  assert.match(commands().at(-1).command, / exec .* bun build scripts\/verify-tla-protocols\.mjs /)
+})
+
 /** Runs the checks with those of `failing` failing, and answers the result and what each way was asked to run. */
 async function checked({ contained, failing = [], start = async () => {}, reason = () => undefined }) {
   const asked = { containers: [], direct: [] }
@@ -283,7 +341,8 @@ async function checked({ contained, failing = [], start = async () => {}, reason
   }
   let closed = 0
   const containers = { start, run: way('containers'), reason, close: async () => void closed++ }
-  const result = await runChecks({ containers: contained ? containers : null, direct: way('direct') })
+  const direct = { run: way('direct'), reason }
+  const result = await runChecks({ containers: contained ? containers : null, direct })
   return { ...result, asked, closed }
 }
 
@@ -323,11 +382,44 @@ test('a container that stops during a check fails the run with the reason, and t
   assert.equal(closed, 1)
 })
 
+test('a direct check that lost Docker or a test service fails the run with the reason', async () => {
+  const gone = 'MILO_TEST_DYNAMODB_ENDPOINT (http://127.0.0.1:8007) is not reachable'
+  const direct = (docker, services) =>
+    new DirectChecks(ROOT, {
+      tool: () => docker,
+      services: async () => {
+        if (!services) throw new Error(gone)
+      },
+    })
+  const reason = (docker, services) => (name) => direct(docker, services).reason(name)
+  for (const [failing, docker, services, expected] of [
+    ['server:verify', 'linux', false, /8007/],
+    ['test', 'linux', false, /8007/],
+    ['test:runtime', null, false, /Docker/],
+    ['test:flow', null, false, /Docker/],
+    ['test:flow', 'linux', false, /8007/],
+    ['verify:tla:protocols', null, true, /Docker/],
+  ]) {
+    const run = await checked({ contained: false, failing: [failing], reason: reason(docker, services) })
+    assert.equal(run.status, 'failed')
+    assert.match(run.results.find((one) => one.check === failing).reason, expected, failing)
+  }
+  // What answers, or what the check does not need, is no reason for its failure.
+  for (const [name, docker, services] of [
+    ['server:verify', null, true],
+    ['test:runtime', 'linux', false],
+    ['test:flow', 'linux', true],
+    ['test', null, true],
+    ['lint', null, false],
+  ])
+    assert.equal(await direct(docker, services).reason(name), undefined, name)
+})
+
 test('the way taken is named with each condition the machine does not meet', () => {
   assert.match(chosenWay([]), /directly/)
-  const way = chosenWay(['Go is missing, not 1.2.3', 'Git is missing'])
+  const way = chosenWay(['Rust is missing, not 1.2.3', 'Git is missing'])
   assert.ok(
-    /containers/.test(way) && way.includes('Go is missing, not 1.2.3') && way.includes('Git is missing')
+    /containers/.test(way) && way.includes('Rust is missing, not 1.2.3') && way.includes('Git is missing')
   )
 })
 

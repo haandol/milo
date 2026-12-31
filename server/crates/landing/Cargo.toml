@@ -1,0 +1,46 @@
+[package]
+name = "milo-landing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "landing"
+test = false
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+milo-base.workspace = true
+milo-connectors.workspace = true
+milo-cruntime.workspace = true
+milo-cstore.workspace = true
+milo-ctx.workspace = true
+milo-delivery.workspace = true
+milo-domain.workspace = true
+milo-js.workspace = true
+milo-jsjson.workspace = true
+milo-liquid.workspace = true
+milo-platform.workspace = true
+milo-ports.workspace = true
+milo-pull-tasks.workspace = true
+milo-records.workspace = true
+milo-reviewtier.workspace = true
+milo-rules.workspace = true
+milo-store.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+milo-forge.workspace = true
+milo-projects.workspace = true
+milo-replaytest.workspace = true
+milo-requests.workspace = true
+milo-runs.workspace = true
+milo-storetest.workspace = true
+milo-testmods.workspace = true
+tokio.workspace = true

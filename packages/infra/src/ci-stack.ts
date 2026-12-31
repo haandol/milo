@@ -8,8 +8,8 @@ import * as logs from 'aws-cdk-lib/aws-logs'
 import * as s3 from 'aws-cdk-lib/aws-s3'
 import type { Construct } from 'constructs'
 import { REPOSITORY_NAME_PATTERN } from './ci-config.js'
-import { toolchainCommands, toolchainPath } from './image-builder.js'
-import { TOOLCHAINS } from './toolchains.js'
+import { cachePaths, toolchainCommands, toolchainPath } from './image-builder.js'
+import { CHECK_TOOLCHAINS } from './toolchains.js'
 
 /** The verification report `bun run verify` writes, which the pull request comment names the failed checks from. */
 const REPORT = '/tmp/milo-verify.json'
@@ -68,7 +68,7 @@ export class CiStack extends cdk.Stack {
       retention: logs.RetentionDays.ONE_MONTH,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     })
-    const toolchains = Object.values(TOOLCHAINS)
+    const toolchains = Object.values(CHECK_TOOLCHAINS)
     const project = new codebuild.Project(this, 'Verify', {
       description: 'Runs bun run verify natively on ARM64 for a commit of the Milo source repository.',
       source: codebuild.Source.codeCommit({ repository }),
@@ -78,7 +78,7 @@ export class CiStack extends cdk.Stack {
         // Docker runs the compose services and the Code Runtime's development image.
         privileged: true,
       },
-      timeout: cdk.Duration.minutes(90),
+      timeout: cdk.Duration.minutes(120),
       cache: codebuild.Cache.bucket(cache, { prefix: CACHE_PREFIX }),
       logging: { cloudWatch: { logGroup } },
       environmentVariables: { MILO_REPOSITORY: { value: name } },
@@ -86,11 +86,10 @@ export class CiStack extends cdk.Stack {
         version: '0.2',
         env: {
           variables: {
-            GOMODCACHE: `${CACHE}/go-mod`,
-            GOCACHE: `${CACHE}/go-build`,
+            CARGO_HOME: `${CACHE}/cargo`,
+            // Every build starts without a target directory, so what a later one would go on with is written in vain.
+            CARGO_INCREMENTAL: '0',
             BUN_INSTALL_CACHE_DIR: `${CACHE}/bun`,
-            // The release's Go; go.mod never switches it to another toolchain.
-            GOTOOLCHAIN: 'local',
             // The build host has no AppArmor; Docker's masked /proc still stops bubblewrap's new proc mount, so the
             // runtime service takes the runtime-only override (compose.unconfined.yaml). The repository seccomp
             // profile, cap_drop ALL and no-new-privileges stay.
@@ -145,11 +144,11 @@ export class CiStack extends cdk.Stack {
             ],
           },
         },
-        // Keyed by the toolchains, go.sum and the lockfile; a new key starts from the most recent copy of any key.
+        // Keyed by the toolchains and both lockfiles; a new key starts from the most recent copy of any key.
         cache: {
-          key: `milo-ci-bun${TOOLCHAINS.bun.version}-go${TOOLCHAINS.go.version}-$(codebuild-hash-files server/go.sum)-$(codebuild-hash-files bun.lock)`,
-          'fallback-keys': ['milo-ci-'],
-          paths: [`${CACHE}/**/*`],
+          key: `milo-ci-rust${CHECK_TOOLCHAINS.rust.version}-bun${CHECK_TOOLCHAINS.bun.version}-deny${CHECK_TOOLCHAINS.deny.version}-$(codebuild-hash-files server/Cargo.lock)-$(codebuild-hash-files bun.lock)`,
+          'fallback-keys': ['milo-ci-rust'],
+          paths: [...cachePaths(CACHE), `${CACHE}/bun/**/*`],
         },
       }),
     })

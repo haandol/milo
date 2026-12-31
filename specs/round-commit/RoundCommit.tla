@@ -3,13 +3,14 @@
 (* How one finished round of a change run is recorded and published while  *)
 (* other writers commit to the same store.                                 *)
 (*                                                                         *)
-(* store.go: every canonical transaction reads installation_fence, moves   *)
+(* server/crates/store: every canonical transaction reads the fence, moves *)
 (* it and commits only if nobody moved it since.  A transaction that loses *)
-(* transactionAttempts times answers domain.Conflict, the code a semantic  *)
-(* conflict (a moved branch) also has.  run_execution.go execute records   *)
-(* any failure of the rounds with recordFailedEnd; a failure of that write *)
-(* fails the step, which Step Functions retries and a new conductor may    *)
-(* replace, and the next step follows the recorded execution again.        *)
+(* TRANSACTION_ATTEMPTS times answers WriteContention, a Conflict to its   *)
+(* caller as a semantic conflict (a moved branch) is.  server/crates/runs: *)
+(* execute records any other failure of the rounds with record_failed_end, *)
+(* and without Distinguish this one too; when that write fails, so does    *)
+(* the step, which Step Functions retries and a new conductor may replace, *)
+(* and the next step follows the recorded execution again.                 *)
 (*                                                                         *)
 (* Scope: one run, one round, one step at a time (RunMachine.tla covers    *)
 (* overlapping steps).  A foreign commit is any other process's canonical  *)
@@ -23,7 +24,7 @@
 EXTENDS Naturals
 
 CONSTANTS
-  MaxAttempts,  \* store.transactionAttempts (5)
+  MaxAttempts,  \* store's TRANSACTION_ATTEMPTS (5)
   MaxForeign,   \* foreign commits that hit one of the step's open transactions
   CanMove,      \* whether the branch may move away from the run's source
   Distinguish   \* TRUE: the code -- a lost transaction is not a conflict; the write
@@ -44,7 +45,7 @@ VARIABLES
 vars == <<pc, open, stale, lost, foreign, moved, st, cause, worked, accepted,
           evidence, receipt, published>>
 
-\* Each of these is one Store.Atomic.
+\* Each of these is one store::atomic.
 TxPcs == {"started", "preserve", "accept", "failedEnd", "admit", "record", "refused"}
 
 TypeOK ==
@@ -65,7 +66,7 @@ Move == /\ CanMove /\ ~moved /\ pc # "done" /\ moved' = TRUE
         /\ UNCHANGED <<pc, open, stale, lost, foreign, st, cause, worked,
                        accepted, evidence, receipt, published>>
 
-\* Started and execAccept read the branch before their transaction.
+\* started and accept_answer read the branch before their transaction.
 MovedBeforeStart ==
   /\ pc = "started" /\ ~open /\ moved
   /\ pc' = "failedEnd" /\ cause' = "moved" /\ lost' = 0
@@ -106,7 +107,7 @@ Lose == /\ open /\ stale /\ lost + 1 < MaxAttempts
         /\ UNCHANGED <<pc, foreign, moved, st, cause, worked, accepted,
                        evidence, receipt, published>>
 
-\* The last attempt is lost: Atomic answers domain.WriteContention (a domain.Conflict before the fix).
+\* The last attempt is lost: atomic answers WriteContention (a plain Conflict before the fix).
 Exhaust ==
   /\ open /\ stale /\ lost + 1 = MaxAttempts
   /\ open' = FALSE /\ stale' = FALSE /\ lost' = 0
@@ -121,7 +122,7 @@ Work == /\ pc = "work" /\ worked' = TRUE /\ pc' = "judge"
         /\ UNCHANGED <<open, stale, lost, foreign, moved, st, cause, accepted,
                        evidence, receipt, published>>
 
-\* execAccept: a round whose source moved is kept as evidence and the run fails.
+\* accept_answer: a round whose source moved is kept as evidence and the run fails.
 Judge == /\ pc = "judge"
          /\ IF moved THEN pc' = "preserve" /\ cause' = "moved"
                      ELSE pc' = "accept" /\ cause' = "none"
@@ -129,7 +130,7 @@ Judge == /\ pc = "judge"
                         evidence, receipt, published>>
 
 \* The step failed; the retried task or a new conductor looks at the run again
-\* (stepPlan): running work is followed again, a run that ended needs no step.
+\* (step_plan): running work is followed again, a run that ended needs no step.
 StepAgain ==
   /\ pc = "stepError"
   /\ pc' = IF st # "running" THEN "done" ELSE IF worked THEN "judge" ELSE "started"

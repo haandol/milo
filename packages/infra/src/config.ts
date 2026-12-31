@@ -77,7 +77,7 @@ export const BACKUP_RETENTION = {
  * The DynamoDB table an operator restored to a point in time and adopts as the installation's canonical table
  * (Foundation parameter `CanonicalTable`, option `--canonical-table`); empty keeps the table the installation
  * created. Foundation's output `CanonicalTableName` is the table in use, which Platform's `CanonicalTable`
- * parameter carries. `keys` are the table's only key attributes, both strings, the same as `server/internal/store/table`.
+ * parameter carries. `keys` are the table's only key attributes, both strings, the same as `server/crates/table`.
  */
 export const CANONICAL_TABLE = {
   parameter: 'CanonicalTable',
@@ -97,7 +97,7 @@ export const AGENT_PASSWORD_RESOURCE = 'InstallationAgentPassword'
 
 /**
  * The alarms whose ALARM state rolls a Platform update back, as CloudFormation rollback triggers (at most 5): the
- * Go API's, the dispatcher's and the conductor step's errors and the conductor's failed executions, which a faulty
+ * API's, the dispatcher's and the conductor step's errors and the conductor's failed executions, which a faulty
  * release raises first. By their key in `ALARMS`; the Platform template declares each as `<key>Alarm`. The
  * installation command attaches the ones that exist to the Platform change set.
  */

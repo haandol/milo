@@ -1,0 +1,19 @@
+[package]
+name = "milo-definition-check-wasm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "definition_check_wasm"
+# A Rust library beside the module would keep link-time optimization from the module.
+crate-type = ["cdylib"]
+
+[dependencies]
+milo-definition-check.workspace = true
+milo-jsjson.workspace = true

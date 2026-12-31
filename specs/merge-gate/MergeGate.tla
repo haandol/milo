@@ -1,8 +1,8 @@
 ----------------------------- MODULE MergeGate -----------------------------
 (***************************************************************************)
 (* Milo's conditional merge of one pull request while people and other     *)
-(* passes act (review/handler/automation/conditional_merge.go Merge,       *)
-(* connectors/forge/publish.go Merge, connectors/codecommit Merge).        *)
+(* passes act (server/crates: automation/src/merge.rs merge, and the merge *)
+(* of forge/src/merge.rs and of codecommit/src/landing.rs).                *)
 (*                                                                         *)
 (* A merge checks every condition, admits its receipt under a guard,       *)
 (* counts approvals again, reads the provider again, authorizes the        *)
@@ -64,7 +64,7 @@ Check(m) ==
   /\ seen' = [seen EXCEPT ![m] = [head |-> head, required |-> required, authorized |-> FALSE]]
   /\ Goto(m, "admit") /\ UNCHANGED <<provider, canonical, receipt, merged>>
 
-\* The Guard of the write, in one transaction with the receipt.
+\* The guard of the write (MergeWrite), in one transaction with the receipt.
 Guard(m) ==
   /\ apply /\ ~held /\ required = seen[m].required /\ TierHeld(required)
   /\ \/ Mutation = "no_unclear_check"

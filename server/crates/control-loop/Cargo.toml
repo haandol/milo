@@ -1,0 +1,59 @@
+[package]
+name = "milo-control-loop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "control_loop"
+test = false
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+futures.workspace = true
+indexmap.workspace = true
+milo-automation.workspace = true
+milo-base.workspace = true
+milo-cstore.workspace = true
+milo-ctx.workspace = true
+milo-delivery.workspace = true
+milo-domain.workspace = true
+milo-factory-loop-domain.workspace = true
+milo-landing.workspace = true
+milo-loop-evolutions.workspace = true
+milo-loop-improvements.workspace = true
+milo-loop-records.workspace = true
+milo-observability.workspace = true
+milo-platform.workspace = true
+milo-profile.workspace = true
+milo-projects.workspace = true
+milo-records.workspace = true
+milo-requests.workspace = true
+milo-review.workspace = true
+milo-review-domain.workspace = true
+milo-reviewtier.workspace = true
+milo-runs.workspace = true
+milo-store.workspace = true
+milo-tickets.workspace = true
+milo-work-domain.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+milo-apitest.workspace = true
+milo-connectors.workspace = true
+milo-cruntime.workspace = true
+milo-events.workspace = true
+milo-factory.workspace = true
+milo-jsjson.workspace = true
+milo-ports.workspace = true
+milo-replaytest.workspace = true
+milo-storetest.workspace = true
+milo-testmods.workspace = true
+serde.workspace = true
+tokio = { workspace = true, features = ["test-util"] }

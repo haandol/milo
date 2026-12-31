@@ -1,0 +1,91 @@
+[package]
+name = "milo-shared-features"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# Every library from outside that a crate of the workspace names, with every feature one of them asks for. cargo gives a
+# library the features of the crates one command selects, and compiles it again for each other set. A command that
+# selects this crate beside its own gets the set of the whole workspace (server/.cargo/config.toml), whatever it
+# selects. No crate depends on this one, so a release does not get those features. The architecture tests compare it
+# with the workspace.
+
+# A package needs a target. This one is never built.
+[[bin]]
+name = "shared-features"
+path = "src/main.rs"
+test = false
+required-features = ["never"]
+
+[features]
+never = []
+
+[dependencies]
+async-trait.workspace = true
+aws-config.workspace = true
+aws-credential-types.workspace = true
+aws-sdk-bedrock.workspace = true
+aws-sdk-bedrockagentcore.workspace = true
+aws-sdk-cloudwatch.workspace = true
+aws-sdk-cloudwatchlogs.workspace = true
+aws-sdk-cloudwatchomni.workspace = true
+aws-sdk-codebuild.workspace = true
+aws-sdk-codecommit.workspace = true
+aws-sdk-cognitoidentityprovider.workspace = true
+aws-sdk-dynamodb.workspace = true
+aws-sdk-eventbridge.workspace = true
+aws-sdk-iam.workspace = true
+aws-sdk-s3.workspace = true
+aws-sdk-secretsmanager.workspace = true
+aws-sdk-sfn.workspace = true
+aws-sdk-ssm.workspace = true
+aws-sdk-sts.workspace = true
+aws-sdk-xray.workspace = true
+aws-sigv4.workspace = true
+aws-smithy-async.workspace = true
+aws-smithy-runtime-api.workspace = true
+aws-smithy-types.workspace = true
+base64.workspace = true
+bytes.workspace = true
+cap-std.workspace = true
+command-fds.workspace = true
+data-encoding.workspace = true
+dns-lookup.workspace = true
+fancy-regex.workspace = true
+fastrand.workspace = true
+flate2.workspace = true
+futures.workspace = true
+getrandom = { workspace = true, features = ["sys_rng"] }
+hex.workspace = true
+http.workspace = true
+http-body.workspace = true
+http-body-util.workspace = true
+httpdate.workspace = true
+hyper.workspace = true
+hyper-rustls.workspace = true
+hyper-util.workspace = true
+icu_collator.workspace = true
+idna.workspace = true
+indexmap = { workspace = true, features = ["serde"] }
+jiff.workspace = true
+jiff-tzdb.workspace = true
+lambda_runtime.workspace = true
+regex.workspace = true
+ring.workspace = true
+rsa.workspace = true
+rustix.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+signal-hook.workspace = true
+subtle.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
+tokio-util.workspace = true
+tower-service.workspace = true

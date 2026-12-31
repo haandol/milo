@@ -13,7 +13,7 @@ export const REGION_NAME = /^[a-z]{2}(?:-[a-z]+)+-\d$/
 export const RETAINED_ON_DELETE = new Set(['Retain', 'RetainExceptOnCreate'])
 /**
  * The images a release builds, by component, with the Dockerfile each is built from: `worker` is the control
- * image, the Go dispatcher pass and conductor step with git on the Lambda OS-only runtime; `runtime` is the Code
+ * image, the dispatcher pass and conductor step with git on the Lambda OS-only runtime; `runtime` is the Code
  * Runtime's.
  */
 export const DOCKERFILES = {

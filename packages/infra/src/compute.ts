@@ -62,7 +62,7 @@ export function compute(
   apiIdentity: Record<string, string>,
   stepsZip: LambdaZip
 ) {
-  const goApiZip = lambdaZip(stack, 'go-api', 'Go API', data.builder.sources)
+  const goApiZip = lambdaZip(stack, 'go-api', 'API', data.builder.sources)
   const workerCommit = sourceCommit(stack, 'Worker')
   const runtimeCommit = sourceCommit(stack, 'Runtime')
   const configCommit = sourceCommit(stack, 'Configuration')
@@ -308,7 +308,7 @@ export function compute(
     // a pass of one tick.
     announcement
   )
-  // The dispatcher pass and the conductor step: the control image's Go commands, with git.
+  // The dispatcher pass and the conductor step: the control image's commands, with git.
   const workerRelease = release(workerCommit)
   const control = controlSteps(stack, namespace, {
     role: data.roles.worker,
@@ -437,7 +437,7 @@ function controlSteps(
     // Git keeps its configuration in the only writable directory.
     HOME: '/tmp',
   }
-  // Both run from the control image; each function's image command is its Go executable.
+  // Both run from the control image; each function's image command is its executable.
   const dispatcher = imageLambda(stack, 'Dispatcher', {
     functionName: `${namespace}-dispatcher`,
     handler: CONTROL_COMMANDS.dispatcher,
@@ -756,10 +756,10 @@ function releasedLambda(
     // The version's own description is part of the configuration, so a new description is a change Lambda
     // publishes as a new version; an identical configuration would be refused as an existing version.
     environment: { variables: { ...props.environment, MILO_VERSION: props.versionDescription } },
-    // JSON lines, filtered by level: the Go commands log slog JSON with a `level` field and follow the
-    // application level Lambda passes as AWS_LAMBDA_LOG_LEVEL. Embedded Metric Format lines carry no level, which
-    // Lambda counts as INFO, so the application level must stay INFO for the alarm metrics to arrive. The system
-    // level keeps the START and REPORT lines (INFO).
+    // JSON lines, filtered by level: the commands log JSON with a `level` field and follow the application level
+    // Lambda passes as AWS_LAMBDA_LOG_LEVEL. Embedded Metric Format lines carry no level, which Lambda counts as
+    // INFO, so the application level must stay INFO for the alarm metrics to arrive. The system level keeps the
+    // START and REPORT lines (INFO).
     loggingConfig: {
       logGroup: group.logGroupName,
       logFormat: 'JSON',

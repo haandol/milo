@@ -16,15 +16,6 @@ test-results/
 .reports/
 .claude/worktrees/
 
-# Executables `go build ./cmd/<command>` leaves in server/.
-/server/api
-/server/conductor-step
-/server/contract-check
-/server/dispatcher
-/server/local-setup
-/server/operator
-/server/runtime
-/server/runtime-development
-/server/runtime-verify
-/server/runtime-worker
-/server/worker
+# What cargo builds, and from which files (scripts/cloud/build-server.mjs).
+server/target/
+server/target-sources.json*

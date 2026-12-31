@@ -1,0 +1,15 @@
+[package]
+name = "milo-base"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "base"
+test = false
+doctest = false

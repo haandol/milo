@@ -1,22 +1,123 @@
-// The Go server's gate: the generated contract files match the schemas that define them, the plugin's definition
-// checker is the one this Go code builds, the Go code is
-// formatted as gofmt formats it, go vet passes, no module or standard-library vulnerability the code reaches is
-// known (govulncheck), and go test passes against the local DynamoDB and object store.
+// The server's gate (`bun run server:verify`). Its checks run one after another, the quick ones first, and the first
+// that fails ends it: the generated contract files match the schemas that define them; the code is formatted; the
+// crates are those of Cargo.lock and server/deny.toml accepts them, before any code of theirs runs; clippy finds
+// nothing; the released executables compile as a release builds them; the plugin's definition checker is the one this
+// tree builds; and every test passes against the local DynamoDB and object store.
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { connect } from 'node:net'
-import { fileURLToPath } from 'node:url'
-import { alwaysRun } from './go-tests.mjs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { cargoDeny } from './cargo-deny.mjs'
+import {
+  RELEASED,
+  TARGET,
+  cargoEnvironment,
+  development,
+  packagesOf,
+  renewTimes,
+  requireToolchain,
+  selected,
+  targetDirectory,
+  targetEnvironment,
+  verifyCrates,
+} from './cloud/build-server.mjs'
+import { ROOT, main, requireValue } from './cloud/common.mjs'
+import { ENDINGS, runToEnd, stopAll } from './run-to-end.mjs'
+import { formatArguments } from './server-format.mjs'
+import { runTestPrograms, testPrograms } from './server-tests.mjs'
 import { setting as readSetting } from './settings.mjs'
 
-const root = fileURLToPath(new URL('..', import.meta.url))
-const server = fileURLToPath(new URL('../server', import.meta.url))
-const run = (command, args, cwd, env = process.env) =>
-  execFileSync(command, args, { cwd, stdio: 'inherit', env })
-const fail = (message) => {
-  process.stderr.write(message + '\n')
-  process.exit(1)
+/** Crates that serve tests alone: `rsa` signs with test keys in a time that depends on the key. */
+const TEST_ONLY = ['milo-apitest', 'milo-testmods', 'rsa']
+
+/** Runs the checks, `[name, run]`, in their order and ends with the first that fails, which it names. */
+export async function runInOrder(checks, log = console.log) {
+  for (const [name, check] of checks) {
+    log(`\n== ${name}`)
+    const started = performance.now()
+    try {
+      await check()
+    } catch (error) {
+      throw new Error(`The server gate failed at the ${name}: ${error.message}`, { cause: error })
+    }
+    log(`== ${name}: passed in ${Math.round((performance.now() - started) / 1000)} s`)
+  }
+}
+
+/** Refuses a workspace whose released executables hold a crate that serves tests alone. */
+function requireReleasable({ server, env, released }) {
+  const args = ['--locked', '--target', TARGET, '--edges', 'no-dev', '--prefix', 'none', '--format', '{p}']
+  const tree = execFileSync('cargo', ['tree', ...args, ...packagesOf(released)], {
+    cwd: server,
+    env,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  })
+  const crates = new Set(tree.split('\n').map((line) => line.split(' ')[0]))
+  const found = TEST_ONLY.filter((name) => crates.has(name))
+  requireValue(found.length === 0, `a released executable holds what only tests may use: ${found.join(', ')}`)
+}
+
+/**
+ * What cargo checks in the workspace `server`, with `target` as its target directory. The machine's own compiler
+ * settings and credentials reach none of it; the tests get the addresses of `services`. No source counts as compiled
+ * that changed since.
+ */
+export function cargoChecks({ server, target, services = {}, released = RELEASED }) {
+  renewTimes(server, target)
+  const release = { ...targetEnvironment(server, target), CARGO_TARGET_DIR: target }
+  const { platform, env } = development(server, target)
+  const cargo = (args, more) => runToEnd('cargo', args, { cwd: server, env: { ...env, ...more } })
+  const workspace = ['--workspace', '--locked', ...platform]
+  return {
+    format: () => cargo(formatArguments(server, ['--check'])),
+    // The warnings are refused by cargo, not as an argument of clippy, which would make it judge every crate anew
+    // after a `cargo clippy` without that argument.
+    lint: () => cargo(['clippy', ...workspace, '--all-targets'], { CARGO_BUILD_WARNINGS: 'deny' }),
+    /**
+     * The released executables alone, for the release's platform and profile: a build of the whole workspace gives a
+     * shared crate the features of every one, and on a Mac nothing else compiles what only Linux runs.
+     */
+    release: async () => {
+      requireReleasable({ server, env: release, released })
+      await cargo(['check', '--locked', '--release', '--target', TARGET, ...selected(released)], release)
+    },
+    build: () => cargo(['test', ...workspace, '--no-run'], services),
+    /** Every test, whatever another found; each program with one that failed is named as cargo selects it. */
+    test: async () => {
+      const messages = []
+      const json = ['--no-run', '--message-format', 'json-render-diagnostics']
+      const read = (part) => messages.push(part)
+      await runToEnd('cargo', ['test', ...workspace, ...json], {
+        cwd: server,
+        env: { ...env, ...services },
+        read,
+      })
+      const programs = testPrograms(Buffer.concat(messages).toString())
+      const failed = await runTestPrograms(programs, { env: { ...env, ...services } })
+      await cargo(['test', ...workspace, '--doc'], services).catch(() => failed.push('--workspace --doc'))
+      requireValue(failed.length === 0, `these have a test that fails: ${failed.join(', ')}`)
+    },
+  }
+}
+
+/** Checks what the crates of Cargo.lock are, and what is known of them now (server/deny.toml). */
+async function checkCrates(server) {
+  const deny = await cargoDeny()
+  const options = { cwd: server, env: cargoEnvironment() }
+  const registry = join(process.env.CARGO_HOME ?? join(homedir(), '.cargo'), 'registry')
+  verifyCrates(readFileSync(join(server, 'Cargo.lock'), 'utf8'), registry)
+  try {
+    await runToEnd(deny, ['--locked', 'fetch', 'db'], { ...options, limit: 5 * 60_000 })
+  } catch (cause) {
+    throw new Error(
+      'cargo-deny cannot read the advisory database (https://github.com/RustSec/advisory-db); the server gate ' +
+        'needs network access to it',
+      { cause }
+    )
+  }
+  await runToEnd(deny, ['--locked', 'check', 'advisories', 'bans', 'sources'], options)
 }
 
 /** Whether a TCP connection to the URL's host and port opens within five seconds. */
@@ -35,71 +136,52 @@ function reachable(address) {
   })
 }
 
-// Only the services' addresses are read from .env; the rest of it never reaches the tests.
-const setting = (name) => readSetting(root, name)
-if (setting('MILO_ENVIRONMENT') === 'production') fail('The server gate requires local test services.')
-// The store and artifact tests run against the services bun run local:up starts, or the loopback ones these
-// variables name. With the variables set, a test that cannot reach its service fails instead of skipping.
-const services = {
-  MILO_TEST_DYNAMODB_ENDPOINT: process.env.MILO_TEST_DYNAMODB_ENDPOINT ?? 'http://127.0.0.1:8007',
-  MILO_TEST_OBJECT_ENDPOINT:
-    process.env.MILO_TEST_OBJECT_ENDPOINT ?? setting('MILO_OBJECT_ENDPOINT') ?? 'http://127.0.0.1:9006',
-}
-for (const [name, value] of Object.entries(services)) {
-  if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(value).hostname))
-    fail(`${name} must name a loopback test service.`)
-  // go test caches a passing package, so the gate checks the services itself: a cached pass is no evidence
-  // that they run now.
-  if (!(await reachable(value))) fail(`${name} (${value}) is not reachable; start it with bun run local:up.`)
-}
-
-run('bun', ['run', 'contracts', '--check'], root)
-run('bun', ['run', 'plugin:checker', '--check'], root)
-const unformatted = execFileSync('gofmt', ['-l', '.'], { cwd: server, encoding: 'utf8' }).trim()
-if (unformatted) fail(`Go files gofmt would change:\n${unformatted}`)
-run('go', ['vet', './...'], server)
-
-// govulncheck, the version go.mod pins as a tool, reads the Go vulnerability database over the network. When the
-// database cannot be read the gate fails and says so; it never passes without the check.
-const database = 'https://vuln.go.dev'
-try {
-  const response = await fetch(`${database}/index/db.json`, { signal: AbortSignal.timeout(15_000) })
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  await response.arrayBuffer()
-} catch (error) {
-  fail(
-    `govulncheck cannot read the Go vulnerability database (${database}: ${error.cause?.code ?? error.message}); ` +
-      'the server gate needs network access to it.'
-  )
-}
-try {
-  run('go', ['tool', 'govulncheck', '-db', database, './...'], server)
-} catch (error) {
-  // govulncheck exits with 3 when the code reaches a known vulnerability, which it has listed above.
-  fail(
-    error.status === 3
-      ? 'govulncheck found vulnerabilities the server code reaches.'
-      : 'govulncheck did not complete.'
-  )
-}
-
-// Two runs, and the second runs whatever the first found: what go test may answer from its cache when nothing it
-// depends on changed, and what the cache cannot judge (scripts/go-tests.mjs), which runs every time. The tests on the
-// table read the digest of its server's image, so another DynamoDB Local runs them again. A package can take longer
-// than go test's default ten-minute limit on a slower machine; a hung test still ends the run.
-const table = createHash('sha256').update(
-  readFileSync(new URL('../config/Table.Dockerfile', import.meta.url))
-)
-const env = { ...process.env, ...services, MILO_TEST_DYNAMODB_IMAGE: table.digest('hex') }
-const listed = (args) => execFileSync('go', ['list', ...args], { cwd: server, encoding: 'utf8' }).split('\n')
-const always = listed(alwaysRun(server).map((directory) => './' + directory)).filter(Boolean)
-const cacheable = listed(['./...']).filter((name) => name && !always.includes(name))
-const passed = [cacheable, ['-count=1', ...always]].map((packages) => {
-  try {
-    run('go', ['test', '-timeout', '30m', ...packages], server, env)
-    return true
-  } catch {
-    return false
+/**
+ * The test services the store and object tests use: the ones bun run local:up starts, or the loopback ones these
+ * variables name. With the variables set, a test that cannot reach its service fails instead of skipping. Only the
+ * addresses are read from .env; the rest of it never reaches the tests.
+ */
+export async function testServices(environment = process.env, root = ROOT) {
+  const setting = (name) => readSetting(root, name, environment)
+  requireValue(setting('MILO_ENVIRONMENT') !== 'production', 'The server gate requires local test services.')
+  const services = {
+    MILO_TEST_DYNAMODB_ENDPOINT: environment.MILO_TEST_DYNAMODB_ENDPOINT ?? 'http://127.0.0.1:8007',
+    MILO_TEST_OBJECT_ENDPOINT:
+      environment.MILO_TEST_OBJECT_ENDPOINT ?? setting('MILO_OBJECT_ENDPOINT') ?? 'http://127.0.0.1:9006',
   }
+  for (const [name, value] of Object.entries(services)) {
+    requireValue(
+      ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(value).hostname),
+      `${name} must name a loopback test service.`
+    )
+    requireValue(
+      await reachable(value),
+      `${name} (${value}) is not reachable; start it with bun run local:up.`
+    )
+  }
+  return services
+}
+
+main(import.meta.url, async () => {
+  for (const [signal, code] of ENDINGS)
+    process.once(signal, () => {
+      stopAll()
+      process.exit(code)
+    })
+  const server = join(ROOT, 'server')
+  const services = await testServices()
+  requireToolchain(server)
+  const cargo = cargoChecks({ server, target: targetDirectory(server), services })
+  const script = (...args) => runToEnd('bun', ['run', ...args], { cwd: ROOT })
+  await runInOrder([
+    ['generated contract files', () => script('contracts', '--check')],
+    ['format', cargo.format],
+    ['crates', () => checkCrates(server)],
+    ['clippy', cargo.lint],
+    ['released executables', cargo.release],
+    ['definition checker of the plugin', () => script('plugin:checker', '--check')],
+    ['test build', cargo.build],
+    ['tests', cargo.test],
+  ])
+  console.log('\nThe server gate passed.')
 })
-if (passed.includes(false)) fail('go test failed.')

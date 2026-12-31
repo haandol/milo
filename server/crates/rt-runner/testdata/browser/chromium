@@ -1,0 +1,12 @@
+#!/bin/bash
+# A stand-in for headless Chromium. It writes a PNG that names the requested URL, and only when the preview answers.
+for arg in "$@"; do
+  case "$arg" in
+    --screenshot=*) out="${arg#--screenshot=}" ;;
+    http*) url="$arg" ;;
+  esac
+done
+port="${url#http://127.0.0.1:}"
+port="${port%%/*}"
+(exec 3<>"/dev/tcp/127.0.0.1/$port") || exit 1
+printf '\x89PNG\r\n\x1a\n%s' "$url" > "$out"

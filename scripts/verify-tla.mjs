@@ -1,20 +1,21 @@
 // Model-checks the TLA+ model of the run state machine (specs/run-machine) with TLC, and confirms that the model is
 // not vacuous: each documented mutation of it, and each recorded finding against the current code, must still
 // produce its counterexample. TLC runs in a JRE container pinned by digest, from a tla2tools.jar pinned by release
-// and SHA-256 that is cached outside Git under node_modules/.cache. Fails on any unexpected violation or deadlock
+// and SHA-256 that is kept in the user's cache directory. Fails on any unexpected violation or deadlock
 // and prints the counterexample as the variables that change from state to state.
 //
 //   bun run verify:tla [--only name[,name...]] [--traces] [--list]
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { hash } from './cloud/common.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const specs = join(root, 'specs', 'run-machine')
-const cache = join(root, 'node_modules', '.cache', 'tla')
+/** What the model checks keep between runs: outside the repository, since TLC's container reads from it. */
+export const CACHE = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'milo-tla')
 
 /** The TLA+ tools release, verified before every use. The file of v1.8.0 is replaced in place, so it cannot be pinned. */
 const TLA_TOOLS = {
@@ -245,8 +246,8 @@ function counterexample(output) {
 
 /** The pinned tla2tools.jar, downloaded once and verified before every use. */
 export async function tools() {
-  mkdirSync(cache, { recursive: true })
-  const path = join(cache, TLA_TOOLS.file)
+  mkdirSync(CACHE, { recursive: true })
+  const path = join(CACHE, TLA_TOOLS.file)
   if (!existsSync(path)) {
     const response = await fetch(TLA_TOOLS.url)
     if (!response.ok) throw new Error(`Downloading ${TLA_TOOLS.url} failed: ${response.status}.`)

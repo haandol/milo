@@ -14,6 +14,7 @@ const NODE_GLOBALS = Object.fromEntries(
     'TextEncoder',
     'URL',
     'URLSearchParams',
+    'WebAssembly',
     'clearInterval',
     'clearTimeout',
     'console',

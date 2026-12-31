@@ -4,7 +4,7 @@
 // finding the model made (of the design before its fix, once fixed), the assumption a guarantee rests on, something
 // the design does not guarantee, a broken rule, or a state that must be reachable (`action` marks an action property).
 //
-// A check whose model and scripts did not change since it passed is answered from node_modules/.cache/tla.
+// A check whose model and scripts did not change since it passed is answered from the user's cache directory.
 //
 //   bun run verify:tla:protocols [--only name[,name...]] [--traces]
 import { spawnSync } from 'node:child_process'
@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { hash } from './cloud/common.mjs'
-import { JAVA_IMAGE, outcome, tools } from './verify-tla.mjs'
+import { CACHE, JAVA_IMAGE, outcome, tools } from './verify-tla.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
@@ -241,7 +241,7 @@ const digest = (check) => {
   return hash(JSON.stringify([check.name, configuration(model, check), ...inputs]))
 }
 /** Each check's last pass, by the digest of what decided it. A check named by --only or shown by --traces runs. */
-const record = join(root, 'node_modules/.cache/tla/protocols.json')
+const record = join(CACHE, 'protocols.json')
 const recorded = () => {
   try {
     return JSON.parse(readFileSync(record, 'utf8'))

@@ -1,0 +1,35 @@
+[package]
+name = "milo-local-console"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "local_console"
+test = false
+doctest = false
+
+[[bin]]
+name = "local-console"
+test = false
+
+[dependencies]
+async-trait.workspace = true
+bytes.workspace = true
+http.workspace = true
+http-body-util.workspace = true
+milo-base.workspace = true
+milo-httpapp.workspace = true
+milo-httpc.workspace = true
+milo-logging.workspace = true
+milo-uri.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+milo-testmods.workspace = true
+tempfile.workspace = true

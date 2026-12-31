@@ -1,0 +1,20 @@
+[package]
+name = "milo-tz"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "tz"
+test = false
+doctest = false
+
+[dependencies]
+jiff.workspace = true
+jiff-tzdb.workspace = true
+milo-jsjson.workspace = true

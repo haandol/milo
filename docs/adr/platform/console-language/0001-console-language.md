@@ -79,5 +79,5 @@ Text Milo writes outside the console — PR bodies and comments, commit messages
 ## Related
 
 - [Factory dashboard and telemetry](../observability/0001-observability.md)
-- [Servers that run on Go, and tools that run on Bun](../server-language/0001-server-language.md)
+- [Servers that run on Rust, and tools that run on Bun](../server-language/0001-server-language.md)
 - [Ticket review](../../requests/ticket-review/0001-ticket-review.md)

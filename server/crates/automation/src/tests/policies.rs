@@ -1,0 +1,54 @@
+//! What a rubric draft may be named, and how the revisions are shown.
+
+use domain::Code;
+use jsjson::{JsString, Object, from_utf16};
+use replaytest::ports::World;
+use store::Kind;
+
+use super::support::{FIXTURE, Services, Shared, after, entry, find};
+use crate::automation::code_of;
+
+/// A name is bounded in code points, of which half a surrogate pair is one.
+#[tokio::test]
+async fn the_name_of_a_draft_is_bounded_in_code_points() {
+    let case = find("", "draft", |case| case.failure.is_none());
+    let Some(world) = World::start(&FIXTURE, &after(case)).await else { return };
+    let services = Services::of(&world, case);
+    let actor = world.user(&case.args.text("actor")).await;
+    let half = |count: usize| {
+        let mut name = JsString::from("a".repeat(count));
+        name.push_str(from_utf16(&[0xD800]));
+        name
+    };
+    let cases = [
+        (half(199), None),
+        ("\u{1F600}".repeat(200).into(), None),
+        (half(200), Some(Code::InvalidInput)),
+        ("".into(), Some(Code::InvalidInput)),
+    ];
+    for (name, refusal) in cases {
+        let input = case.args.object("raw").expect("the input").clone().with("name", name.clone());
+        let drafted =
+            services.automation.draft(&world.ctx, &actor, &case.args.text("projectId"), &input.into()).await;
+        assert_eq!(drafted.as_ref().err().and_then(code_of), refusal, "{} code points", name.code_point_count());
+    }
+}
+
+/// A revision that judged a case under its tier is shown with why it is not activated, and every revision with the cases
+/// its next validation must include.
+#[tokio::test]
+async fn the_revisions_are_shown_with_what_keeps_them_from_activation() {
+    let barred = |policies: Vec<Object>| policies.into_iter().find(|policy| policy.truthy("underTier"));
+    let case = find("", "validate", |case| barred(FIXTURE.records(case.after).objects(Kind::Policies)).is_some());
+    let Some(world) = World::start(&FIXTURE, &after(case)).await else { return };
+    let services = Services::of(&world, case);
+    let project_id = &case.args.text("projectId");
+    let policies = Shared::of(&world).objects(Kind::Policies, project_id).await;
+    let policy = barred(policies).expect("the barred revision");
+    let views = services.automation.views(&world.ctx, project_id, &[entry(&policy.clone().into())]).await.unwrap();
+    let [view] = &views[..] else { panic!("{} views", views.len()) };
+    let under = policy.array("underCases").expect("the cases");
+    assert!(!under.is_empty());
+    assert_eq!(view.member("requiredCases").to_json(), policy.member("underCases").to_json());
+    assert!(view.array("activationProblems").is_some_and(|problems| !problems.is_empty()));
+}

@@ -16,10 +16,8 @@ test-results/
 # CDK writes its context file itself (cdk acknowledge, lookups) in its own layout.
 **/cdk.context.json
 contracts/
-server/internal/contract/runtime/schema/
-server/internal/contract/store/schema/
-server/internal/contract/runtime/answers/
-server/internal/contract/httpauth/schema/
-server/**/testdata/*.json
-server/internal/tz/zones.json
-server/internal/api/features/runs/handler/candidate_shape.json
+# What a test compares or a generator writes byte for byte.
+server/crates/*/schema/
+server/crates/*/answers/
+server/crates/*/data/
+server/crates/*/testdata/

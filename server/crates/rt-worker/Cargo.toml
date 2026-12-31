@@ -1,0 +1,43 @@
+[package]
+name = "milo-rt-worker"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "rt_worker"
+doctest = false
+
+[[bin]]
+name = "runtime-worker"
+test = false
+
+[dependencies]
+milo-base.workspace = true
+milo-cruntime.workspace = true
+milo-ctx.workspace = true
+milo-jsjson.workspace = true
+milo-logging.workspace = true
+milo-rt-process.workspace = true
+milo-rt-runner.workspace = true
+milo-rt-sandbox.workspace = true
+milo-rt-task.workspace = true
+milo-rt-workspace.workspace = true
+milo-uri.workspace = true
+serde.workspace = true
+signal-hook.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+async-trait.workspace = true
+hex.workspace = true
+milo-rt-testkit.workspace = true
+milo-testmods.workspace = true
+rustix.workspace = true
+sha2.workspace = true

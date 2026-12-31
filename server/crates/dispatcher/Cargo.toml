@@ -1,0 +1,23 @@
+[package]
+name = "milo-dispatcher"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "dispatcher"
+test = false
+
+[dependencies]
+milo-control.workspace = true
+milo-persistence.workspace = true
+milo-program.workspace = true
+
+[dev-dependencies]
+milo-lambda.workspace = true
+tokio.workspace = true

@@ -1,5 +1,19 @@
 # Decision log
 
+## 2026-12-31 — State when a helper function may run as the deployment does it
+
+- **Current ADR**: [server-language](./0001-server-language.md)
+- **Change type**: requirement rule change
+- **What**: the API and the helper functions run only a published version whose code has the pinned digest → the API runs only such a version, and a helper function runs only after Lambda has published a version of it with that digest.
+- **Why**: CloudFormation refuses to change the service token of an existing custom resource, so the deployment steps call the function without a version. The deployment was already built that way; the sentence claimed more than it does.
+
+## 2026-12-29 — The servers are Rust, replaced in one change
+
+- **Current ADR**: [server-language](./0001-server-language.md)
+- **Change type**: adopted alternative replaced, decision driver inverted
+- **What**: Server components and the plugin's definition checker are Go, and components move to a new language one at a time → they are Rust, and all of them are replaced in one change unit that removes the Go code. Architecture, packaging, contracts and recorded behavior stay.
+- **Why**: The user wants lower cold start and memory and more defects caught by the compiler. Go was chosen to match the other service the maintainers operate; the user no longer requires that match and plans to move that service to Rust soon. The user chose one replacement over a period with two server languages, so the guarantees are confirmed by the recordings and contract checks before the first release.
+
 ## 2026-12-28 — Milo runs nothing on Node.js, in the work runtime image either
 
 - **Current ADR**: [server-language](./0001-server-language.md)

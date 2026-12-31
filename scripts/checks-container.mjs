@@ -2,30 +2,39 @@
 // the CI's build host does, and otherwise in linux/arm64 containers (compose.checks.yaml) that judge a copy of the
 // working tree. The decision is the machine's, made once per run before any check starts.
 import { spawn, spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { once } from 'node:events'
 import {
   copyFileSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  readdirSync,
   readlinkSync,
   rmSync,
   symlinkSync,
-  utimesSync,
 } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import { basename, dirname, join } from 'node:path'
+import { CHECK_TOOLCHAINS } from '../packages/infra/src/toolchains.ts'
+import { CONTAINED } from './checks-run.mjs'
+import { testServices } from './server-verify.mjs'
 import { setting } from './settings.mjs'
 import { toolsCheckout } from './tools-lock.mjs'
 
 const manifest = (root) => JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
-const goVersion = (root) => /^go (\d+\.\d+\.\d+)$/m.exec(readFileSync(join(root, 'server/go.mod'), 'utf8'))[1]
+/** The Rust release and the targets server/rust-toolchain.toml names. */
+function toolchain(root) {
+  const text = readFileSync(join(root, 'server/rust-toolchain.toml'), 'utf8')
+  const targets = /^targets = \[(.*)\]$/m.exec(text)[1]
+  return {
+    version: /^channel = "(\S+)"$/m.exec(text)[1],
+    targets: [...targets.matchAll(/"([^"]+)"/g)].map(([, target]) => target),
+  }
+}
 
-/** What a command prints, or null when it is missing or fails. */
-function answer(command, args, env = process.env) {
-  const result = spawnSync(command, args, { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+/** What a command run in `cwd` prints, or null when it is missing or fails. */
+function answer(command, args, cwd) {
+  const result = spawnSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
   return result.error || result.status !== 0 ? null : result.stdout.trim()
 }
 
@@ -40,12 +49,32 @@ export function unmetConditions(root, { platform = process.platform, tool = answ
   const pinned = (name, found, version) => {
     if (found !== version) unmet.push(`${name} is ${found ? found : 'missing'}, not ${version}`)
   }
+  const present = (name, found) => {
+    if (found === null) unmet.push(`${name} is missing`)
+  }
   pinned('Bun', tool('bun', ['--version']), manifest(root).engines.bun)
-  pinned('Go', tool('go', ['env', 'GOVERSION'])?.replace(/^go/, ''), goVersion(root))
-  if (tool('git', ['--version']) === null) unmet.push('Git is missing')
-  // The sandbox runs the two at these paths (server/internal/runtime/sandbox).
-  if (tool('/usr/bin/bwrap', ['--version']) === null) unmet.push('/usr/bin/bwrap (bubblewrap) is missing')
-  if (tool('/usr/bin/unshare', ['--version']) === null) unmet.push('/usr/bin/unshare (util-linux) is missing')
+  // In the workspace, where rustup takes the declared release with its components and targets.
+  const server = join(root, 'server')
+  const rust = toolchain(root)
+  const found = tool('rustc', ['--version'], server)
+  pinned('Rust', found?.split(' ')[1], rust.version)
+  if (found !== null) {
+    present('clippy', tool('cargo', ['clippy', '--version'], server))
+    present('rustfmt', tool('cargo', ['fmt', '--version'], server))
+    for (const target of rust.targets)
+      present(
+        `The Rust standard library for ${target}`,
+        tool('sh', ['-c', 'test -d "$(rustc --print target-libdir --target "$0")"', target], server)
+      )
+  }
+  pinned('cargo-deny', tool('cargo-deny', ['--version'])?.split(' ')[1], CHECK_TOOLCHAINS.deny.version)
+  // For the C and assembly of `ring`, and to link what cargo runs while it builds.
+  present('A C compiler (cc)', tool('cc', ['--version']))
+  present('An archiver (ar)', tool('ar', ['--version']))
+  present('Git', tool('git', ['--version']))
+  // The sandbox runs the two at these paths (server/crates/rt-sandbox).
+  present('/usr/bin/bwrap (bubblewrap)', tool('/usr/bin/bwrap', ['--version']))
+  present('/usr/bin/unshare (util-linux)', tool('/usr/bin/unshare', ['--version']))
   return unmet
 }
 
@@ -69,46 +98,86 @@ export function copyWorkingTree(root, target) {
     const to = join(target, path)
     mkdirSync(dirname(to), { recursive: true })
     if (stat.isSymbolicLink()) symlinkSync(readlinkSync(from), to)
-    else {
-      copyFileSync(from, to)
-      utimesSync(to, contentTime(to), contentTime(to))
-    }
+    else copyFileSync(from, to)
   }
-  for (const path of readdirSync(target, { recursive: true }))
-    if (lstatSync(join(target, path)).isDirectory()) utimesSync(join(target, path), COPIED, COPIED)
 }
-/** The copy's directories' time, and the first of its files' times, in seconds: the past. */
-const COPIED = 1_000_000_000
-/**
- * A file's modification time in the copy, which its content alone decides. `go test` answers a package whose files
- * keep their size and time from its cache, so a copy as new as the run would run every test every time.
- */
-const contentTime = (path) =>
-  COPIED + (createHash('sha256').update(readFileSync(path)).digest().readUInt32BE() % 500_000_000)
 
 /** The check image's build arguments, each read from the file of `root` that declares it. */
 export async function imageSettings(root) {
-  const { BASES, TOOLCHAINS } = await import(join(root, 'packages/infra/src/toolchains.ts'))
+  const { BASES, CHECK_TOOLCHAINS } = await import(join(root, 'packages/infra/src/toolchains.ts'))
+  const toolchains = Object.values(CHECK_TOOLCHAINS)
   return {
     MILO_CHECKS_BASE_IMAGE: BASES.runtime.at(-1),
-    MILO_CHECKS_GO_URL: TOOLCHAINS.go.url,
-    MILO_CHECKS_GO_SHA256: TOOLCHAINS.go.sha256,
-    MILO_CHECKS_BUN_URL: TOOLCHAINS.bun.url,
-    MILO_CHECKS_BUN_SHA256: TOOLCHAINS.bun.sha256,
+    // Four words an archive, as config/Checks.Dockerfile takes them.
+    MILO_CHECKS_TOOLCHAINS: toolchains
+      .flatMap(({ archives, directory, strip }) =>
+        archives.map(({ url, sha256 }) => [directory, strip, sha256, url].join(' '))
+      )
+      .join(' '),
+    MILO_CHECKS_TOOLCHAIN_PATH: toolchains.map(({ bin }) => bin).join(':'),
   }
 }
 
-/**
- * Where the check container takes Go modules from: this machine's own setting, since a network that blocks Go's
- * default proxy blocks it in the container too. An address that carries a credential is not passed.
- */
-export function moduleProxy(environment = process.env, tool = answer) {
-  const proxy = environment.GOPROXY ?? tool('go', ['env', 'GOPROXY']) ?? ''
-  return proxy.includes('@') ? '' : proxy
+/** The commands of the run that go on now, without those that remove its containers. */
+const running = new Set()
+/** Whether the command that `child` runs ends well. */
+function endsWell(child) {
+  running.add(child)
+  return new Promise((done) => {
+    child.once('error', () => done(false))
+    child.once('exit', (code) => done(code === 0))
+  }).finally(() => running.delete(child))
+}
+const succeeds = (command, args, options) => endsWell(spawn(command, args, options))
+
+/** Ends what the run started, when it is interrupted: a signal may have reached the run alone. */
+async function stopRunning() {
+  const stopped = [...running].map(async (child) => {
+    const end = once(child, 'exit')
+    child.kill('SIGTERM')
+    const limit = setTimeout(() => child.kill('SIGKILL'), 10_000)
+    await end
+    clearTimeout(limit)
+  })
+  await Promise.all(stopped)
+}
+
+/** The checks that need the test services of `bun run local:up` when they run directly; `test` the DynamoDB alone. */
+const SERVED = ['server:verify', 'test', 'test:flow']
+
+/** One run of the checks on this machine itself. */
+export class DirectChecks {
+  constructor(root, { tool = answer, services = () => testServices(process.env, root) } = {}) {
+    this.root = root
+    this.tool = tool
+    this.services = services
+  }
+
+  /** Whether check `name` passes. */
+  run(name) {
+    const env = { ...process.env, MILO_LOCAL_PROFILE: 'release' }
+    return succeeds('bun', ['run', name], { cwd: this.root, stdio: 'inherit', env })
+  }
+
+  /** The reason a failed check has beyond its own output: Docker or a test service it needs that does not answer. */
+  async reason(name) {
+    if (CONTAINED.includes(name) && this.tool('docker', ['version', '--format', '{{.Server.Os}}']) === null)
+      return 'Docker does not answer, and the check runs in a container of its own'
+    if (!SERVED.includes(name)) return undefined
+    return this.services().then(
+      () => undefined,
+      (error) => error.message
+    )
+  }
+
+  /** Ends the checks that run, when the run is interrupted. */
+  close() {
+    return stopRunning()
+  }
 }
 
 const SERVICES = ['checks', 'dynamodb-test', 'objects']
-const CACHE_VOLUME = 'milo-checks-cache'
+const CACHE_VOLUME = 'milo-checks-cache-rust'
 /** The checks whose isolation Docker's default confinement can stop. */
 const ISOLATION = ['server:verify', 'test:runtime', 'test:flow']
 
@@ -128,12 +197,8 @@ export class CheckContainers {
   }
 
   /** Whether `command`, run in the copied tree with none of the machine's Milo or Compose settings, succeeds. */
-  async #run(command, args, stdio = 'inherit') {
-    const child = spawn(command, args, { cwd: this.tree, env: this.environment, stdio })
-    return await new Promise((done) => {
-      child.once('error', () => done(false))
-      child.once('exit', (code) => done(code === 0))
-    })
+  #run(command, args, stdio = 'inherit', options = {}) {
+    return succeeds(command, args, { cwd: this.tree, env: this.environment, stdio, ...options })
   }
   #compose(...args) {
     return this.#run('docker', ['compose', ...args])
@@ -154,7 +219,6 @@ export class CheckContainers {
     this.environment = {
       ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(MILO_|COMPOSE_)/.test(name))),
       ...(await imageSettings(this.tree)),
-      MILO_CHECKS_GOPROXY: moduleProxy(),
       COMPOSE_PROJECT_NAME: this.project,
       COMPOSE_FILE: [
         'compose.yaml',
@@ -180,17 +244,16 @@ export class CheckContainers {
     )
     await step('Copying the working tree into the check container', this.#copyIn())
     await step(
+      'Taking over what earlier runs compiled',
+      this.#inside('bun', 'scripts/checks-target.mjs', 'take')
+    )
+    await step(
       'Installing the dependencies in the check container',
       this.#inside('bun', 'install', '--frozen-lockfile')
     )
     await step('Preparing the pinned tools', this.#inside('bun', 'run', 'tools:prepare'))
     // The runtime's private files, without any credential of this machine.
     await step('Creating the local configuration', this.#inside('bun', 'run', 'setup'))
-    // TLC's verified release is kept with this repository's caches.
-    const cache = join(this.root, 'node_modules/.cache/tla')
-    mkdirSync(cache, { recursive: true })
-    mkdirSync(join(this.tree, 'node_modules/.cache'), { recursive: true })
-    symlinkSync(cache, join(this.tree, 'node_modules/.cache/tla'))
   }
 
   /** Unpacked by the container's own user, so that it owns what it checks. */
@@ -204,30 +267,33 @@ export class CheckContainers {
       ['compose', 'exec', '-T', 'checks', 'tar', '-xf', '-', '-C', '/work/milo'],
       { cwd: this.tree, env: this.environment, stdio: ['pipe', 'inherit', 'inherit'] }
     )
-    const ended = (child) =>
-      new Promise((done) => {
-        child.once('error', () => done(false))
-        child.once('exit', (code) => done(code === 0))
-      })
     const copied = pipeline(pack.stdout, unpack.stdin).then(
       () => true,
       () => false
     )
-    return (await Promise.all([ended(pack), ended(unpack), copied])).every(Boolean)
+    return (await Promise.all([endsWell(pack), endsWell(unpack), copied])).every(Boolean)
   }
 
   /** Whether check `name` passes. Those that use containers of their own start them from here. */
   async run(name) {
-    if (name === 'verify:tla:protocols') return this.#run('bun', ['scripts/verify-tla-protocols.mjs'])
+    if (name === 'verify:tla:protocols') {
+      const script = 'scripts/verify-tla-protocols.mjs'
+      // It runs on this machine, where an import may find a file of another letter case; in the container it does not.
+      const bundle = ['compose', 'exec', '-T', 'checks', 'bun', 'build', script, '--target=bun']
+      return (
+        (await this.#run('docker', bundle, ['ignore', 'ignore', 'inherit'])) && this.#run('bun', [script])
+      )
+    }
     const service = { 'test:runtime': 'runtime-gate', 'test:flow': 'runtime-flow' }[name]
     if (service)
       return (await this.#runtimeImage()) && this.#compose('run', '--rm', '-T', '--no-deps', service)
     return this.#inside('bun', 'run', name)
   }
 
-  /** Whether the runtime image of this working tree is built, with executables the check container's Go builds. */
+  /** Whether the runtime image of this working tree is built, with executables built in the check container. */
   #runtimeImage() {
-    const build = "import('./scripts/cloud/build-go.mjs').then((go) => go.buildDevelopmentExecutables())"
+    const build =
+      "import('./scripts/cloud/build-server.mjs').then((server) => server.buildDevelopmentExecutables())"
     mkdirSync(join(this.tree, '.milo'), { recursive: true })
     return (this.built ??= this.#inside('bun', '--eval', build).then(
       async (built) =>
@@ -252,17 +318,41 @@ export class CheckContainers {
     return undefined
   }
 
-  /** Also removes what a start that failed half-way left. Once, whether the run ends or is interrupted. */
-  close() {
-    return (this.closed ??= this.#remove())
+  /**
+   * Also removes what a start that failed half-way left. Once, whether the run ends or is interrupted: a check that was
+   * interrupted goes on in its container, and to tidy up what it compiles would wait for it.
+   */
+  close({ isInterrupted = false } = {}) {
+    return (this.closed ??= this.#remove(isInterrupted))
   }
-  async #remove() {
+  async #remove(isInterrupted) {
+    // Before the removal: what Docker still starts would outlast it.
+    if (isInterrupted) await stopRunning()
     if (this.environment) {
       const quiet = ['ignore', 'ignore', 'inherit']
-      const down = ['compose', '--progress', 'quiet', 'down', '--volumes', '--timeout', '5']
-      if (!(await this.#run('docker', down, quiet)))
+      // In a session of its own, where neither another Ctrl-C nor the end of the terminal reaches it.
+      const apart = { detached: true }
+      // A run that ended before its copy was there has nothing to leave.
+      if (!isInterrupted)
+        await this.#run(
+          'docker',
+          ['compose', 'exec', '-T', 'checks', 'bun', 'scripts/checks-target.mjs', 'leave'],
+          'ignore',
+          apart
+        )
+      const down = [
+        'compose',
+        '--progress',
+        'quiet',
+        'down',
+        '--volumes',
+        '--remove-orphans',
+        '--timeout',
+        '5',
+      ]
+      if (!(await this.#run('docker', down, quiet, apart)))
         console.error(`The containers of Compose project ${this.project} could not be removed.`)
-      await this.#run('docker', ['image', 'rm', this.image], 'ignore')
+      await this.#run('docker', ['image', 'rm', this.image], 'ignore', apart)
     }
     rmSync(this.tree, { recursive: true, force: true })
   }

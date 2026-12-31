@@ -1,0 +1,54 @@
+@prefix m: <urn:ontology-writer:model:> .
+@prefix onto: <urn:ontology-writer:vocabulary:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+m:answers a onto:BoundedContext ;
+  rdfs:label "Answers" ;
+  onto:definition "Answer behavior." .
+
+m:answer a onto:BusinessConcept ;
+  rdfs:label "Answer" ;
+  onto:definition "The stored answer." ;
+  onto:inContext m:answers .
+
+m:reader a onto:Actor ;
+  rdfs:label "Reader" ;
+  onto:definition "A reader asks for the answer." ;
+  onto:performs m:ask-answer , m:update-answer .
+
+m:answering a onto:Process ;
+  rdfs:label "Answering" ;
+  onto:definition "A reader asks for the answer and receives it." ;
+  onto:startCondition "The reader asks for the answer." ;
+  onto:businessOutcome "The reader receives the required answer." ;
+  onto:openScope "none"^^onto:NoOpenScope ;
+  onto:status "Proposed" ;
+  onto:hasStep m:ask-answer , m:update-answer .
+
+m:ask-answer a onto:Step ;
+  rdfs:label "Ask for the answer" ;
+  onto:definition "The reader asks for the required answer." ;
+  onto:stepKind "system" ;
+  onto:inContext m:answers ;
+  onto:uses m:answer ;
+  onto:flowsTo m:update-answer .
+
+m:update-answer a onto:Step ;
+  rdfs:label "Update answer" ;
+  onto:definition "Return the required answer." ;
+  onto:stepKind "system" ;
+  onto:inContext m:answers ;
+  onto:uses m:answer .
+
+m:answer-rule a onto:BusinessRule ;
+  rdfs:label "Answer rule" ;
+  onto:definition "The answer becomes after." ;
+  onto:basisKind "contract" ;
+  onto:basis "The accepted answer decision." ;
+  onto:constrains m:ask-answer , m:update-answer .
+
+m:answer-criterion a onto:ObservationCriterion ;
+  rdfs:label "Required answer" ;
+  onto:startCondition "The stored answer is before." ;
+  onto:observedResult "The stored answer is after." ;
+  onto:criterionOf m:answering .

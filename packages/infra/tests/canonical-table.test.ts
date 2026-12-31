@@ -92,12 +92,9 @@ describe('the canonical table', () => {
   })
 
   it('has the keys the server reads and writes the table by', () => {
-    const source = readFileSync(
-      new URL('../../../server/internal/store/table/table.go', import.meta.url),
-      'utf8'
-    )
-    expect(/PartitionKey += "(\w+)"/.exec(source)?.[1]).toBe(CANONICAL_TABLE.keys.partition)
-    expect(/SortKey += "(\w+)"/.exec(source)?.[1]).toBe(CANONICAL_TABLE.keys.sort)
+    const source = readFileSync(new URL('../../../server/crates/table/src/lib.rs', import.meta.url), 'utf8')
+    expect(/PARTITION_KEY: &str = "(\w+)"/.exec(source)?.[1]).toBe(CANONICAL_TABLE.keys.partition)
+    expect(/SORT_KEY: &str = "(\w+)"/.exec(source)?.[1]).toBe(CANONICAL_TABLE.keys.sort)
   })
 
   it('is retained and deletion-protected, whether or not another is adopted', () => {

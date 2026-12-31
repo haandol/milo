@@ -233,13 +233,13 @@
       ]
     },
     "platform/server-language": {
-      "feature": "Servers that run on Go, and tools that run on Bun",
+      "feature": "Servers that run on Rust, and tools that run on Bun",
       "dependsOn": ["platform/runtime"],
       "adrs": [
         {
           "path": "docs/adr/platform/server-language/0001-server-language.md",
-          "status": "Accepted (2026-12-28)",
-          "summary": "Server components are Go for arm64, all of Milo's scripts and tools run on Bun and none on Node.js, the definition checker is the server's Go code as WebAssembly, and the full checks run in local Docker."
+          "status": "Accepted (2027-01-01)",
+          "summary": "Server components are Rust for arm64, all of Milo's scripts and tools run on Bun and none on Node.js, the definition checker is the server's Rust code as WebAssembly, and the full checks run in local Docker."
         }
       ]
     },

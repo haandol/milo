@@ -1,0 +1,46 @@
+[package]
+name = "milo-rt-runner"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "rt_runner"
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+base64.workspace = true
+hex.workspace = true
+milo-base.workspace = true
+milo-cruntime.workspace = true
+milo-ctx.workspace = true
+milo-domain.workspace = true
+milo-fingerprint.workspace = true
+milo-jsjson.workspace = true
+milo-rt-browser.workspace = true
+milo-rt-codex.workspace = true
+milo-rt-egress.workspace = true
+milo-rt-evidence.workspace = true
+milo-rt-process.workspace = true
+milo-rt-prompts.workspace = true
+milo-rt-sandbox.workspace = true
+milo-rt-workspace.workspace = true
+rustix = { workspace = true, features = ["fs"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+
+[dev-dependencies]
+futures.workspace = true
+milo-rt-testkit.workspace = true
+milo-testmods.workspace = true
+tokio = { workspace = true, features = ["test-util"] }

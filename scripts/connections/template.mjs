@@ -4,8 +4,8 @@
 import { requireValue } from '../cloud/common.mjs'
 import { FUNCTION_URL, forwarding } from './functions.mjs'
 
-/** Milo's Go functions by logical ID: the executable each runs and whether it answers a stream. */
-export const GO_FUNCTIONS = {
+/** Milo's functions by logical ID: the executable each runs and whether it answers a stream. */
+export const SERVER_FUNCTIONS = {
   GoApiFunction: { command: 'api', streaming: true },
   DispatcherFunction: { command: 'dispatcher', streaming: false },
   ConductorStepFunction: { command: 'conductor-step', streaming: false },
@@ -28,10 +28,10 @@ function functionOf(template, id) {
   return template.Resources[id].Properties.ServiceToken['Fn::GetAtt'][0]
 }
 
-/** Every Go function of the adjusted Platform template by logical ID: its name and the executable it runs. */
-export const goFunctions = (template) => ({
+/** Every one of Milo's functions of the adjusted Platform template by logical ID: its name and the executable it runs. */
+export const serverFunctions = (template) => ({
   ...Object.fromEntries(
-    Object.entries(GO_FUNCTIONS).map(([id, { command }]) => [
+    Object.entries(SERVER_FUNCTIONS).map(([id, { command }]) => [
       id,
       { command, name: template.Resources[id].Properties.FunctionName },
     ])
@@ -101,7 +101,7 @@ export const ADJUSTMENTS = [
   },
   {
     stack: 'platform',
-    what: "the Go functions pass each event to Milo's executable, which runs beside the emulator with the function's environment and role",
+    what: "Milo's functions pass each event to Milo's executable, which runs beside the emulator with the function's environment and role",
     why: 'the emulator runs only Node.js and Python functions, neither provided.al2023 nor container images',
     apply(template) {
       const steps = DEPLOY_STEPS.map((step) => {
@@ -110,7 +110,7 @@ export const ADJUSTMENTS = [
         template.Resources[id].Properties.FunctionName = `connections-${step}`
         return [id, { streaming: false }]
       })
-      const functions = [...Object.entries(GO_FUNCTIONS), ...steps]
+      const functions = [...Object.entries(SERVER_FUNCTIONS), ...steps]
       for (const [id, { streaming }] of functions) {
         const properties = template.Resources[id]?.Properties
         requireValue(properties, `The Platform template has no ${id}`)

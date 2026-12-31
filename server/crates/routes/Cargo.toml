@@ -1,0 +1,29 @@
+[package]
+name = "milo-routes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "routes"
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+milo-access.workspace = true
+milo-base.workspace = true
+milo-cstore.workspace = true
+milo-ctx.workspace = true
+milo-domain.workspace = true
+milo-httpapp.workspace = true
+milo-jsjson.workspace = true
+milo-platform.workspace = true
+milo-records.workspace = true
+milo-services.workspace = true
+milo-store.workspace = true
+milo-work-domain.workspace = true

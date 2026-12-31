@@ -1,0 +1,28 @@
+[package]
+name = "milo-rt-prompts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "rt_prompts"
+doctest = false
+
+[dependencies]
+hex.workspace = true
+milo-base.workspace = true
+milo-cruntime.workspace = true
+milo-domain.workspace = true
+milo-js.workspace = true
+milo-jsjson.workspace = true
+serde.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+milo-testmods.workspace = true
+serde_json.workspace = true

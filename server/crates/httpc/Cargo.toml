@@ -1,0 +1,39 @@
+[package]
+name = "milo-httpc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "httpc"
+test = false
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+base64.workspace = true
+bytes.workspace = true
+flate2.workspace = true
+futures.workspace = true
+http.workspace = true
+http-body.workspace = true
+http-body-util.workspace = true
+hyper.workspace = true
+hyper-rustls.workspace = true
+hyper-util.workspace = true
+idna.workspace = true
+milo-base.workspace = true
+milo-lookup.workspace = true
+milo-uri.workspace = true
+rustls.workspace = true
+tokio.workspace = true
+tower-service.workspace = true
+
+[dev-dependencies]
+milo-testmods.workspace = true
+tokio = { workspace = true, features = ["test-util"] }

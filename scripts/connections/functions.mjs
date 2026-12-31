@@ -5,9 +5,9 @@
 export const QUEUES = 'milo-connections'
 
 /**
- * A stand-in for one of Milo's Go functions: it sends its event and its environment, the role's credentials
- * included, to the relay, which runs the Go executable with them, and answers what that answered. `streaming` is the API's: the Go API answers in
- * the HTTP integration response stream format, whose bytes pass through as they are.
+ * A stand-in for one of Milo's functions: it sends its event and its environment, the role's credentials included,
+ * to the relay, which runs the function's executable with them, and answers what that answered. `streaming` is the
+ * API's: it answers in the HTTP integration response stream format, whose bytes pass through as they are.
  */
 export function forwarding(streaming) {
   return `const { randomUUID } = require('node:crypto')

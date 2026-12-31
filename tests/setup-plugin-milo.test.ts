@@ -21,11 +21,11 @@ import {
 } from '@milo/core'
 import { AGENT_HEADER } from '../plugins/milo/scripts/lib/milo-api.mjs'
 import { buildDefinitionParser, parseFactoryDefinition } from './support/definition-parser.js'
-import { buildGoFixture, goFixture, type GoFixture } from './support/go-fixture.js'
-import { GO_BUILD_TIMEOUT_MS } from './support/go-server.js'
+import { buildFixtureServer, fixtureServer, type FixtureServer } from './support/fixture-server.js'
+import { SERVER_BUILD_TIMEOUT_MS } from './support/server-binary.js'
 import { OPERATING_REGION, cleanTemporary, filesUnder, repository, testIo } from './support/setup-plugin.js'
 
-/** The header the API reads the installation agent's token from (the Go gateway's AgentTokenHeader). */
+/** The header the API reads the installation agent's token from (`AGENT_TOKEN_HEADER` of the server's gateway). */
 const AGENT_TOKEN_HEADER = 'x-milo-agent-token'
 /** The server's hash: SHA-256 (hex) of a string, or of the JSON of any other value. */
 const hash = (value: unknown) =>
@@ -55,7 +55,7 @@ function agentToken() {
     })
   return input + '.' + sign('RSA-SHA256', Buffer.from(input), keys.privateKey).toString('base64url')
 }
-/** The Cognito sign-in of the Go fixture server: the agent's client and subject, and the pool's key set. */
+/** The Cognito sign-in of the fixture server: the agent's client and subject, and the pool's key set. */
 const COGNITO = JSON.stringify({
   issuer: ISSUER,
   clientId: 'browser-client',
@@ -67,18 +67,18 @@ const COGNITO = JSON.stringify({
 })
 
 beforeAll(() => {
-  buildGoFixture()
+  buildFixtureServer()
   buildDefinitionParser()
-}, GO_BUILD_TIMEOUT_MS)
+}, SERVER_BUILD_TIMEOUT_MS)
 
-const opened: GoFixture[] = []
+const opened: FixtureServer[] = []
 afterEach(async () => {
   await Promise.all(opened.splice(0).map((item) => item.close()))
   cleanTemporary()
 })
 
-/** Reads of what Milo and the provider hold, through the Go fixture server's controls. */
-function reads(f: GoFixture) {
+/** Reads of what Milo and the provider hold, through the fixture server's controls. */
+function reads(f: FixtureServer) {
   const records = async <T>(kind: string, projectId?: string) =>
     (await f.control<{ records: T[] }>('records', { kind, ...(projectId ? { projectId } : {}) })).records
   const record = async <T>(kind: string, id: string) =>
@@ -109,7 +109,7 @@ const FILES = {
 
 /** The installation, a GitHub repository and the skill's helper, with Milo's real API behind the installation address. */
 async function onboarding({ person = true } = {}) {
-  const f = await goFixture({ MILO_FIXTURE_COGNITO: COGNITO })
+  const f = await fixtureServer({ MILO_FIXTURE_COGNITO: COGNITO })
   opened.push(f)
   // Milo's isolation passes `test` and excludes `lint`, which needs the network.
   await f.control('verification', { mode: 'lint-excluded' })

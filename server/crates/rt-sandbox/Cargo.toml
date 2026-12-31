@@ -1,0 +1,37 @@
+[package]
+name = "milo-rt-sandbox"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "rt_sandbox"
+test = false
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+milo-base.workspace = true
+milo-cruntime.workspace = true
+milo-ctx.workspace = true
+milo-domain.workspace = true
+milo-jsjson.workspace = true
+milo-rt-codex.workspace = true
+milo-rt-egress.workspace = true
+milo-rt-process.workspace = true
+milo-schemaset.workspace = true
+rustix.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+milo-rt-testkit.workspace = true
+milo-testmods.workspace = true
+tokio = { workspace = true, features = ["test-util"] }

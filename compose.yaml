@@ -4,7 +4,7 @@ name: milo-local
 # services of the profile, all on the local control image (server/Control.Dockerfile's `local` stage) that `api`
 # builds. Run it through `bun run local --app`, which builds the executables first and binds the
 # control services to the runtime of the same build (MILO_LOCAL_REVISION); `docker compose --profile app` alone
-# gives them the placeholder revision, which they refuse to start with.
+# gives them the placeholder revision, with which a runtime of such a build is not ready.
 x-milo-control: &milo-control
   image: milo-control:local
   pull_policy: never
@@ -90,8 +90,8 @@ services:
     restart: unless-stopped
   # The test suites' own server, apart from the development data. Each test creates and drops a table, which is
   # several times slower on disk, so this one keeps everything in memory. Without -sharedDb each access key has a
-  # database of its own, and the tests spread their tables over a few (server/internal/store/storetest), because one
-  # database serves one request at a time.
+  # database of its own, and the tests spread their tables over a few (server/crates/storetest), because one database
+  # serves one request at a time.
   dynamodb-test:
     <<: *dynamodb
     command: [-Xmx1g, -jar, DynamoDBLocal.jar, -inMemory, -disableTelemetry]
@@ -121,8 +121,7 @@ services:
     image: ${MILO_RUNTIME_IMAGE:-milo-agentcore:local}
     user: '${MILO_LOCAL_UID:-1000}:${MILO_LOCAL_GID:-1000}'
     # The release image with the development assembly, the native gate (`runtime-gate`) and the delivery flows
-    # (`runtime-flow`), from the executables `bun run local` builds into .milo/executables with the release's Go
-    # settings and flags.
+    # (`runtime-flow`), from the executables `bun run local` builds into .milo/executables.
     build:
       context: .
       dockerfile: packages/runner/AgentCore.Dockerfile

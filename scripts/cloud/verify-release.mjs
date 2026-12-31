@@ -82,10 +82,10 @@ function verifyImages(expected, evidence) {
 }
 
 /**
- * The Lambda functions released as zips, by their expectation and evidence key: the Go API, which serves every
- * API path.
+ * The Lambda functions released as zips, by their expectation and evidence key: the API, which serves every API
+ * path.
  */
-const ZIP_FUNCTIONS = { goApi: 'Go API' }
+const ZIP_FUNCTIONS = { goApi: 'API' }
 
 /**
  * Each zip function runs the zip its commit built: the version live names is an arm64 zip on the OS-only runtime
@@ -171,7 +171,7 @@ function verifyRuntimes(expected, evidence) {
 
 /**
  * The control plane without a resident process: the dispatcher pass and the conductor step run the control
- * image's exact digest at the expected versions, each its own Go command of that image, one pass at a time, and
+ * image's exact digest at the expected versions, each its own command of that image, one pass at a time, and
  * the conductor state machine and the dispatcher schedule invoke exactly those aliases.
  */
 function verifyControlSteps(expected, evidence) {
@@ -198,11 +198,11 @@ function verifyControlSteps(expected, evidence) {
         fn.Code?.ResolvedImageUri === `${image.repositoryUri}@${image.manifestDigest}`,
       `${step} image digest mismatch`
     )
-    // Its entry is its own Go command of the image, with nothing in front of it.
+    // Its entry is its own command of the image, with nothing in front of it.
     const config = fn.Configuration.ImageConfigResponse?.ImageConfig
     requireValue(
       same(config?.Command, [command]) && !config.EntryPoint?.length,
-      `${step} does not run its Go command`
+      `${step} does not run its command`
     )
     const variables = fn.Configuration.Environment?.Variables
     requireValue(

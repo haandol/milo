@@ -564,10 +564,10 @@ describe.concurrent('the CodeCommit delegation role', () => {
 
   it("names the server's work-branch prefix in its deny", () => {
     const rules = readFileSync(
-      join(import.meta.dirname, '../server/internal/connectors/source/rules.go'),
+      join(import.meta.dirname, '../server/crates/connectors/src/source/rules.rs'),
       'utf8'
     )
-    const prefix = /MiloBranch = regexp\.MustCompile\(`\^([^`[]+)\[/.exec(rules)?.[1]
+    const prefix = /fn is_milo_branch\(.+\n\s+branch\.strip_prefix\("([^"]+)"\)/.exec(rules)?.[1]
     expect(prefix).toBe('milo/')
     expect(WORK_BRANCH_REFS).toBe(`refs/heads/${prefix}*`)
   })
@@ -1011,7 +1011,7 @@ describe.concurrent('installing from the plugin’s commit', () => {
     expect(plan.result.installation).toMatchObject({ runsPluginCommit: true })
     expect(plan.plan!.changes).toEqual([])
 
-    // A change to Milo's own Go API is still a release the installation does not run.
+    // A change to Milo's own API is still a release the installation does not run.
     const old = milo.previous
     const t2 = testIo()
     deployed(t2, { worker: old, runtime: old, 'go-api': old, 'deploy-steps': old, configuration: old })

@@ -6,15 +6,15 @@
 (* the people who cancel work or move its ticket.                          *)
 (*                                                                         *)
 (* Sources (paths in the repository):                                      *)
-(*   server/internal/control/{pass,ticks,schedule}.go                      *)
-(*   server/internal/api/features/runs/handler/                            *)
-(*     run_steps.go      (Advance, stepPlan, reassign, releaseConductor)   *)
-(*     run_stops.go      (JudgeStops)                                      *)
-(*     run_dispatch.go   (Dispatch, claimQueued, startConductor, ...)      *)
-(*     run_execution.go  (execute: the termination grace, Started)         *)
-(*     run_lifecycle.go  (Cancel, Resume)  run_recovery.go (ConfirmEnds)   *)
-(*   server/internal/api/platform/runtime/runner_jobs.go (send, reattach)  *)
-(*   server/internal/api/platform/ports/conductors.go (time constants)     *)
+(*   server/crates/control (the dispatcher's passes and their schedule)    *)
+(*   server/crates/runs                                                    *)
+(*     advance, step_plan, reassign, release_conductor                     *)
+(*     judge_stops, judge_stop                                             *)
+(*     dispatch, claim_queued, start_conductor, conductors_ended           *)
+(*     execute (the termination grace), started                            *)
+(*     cancel, resume, confirm_ends                                        *)
+(*   server/crates/runtime-client/src/jobs.rs (send_and_follow, reattach)  *)
+(*   server/crates/ports/src/conductors.rs (time constants)                *)
 (*   packages/infra/src/compute.ts (the conductor state machine)           *)
 (*   packages/infra/src/contracts.ts (CONDUCTOR_WAIT_SECONDS)              *)
 (*                                                                         *)
@@ -34,15 +34,15 @@
 (* 30-second stop guarantee, the next-tick ticket re-read) into state      *)
 (* invariants over the ages (Lamport, "Real Time is Really Simple").  A    *)
 (* deadlock TLC reports is a time lock: a due action that cannot happen.   *)
-(* The takeover delay (ConductorTakeoverMS) is not timed: a recorded       *)
+(* The takeover delay (CONDUCTOR_TAKEOVER_MS) is not timed: a recorded     *)
 (* conductor may become old enough to replace at any time, which allows    *)
 (* every replacement the code makes and earlier ones.                      *)
 (*                                                                         *)
 (* Store.  Every canonical write is one atomic action, conditional on what *)
-(* it read, as the Go store's serializable transactions are                *)
+(* it read, as the store's serializable transactions are                   *)
 (* (canonical-commit/CanonicalCommit.tla checks that they are).  A         *)
-(* dispatcher tick (JudgeStops, ConfirmEnds, Dispatch with its own         *)
-(* JudgeStops and claim) is one atomic action: each of its writes is       *)
+(* dispatcher tick (judge_stops, confirm_ends, dispatch with its own       *)
+(* judge_stops and claim) is one atomic action: each of its writes is      *)
 (* conditional, so interleaving a step between two of them adds no outcome *)
 (* the conditional writes do not already order.  The ticket re-read lands, *)
 (* and claims, in actions of its own, as in the code.  The conductor step, *)
@@ -59,14 +59,14 @@
 (* scheduled pass ticks the project.  All runs belong to one logical       *)
 (* change (one repository writer reservation); each has its own allowance. *)
 (* Only cancellation and the ticket's hold stop work: the end of the       *)
-(* active-time allowance follows the same JudgeStops / grace path as a     *)
+(* active-time allowance follows the same judge_stops / grace path as a    *)
 (* cancellation whose announcement was lost.  A round's result is one of   *)
 (* completed / awaiting_user / failed; rounds, budgets, worker_waiting,    *)
-(* usage_unknown, restart recovery, the Sweep of orphaned executions,      *)
+(* usage_unknown, restart recovery, the sweep of orphaned executions,      *)
 (* control jobs and tracker polls are not modelled.  Publication is        *)
 (* modelled only as the status moves it makes on a finished run            *)
 (* (completed/failed <-> awaiting_external).  The running-executions list  *)
-(* (ConductorPort.Live) is always readable and never lags.  A step         *)
+(* (ConductorPort::live) is always readable and never lags.  A step        *)
 (* invocation that fails, or stalls while it holds the run, is not         *)
 (* modelled; a conductor execution that ends abnormally (its invocation,   *)
 (* if any, finishing its step), a retried task whose earlier invocation    *)
@@ -81,12 +81,12 @@ EXTENDS Naturals, FiniteSets, TLC
 CONSTANTS
   Runs,          \* the runs, all of one logical change
   NoRun,         \* a model value: "no run"
-  Grace,         \* domain.TerminationGraceMS (30 s)
+  Grace,         \* domain::TERMINATION_GRACE_MS (30 s)
   Wait,          \* CONDUCTOR_WAIT_SECONDS, the Pause state between steps (10 s)
-  FirstStep,     \* ports.ConductorFirstStepMS (10 s)
-  Rejudge,       \* ports.ListedRejudgeMS (10 s)
-  Poll,          \* control.ScheduleMS = the polling interval (60 s)
-  Handoff,       \* control.HandoffMS (5 s)
+  FirstStep,     \* ports::CONDUCTOR_FIRST_STEP_MS (10 s)
+  Rejudge,       \* ports::LISTED_REJUDGE_MS (10 s)
+  Poll,          \* control's SCHEDULE_MS = the polling interval (60 s)
+  Handoff,       \* control's HANDOFF_MS (5 s)
   RetryWait,     \* the first infrastructure retry delay (10 s)
   Conds,         \* slots for conductors, step invocations and executions: how
   Invs,          \* many of each may exist at once (a slot is reused once
@@ -102,7 +102,7 @@ CONSTANTS
   Tickets,       \* whether people move the ticket in and out of the work states
   Publication,   \* whether finished runs move through publication outcomes
   Contention,    \* whether the canonical writes of a step may lose every attempt to other
-                 \* writers (domain.WriteContention): the step leaves the run as it stands and
+                 \* writers (domain::WriteContention): the step leaves the run as it stands and
                  \* the next one goes on; a completed change is published by the step that
                  \* completed it or by a later one
   Refusals,      \* whether the Code Runtime may refuse a start before it runs (a confirmed
@@ -120,7 +120,7 @@ ASSUME Grace > Wait /\ FirstStep <= Grace /\ Poll > Grace
 None == 999                \* an absent age (judged)
 Statuses == {"absent", "queued", "running", "awaiting_user", "awaiting_external",
              "completed", "failed", "cancelled", "unknown"}
-Ended == {"completed", "failed", "cancelled"}   \* domain.EndedStatuses
+Ended == {"completed", "failed", "cancelled"}   \* domain::ENDED_STATUSES
 Outcomes == {"ok", "lost", "fail"}              \* a Step Functions start: confirmed,
                                                 \* started with its answer lost, not started
 StopCap == Poll + Handoff + Grace + 2           \* ages beyond this decide nothing
@@ -183,20 +183,20 @@ Init ==
 -----------------------------------------------------------------------------
 (* Shared judgements of the canonical record                               *)
 
-\* OccupiesSlot: running work and work whose end is unconfirmed keep the
+\* occupies_slot: running work and work whose end is unconfirmed keep the
 \* logical change's single write reservation (and their place).
 Occupies(R) == R.st = "running" \/ (R.st = "unknown" /\ Mutation # "no_unknown_reservation")
 WriterBusy(R0, r) == \E r2 \in Runs : r2 # r /\ Occupies(R0[r2])
-\* mustStop: conducted running work whose recorded stop has come.
+\* must_stop: conducted running work whose recorded stop has come.
 MustStop(R) == R.st = "running" /\ R.cond # NoC /\ R.cancel
 \* A recorded stop: the person's cancellation clears a hold; the hold's
-\* stop never replaces an earlier one (budget.CancellationRequested).
+\* stop never replaces an earlier one (rules::budget::cancellation_requested).
 Stopped(R, byHold) ==
   IF R.cancel THEN [R EXCEPT !.hold = byHold /\ R.hold]
   ELSE [R EXCEPT !.cancel = TRUE, !.hold = byHold, !.stopAge = 0, !.judged = None]
 \* How stopped work ends: cancelled (stage held when only the hold stopped it).
 EndCancelled(R) == [R EXCEPT !.st = "cancelled", !.retry = FALSE]
-Listed(S, c) == S[c].st \notin {"none", "done"}    \* ConductorPort.Live
+Listed(S, c) == S[c].st \notin {"none", "done"}    \* ConductorPort::live
 
 \* A run record with the fields that no longer decide anything reset: stop
 \* ages once the run neither runs nor waits for its end to be confirmed, the
@@ -225,7 +225,7 @@ Least(S) == CHOOSE x \in S : TRUE   \* which free slot is irrelevant (SYMMETRY)
 (* The dispatcher, as functions of a world W = [run, sfn, overflow, due]. *)
 (* A tick composes them; o is the outcome of the starts it makes.          *)
 
-\* startConductor: Start (idempotent for a running execution, an error for
+\* start_conductor: start (idempotent for a running execution, an error for
 \* a closed one), then confirm it on the run if the run still names it.
 StartC(W, r, c, o) ==
   LET started == W.sfn[c].st = "none" /\ o \in {"ok", "lost"}
@@ -234,7 +234,7 @@ StartC(W, r, c, o) ==
   IN [W EXCEPT !.sfn[c] = IF started THEN [@ EXCEPT !.st = "starting", !.t = FirstStep] ELSE @,
                !.run[r].conf = IF confirm THEN TRUE ELSE @]
 
-\* NewConductor + startConductor (reassign, or a claim).
+\* new_conductor + start_conductor (reassign, or a claim).
 Recorded(W, r) ==
   IF FreeC(W) = {} THEN [W EXCEPT !.overflow = TRUE]
   ELSE LET c == Least(FreeC(W)) IN
@@ -243,14 +243,14 @@ Recorded(W, r) ==
 Reassign(W, r, o) ==
   LET W1 == Recorded(W, r) IN IF W1.overflow THEN W1 ELSE StartC(W1, r, W1.run[r].cond, o)
 
-\* JudgeStops for one run (run_stops.go judgeStopsNow).  H is the horizon:
-\* how long until the dispatcher surely judges again (0 for Dispatch's own).
+\* judge_stops for one run (judge_stop).  H is the horizon: how long until
+\* the dispatcher surely judges again (0 for dispatch's own).
 \* W.due keeps the earliest next judgement the run asks for (its answer).
 Due(W, d) == [W EXCEPT !.due = Min(@, d)]
 JudgeRun(W, r, H, o) ==
   LET R == W.run[r]
       c == R.cond
-      j == IF R.judged = None THEN 0 ELSE R.judged     \* judgedStop: recorded once
+      j == IF R.judged = None THEN 0 ELSE R.judged     \* judged_stop: recorded once
       W1 == [W EXCEPT !.run[r].judged = j]
       graceLeft == Grace - R.stopAge                   \* graceEnd - now
       \* The deadline: the grace end, or 30 s after a first judgement at or after it
@@ -284,13 +284,13 @@ JudgeStops(W, H, o) == Fold(LAMBDA W0, r : JudgeRun(W0, r, H, o), [W EXCEPT !.du
 \* A scheduled pass's own judgement (the mutation no_scheduled_judge drops it).
 SJudge(W, H, o) == IF Mutation = "no_scheduled_judge" THEN [W EXCEPT !.due = None] ELSE JudgeStops(W, H, o)
 
-\* ConductorsEnded: the end event of a conductor execution is recorded.
+\* conductors_ended: the end event of a conductor execution is recorded.
 EndsRecorded(W, ended) ==
   [W EXCEPT !.run = [r \in Runs |-> IF W.run[r].cond \in ended THEN [W.run[r] EXCEPT !.cend = TRUE]
                                     ELSE W.run[r]]]
 
-\* ConfirmEnds: work whose end was unconfirmed ends once no execution of it
-\* runs (endedOutcome; an administrator's settlement has the same guard).
+\* confirm_ends: work whose end was unconfirmed ends once no execution of it
+\* runs (ended_record; an administrator's settlement has the same guard).
 ConfirmEnds(W) ==
   [W EXCEPT !.run = [r \in Runs |->
      IF W.run[r].st = "unknown"
@@ -298,29 +298,29 @@ ConfirmEnds(W) ==
      THEN (IF W.run[r].cancel THEN EndCancelled(W.run[r]) ELSE [W.run[r] EXCEPT !.st = "awaiting_user"])
      ELSE W.run[r]]]
 
-\* Observe settles the Prepared records of the run it reads as Finished,
-\* never started (runner_recovery.go observeRecord), before ConfirmEnds ends
+\* The runner settles the Prepared records of the run it observes as Finished,
+\* never started (runtime-client's observe_record), before confirm_ends ends
 \* the run.  The pass applies this to exec with the run's world.
 Settled(W) ==
   [e \in Execs |-> IF exec[e].rec = "prepared" /\ exec[e].run # NoRun /\ W.run[exec[e].run].st = "unknown"
                      THEN [exec[e] EXCEPT !.rec = "finished"] ELSE exec[e]]
 
-\* Dispatch's pass over recorded conductors: unconfirmed starts are repeated,
+\* dispatch's pass over recorded conductors: unconfirmed starts are repeated,
 \* and a confirmed conductor recorded long enough ago (old) that no longer runs is
 \* replaced (or dropped for work that no longer needs one).  Work that has to
-\* stop is left to JudgeStops.
+\* stop is left to judge_stops.
 DispatchRun(W, r, o) ==
   LET R == W.run[r] IN
   IF R.cond = NoC THEN W
   ELSE IF ~R.conf THEN (IF MustStop(R) THEN W ELSE StartC(W, r, R.cond, o))
   ELSE IF ~R.old \/ MustStop(R) THEN W
   ELSE IF ~R.cend /\ Listed(W.sfn, R.cond) THEN W
-  \* Work that goes on, or a completed change still to be published (run_dispatch.go unpublished).
+  \* Work that goes on, or a completed change still to be published (is_unpublished).
   ELSE IF R.st = "running" \/ (R.st = "queued" /\ R.retry) \/ (R.unpub /\ Mutation # "drop_unpublished")
        THEN Reassign(W, r, o)
   ELSE [W EXCEPT !.run[r].cond = NoC, !.run[r].conf = FALSE, !.run[r].cend = FALSE, !.run[r].step = NoI]
 
-\* Dispatch before its claim: the conductors, then its own JudgeStops (now),
+\* dispatch before its claim: the conductors, then its own judge_stops (now),
 \* whose answer is the pass's next judgement; queued work without a
 \* conductor whose cancellation is recorded ends.
 Dispatched(W, o1, o2) ==
@@ -330,7 +330,7 @@ Dispatched(W, o1, o2) ==
         IF W2.run[x].st = "queued" /\ W2.run[x].cond = NoC /\ W2.run[x].cancel
         THEN EndCancelled(W2.run[x]) ELSE W2.run[x]]]
 
-\* claimQueued: one eligible run is claimed for a new conductor, after a fresh
+\* claim_queued: one eligible run is claimed for a new conductor, after a fresh
 \* read of its ticket, within the logical change's writer reservation.
 Claimable(W, r) ==
   LET R == W.run[r] IN
@@ -343,7 +343,7 @@ Claim(W, r, o) ==
 
 \* The ticket re-read of a scheduled pass: a ticket out of the work states
 \* holds its work (stop intent on what has not ended); a ticket back in the
-\* work states releases held work, which resumes (ResumeHeld).
+\* work states releases held work, which resumes (resume_held).
 TicketRead(W) ==
   IF Mutation = "no_ticket_reread" THEN W
   ELSE [W EXCEPT !.run = [r \in Runs |->
@@ -355,7 +355,7 @@ TicketRead(W) ==
     ELSE R]]
 
 \* The longest a pass a notification starts stays with WatchDeadlines: its
-\* grace-long stay and a schedule minute more (ticks.go setStops).
+\* grace-long stay and a schedule minute more (control's expect_stop).
 PassCap == Grace + Handoff + Poll + Handoff
 
 Off == [on |-> FALSE, wake |-> 0]
@@ -363,8 +363,8 @@ NOff == [on |-> FALSE, wake |-> 0, left |-> 0, age |-> 0]
 World == [run |-> run, sfn |-> sfn, overflow |-> overflow, due |-> None]
 Apply(W) == /\ run' = CanonAll(W.run) /\ sfn' = W.sfn /\ overflow' = W.overflow
 
-\* A scheduled pass (DispatchPass, not notified): one tick of the due
-\* project -- the ticket re-read, JudgeStops, ConfirmEnds, Dispatch -- then
+\* A scheduled pass (dispatch_pass, not notified): one tick of the due
+\* project -- the ticket re-read, judge_stops, confirm_ends, dispatch -- then
 \* it stays only for a deadline its last judgement knows of before the next
 \* scheduled pass, and ends.
 ScheduledPass ==
@@ -431,7 +431,7 @@ NotifiedPass ==
                 wake == W2.due
                 \* How long the pass may stay: a grace and a handoff, and with WatchDeadlines,
                 \* once it knows of a stop or grace end, until the scheduled pass after now
-                \* (ticks.go setStops: now + ScheduleMS + HandoffMS, never past PassCap).
+                \* (control's expect_stop: now + SCHEDULE_MS + HANDOFF_MS, never past PassCap).
                 life == IF WatchDeadlines /\ wake # None THEN Max(Grace + Handoff, Min(Poll + Handoff, PassCap))
                         ELSE Grace + Handoff
                 stays == IF Mutation = "idle_pass_waits" THEN TRUE ELSE wake < life
@@ -517,7 +517,7 @@ ConductorLost(c) ==
   /\ UNCHANGED <<run, inv, exec, overflow, sched, spass, npass, notice, ticket, stale>>
 
 -----------------------------------------------------------------------------
-(* A conductor step invocation (run_steps.go Advance), phase by phase.     *)
+(* A conductor step invocation (advance), phase by phase.                  *)
 
 RunOf(i) == sfn[inv[i].c].run
 \* own: the run names this conductor and this invocation took it last.
@@ -557,7 +557,7 @@ StepWrite(i, R) ==
   /\ run' = [run EXCEPT ![RunOf(i)] = Canon(R)]
   /\ stale' = (stale \/ ~Own(i))
 
-\* recordFailedEnd: with StartGuard an end someone else recorded stands.
+\* record_failed_end: with StartGuard an end someone else recorded stands.
 FailedEnd(i, R, R2) ==
   IF StartGuard /\ R.st \in Ended THEN UNCHANGED <<run, stale>> ELSE StepWrite(i, R2)
 
@@ -574,7 +574,7 @@ Take(i) ==
      ELSE /\ Finish(i, "end", 0) /\ UNCHANGED <<run, stale>>
   /\ UNCHANGED <<exec, overflow, sched, spass, npass, notice, ticket>>
 
-\* stepPlan: how the step continues the run as it stands.
+\* step_plan: how the step continues the run as it stands.
 Plan(i) ==
   /\ inv[i].ph = "plan"
   /\ LET r == RunOf(i)
@@ -583,7 +583,7 @@ Plan(i) ==
      IF ~Guard(i) THEN Bail(i) /\ UNCHANGED <<run, stale>>
      ELSE IF R.st = "queued" /\ R.retry THEN
        IF R.retryDue > 0 THEN Finish(i, "wait", R.retryDue) /\ UNCHANGED <<run, stale>>
-       \* BeforeRetry reads the ticket; the conductor's own claim then honours it.
+       \* before_retry reads the ticket; the conductor's own claim then honours it.
        ELSE IF R.cancel \/ ticket.out
             THEN /\ StepWrite(i, EndCancelled(IF R.cancel THEN R ELSE Stopped(R, TRUE)))
                  /\ inv' = [inv EXCEPT ![i].ph = "end"] /\ UNCHANGED <<sfn, endNotice>>
@@ -602,8 +602,8 @@ Plan(i) ==
           /\ UNCHANGED <<run, sfn, endNotice, stale>>
   /\ UNCHANGED <<exec, overflow, sched, spass, npass, notice, ticket>>
 
-\* lifecycle.Started: admission, cancellation and running status are checked
-\* and the execution's identity is recorded on the run before it is sent.
+\* StepCallbacks::started: admission, cancellation and running status are
+\* checked and the execution's identity is recorded on the run before it is sent.
 Rec(i) ==
   /\ inv[i].ph = "rec"
   /\ LET r == RunOf(i)
@@ -638,11 +638,11 @@ Create(i) ==
   /\ UNCHANGED <<run, overflow, sched, spass, npass, notice, ticket, stale>>
 
 \* The runner records the execution as Sent and sends the start: the work
-\* runs.  With StartGuard (runner_records.go markSent) the write is made
+\* runs.  With StartGuard (runtime-client's mark_sent) the write is made
 \* only on the Prepared record, under the step's check and the run's
-\* (Lifecycle.Sending: running, naming this execution); otherwise nothing is
-\* sent (ErrStartRefused) and the step's failure is recorded as
-\* recordFailedEnd records it.  Without it (the code before the fix) the
+\* (StepCallbacks::sending: running, naming this execution); otherwise nothing
+\* is sent (StartRefused) and the step's failure is recorded as
+\* record_failed_end records it.  Without it (the code before the fix) the
 \* write went through whatever the record, step or run.
 Sendable(i) ==
   LET R == run[RunOf(i)] e == inv[i].e IN
@@ -669,7 +669,7 @@ Mark(i) ==
           /\ UNCHANGED <<exec, sfn, endNotice>>
   /\ UNCHANGED <<overflow, sched, spass, npass, notice, ticket>>
 
-\* An infrastructure failure: scheduleRetry parks the run for a retry, or,
+\* An infrastructure failure: schedule_retry parks the run for a retry, or,
 \* when its stop is recorded, it ends as its stop says.
 Retry(i) ==
   LET R == run[RunOf(i)] IN
@@ -679,9 +679,9 @@ Retry(i) ==
   ELSE /\ StepWrite(i, [R EXCEPT !.st = "queued", !.retry = TRUE, !.retryDue = RetryWait])
        /\ Finish(i, "wait", RetryWait)
 
-\* The runtime refused the start before anything ran (sendStart, RejectionConfirmed; an
+\* The runtime refused the start before anything ran (send_and_follow, rejection; an
 \* earlier task still in the session is one such refusal).  The record is settled as
-\* Finished, whoever holds the run by now (cleanup, save, OutsideStep), and then the run
+\* Finished, whoever holds the run by now (clean_up, save, outside_step), and then the run
 \* is parked for a retry as after any infrastructure failure.  A settling write that is
 \* lost is not repeated.
 Refused(i) ==
@@ -701,7 +701,7 @@ RetryRefused(i) ==
 
 \* A later step follows the execution an earlier step recorded (reattach):
 \* never created -> retry; Prepared -> settled as Finished, never started
-\* (save, OutsideStep), then retry; Sent -> followed.
+\* (close_unsent, outside_step), then retry; Sent -> followed.
 Attach(i) ==
   /\ inv[i].ph = "attach"
   /\ LET e == run[RunOf(i)].workId IN
@@ -717,7 +717,7 @@ Attach(i) ==
 \* Follow: the step looks at the run first.  A recorded stop aborts the work
 \* (its grace counts from the stop, or from a first judgement after it); an
 \* ended execution's result is accepted once; running work is left running
-\* for the next step (Glance).
+\* for the next step (a glance).
 Follow(i) ==
   /\ inv[i].ph = "follow"
   /\ LET r == RunOf(i)
@@ -746,7 +746,7 @@ Follow(i) ==
 
 \* The step waits for the stopped work to end, until its grace is over:
 \* ended -> cancelled (held); grace over -> unknown (termination_unknown),
-\* recordFailedEnd.  Time passes only here.
+\* record_failed_end.  Time passes only here.
 StopWait(i) ==
   /\ inv[i].ph = "stopwait"
   /\ LET R == run[RunOf(i)] IN
@@ -758,7 +758,7 @@ StopWait(i) ==
      ELSE FALSE
   /\ UNCHANGED <<exec, overflow, sched, spass, npass, notice, ticket>>
 
-\* publishChange: the publication of a completed change leaves an outcome.  What it
+\* publish_change: the publication of a completed change leaves an outcome.  What it
 \* writes outside, once, is ExternalWrite.tla's.
 PublishChange(i) ==
   /\ inv[i].ph = "publish"
@@ -770,7 +770,7 @@ PublishChange(i) ==
 
 \* The step's next canonical write lost every attempt: nothing of it is stored, and
 \* the step answers "continue" for the next one to go on from the run as it stands
-\* (run_execution.go execute, run_steps.go Advance).
+\* (execute, advance).
 Contended(i) ==
   /\ Contention
   /\ \/ inv[i].ph \in {"plan", "rec", "create", "mark", "attach", "follow", "retry", "publish"}
@@ -778,7 +778,7 @@ Contended(i) ==
   /\ Bail(i)
   /\ UNCHANGED <<run, stale, exec, overflow, sched, spass, npass, notice, ticket>>
 
-\* The step ends the conductor: releaseConductor (only the current step).
+\* The step ends the conductor: release_conductor (only the current step).
 EndStep(i) ==
   /\ inv[i].ph = "end"
   /\ LET r == RunOf(i) IN
@@ -806,7 +806,7 @@ Enqueue(r) ==
   /\ UNCHANGED <<sfn, inv, exec, overflow, sched, spass, npass, notice,
                  endNotice, ticket, stale>>
 
-\* Cancel (run_lifecycle.go): running work moves to stopping with its stop
+\* cancel: running work moves to stopping with its stop
 \* recorded; unknown work records it; other unfinished work ends at once.
 \* The change is announced, and the announcement may be lost.
 Cancel(r) ==
@@ -818,7 +818,7 @@ Cancel(r) ==
   /\ UNCHANGED <<sfn, inv, exec, overflow, sched, spass, npass, endNotice,
                  ticket, stale>>
 
-\* Resume: stopped work is queued again, without a conductor, while its
+\* resume: stopped work is queued again, without a conductor, while its
 \* ticket is in the work states.
 Resume(r) ==
   /\ run[r].st \in {"cancelled", "failed", "awaiting_user"}
@@ -844,7 +844,7 @@ TicketMoves ==
   /\ UNCHANGED <<run, sfn, inv, exec, overflow, sched, spass, npass, notice,
                  endNotice, stale>>
 
-\* ConductorTakeoverMS (120 s) passes for a recorded conductor.  The delay is
+\* CONDUCTOR_TAKEOVER_MS (120 s) passes for a recorded conductor.  The delay is
 \* abstracted: it may pass at any time after the record, which allows every
 \* replacement the code makes and some earlier ones.
 Matures(r) ==

@@ -1,5 +1,5 @@
 // The other half of the forwarding functions (./functions.mjs): it takes each event from the function's queue,
-// runs Milo's Go executable with it, and sends the answer back. Each executable runs under the Lambda runtime
+// runs Milo's executable with it, and sends the answer back. Each executable runs under the Lambda runtime
 // interface emulator in a container that shares the emulator's network, with the environment the function sent:
 // the values the stacks set and the credentials of its role.
 import { join } from 'node:path'
@@ -92,12 +92,7 @@ export function startRelay({ aws, emulator, executables, functions }) {
         '--env',
         `AWS_ENDPOINT_URL=${emulator.endpoint}`,
         '--env',
-        'AWS_CA_BUNDLE=/emulator/ca.pem',
-        // The deployment steps answer CloudFormation at an address of the emulator, without the AWS SDK.
-        '--env',
         'SSL_CERT_FILE=/emulator/ca.pem',
-        '--env',
-        'AWS_DISABLE_HOST_PREFIX_INJECTION=true',
         '--env',
         'AWS_LAMBDA_FUNCTION_TIMEOUT=300',
         '--volume',

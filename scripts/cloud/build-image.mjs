@@ -3,10 +3,10 @@ import { resolve } from 'node:path'
 import { COMMIT, DIGEST, DOCKERFILES, main, options, requireValue, run } from './common.mjs'
 import { verifyContext } from './context.mjs'
 import { verifyTools } from './tools-context.mjs'
-import { COMMANDS as EXECUTABLES, verifyExecutables } from './build-go.mjs'
+import { COMMANDS as EXECUTABLES, verifyExecutables } from './build-server.mjs'
 import { requireArm64 } from '../architecture.mjs'
 
-/** The control image's Go commands, one per control-step function, each its function's image command. */
+/** The control image's commands, one per control-step function, each its function's image command. */
 export const CONTROL_COMMANDS = Object.fromEntries(
   EXECUTABLES.worker.map((name) => [name, `/opt/milo/bin/${name}`])
 )
@@ -39,7 +39,7 @@ const COMMANDS = {
 
 /**
  * The control image's probe, a shell script, since the image holds no Node.js: the baked revision, git, and each
- * Go command started under the Lambda runtime interface emulator the base image carries and invoked once. With no
+ * command started under the Lambda runtime interface emulator the base image carries and invoked once. With no
  * installation to reach, each must answer a function error of type ControlStepFailure: it started, served the
  * Runtime API and failed closed. It prints one JSON line.
  */
@@ -133,7 +133,7 @@ export function validateImage(image, component, revision) {
     image.Config.WorkingDir === (component === 'runtime' ? '/opt/milo' : '/var/task'),
     'Image working directory mismatch'
   )
-  // The control image's command is the Go executable itself, with no entrypoint in front of it.
+  // The control image's command is the executable itself, with no entrypoint in front of it.
   requireValue(
     component !== 'worker' || !image.Config.Entrypoint?.length,
     'The control image must run its command without an entrypoint'

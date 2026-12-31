@@ -1,0 +1,52 @@
+[package]
+name = "milo-codecommit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "codecommit"
+test = false
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+aws-sdk-codebuild.workspace = true
+aws-sdk-codecommit.workspace = true
+aws-sdk-iam.workspace = true
+aws-sdk-sts.workspace = true
+aws-smithy-runtime-api.workspace = true
+fastrand.workspace = true
+futures.workspace = true
+getrandom.workspace = true
+hex.workspace = true
+indexmap.workspace = true
+milo-awsconf.workspace = true
+milo-base.workspace = true
+milo-connectors.workspace = true
+milo-cruntime.workspace = true
+milo-cstore.workspace = true
+milo-ctx.workspace = true
+milo-domain.workspace = true
+milo-js.workspace = true
+milo-jsjson.workspace = true
+milo-reviewtier.workspace = true
+milo-rules.workspace = true
+regex.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+aws-credential-types.workspace = true
+base64.workspace = true
+bytes.workspace = true
+http.workspace = true
+milo-httpc.workspace = true
+milo-testmods.workspace = true
+milo-uri.workspace = true
+tokio = { workspace = true, features = ["test-util"] }

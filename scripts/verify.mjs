@@ -1,13 +1,13 @@
 // `bun run verify [--report <path>]`: the complete local gate (scripts/checks-run.mjs). The checks run directly on a
 // machine that can, and otherwise all of them in containers (scripts/checks-container.mjs). The result, with each
 // check's time and place, is printed and written to the report path (the CI build names the failed checks from it).
-import { spawn } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { requireArm64 } from './architecture.mjs'
-import { CheckContainers, unmetConditions } from './checks-container.mjs'
+import { CheckContainers, DirectChecks, unmetConditions } from './checks-container.mjs'
 import { chosenWay, runChecks } from './checks-run.mjs'
+import { ENDINGS } from './run-to-end.mjs'
 
 const args = process.argv.slice(2)
 if (!(args.length === 0 || (args.length === 2 && args[0] === '--report')))
@@ -18,23 +18,15 @@ const started = performance.now()
 const root = fileURLToPath(new URL('..', import.meta.url))
 const unmet = unmetConditions(root)
 const containers = unmet.length > 0 ? new CheckContainers(root) : null
+const direct = new DirectChecks(root)
 console.log(chosenWay(unmet))
-for (const [signal, code] of [
-  ['SIGINT', 130],
-  ['SIGTERM', 143],
-])
-  process.once(signal, async () => {
-    await containers?.close()
+// Each time, so that a second Ctrl-C does not leave the containers behind.
+for (const [signal, code] of ENDINGS)
+  process.on(signal, async () => {
+    if (containers) console.error('Removing the check containers.')
+    await (containers ?? direct).close({ isInterrupted: true })
     process.exit(code)
   })
-
-function direct(name) {
-  return new Promise((done) => {
-    const child = spawn('bun', ['run', name], { stdio: 'inherit' })
-    child.once('error', () => done(false))
-    child.once('exit', (code) => done(code === 0))
-  })
-}
 
 const { status, mode, results } = await runChecks({ containers, direct, log: console.log })
 const result = {

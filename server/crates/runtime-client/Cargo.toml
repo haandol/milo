@@ -1,0 +1,53 @@
+[package]
+name = "milo-runtime-client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "runtime_client"
+test = false
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+aws-sdk-bedrockagentcore.workspace = true
+aws-sdk-eventbridge.workspace = true
+aws-sdk-sfn.workspace = true
+aws-sdk-ssm.workspace = true
+bytes.workspace = true
+futures.workspace = true
+hex.workspace = true
+http.workspace = true
+http-body-util.workspace = true
+milo-artifacts.workspace = true
+milo-awsconf.workspace = true
+milo-base.workspace = true
+milo-cruntime.workspace = true
+milo-cstore.workspace = true
+milo-ctx.workspace = true
+milo-domain.workspace = true
+milo-httpc.workspace = true
+milo-js.workspace = true
+milo-jsjson.workspace = true
+milo-ports.workspace = true
+milo-rt-grants.workspace = true
+milo-rules.workspace = true
+milo-store.workspace = true
+milo-uri.workspace = true
+regex.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+
+[dev-dependencies]
+http-body.workspace = true
+milo-apitest.workspace = true
+milo-storetest.workspace = true
+milo-testmods.workspace = true
+tokio = { workspace = true, features = ["test-util"] }

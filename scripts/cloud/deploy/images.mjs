@@ -60,7 +60,18 @@ export async function unpublishedImages({ find, foundation, region, revision, im
  * Upload the prepared inputs, run the builder for the images and the zips and wait for it; Foundation's outputs
  * name both.
  */
-export async function buildImages({ aws, foundation, region, work, revision, images, zips = [], elapsed }) {
+export async function buildImages({
+  aws,
+  foundation,
+  region,
+  work,
+  revision,
+  images,
+  zips,
+  elapsed,
+  write,
+  wait = pause,
+}) {
   const prefix = `releases/${revision}/`
   await aws(
     's3',
@@ -88,12 +99,12 @@ export async function buildImages({ aws, foundation, region, work, revision, ima
   ).build.id
   let phase = ''
   for (;;) {
-    await pause(5_000)
+    await wait(5_000)
     const build = (await aws('codebuild', 'batch-get-builds', '--ids', id, '--region', region)).builds[0]
-    if (build.currentPhase !== phase) process.stdout.write(`  image build ${(phase = build.currentPhase)}\n`)
+    if (build.currentPhase !== phase) write(`  image build ${(phase = build.currentPhase)}\n`)
     if (build.buildStatus === 'IN_PROGRESS') continue
     requireValue(build.buildStatus === 'SUCCEEDED', `Image build ${id} ended ${build.buildStatus}`)
-    process.stdout.write(`images and zips built (${elapsed()})\n`)
+    write(`images and zips built (${elapsed()})\n`)
     return
   }
 }

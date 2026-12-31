@@ -37,7 +37,7 @@ Generated code never reaches credentials, and only the control plane writes to L
 
 ## Quick start
 
-Try Milo on your machine. You need an ARM64 host (such as an Apple silicon Mac) with Docker Compose, [Bun](https://bun.sh) 1.4.2, the Go version in [`server/go.mod`](server/go.mod), and AWS credentials that can call an OpenAI model on Amazon Bedrock.
+Try Milo on your machine. You need an ARM64 host (such as an Apple silicon Mac) with Docker Compose, [Bun](https://bun.sh) 1.4.2, the Rust release in [`server/rust-toolchain.toml`](server/rust-toolchain.toml), which [rustup](https://rustup.rs) installs, a C compiler (the command line tools of Xcode on macOS), and AWS credentials that can call an OpenAI model on Amazon Bedrock.
 
 ```sh
 git clone https://github.com/haandol/milo.git && cd milo

@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { defaultWorkflow, type DevelopmentCheck, type FactorySettings, type WorkInput } from '@milo/core'
 import { discardDeadlineMs, runtimeInputSchema, type RuntimeInput } from '@milo/runner'
 
-// The runtime's installation and use of the declared tools is tested with the Go runtime
-// (server/internal/runtime/languagetools, runner and sandbox); these cases hold the contract the API checks.
+// The runtime's installation and use of the declared tools is tested with the runtime (server/crates/rt-sandbox and
+// server/crates/rt-runner); these cases hold the contract the API checks.
 const digest = (value: string) => createHash('sha256').update(value).digest('hex')
 
 const file = (path: string, content: string) => ({

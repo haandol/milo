@@ -1,0 +1,47 @@
+[package]
+name = "milo-application"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "application"
+test = false
+doctest = false
+
+[dependencies]
+milo-access.workspace = true
+milo-base.workspace = true
+milo-factory-loop-domain.workspace = true
+milo-httpapp.workspace = true
+milo-platform.workspace = true
+milo-profile.workspace = true
+milo-projects-routes.workspace = true
+milo-review-routes.workspace = true
+milo-routes.workspace = true
+milo-runs-routes.workspace = true
+milo-services.workspace = true
+milo-store.workspace = true
+milo-tickets-routes.workspace = true
+
+[dev-dependencies]
+base64.workspace = true
+futures.workspace = true
+milo-apitest.workspace = true
+milo-apptest.workspace = true
+milo-cstore.workspace = true
+milo-domain.workspace = true
+milo-jsjson.workspace = true
+milo-ports.workspace = true
+milo-schemaset.workspace = true
+milo-storetest.workspace = true
+milo-testmods.workspace = true
+milo-yaml.workspace = true
+regex.workspace = true
+ring.workspace = true
+tokio.workspace = true

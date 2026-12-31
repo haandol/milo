@@ -1,0 +1,71 @@
+[package]
+name = "milo-fixtureserver"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "fixtureserver"
+doctest = false
+
+[[bin]]
+name = "fixtureserver"
+test = false
+
+[dependencies]
+async-trait.workspace = true
+bytes.workspace = true
+futures.workspace = true
+getrandom.workspace = true
+hex.workspace = true
+http.workspace = true
+http-body-util.workspace = true
+milo-access.workspace = true
+milo-application.workspace = true
+milo-artifacts.workspace = true
+milo-awsconf.workspace = true
+milo-base.workspace = true
+milo-connectors.workspace = true
+milo-cruntime.workspace = true
+milo-cstore.workspace = true
+milo-ctx.workspace = true
+milo-domain.workspace = true
+milo-events.workspace = true
+milo-factory-loop-domain.workspace = true
+milo-httpapp.workspace = true
+milo-httpc.workspace = true
+milo-js.workspace = true
+milo-jsjson.workspace = true
+milo-persistence.workspace = true
+milo-platform.workspace = true
+milo-ports.workspace = true
+milo-profile.workspace = true
+milo-program.workspace = true
+milo-review-domain.workspace = true
+milo-reviewtier.workspace = true
+milo-rt-app.workspace = true
+milo-rt-gateway.workspace = true
+milo-rt-grants.workspace = true
+milo-rt-sandbox.workspace = true
+milo-rules.workspace = true
+milo-runtime-client.workspace = true
+milo-services.workspace = true
+milo-store.workspace = true
+milo-table.workspace = true
+milo-trackers.workspace = true
+milo-uri.workspace = true
+milo-workscope.workspace = true
+rustix.workspace = true
+serde.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+milo-apitest.workspace = true
+milo-factory.workspace = true
+milo-storetest.workspace = true
+milo-testmods.workspace = true

@@ -8,8 +8,8 @@ import type { Construct } from 'constructs'
 export type LambdaZip = { bucket: s3.IBucket; key: string; codeSha256: string }
 
 /**
- * A deploy-time step: a CloudFormation custom resource that runs one step of the Go deploy-step executable
- * (`server/internal/deploystep`) in a function of its own, which holds only that step's permissions. The resource
+ * A deploy-time step: a CloudFormation custom resource that runs one step of the deploy-step executable
+ * (`server/crates/deploystep`) in a function of its own, which holds only that step's permissions. The resource
  * names the function and not a version, because CloudFormation refuses to change the function of an existing
  * resource; it runs only after Lambda published a version with exactly the digest of the builder's zip.
  */

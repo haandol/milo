@@ -87,9 +87,9 @@ The command does the following in order ([installation.md](installation.md), [in
 1. Checks that the working tree has no uncommitted changes.
 2. Checks with read calls that DynamoDB, AgentCore Runtime and the working model (`MILO_MODEL`, default Bedrock `global.openai.gpt-6.1-sol`) are available in the operating Region. If any one is not, it stops without creating anything.
 3. Prepares the CDK environments of the two Regions and deploys Foundation and Edge.
-4. An ARM64 CodeBuild builder in the installation account builds only the changed images and Lambda zips. The operator's machine needs neither Docker nor Go.
+4. An ARM64 CodeBuild builder in the installation account builds only the changed images and Lambda zips. The operator's machine needs neither Docker nor Rust.
 5. Deploys Platform, with an empty place for your management screen. From the second deployment on, four core alarms are attached as rollback triggers.
-6. Initializes the schema and checks that Code Runtime is ready.
+6. Checks that Code Runtime is ready.
 
 If a change set would replace or delete a retained data resource, the command stops without executing it. To have a coding agent (Claude Code, Codex) in the target repository handle everything from installation to connection, use the [installation plugin](../plugins/milo/skills/setup/SKILL.md) ([projects/onboarding ADR](adr/projects/onboarding/0001-onboarding.md)).
 
@@ -158,7 +158,7 @@ Remember these rules.
 Create a tracker connection under "Ticket and notification connections" in the **Projects and baselines** area of your management screen. The orchestration loop reads each connection with an authenticated query at the project's polling interval. Milo accepts no provider webhooks ([requests/intake ADR](adr/requests/intake/0001-intake.md)).
 
 - Only a ticket that is in an active state, is not in a terminal state and has every required label starts work. Receiving the same ticket several times still maps to one logical task and one active PR.
-- A ticket being worked on is read again on every tick. In a terminal state, the work stops. When the ticket is moved out of the active states, a required label is removed or the ticket disappears, Milo holds the work with its work branch, PR and usage preserved, and continues when the ticket comes back.
+- A ticket being worked on is read again on every tick. In a terminal state, the work stops. When the ticket is moved out of the active states, a required label is removed or the ticket disappears, Milo holds the work with its work branch, PR and usage preserved, publishes nothing for it, and continues when the ticket comes back.
 - Moving between active states, such as Todo and In Progress, does not stop the work. To pause, move the ticket to an inactive state such as Backlog; to give it up, move it to a terminal state.
 - You can also enter a request directly on your management screen.
 
@@ -176,7 +176,7 @@ The analysis of a request that came from a ticket is the review of that ticket. 
 
 ### 6. Orchestration: dispatcher passes and conductor steps
 
-Two Lambdas share the orchestration. Both are the same Go code (`server/internal/control`), and only the API and these control steps change the canonical state (DynamoDB) ([execution/operations ADR](adr/execution/operations/0001-operations.md), [architecture.md](architecture.md)).
+Two Lambdas share the orchestration. Both run the same code (`server/crates/control`, `server/crates/control-loop`), and only the API and these control steps change the canonical state (DynamoDB) ([execution/operations ADR](adr/execution/operations/0001-operations.md), [architecture.md](architecture.md)).
 
 ```mermaid
 sequenceDiagram
@@ -198,18 +198,18 @@ sequenceDiagram
   end
 ```
 
-- The dispatcher pass (`server/cmd/dispatcher`) runs every minute and runs one tick of each project whose polling interval comes due before the next pass. It then waits only for the reads that tick started and the stop deadlines it knows of, and ends. It does not stay awake waiting for the next tick. On a change notification from the API or the end of a conductor, the conductor step Lambda (`server/cmd/conductor-step`) immediately runs one tick. A tick holds an installation-wide lease while it runs, so ticks never overlap.
+- The dispatcher pass (`server/crates/dispatcher`) runs every minute and runs one tick of each project whose polling interval comes due before the next pass. It then waits only for the reads that tick started and the stop deadlines it knows of, and ends. It does not stay awake waiting for the next tick. On a change notification from the API or the end of a conductor, the conductor step Lambda (`server/crates/conductor-step`) immediately runs one tick. A tick holds an installation-wide lease while it runs, so ticks never overlap.
 - A tick first reconciles the work that is running (cancellation, ticket status changes, exhausted limits, lost conductors). It then assigns waiting work in ticket priority order, within the installation's concurrency (default 10) and the project and per-state ceilings, and keeps only one writer for the same logical change. Last, it handles CI, integration and merging of PRs.
 - A conductor step reads the task status once and, if the task is still running, ends immediately without stopping it; the state machine waits 10 seconds without compute and then calls the next step. Only when the task has finished and its result is being collected, or it is being stopped, has stalled or does not answer the status query, does the step follow it, for up to 30 seconds. A late step of a replaced conductor is rejected in the canonical transaction, so a round is never started twice or accepted twice.
 - A stall is judged outside the loop. The Runtime only reports how long the model process has gone without output, and when that time reaches the stall timeout (default 5 minutes) the conductor step instructs it to stop. The round is built again with the stall evidence.
 - The dispatcher replaces a conductor that has ended, or that has not been running for more than 2 minutes, with a new one, and cleans up a Runtime execution that no step has followed for 5 minutes.
 - Infrastructure failures are retried at intervals of 10 seconds × 2^(n−1), up to 5 minutes, and do not use up a round. When the end of the task cannot be confirmed within 30 seconds of a stop, the result is left as outcome needs confirmation and later external writes for that logical change are blocked.
 
-In local development, the Go local Worker (`server/cmd/worker`) takes this role in one process.
+In local development, the local Worker (`server/crates/worker`) takes this role in one process.
 
 ### 7. Code Runtime: isolated work sessions
 
-All work that calls a model (analysis, planning, building, evaluation, review, CI fixes) runs in sessions of AgentCore Code Runtime (`server/cmd/runtime`, `server/internal/runtime`) ([platform/runtime ADR](adr/platform/runtime/0001-managed-platform.md)).
+All work that calls a model (analysis, planning, building, evaluation, review, CI fixes) runs in sessions of AgentCore Code Runtime (`server/crates/rt-app` and the other `server/crates/rt-*`) ([platform/runtime ADR](adr/platform/runtime/0001-managed-platform.md)).
 
 - One task uses one isolated microVM session. Inside the session, Codex starts in app-server mode and continues turns in one conversation.
 - Generated code runs inside bubblewrap without network or credentials, and each registered check runs without credentials on a network that has only its own loopback. There is no Docker socket and no path around the isolation.
@@ -217,7 +217,7 @@ All work that calls a model (analysis, planning, building, evaluation, review, C
 - Only workspace hooks and the installation of `tools` language tools reach public internet addresses, through a filtering proxy. Loopback, link-local and private addresses are blocked. Checks use the files that hooks install, but those files do not go into the PR.
 - Inputs and results are exchanged with S3 permissions signed per task, and the next round continues from the checkpoint the control service accepted. The Runtime has no permission for the canonical table, general S3 or source writes.
 
-The runtime image has Node.js, pnpm, Bun, Git, Chromium, Codex CLI and mise. Milo itself runs on Go and Bun; Node.js is there for your repository's commands. Declare other languages with `tools` in `MILO.md`.
+The runtime image has Node.js, pnpm, Bun, Git, Chromium, Codex CLI and mise. Milo's own part of it is Rust executables and scripts on Bun; Node.js is there for your repository's commands. Declare other languages with `tools` in `MILO.md`.
 
 ### 8. Rounds: plan → build → evaluation
 
@@ -348,8 +348,8 @@ Secrets are handled as follows.
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | AWS account          | Credentials that can run CDK bootstrap, deploy CloudFormation and create IAM roles                                                                                          |
 | Operating Region     | A Region where AgentCore Runtime V2 and the working model are available (`MILO_REGION`, default `ap-northeast-1`). With CodeCommit, the repository's own Region is simplest |
-| Installation machine | Bun 1.4.2 or later in version 1, Git, AWS CLI v2. Node.js, Docker and Go are not needed                                                                                     |
-| Local development    | In addition, the Go version of `server/go.mod` and Docker Compose able to run ARM64 Linux images                                                                            |
+| Installation machine | Bun 1.4.2 or later in version 1, Git, AWS CLI v2. Node.js, Docker and Rust are not needed                                                                                   |
+| Local development    | In addition, the Rust release of `server/rust-toolchain.toml`, a C compiler and Docker Compose able to run ARM64 Linux images                                               |
 | Providers            | A GitHub token or a CodeCommit delegated role, and a tracker token                                                                                                          |
 
 ### 2. Install
@@ -509,31 +509,31 @@ bun install --frozen-lockfile
 bun run tools:prepare
 bun run setup        # creates .env and .milo/; existing values are not overwritten
 bun run local:up     # DynamoDB Local, the object store, the development Code Runtime
-bun run dev          # Go API (4310), local Worker
+bun run dev          # API (4310), local Worker
 # or bun run local:app alone runs every component of the two lines above in containers (docs/local.md)
-bun run verify       # all formatting, lint, type, contract, Go, infrastructure and isolation checks
+bun run verify       # all formatting, lint, type, contract, server, infrastructure and isolation checks
 ```
 
 - The API is at `http://127.0.0.1:4310`. To run a management screen with it, see [SPEC.md section 6](../SPEC.md#6-where-the-screen-goes); its sign-in takes the token in `.milo/admin-token`. Real work needs `MILO_MODEL` in `.env` and `.milo/model-secret.json`.
 - To call only the model on Amazon Bedrock and run everything else locally, run `bun run local:bedrock --model <inference profile> --region <region>` after `bun run setup`. The local stand-in for each AWS component, the permissions needed, connecting a test repository and what cannot be verified locally are in [Running end to end in local Docker](local.md).
-- To narrow the scope, use `bunx vitest run <test-file>`, `bun run server:verify` for Go, `bun run test:runtime` for the real isolation and `bun run test:flow` for a ticket's whole way.
+- To narrow the scope, use `bunx vitest run <test-file>`, `bun run server:verify` for the server, `bun run test:runtime` for the real isolation and `bun run test:flow` for a ticket's whole way.
 - CI for the Milo repository is the `MiloCi` stack, separate from an installation. Deploy it with `bun run ci:deploy --repository <CodeCommit repository name>`, and CodeBuild runs `bun run verify` on every push and PR ([development.md](development.md#milo-ci)).
 - Passing with local stand-ins, checking in real containers and acceptance with real providers are different kinds of evidence.
 
 ## Where the code is
 
-| Component                                     | Location                                                                                          |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| API (Lambda and local HTTP modes)             | `server/cmd/api`, `server/internal/api` (per feature: `features/<feature>/domain·handler·routes`) |
-| Dispatcher pass and conductor step            | `server/cmd/dispatcher`, `server/cmd/conductor-step`, `server/internal/control`                   |
-| Local Worker                                  | `server/cmd/worker`                                                                               |
-| Code Runtime                                  | `server/cmd/runtime*`, `server/internal/runtime`                                                  |
-| Provider connections (source, tracker, event) | `server/internal/connectors`                                                                      |
-| Canonical store (DynamoDB)                    | `server/internal/store`                                                                           |
-| Shared record types and contracts             | `packages/core`, `packages/runner`, `contracts/`                                                  |
-| Management screen specification               | `SPEC.md`, `contracts/http/openapi.yaml`                                                          |
-| AWS installation (CDK)                        | `packages/infra`                                                                                  |
-| Installation plugin                           | `plugins/milo`                                                                                    |
+| Component                                     | Location                                                                                                                                             |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API (Lambda and local HTTP modes)             | `server/crates/api`; per feature the crates of its rules, services and operations ([server layout](architecture.md#server-layout))                   |
+| Dispatcher pass and conductor step            | `server/crates/dispatcher`, `server/crates/conductor-step`, `server/crates/control`, `server/crates/control-loop`                                    |
+| Local Worker                                  | `server/crates/worker`                                                                                                                               |
+| Code Runtime                                  | `server/crates/rt-*`                                                                                                                                 |
+| Provider connections (source, tracker, event) | `server/crates/connectors`, `server/crates/forge`, `server/crates/codecommit`, `server/crates/git`, `server/crates/events`, `server/crates/trackers` |
+| Canonical store (DynamoDB)                    | `server/crates/store`, `server/crates/table`                                                                                                         |
+| Shared record types and contracts             | `packages/core`, `packages/runner`, `contracts/`                                                                                                     |
+| Management screen specification               | `SPEC.md`, `contracts/http/openapi.yaml`                                                                                                             |
+| AWS installation (CDK)                        | `packages/infra`                                                                                                                                     |
+| Installation plugin                           | `plugins/milo`                                                                                                                                       |
 
 ## Further reading
 

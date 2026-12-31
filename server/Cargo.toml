@@ -1,0 +1,269 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+license = "Apache-2.0"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+too_many_arguments = "allow"
+type_complexity = "allow"
+large_enum_variant = "allow"
+result_large_err = "allow"
+module_inception = "allow"
+
+[workspace.dependencies]
+milo-access = { path = "crates/access" }
+milo-apitest = { path = "crates/apitest" }
+milo-application = { path = "crates/application" }
+milo-apptest = { path = "crates/apptest" }
+milo-artifacts = { path = "crates/artifacts" }
+milo-automation = { path = "crates/automation" }
+milo-awsconf = { path = "crates/awsconf" }
+milo-base = { path = "crates/base" }
+milo-chttp = { path = "crates/chttp" }
+milo-codecommit = { path = "crates/codecommit" }
+milo-config = { path = "crates/config" }
+milo-connectors = { path = "crates/connectors" }
+milo-control = { path = "crates/control" }
+milo-control-loop = { path = "crates/control-loop" }
+milo-control-testkit = { path = "crates/control-testkit" }
+milo-cruntime = { path = "crates/cruntime" }
+milo-cstore = { path = "crates/cstore" }
+milo-ctx = { path = "crates/ctx" }
+milo-definition-check = { path = "crates/definition-check" }
+milo-delivery = { path = "crates/delivery" }
+milo-domain = { path = "crates/domain" }
+milo-events = { path = "crates/events" }
+milo-factory = { path = "crates/factory" }
+milo-factory-loop-domain = { path = "crates/factory-loop-domain" }
+milo-fingerprint = { path = "crates/fingerprint" }
+milo-forge = { path = "crates/forge" }
+milo-git = { path = "crates/git" }
+milo-httpapp = { path = "crates/httpapp" }
+milo-httpc = { path = "crates/httpc" }
+milo-js = { path = "crates/js" }
+milo-jsjson = { path = "crates/jsjson" }
+milo-lambda = { path = "crates/lambda" }
+milo-landing = { path = "crates/landing" }
+milo-liquid = { path = "crates/liquid" }
+milo-logging = { path = "crates/logging" }
+milo-loop-evolutions = { path = "crates/loop-evolutions" }
+milo-loop-improvements = { path = "crates/loop-improvements" }
+milo-lookup = { path = "crates/lookup" }
+milo-loop-records = { path = "crates/loop-records" }
+milo-observability = { path = "crates/observability" }
+milo-observability-domain = { path = "crates/observability-domain" }
+milo-persistence = { path = "crates/persistence" }
+milo-platform = { path = "crates/platform" }
+milo-ports = { path = "crates/ports" }
+milo-profile = { path = "crates/profile" }
+milo-profile-candidate = { path = "crates/profile-candidate" }
+milo-profile-domain = { path = "crates/profile-domain" }
+milo-program = { path = "crates/program" }
+milo-projects = { path = "crates/projects" }
+milo-projects-routes = { path = "crates/projects-routes" }
+milo-pull-tasks = { path = "crates/pull-tasks" }
+milo-records = { path = "crates/records" }
+milo-replaytest = { path = "crates/replaytest" }
+milo-requests = { path = "crates/requests" }
+milo-review = { path = "crates/review" }
+milo-review-domain = { path = "crates/review-domain" }
+milo-review-routes = { path = "crates/review-routes" }
+milo-reviewtier = { path = "crates/reviewtier" }
+milo-routes = { path = "crates/routes" }
+milo-rt-app = { path = "crates/rt-app" }
+milo-rt-browser = { path = "crates/rt-browser" }
+milo-rt-codex = { path = "crates/rt-codex" }
+milo-rt-egress = { path = "crates/rt-egress" }
+milo-rt-evidence = { path = "crates/rt-evidence" }
+milo-rt-gateway = { path = "crates/rt-gateway" }
+milo-rt-grants = { path = "crates/rt-grants" }
+milo-rt-modelcalls = { path = "crates/rt-modelcalls" }
+milo-rt-process = { path = "crates/rt-process" }
+milo-rt-prompts = { path = "crates/rt-prompts" }
+milo-rt-runner = { path = "crates/rt-runner" }
+milo-rt-sandbox = { path = "crates/rt-sandbox" }
+milo-rt-task = { path = "crates/rt-task" }
+milo-rt-testkit = { path = "crates/rt-testkit" }
+milo-rt-workspace = { path = "crates/rt-workspace" }
+milo-rules = { path = "crates/rules" }
+milo-runs = { path = "crates/runs" }
+milo-runs-results = { path = "crates/runs-results" }
+milo-runs-routes = { path = "crates/runs-routes" }
+milo-runtime-client = { path = "crates/runtime-client" }
+milo-schemaset = { path = "crates/schemaset" }
+milo-services = { path = "crates/services" }
+milo-store = { path = "crates/store" }
+milo-storetest = { path = "crates/storetest" }
+milo-table = { path = "crates/table" }
+milo-telemetry = { path = "crates/telemetry" }
+milo-testmods = { path = "crates/testmods" }
+milo-tickets = { path = "crates/tickets" }
+milo-tickets-routes = { path = "crates/tickets-routes" }
+milo-trackers = { path = "crates/trackers" }
+milo-tz = { path = "crates/tz" }
+milo-uri = { path = "crates/uri" }
+milo-work-domain = { path = "crates/work-domain" }
+milo-workscope = { path = "crates/workscope" }
+milo-yaml = { path = "crates/yaml" }
+milo-yaml-edit = { path = "crates/yaml-edit" }
+
+async-trait = "0.1"
+aws-config = { version = "1.15", default-features = false, features = ["rt-tokio", "credentials-login", "credentials-process", "sso"] }
+aws-credential-types = { version = "1", features = ["hardcoded-credentials"] }
+aws-sdk-bedrock = { version = "1", default-features = false, features = ["rt-tokio"] }
+aws-sdk-bedrockagentcore = { version = "1", default-features = false, features = ["rt-tokio"] }
+aws-sdk-cloudwatch = { version = "1", default-features = false, features = ["rt-tokio"] }
+aws-sdk-cloudwatchlogs = { version = "1", default-features = false, features = ["rt-tokio"] }
+aws-sdk-cloudwatchomni = { version = "1", default-features = false, features = ["rt-tokio"] }
+aws-sdk-codebuild = { version = "1", default-features = false, features = ["rt-tokio"] }
+aws-sdk-codecommit = { version = "1", default-features = false, features = ["rt-tokio"] }
+aws-sdk-cognitoidentityprovider = { version = "1", default-features = false, features = ["rt-tokio"] }
+aws-sdk-dynamodb = { version = "1", default-features = false, features = ["rt-tokio"] }
+aws-sdk-eventbridge = { version = "1", default-features = false, features = ["rt-tokio"] }
+aws-sdk-iam = { version = "1", default-features = false, features = ["rt-tokio"] }
+aws-sdk-s3 = { version = "1", default-features = false, features = ["rt-tokio", "http-1x"] }
+aws-sdk-secretsmanager = { version = "1", default-features = false, features = ["rt-tokio"] }
+aws-sdk-sfn = { version = "1", default-features = false, features = ["rt-tokio"] }
+aws-sdk-ssm = { version = "1", default-features = false, features = ["rt-tokio"] }
+aws-sdk-sts = { version = "1", default-features = false, features = ["rt-tokio"] }
+aws-sdk-xray = { version = "1", default-features = false, features = ["rt-tokio"] }
+aws-sigv4 = "1"
+aws-smithy-async = { version = "1", features = ["rt-tokio"] }
+aws-smithy-runtime-api = { version = "1", features = ["client", "http-1x"] }
+aws-smithy-types = { version = "1", features = ["http-body-1-x"] }
+base64 = "0.22"
+bytes = "1"
+cap-std = "4"
+command-fds = { version = "0.3", features = ["tokio"] }
+data-encoding = "2"
+dns-lookup = "4"
+fancy-regex = { version = "0.22", default-features = false, features = ["std"] }
+fastrand = "2"
+flate2 = "1"
+futures = "0.3"
+getrandom = "0.4"
+hex = "0.4"
+http = "1"
+http-body = "1"
+http-body-util = "0.1"
+httpdate = "1"
+hyper = { version = "1", features = ["client", "http1", "http2", "server"] }
+hyper-rustls = { version = "0.27", default-features = false, features = ["http1", "http2", "native-tokio", "ring", "tls12"] }
+hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "http1", "http2", "server", "server-graceful", "service", "tokio"] }
+icu_collator = "2.4"
+idna = "1.1"
+indexmap = "2"
+jiff = { version = "1.1", default-features = false, features = ["std"] }
+jiff-tzdb = "1"
+lambda_runtime = { version = "1.5", default-features = false }
+regex = "1.13"
+ring = "0.17"
+rsa = { version = "0.10", default-features = false, features = ["encoding", "getrandom"] }
+rustix = { version = "1.1", features = ["fs", "net", "pipe", "process"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+sha2 = "0.10"
+signal-hook = "0.4"
+subtle = "2.6"
+tempfile = "3"
+tokio = { version = "1.55", features = ["full"] }
+tokio-util = { version = "0.7", features = ["full"] }
+tower-service = "0.3"
+
+# Tests run many small programs of one crate each: line tables are enough to read a panic, and full debug
+# information of the AWS SDK crates would take tens of gigabytes.
+[profile.dev]
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+
+# A test spends most of its processor time in libraries, which compile once and then stay. So they are optimized a little,
+# which halves that time. The clients of AWS are not, except the one every store test uses: they are the bulk of what a
+# first build compiles, and tests hardly run them.
+[profile.dev.package]
+"*" = { opt-level = 1, debug = false }
+aws-sdk-bedrock = { opt-level = 0 }
+aws-sdk-bedrockagentcore = { opt-level = 0 }
+aws-sdk-cloudwatch = { opt-level = 0 }
+aws-sdk-cloudwatchlogs = { opt-level = 0 }
+aws-sdk-cloudwatchomni = { opt-level = 0 }
+aws-sdk-codebuild = { opt-level = 0 }
+aws-sdk-codecommit = { opt-level = 0 }
+aws-sdk-cognitoidentityprovider = { opt-level = 0 }
+aws-sdk-eventbridge = { opt-level = 0 }
+aws-sdk-iam = { opt-level = 0 }
+aws-sdk-s3 = { opt-level = 0 }
+aws-sdk-secretsmanager = { opt-level = 0 }
+aws-sdk-sfn = { opt-level = 0 }
+aws-sdk-signin = { opt-level = 0 }
+aws-sdk-ssm = { opt-level = 0 }
+aws-sdk-sso = { opt-level = 0 }
+aws-sdk-ssooidc = { opt-level = 0 }
+aws-sdk-sts = { opt-level = 0 }
+aws-sdk-xray = { opt-level = 0 }
+flate2 = { opt-level = 2 }
+miniz_oxide = { opt-level = 2 }
+sha2 = { opt-level = 2 }
+# Tests read and check many recorded documents of several megabytes. Compiled in parts, as an incremental build does, these
+# would be slower.
+milo-js = { opt-level = 2, incremental = false }
+milo-jsjson = { opt-level = 2, incremental = false }
+milo-schemaset = { opt-level = 2, incremental = false }
+
+# A panic in one request or job must end only that one, so panics unwind. The executables hold no path of the machine
+# that built them, so two builders with the same C compiler make the same bytes. A cold start loads the whole
+# executable, so code is small where its speed does not matter: the API is a fifth smaller than at level 3.
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "unwind"
+trim-paths = "all"
+
+# Where requests spend their time: reading, checking and writing the records.
+[profile.release.package]
+aws-smithy-json = { opt-level = 3 }
+memchr = { opt-level = 3 }
+milo-cstore = { opt-level = 3 }
+milo-js = { opt-level = 3 }
+milo-jsjson = { opt-level = 3 }
+milo-schemaset = { opt-level = 3 }
+regex-automata = { opt-level = 3 }
+sha2 = { opt-level = 3 }
+
+# The local images (`bun run local:up`, `bun run local:app`), which are built again after every change: what a release
+# compiles, without the optimization of a whole executable at once, which starts anew however small the change is.
+[profile.local]
+inherits = "release"
+codegen-units = 256
+incremental = true
+lto = "off"
+
+# The plugin's WebAssembly module, which is committed and downloaded with the plugin.
+[profile.checker]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+panic = "abort"
+
+# It takes the settings of these packages over from the release and wants them small.
+[profile.checker.package]
+memchr = { opt-level = "z" }
+milo-cstore = { opt-level = "z" }
+milo-js = { opt-level = "z" }
+milo-jsjson = { opt-level = "z" }
+milo-schemaset = { opt-level = "z" }
+regex-automata = { opt-level = "z" }
+sha2 = { opt-level = "z" }

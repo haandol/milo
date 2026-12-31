@@ -16,7 +16,7 @@ import {
   stackNames,
 } from '../packages/infra/src/config.ts'
 import { CODE_SHA256, LAMBDA_PACKAGES } from '../packages/infra/src/lambda-packages.ts'
-import { buildDevelopmentExecutables } from './cloud/build-go.mjs'
+import { buildDevelopmentExecutables } from './cloud/build-server.mjs'
 import { json, main, requireValue } from './cloud/common.mjs'
 import {
   foundationParameters,
@@ -42,7 +42,7 @@ import {
 } from './connections/observability.mjs'
 import { EMULATOR_ACCOUNT, startEmulator } from './connections/emulator.mjs'
 import { buildLambdaImage, createQueues, startRelay } from './connections/relay.mjs'
-import { ADJUSTMENTS, GO_FUNCTIONS, adjust, goFunctions } from './connections/template.mjs'
+import { ADJUSTMENTS, SERVER_FUNCTIONS, adjust, serverFunctions } from './connections/template.mjs'
 
 /** What this command leaves out of an installation, and why. */
 export const SKIPPED = [
@@ -143,19 +143,19 @@ export async function connections(argv) {
       startEmulator({ work, region }).then((started) => (emulator = started)),
       synthesized(),
       buildLambdaImage(),
-      // The Go build holds this process, so the others start first.
+      // The build of the executables holds this process, so the others start first.
       pause(0).then(() =>
-        buildDevelopmentExecutables(executables, [
-          ...Object.values(GO_FUNCTIONS).map((one) => one.command),
-          'deploy-step',
-        ])
+        buildDevelopmentExecutables({
+          out: executables,
+          commands: [...Object.values(SERVER_FUNCTIONS).map((one) => one.command), 'deploy-step'],
+        })
       ),
     ])
     const { aws, env } = clients(running.environment)
     const cdk = quietCdk(env)
 
     step('Installing Foundation and Edge')
-    const functions = goFunctions(templates.platform)
+    const functions = serverFunctions(templates.platform)
     await Promise.all([
       createQueues(
         aws,

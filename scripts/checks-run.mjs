@@ -2,8 +2,8 @@
 
 export const STAGES = [
   [
-    // `go test`, vitest, the native runtime gate, the delivery flows and TLC each load every core, so none runs
-    // beside another.
+    // The server's builds and tests, vitest, the native runtime gate, the delivery flows and TLC each load every
+    // core, so none runs beside another.
     ['server:verify', 'test', 'test:runtime', 'test:flow', 'verify:tla:protocols'],
     // `build` writes the same `tsc -b` output as `typecheck`.
     ['typecheck', 'build'],
@@ -11,10 +11,11 @@ export const STAGES = [
   ],
 ]
 /** The checks that run in a container of their own wherever the others run. */
-const CONTAINED = ['test:runtime', 'test:flow', 'verify:tla:protocols']
+export const CONTAINED = ['test:runtime', 'test:flow', 'verify:tla:protocols']
 
 /**
- * Run every check the one way the machine takes: `containers` when it is given, and `direct(name)` otherwise.
+ * Run every check the one way the machine takes: `containers` when they are given, and `direct` otherwise. Each runs
+ * a check by its name and says what stopped a failed one beside its own output.
  * Stages run one after another, a stage's lanes side by side, and a lane's checks one at a time. After a failure
  * no lane starts another check and no later stage starts; the checks already running finish. Every check is
  * named in the results once, those that did not run with why.
@@ -25,8 +26,9 @@ export async function runChecks({ containers, direct, log = () => {} }) {
   const check = async (name) => {
     log(`Check: bun run ${name}`)
     const started = performance.now()
-    const passed = await (containers ? containers.run(name) : direct(name))
-    const reason = passed ? undefined : containers?.reason(name)
+    const way = containers ?? direct
+    const passed = await way.run(name)
+    const reason = passed ? undefined : await way.reason(name)
     results.push({
       check: name,
       status: passed ? 'passed' : 'failed',

@@ -1,0 +1,21 @@
+[package]
+name = "milo-uri"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "uri"
+test = false
+doctest = false
+
+[dependencies]
+
+[dev-dependencies]
+milo-jsjson.workspace = true
+milo-testmods.workspace = true

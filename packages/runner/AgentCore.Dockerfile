@@ -1,8 +1,8 @@
 # The Code Runtime image. Supply the verified checkout of the tools tools.lock.json pins with --build-context
 # milo-tools=<checkout> (scripts/cloud/tools-context.mjs and bun run tools:prepare check its plugin versions) and the
-# executables scripts/cloud/build-go.mjs built with --build-context milo-executables=<directory>: Milo's
-# own code is those static linux/arm64 Go executables, built once per release with the zips' settings and flags;
-# nothing compiles in this image. The release builds the `runtime` target; `development` is the local one.
+# executables scripts/cloud/build-server.mjs built with --build-context milo-executables=<directory>: Milo's
+# own code is those static linux/arm64 executables, built once per release together with the zips'; nothing
+# compiles in this image. The release builds the `runtime` target; `development` is the local one.
 
 # Node.js and its package managers, only for the commands of target repositories. Nothing of Milo runs on them:
 # `bun run test:runtime` passes with this Node.js made unusable.

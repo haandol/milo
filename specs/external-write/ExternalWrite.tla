@@ -1,8 +1,8 @@
 --------------------------- MODULE ExternalWrite ---------------------------
 (***************************************************************************)
-(* One external write and its receipt (projects/handler/actions.go         *)
-(* Perform, ReadBack, ReleaseUnsentOperations; delivery/handler/           *)
-(* settlement.go SettleWrite).                                             *)
+(* One external write and its receipt (server/crates/projects/src/         *)
+(* receipts.rs perform, read_back, release_unsent_operations;              *)
+(* server/crates/delivery/src/settlement.rs settle_write).                 *)
 (*                                                                         *)
 (* Several calls make the same logical write.  Any canonical transaction   *)
 (* may fail, a commit may succeed although its caller sees an error, a     *)
@@ -41,7 +41,7 @@ Init == /\ rec = None /\ pc = [c \in Calls |-> "idle"] /\ my = [c \in Calls |-> 
         /\ sentBy = [c \in Calls |-> FALSE] /\ flight = {} /\ landed = {}
         /\ applied = 0 /\ admin = 0
 
-\* actions.go MayHaveApplied
+\* may_have_applied
 MayHaveApplied(r) == r.st # "none" /\ (r.st # "failed" \/ (r.ts /\ ~r.settled /\ ~r.refused))
 Goto(c, p) == pc' = [pc EXCEPT ![c] = p]
 Put(f) == rec' = [f EXCEPT !.rev = rec.rev + 1]
@@ -127,7 +127,7 @@ Reconcile(c) ==
 End(c) == /\ pc[c] \notin {"idle", "done"} /\ Goto(c, "done")
           /\ UNCHANGED <<rec, my, sentBy, flight, landed, applied, admin>>
 
-\* A receipt is settled as not applied only StoppedAdmissionMS (16 min) after it was
+\* A receipt is settled as not applied only STOPPED_ADMISSION_MS (16 min) after it was
 \* last written: past the 15 min limit of every invocation, so its call ended.  That
 \* its request does not land later than that either is an assumption about the provider.
 CallEnded == flight = {} /\ \A c \in Calls : sentBy[c] => pc[c] = "done"

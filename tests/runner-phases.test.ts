@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import type { BusinessScenario, EvaluationPlan, WorkInput } from '@milo/core'
 import { RUNTIME_CODEX_VERSION, runtimeInputSchema, runtimeWorkResultSchema } from '@milo/runner'
 
-// The change run phases themselves (plan, build, evaluation and their stalls) are the Go runtime's, tested in
-// server/internal/runtime/runner/phases_test.go. This file keeps the cases of the TypeScript contract definition
-// of the phase work and its result, which the contract documents and the Go types are generated from.
+// The change run phases themselves (plan, build, evaluation and their stalls) are the runtime's, tested in
+// server/crates/rt-runner/tests/it/phases.rs. This file keeps the cases of the TypeScript contract definition of the
+// phase work and its result, which the contract documents and the server's types are generated from.
 
 const digest = (value: string) => createHash('sha256').update(value).digest('hex')
 const sha = 'b'.repeat(40)

@@ -10,14 +10,17 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { DEFAULT_MODEL, OPENAI_PROFILE } from '../packages/infra/src/config.js'
-import { GO_VERSION } from './cloud/build-go.mjs'
+import { RUST_VERSION } from './cloud/build-server.mjs'
 import { REGION_NAME } from './cloud/common.mjs'
 import { inferenceProfileProblem } from './cloud/deploy/checks.mjs'
 import { settings } from './settings.mjs'
 import { toolsCheckout } from './tools-lock.mjs'
 
-/** Runs a program without a shell and answers its standard output; rejects with `stderr` when it fails. */
-export type Run = (program: string, args: readonly string[]) => Promise<string>
+/**
+ * Runs a program without a shell, in `cwd` when given, and answers its standard output; rejects with `stderr` when
+ * it fails.
+ */
+export type Run = (program: string, args: readonly string[], cwd?: string) => Promise<string>
 
 export interface BootstrapOptions {
   /** The repository root, which holds `.env`, `.milo/` and `tools.lock.json`. */
@@ -60,15 +63,6 @@ export interface Bootstrap {
   expires?: string
 }
 
-/** A `go1.<minor>[.<patch>]` version as its minor and patch numbers; zero for an unreadable version. */
-function goRelease(version: string): [number, number] {
-  const match = /^go1\.(\d+)(?:\.(\d+))?/.exec(version)
-  return [Number(match?.[1] ?? 0), Number(match?.[2] ?? 0)]
-}
-
-/** The Go release the runtime is built with, from the release toolchain (`GO_VERSION`, server/go.mod's). */
-const GO_RELEASE = goRelease(GO_VERSION)
-
 /** The last non-empty line a failed command wrote to its standard error, cut short. */
 function reason(error: unknown): string {
   const text = String((error as { stderr?: unknown }).stderr ?? (error as Error).message ?? '')
@@ -103,8 +97,8 @@ export function updateSettings(text: string, values: Record<string, string>): st
 
 /** The host's external reads, started before the checks that report them. */
 interface HostReads {
-  /** `go env GOVERSION`; undefined when it fails. */
-  go: Promise<string | undefined>
+  /** `rustc --version` in `server/`, where rustup takes the declared release; undefined when it fails. */
+  rust: Promise<string | undefined>
   /** `docker info`; the error when it fails. */
   docker: Promise<unknown>
 }
@@ -128,17 +122,15 @@ async function hostChecks(
       ? { name: 'Pinned tools', status: 'ok', detail: tools }
       : { name: 'Pinned tools', status: 'fail', detail: `${tools} is missing: use bun run tools:prepare` }
   )
-  // `bun run local up` builds the runtime's Go executables before it builds the image.
-  const go = await reads.go
-  // server/go.mod requires this release, so an older local toolchain cannot build the runtime.
-  const [minor, patch] = goRelease(go?.trim() ?? '')
+  // `bun run local up` builds the runtime's executables before it builds the image, with exactly this release.
+  const rust = (await reads.rust)?.trim() ?? ''
   checks.push(
-    minor > GO_RELEASE[0] || (minor === GO_RELEASE[0] && patch >= GO_RELEASE[1])
-      ? { name: 'Go', status: 'ok', detail: go!.trim() }
+    rust.split(' ')[1] === RUST_VERSION
+      ? { name: 'Rust', status: 'ok', detail: rust }
       : {
-          name: 'Go',
+          name: 'Rust',
           status: 'fail',
-          detail: `${go?.trim() || 'not found'}: bun run local:up builds the runtime with ${GO_VERSION.slice(2)}`,
+          detail: `${rust || 'not found'}: bun run local:up builds the runtime with ${RUST_VERSION}, which rustup installs`,
         }
   )
   const docker = await reads.docker
@@ -216,7 +208,7 @@ export async function bootstrapBedrock(options: BootstrapOptions): Promise<Boots
   // The independent reads run at once; each check still reports in its place, and the model's own check waits
   // for its Region.
   const reads: HostReads = {
-    go: run('go', ['env', 'GOVERSION']).catch(() => undefined),
+    rust: run('rustc', ['--version'], join(root, 'server')).catch(() => undefined),
     docker: run('docker', [
       'info',
       '--format',
@@ -335,7 +327,7 @@ export function report(result: Bootstrap): string {
   if (!result.written && result.changes.length > 0) lines.push('  Run this command again without --dry-run.')
   lines.push(
     '  bun run local:up   # DynamoDB Local, the object store, the Code Runtime; copies the current AWS credentials for it',
-    '  bun run dev        # Go API and local Worker',
+    '  bun run dev        # the API and the local worker',
     '  (or bun run local:app alone: all of these as containers, docs/local.md)',
     '  Have your own screen built from SPEC.md, or let the installation plugin prepare a repository; the token is in .milo/admin-token.',
     '  Connect a GitHub or CodeCommit test repository, never a production one, and create a request.',
@@ -349,12 +341,12 @@ export function report(result: Bootstrap): string {
 }
 
 /** Runs a program with the AWS CLI's pager off, answering its standard output. */
-const run: Run = (program, args) =>
+const run: Run = (program, args, cwd) =>
   new Promise((done, fail) => {
     execFile(
       program,
       args,
-      { encoding: 'utf8', timeout: 60_000, env: { ...process.env, AWS_PAGER: '' } },
+      { cwd, encoding: 'utf8', timeout: 60_000, env: { ...process.env, AWS_PAGER: '' } },
       (error, stdout, stderr) => (error ? fail(Object.assign(error, { stderr })) : done(stdout))
     )
   })

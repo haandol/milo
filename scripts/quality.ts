@@ -4,7 +4,15 @@ import assert from 'node:assert/strict'
 import { hash } from './cloud/common.mjs'
 
 /** Directories no check reads: dependencies, build and test output, and hidden local state. */
-const SKIPPED = new Set(['node_modules', 'dist', 'coverage', 'test-results', 'cdk.out', 'cdk.out.ci'])
+const SKIPPED = new Set([
+  'node_modules',
+  'dist',
+  'target',
+  'coverage',
+  'test-results',
+  'cdk.out',
+  'cdk.out.ci',
+])
 /** Every file of the repository outside `SKIPPED` and hidden directories, as a slash path from its root. */
 async function tree(directory = ''): Promise<string[]> {
   const result: string[] = []
@@ -80,7 +88,7 @@ refuse(
   neutral,
   'packages/core and packages/runner import only zod (and runner @milo/core)',
   'They hold record types, display rules and the zod schemas contracts are generated from. Put filesystem, ' +
-    'network, database and provider work in the Go server (server/internal/...).'
+    'network, database and provider work in the server (server/crates/...).'
 )
 refuse(
   fixtures,
@@ -147,33 +155,74 @@ refuse(
   'Vitest runs packages/**/*.test.ts, tests/**/*.test.ts and scripts/**/*.test.mjs (packages/infra: its ' +
     'tests/**/*.test.ts). Move the file there.'
 )
-// The recorded behavior of the deleted TypeScript server, which Go replay tests match byte for byte. Nothing can
-// record it again, so the files never change.
+// A Rust source belongs to a crate only when a crate root or a `mod` item names it, or the macro that declares a
+// directory's files (server/crates/testmods). The compiler never reads any other, so its code, or its tests, would pass
+// every check unseen.
+const RUST_ROOT =
+  /^(?:build|src\/(?:lib|main)|src\/bin\/[^/]+(?:\/main)?|(?:tests|benches|examples)\/[^/]+(?:\/main)?)\.rs$/
+const crates = new Map<string, string[]>()
+for (const path of repository) {
+  const [, crate] = /^(server\/crates\/[^/]+)\/.+\.rs$/.exec(path) ?? []
+  if (crate) crates.set(crate, [...(crates.get(crate) ?? []), path])
+}
+const unnamed: string[] = []
+for (const [crate, paths] of crates) {
+  const texts = await Promise.all(paths.map((path) => readFile(path, 'utf8')))
+  const declared = texts.flatMap((text) =>
+    [...text.matchAll(/^testmods::dir!\("([^"]+)"\);$/gm)].map(([, directory]) => `${crate}/${directory!}`)
+  )
+  const named = new Set(
+    texts.flatMap((text) => [
+      ...[...text.matchAll(/^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(?:r#)?(\w+)\s*;/gm)].map(([, name]) => name!),
+      ...[...text.matchAll(/(?:\bpath\s*=\s*|\binclude!\s*\(\s*)"([^"]+)\.rs"/g)].map(([, file]) =>
+        posix.basename(file!)
+      ),
+    ])
+  )
+  for (const path of paths) {
+    const module = posix.basename(path) === 'mod.rs' ? posix.dirname(path) : path
+    if (declared.includes(posix.dirname(module))) continue
+    if (!RUST_ROOT.test(path.slice(crate.length + 1)) && !named.has(posix.basename(module, '.rs')))
+      unnamed.push(path)
+  }
+}
+refuse(
+  unnamed,
+  'A Rust source no crate compiles',
+  'Name it with a `mod` item in the module it belongs to, move it into the directory of a test program that ' +
+    'declares its files with `testmods::dir!`, or remove it.'
+)
+
+// The recorded behavior of the deleted TypeScript server, which replay tests match byte for byte. Nothing can record
+// it again, so the files never change. A test may keep its own copy of one.
 const RECORDINGS = 'server/typescript-recordings.sha256'
-const recorded = new Map(
+const recorded = new Map<string, string>(
   (await readFile(RECORDINGS, 'utf8'))
     .split('\n')
     .filter(Boolean)
     .map((line) => {
       const [digest, path] = line.split(/\s+/)
-      return ['server/' + path!, digest!] as const
+      return [`${posix.basename(path!)} ${digest!}`, path!]
     })
 )
-const recordings = repository.filter((path) => /^server\/(?:.+\/)?testdata\/typescript-[^/]+$/.test(path))
+const recordings = repository.filter((path) =>
+  /^server\/(?:.+\/)?testdata\/(?:.+\/)?typescript-[^/]+$/.test(path)
+)
 assert.ok(recordings.length > 0 && recorded.size > 0, 'The TypeScript recordings were not found.')
+const found = new Set<string>()
 const changed: string[] = []
 for (const path of recordings) {
-  const digest = hash(await readFile(path))
-  if (!recorded.has(path)) changed.push(`${path}: not recorded`)
-  else if (recorded.get(path) !== digest) changed.push(`${path}: changed`)
+  const recording = `${posix.basename(path)} ${hash(await readFile(path))}`
+  if (recorded.has(recording)) found.add(recording)
+  else changed.push(`${path}: changed, or not recorded`)
 }
-for (const path of recorded.keys()) if (!recordings.includes(path)) changed.push(`${path}: missing`)
+for (const [recording, path] of recorded) if (!found.has(recording)) changed.push(`${path}: missing`)
 refuse(
   changed,
   'A recording of the deleted TypeScript server differs from the recorded one',
-  'Restore it (git checkout main -- <path>) and make the Go code reproduce it; no TypeScript server is left to ' +
-    'record it again, so name test data written for Go without the typescript- prefix. When a contract change ' +
-    'alters a recorded outcome, record it in the ADR first and change the expectation in the Go test, never the ' +
+  'Restore it (git checkout main -- <path>) and make the server reproduce it; no TypeScript server is left to ' +
+    'record it again, so name other test data without the typescript- prefix. When a contract change alters a ' +
+    'recorded outcome, record it in the ADR first and change the expectation in the test, never the ' +
     `recording. ${RECORDINGS} lists their digests; do not edit it to pass this check.`
 )
 if (failures.length) {
@@ -182,5 +231,5 @@ if (failures.length) {
 }
 process.stdout.write(
   `Quality checks passed: ${indexed.length} indexed decisions; ${count} package source files; package and ` +
-    `fixture boundaries; file names; ${sources.size} sources; ${recordings.length} TypeScript recordings.\n`
+    `fixture boundaries; file names; ${sources.size} sources; ${crates.size} crates; ${recorded.size} TypeScript recordings.\n`
 )

@@ -1,0 +1,35 @@
+[package]
+name = "milo-awsconf"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "awsconf"
+test = false
+doctest = false
+
+[dependencies]
+aws-config.workspace = true
+aws-credential-types.workspace = true
+aws-sigv4.workspace = true
+aws-smithy-async.workspace = true
+aws-smithy-runtime-api.workspace = true
+aws-smithy-types.workspace = true
+bytes.workspace = true
+http.workspace = true
+http-body-util.workspace = true
+milo-base.workspace = true
+milo-httpc.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+aws-sdk-sts.workspace = true
+milo-testmods.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util"] }

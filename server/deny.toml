@@ -1,0 +1,51 @@
+# What `bun run server:verify` accepts of the crates in Cargo.lock (cargo-deny). An exception names one crate or one
+# advisory with its reason; an ignored advisory also has an `expiry` unless the reason holds for good.
+
+[graph]
+# Where the servers, their tests and the plugin's checker are built or run.
+targets = [
+  "aarch64-unknown-linux-musl",
+  "aarch64-unknown-linux-gnu",
+  "aarch64-apple-darwin",
+  "wasm32-unknown-unknown",
+]
+
+[advisories]
+yanked = "deny"
+# Memory safety counts wherever the crate stands in the graph; that nobody maintains a crate counts where a crate of
+# the server names it.
+unsound = "all"
+unmaintained = "workspace"
+unused-ignored-advisory = "deny"
+ignore = []
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+  { crate = "aws-lc-rs", reason = "TLS and signatures use ring, which also builds for the release target on macOS" },
+  { crate = "aws-lc-sys", reason = "TLS and signatures use ring, which also builds for the release target on macOS" },
+  { crate = "chrono", reason = "crates/tz reads a named time zone from the database it embeds" },
+  { crate = "native-tls", reason = "TLS is rustls with ring" },
+  { crate = "openssl-sys", reason = "TLS is rustls with ring" },
+  { crate = "rsa", wrappers = [
+    "milo-apitest",
+    # It is never built (crates/shared-features).
+    "milo-shared-features",
+  ], reason = "it signs with test keys only and takes a time that depends on the key; ring signs in the servers" },
+  { crate = "url", wrappers = [
+    "aws-config",
+    "aws-sdk-dynamodb",
+    "aws-sdk-s3",
+  ], reason = "crates/uri reads every URL, so that a check and a use read it alike" },
+]
+# Without these features no code of the crate reaches the time zones of the host, or another copy of the database.
+[[bans.features]]
+crate = "jiff"
+deny = ["default", "tz-system", "tzdb-bundle-always", "tzdb-bundle-platform", "tzdb-concatenated", "tzdb-zoneinfo"]
+reason = "crates/tz reads a named time zone from the database it embeds"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

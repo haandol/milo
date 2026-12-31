@@ -79,7 +79,7 @@ export function foundation(stack: cdk.Stack, namespace: string, modelId: string)
         },
       ],
     })
-  // The `worker` repository holds the control image the dispatcher and conductor steps run: their Go commands
+  // The `worker` repository holds the control image the dispatcher and conductor steps run: their commands
   // with git on the Lambda OS-only runtime.
   const repositories = {
     worker: repository('WorkerRepository', 'worker'),

@@ -1,0 +1,38 @@
+[package]
+name = "milo-operator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "operator"
+doctest = false
+
+[[bin]]
+name = "operator"
+test = false
+
+[dependencies]
+base64.workspace = true
+getrandom.workspace = true
+milo-access.workspace = true
+milo-base.workspace = true
+milo-config.workspace = true
+milo-ctx.workspace = true
+milo-domain.workspace = true
+milo-jsjson.workspace = true
+milo-persistence.workspace = true
+milo-platform.workspace = true
+milo-ports.workspace = true
+milo-program.workspace = true
+milo-store.workspace = true
+milo-telemetry.workspace = true
+
+[dev-dependencies]
+milo-apitest.workspace = true
+tokio.workspace = true

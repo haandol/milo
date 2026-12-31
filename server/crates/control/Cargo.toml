@@ -1,0 +1,65 @@
+[package]
+name = "milo-control"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "control"
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+futures.workspace = true
+milo-automation.workspace = true
+milo-awsconf.workspace = true
+milo-base.workspace = true
+milo-config.workspace = true
+milo-control-loop.workspace = true
+milo-cstore.workspace = true
+milo-ctx.workspace = true
+milo-domain.workspace = true
+milo-js.workspace = true
+milo-jsjson.workspace = true
+milo-lambda.workspace = true
+milo-logging.workspace = true
+milo-observability.workspace = true
+milo-persistence.workspace = true
+milo-platform.workspace = true
+milo-ports.workspace = true
+milo-profile.workspace = true
+milo-projects.workspace = true
+milo-records.workspace = true
+milo-runs.workspace = true
+milo-runtime-client.workspace = true
+milo-services.workspace = true
+milo-store.workspace = true
+milo-telemetry.workspace = true
+milo-tickets.workspace = true
+milo-work-domain.workspace = true
+regex.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+bytes.workspace = true
+http.workspace = true
+milo-artifacts.workspace = true
+milo-control-testkit.workspace = true
+milo-cruntime.workspace = true
+milo-events.workspace = true
+milo-httpc.workspace = true
+milo-observability-domain.workspace = true
+milo-review-domain.workspace = true
+milo-routes.workspace = true
+milo-rules.workspace = true
+milo-schemaset.workspace = true
+milo-storetest.workspace = true
+milo-table.workspace = true
+milo-testmods.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util"] }

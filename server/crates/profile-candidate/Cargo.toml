@@ -1,0 +1,26 @@
+[package]
+name = "milo-profile-candidate"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "profile_candidate"
+test = false
+doctest = false
+
+[dependencies]
+milo-domain.workspace = true
+milo-factory.workspace = true
+milo-js.workspace = true
+milo-jsjson.workspace = true
+milo-workscope.workspace = true
+regex.workspace = true
+
+[dev-dependencies]
+milo-testmods.workspace = true

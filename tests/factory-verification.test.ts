@@ -8,8 +8,8 @@ import {
 } from '@milo/core'
 import { runtimeInputSchema } from '@milo/runner'
 
-// How the runtime verifies a factory definition in a baseline run is tested with the Go runtime
-// (server/internal/runtime/runner/tools_test.go and server/internal/runtime/factoryverification).
+// How the runtime verifies a factory definition in a baseline run is tested with the runtime (server/crates/rt-runner and
+// server/crates/rt-process).
 const digest = (value: string) => createHash('sha256').update(value).digest('hex')
 
 const unit: DevelopmentCheck = {

@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, test } from 'vitest'
-import { DEVELOPMENT_COMMANDS, LOCAL_APP_COMMANDS, executablesRevision } from './cloud/build-go.mjs'
+import { DEVELOPMENT_COMMANDS, LOCAL_APP_COMMANDS, executablesRevision } from './cloud/build-server.mjs'
 import { ROOT } from './cloud/common.mjs'
 
 const directories = []
@@ -108,7 +108,7 @@ test.skipIf(!compose)('the full stack binds its control services to the runtime 
   assert.deepEqual(clients.map(([name]) => name).sort(), ['api', 'worker'])
   for (const [name, service] of clients)
     assert.equal(service.environment.MILO_RUNTIME_REVISION, revision, name)
-  // Without `bun run local --app`'s revision both sides get the one placeholder, which the control services refuse.
+  // Without `bun run local --app`'s revision both sides get the one placeholder.
   const placeholder = resolvedServices()
   const unset = placeholder.runtime.build.args.MILO_REVISION
   assert.match(unset, /^[0-9a-f]{40}$/)

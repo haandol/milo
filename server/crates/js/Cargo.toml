@@ -1,0 +1,20 @@
+[package]
+name = "milo-js"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "js"
+test = false
+doctest = false
+
+[dependencies]
+icu_collator.workspace = true
+milo-jsjson.workspace = true
+regex.workspace = true

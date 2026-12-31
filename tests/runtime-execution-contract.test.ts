@@ -183,16 +183,16 @@ describe('runtime execution contract', () => {
       expect(runtimeWorkResultSchema.safeParse(invalid).success).toBe(false)
   })
 
-  it('pins one Codex and one writer-tools release across the runtime image, the runner contract and the Go runtime', () => {
-    // The image installs the CLI and the locked tools, the runner reports them and the Go runtime admits them; a
+  it('pins one Codex and one writer-tools release across the runtime image, the runner contract and the server', () => {
+    // The image installs the CLI and the locked tools, the runner reports them and the runtime admits them; a
     // partial upgrade would build an image whose readiness probe every runtime refuses.
     const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
     const image = /@openai\/codex\/-\/codex-(\d+\.\d+\.\d+)-linux-arm64\.tgz/.exec(
       read('packages/runner/AgentCore.Dockerfile')
     )?.[1]
-    const limits = read('server/internal/contract/runtime/limits.go')
+    const limits = read('server/crates/cruntime/src/limits.rs')
     expect(`codex-cli ${image}`).toBe(RUNTIME_CODEX_VERSION)
-    expect(/^const CodexVersion = "([^"]+)"$/m.exec(limits)?.[1]).toBe(RUNTIME_CODEX_VERSION)
-    expect(/^const ToolVersion = "([^"]+)"$/m.exec(limits)?.[1]).toBe(toolsLock().version)
+    expect(/^pub const CODEX_VERSION: &str = "([^"]+)";$/m.exec(limits)?.[1]).toBe(RUNTIME_CODEX_VERSION)
+    expect(/^pub const TOOL_VERSION: &str = "([^"]+)";$/m.exec(limits)?.[1]).toBe(toolsLock().version)
   })
 })

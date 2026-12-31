@@ -1,6 +1,6 @@
-# The control image (`worker`): the dispatcher pass and the conductor step, Go commands on the Lambda OS-only
+# The control image (`worker`): the dispatcher pass and the conductor step, on the Lambda OS-only
 # runtime with git, which GitHub and GitLab snapshots and publication run. Build only from the filtered context
-# created by scripts/cloud/context.mjs, with the executables scripts/cloud/build-go.mjs built from it as the
+# created by scripts/cloud/context.mjs, with the executables scripts/cloud/build-server.mjs built from it as the
 # named context `milo-executables`: the same bytes a zip of the same commit would hold. No Node.js enters the
 # image and nothing compiles in it.
 

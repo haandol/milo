@@ -2,7 +2,7 @@ import { Template } from 'aws-cdk-lib/assertions'
 import { describe, expect, it } from 'vitest'
 import { REPOSITORY_NAME_PATTERN } from '../src/ci-config.js'
 import { CiStack } from '../src/ci-stack.js'
-import { TOOLCHAINS } from '../src/toolchains.js'
+import { CHECK_TOOLCHAINS, TOOLCHAINS } from '../src/toolchains.js'
 import { testApp } from './support/app.js'
 
 const stack = new CiStack(testApp('ci'), 'MiloCi')
@@ -89,6 +89,7 @@ describe('the Milo CI stack', () => {
     expect(JSON.stringify(project.Properties.Source.Location)).toContain('{"Ref":"RepositoryName"}')
     expect(project.Properties.TimeoutInMinutes).toBeGreaterThan(0)
     expect(project.Properties.TimeoutInMinutes).toBeLessThanOrEqual(120)
+    expect(project.Properties.Environment.ComputeType).toBe('BUILD_GENERAL1_LARGE')
     const [logsId, group] = Object.entries(template.findResources('AWS::Logs::LogGroup'))[0]!
     expect(group.Properties.RetentionInDays).toBeGreaterThan(0)
     expect(project.Properties.LogsConfig.CloudWatchLogs).toEqual({
@@ -114,31 +115,42 @@ describe('the Milo CI stack', () => {
     // The sandbox tests need bubblewrap on the build host, installed before verify.
     expect(build.indexOf('dnf install -y --quiet bubblewrap')).toBeGreaterThan(-1)
     expect(build.indexOf('dnf install -y --quiet bubblewrap')).toBeLessThan(build.indexOf('bun run verify'))
-    // The release's toolchains, each by its pinned digest, first on PATH before verify.
-    for (const { url, sha256, bin } of Object.values(TOOLCHAINS)) {
-      expect(build).toContain(`${sha256} ${url} || exit 1`)
+    // The checks' toolchains, each archive by its pinned digest, first on PATH before verify. They are the release's
+    // with what only checks need: the linter, the formatter, the checker module's library and cargo-deny.
+    for (const { archives, bin } of Object.values(CHECK_TOOLCHAINS)) {
+      for (const { url, sha256 } of archives) expect(build).toContain(`${sha256} ${url} || exit 1`)
       expect(build.lastIndexOf(bin)).toBeLessThan(build.indexOf('bun run verify'))
     }
+    expect(CHECK_TOOLCHAINS.bun).toEqual(TOOLCHAINS.bun)
+    expect(CHECK_TOOLCHAINS.rust.version).toBe(TOOLCHAINS.rust.version)
+    expect(CHECK_TOOLCHAINS.rust.archives).toEqual(expect.arrayContaining(TOOLCHAINS.rust.archives))
+    for (const only of ['clippy-', 'rustfmt-', 'wasm32-unknown-unknown', 'cargo-deny-'])
+      expect(build).toContain(only)
     expect(build).toContain('echo "$2  $1" | sha256sum -c --status 2>/dev/null && return 0')
     expect(build).not.toMatch(/qemu|binfmt|--platform linux\/amd64/)
   })
 
   it('isolates the Code Runtime as a developer host does and skips no check', () => {
     const variables = buildspec.env.variables
-    expect(variables).toMatchObject({ MILO_LOCAL_SANDBOX: 'unconfined', GOTOOLCHAIN: 'local' })
+    expect(variables).toMatchObject({ MILO_LOCAL_SANDBOX: 'unconfined', MILO_LOCAL_UID: '1000' })
     // No flag skips a check.
     expect(build).not.toMatch(/--skip|--serial/)
   })
 
-  it('caches the toolchains and the packages of Go and Bun in its own bucket, keyed by the toolchains, go.sum and the lockfile', () => {
+  it('caches the toolchains, the crates and the packages of Bun in its own bucket, keyed by the toolchains and both lockfiles', () => {
     const { key, 'fallback-keys': fallbacks, paths } = buildspec.cache
-    for (const { version } of Object.values(TOOLCHAINS)) expect(key).toContain(version)
-    expect(key).toContain('$(codebuild-hash-files server/go.sum)')
+    for (const { version } of Object.values(CHECK_TOOLCHAINS)) expect(key).toContain(version)
+    expect(key).toContain('$(codebuild-hash-files server/Cargo.lock)')
     expect(key).toContain('$(codebuild-hash-files bun.lock)')
     for (const fallback of fallbacks) expect(key.startsWith(fallback)).toBe(true)
-    const cached = (paths as string[])[0]!.replace(/\/\*\*\/\*$/, '/')
-    for (const name of ['GOMODCACHE', 'GOCACHE', 'BUN_INSTALL_CACHE_DIR'])
-      expect(buildspec.env.variables[name]).toMatch(new RegExp(`^${cached}`))
+    // Nothing compiled is cached: cargo would take it for this commit's by its time.
+    const { CARGO_HOME: home, BUN_INSTALL_CACHE_DIR: packages } = buildspec.env.variables
+    expect(paths).toEqual([
+      '/root/.cache/milo-ci/downloads/**/*',
+      `${home}/registry/cache/**/*`,
+      `${home}/registry/index/**/*`,
+      `${packages}/**/*`,
+    ])
     const [bucketId] = Object.keys(template.findResources('AWS::S3::Bucket'))
     expect(project.Properties.Cache).toEqual({
       Type: 'S3',

@@ -1,8 +1,8 @@
 ---------------------------- MODULE SessionShare ----------------------------
 (***************************************************************************)
 (* The one work session that a request's modifying rounds share            *)
-(* (api/platform/runtime: SessionFor, run, cleanup, stopUse, stopToken;    *)
-(* internal/runtime/app start).                                            *)
+(* (server/crates/runtime-client: session_for, run, clean_up, stopped_use, *)
+(* stop_token; server/crates/rt-app/src/runtime.rs start).                 *)
 (*                                                                         *)
 (* The session's compute holds the task of one start until it is stopped,  *)
 (* and refuses any other start as a conflict.  Each attempt ends by        *)
@@ -18,7 +18,7 @@
 (*                                                                         *)
 (* Outside the model: a start whose answer is lost, a failed probe, the    *)
 (* session's idle timeout (which only frees it earlier), the removal of    *)
-(* its workspace, Sweep, and a step overtaken between the refusal of its   *)
+(* its workspace, sweep, and a step overtaken between the refusal of its   *)
 (* start and its stop.                                                     *)
 (***************************************************************************)
 EXTENDS Naturals
@@ -85,7 +85,7 @@ Overtake ==
   /\ overtakes' = overtakes + 1 /\ run' = "ready" /\ cur' = 0
   /\ UNCHANGED <<rounds, used, pc, how, compute, out, late, losses, freed, stuck>>
 
-\* Lifecycle.Started and markSent: only the attempt the run waits for is sent.
+\* StepCallbacks::started and mark_sent: only the attempt the run waits for is sent.
 Admit(a) ==
   /\ pc[a] = "probed"
   /\ IF cur = a THEN pc' = [pc EXCEPT ![a] = "sent"] /\ UNCHANGED how

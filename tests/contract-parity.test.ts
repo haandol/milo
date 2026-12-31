@@ -3,17 +3,17 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { z } from 'zod'
 import * as core from '@milo/core'
 import * as contract from '@milo/runner'
-import { GO_BUILD_TIMEOUT_MS, goBinary } from './support/go-server.js'
 import { probeReply, workInput } from './support/runtime-inputs.js'
+import { SERVER_BUILD_TIMEOUT_MS, serverBinary } from './support/server-binary.js'
 
 let checker = ''
 
 beforeAll(() => {
-  checker = goBinary('./cmd/contract-check')
-}, GO_BUILD_TIMEOUT_MS)
+  checker = serverBinary('contract-check')
+}, SERVER_BUILD_TIMEOUT_MS)
 
-/** The Go server's judgement of each instance against the named document of the contract. */
-function goJudges(cases: { name: string; value: unknown }[], contract = 'runtime'): boolean[] {
+/** The server's judgement of each instance against the named document of the contract. */
+function serverJudges(cases: { name: string; value: unknown }[], contract = 'runtime'): boolean[] {
   const result = spawnSync(checker, ['-contract', contract], {
     input: cases.map((item) => JSON.stringify(item)).join('\n') + '\n',
     encoding: 'utf8',
@@ -733,43 +733,43 @@ const UI_TEST_LANE: { name: string; value: unknown; label: string; allowed: bool
   },
 ]
 
-describe('the runtime contract in Go and TypeScript', () => {
-  it('judges every instance the same in both languages', () => {
+describe('the runtime contract in the server and TypeScript', () => {
+  it('judges every instance the same on both sides', () => {
     const cases = instances()
-    const go = goJudges(cases.map(({ name, value }) => ({ name, value })))
+    const server = serverJudges(cases.map(({ name, value }) => ({ name, value })))
     const judgements = cases.map((item, index) => ({
       label: `${item.name}: ${item.label}`,
       typescript: schemaOf(item.name).safeParse(item.value).success,
-      go: go[index],
+      server: server[index],
     }))
-    expect(judgements.filter((item) => item.typescript !== item.go)).toEqual([])
+    expect(judgements.filter((item) => item.typescript !== item.server)).toEqual([])
     // The cases cover both outcomes, so agreement is not agreement on everything passing.
     expect(new Set(judgements.map((item) => item.typescript))).toEqual(new Set([true, false]))
   })
 
-  it('keeps and breaks every rule beyond structure the same in both languages', () => {
-    const go = goJudges(RULES.map(({ name, value }) => ({ name, value })))
+  it('keeps and breaks every rule beyond structure the same on both sides', () => {
+    const server = serverJudges(RULES.map(({ name, value }) => ({ name, value })))
     const judgements = RULES.map((item, index) => ({
       label: `${item.name}: ${item.label}`,
       allowed: item.allowed,
       typescript: schemaOf(item.name).safeParse(item.value).success,
-      go: go[index],
+      server: server[index],
     }))
-    // Each case is what its label says in TypeScript, and Go judges it the same.
+    // Each case is what its label says in TypeScript, and the server judges it the same.
     expect(judgements.filter((item) => item.typescript !== item.allowed)).toEqual([])
-    expect(judgements.filter((item) => item.go !== item.allowed)).toEqual([])
+    expect(judgements.filter((item) => item.server !== item.allowed)).toEqual([])
   }, 60_000)
 
-  it('keeps and breaks the UI test lane the same in both languages', () => {
-    const go = goJudges(UI_TEST_LANE.map(({ name, value }) => ({ name, value })))
+  it('keeps and breaks the UI test lane the same on both sides', () => {
+    const server = serverJudges(UI_TEST_LANE.map(({ name, value }) => ({ name, value })))
     const judgements = UI_TEST_LANE.map((item, index) => ({
       label: `${item.name}: ${item.label}`,
       allowed: item.allowed,
       typescript: schemaOf(item.name).safeParse(item.value).success,
-      go: go[index],
+      server: server[index],
     }))
     expect(judgements.filter((item) => item.typescript !== item.allowed)).toEqual([])
-    expect(judgements.filter((item) => item.go !== item.allowed)).toEqual([])
+    expect(judgements.filter((item) => item.server !== item.allowed)).toEqual([])
   }, 60_000)
 })
 
@@ -867,20 +867,20 @@ const HTTP_AUTH: { name: string; value: unknown; label: string; allowed: boolean
   },
 ]
 
-// The documents are the contract's source, so the Go validator generated from them is judged against what each
+// The documents are the contract's source, so the server's validator of them is judged against what each
 // instance is stated to be.
-describe('the authentication HTTP contract in Go', () => {
+describe('the authentication HTTP contract in the server', () => {
   it('judges every instance of every document as stated', () => {
-    const go = goJudges(
+    const server = serverJudges(
       HTTP_AUTH.map(({ name, value }) => ({ name, value })),
       'http/auth'
     )
     const judgements = HTTP_AUTH.map((item, index) => ({
       label: `${item.name}: ${item.label}`,
       allowed: item.allowed,
-      go: go[index],
+      server: server[index],
     }))
-    expect(judgements.filter((item) => item.go !== item.allowed)).toEqual([])
+    expect(judgements.filter((item) => item.server !== item.allowed)).toEqual([])
     // Every document is judged, each with an instance it allows and one it refuses.
     const documents = new Set(HTTP_AUTH.map((item) => item.name))
     expect(documents.size).toBe(7)

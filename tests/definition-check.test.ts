@@ -24,10 +24,7 @@ Work on {{ issue.title }}.
 /** What the definition check was recorded to answer (the server's own test reads the same file). */
 const recorded = JSON.parse(
   readFileSync(
-    join(
-      import.meta.dirname,
-      '../server/internal/api/features/profile/domain/definitioncheck/testdata/typescript-definition-check.json'
-    ),
+    join(import.meta.dirname, '../server/crates/definition-check/testdata/typescript-definition-check.json'),
     'utf8'
   )
 ) as { cases: { label: string; path: string; text: string; check: DefinitionCheck }[] }
@@ -59,6 +56,13 @@ describe('checking a definition before it is pushed', () => {
       ignored: [],
       adjusted: [],
     })
+  })
+
+  it('says that the checker stopped when it did, and judges the next definition', () => {
+    // More than the module can address, which only a defect would ask for.
+    const beyond = { length: 2 ** 31 } as Uint8Array
+    expect(() => checkDefinition(FACTORY_PATH, beyond)).toThrow('The definition checker stopped')
+    expect(checkDefinition(FACTORY_PATH, Buffer.from(VALID))).toMatchObject({ status: 'valid' })
   })
 
   it('checks the working tree or a commit from the command line without the network, exiting 1 on an invalid file', () => {

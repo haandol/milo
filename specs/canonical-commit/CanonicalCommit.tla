@@ -1,7 +1,7 @@
 -------------------------- MODULE CanonicalCommit --------------------------
 (***************************************************************************)
 (* How the store commits a transaction to the canonical table              *)
-(* (server/internal/store: transaction.go attempt, commit.go).             *)
+(* (server/crates/store/src: attempt in transaction.rs, and commit.rs).    *)
 (*                                                                         *)
 (* One record, the fence, counts the commits.  A transaction reads it,     *)
 (* then its records one by one, and commits its writes in one DynamoDB     *)
@@ -80,7 +80,7 @@ Start(p) ==
   /\ Go(p, [Idle EXCEPT !.ph = "begin"])
   /\ UNCHANGED <<epoch, pending, stored, ideal, journal, late, torn>>
 
-\* settledFence: a pending commit is applied before anything is read.
+\* settled_fence: a pending commit is applied before anything is read.
 ReadFence(p) ==
   /\ proc[p].ph = "begin"
   /\ IF pending = None \/ Mutation = "begin_unsettled"
@@ -102,7 +102,7 @@ Conclude(p) ==
      ELSE Go(p, [Idle EXCEPT !.ph = "begin"]) /\ UNCHANGED torn
   /\ UNCHANGED <<epoch, pending, stored, ideal, journal, late>>
 
-\* The fence's condition (advance): it has not moved, and no commit is pending.
+\* The fence's condition (Fence::advanced): it has not moved, and no commit is pending.
 Holds(began) == Mutation = "unconditional" \/ (epoch = began /\ pending = None)
 
 \* A decision that lands.  writes: the records of a commit of one DynamoDB transaction;
@@ -132,7 +132,7 @@ Small(p, writes) ==
   /\ UNCHANGED journal
 
 -----------------------------------------------------------------------------
-\* commitLarge: record the journal, decide, apply.
+\* commit_large: record the journal, decide, apply.
 Unused == {n \in Names : /\ pending # n /\ \A d \in late : d.name # n
                          /\ \A p \in Procs : proc[p].name # n}
 Large(p) ==

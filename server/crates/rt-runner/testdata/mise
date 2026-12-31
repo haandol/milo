@@ -1,0 +1,32 @@
+#!/usr/bin/env bun
+// A stand-in for the pinned mise. `install` makes each requested `name@version` under the data directory with an
+// executable `name`, which prints its name and version or runs Bun with the arguments it is given, and `bin-paths` prints
+// the bin directory of each one as the isolation sees it. A version naming `unreachable` fails as an unreachable registry
+// does; one naming `slow` takes 20 seconds; one naming `helper` also brings a `codex-linux-sandbox`. Each invocation is
+// logged with the entries of its working directory.
+const fs = require('node:fs')
+const path = require('node:path')
+const [command, ...requests] = process.argv.slice(2)
+const data = process.env.MISE_DATA_DIR
+fs.mkdirSync(data, { recursive: true })
+const entries = fs.readdirSync(process.cwd())
+fs.appendFileSync(path.join(data, 'calls.jsonl'), JSON.stringify({ command, requests, entries }) + '\n')
+for (const request of requests) {
+  const [name, version] = request.split('@')
+  if (command === 'install') {
+    if (version.includes('unreachable')) {
+      console.error('mise ERROR failed to fetch ' + request)
+      process.exit(1)
+    }
+    if (version.includes('slow')) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20000)
+    const bin = path.join(data, 'installs', name, version, 'bin')
+    fs.mkdirSync(bin, { recursive: true })
+    const script = `#!/bin/sh\n[ "$#" -eq 0 ] || exec '${process.execPath}' "$@"\necho "${name} ${version}"\n`
+    fs.writeFileSync(path.join(bin, name), script, { mode: 0o755 })
+    if (version.includes('helper')) fs.writeFileSync(path.join(bin, 'codex-linux-sandbox'), '#!/bin/sh\n', { mode: 0o755 })
+    console.error('mise ' + request + ' installed')
+  } else if (command === 'bin-paths') {
+    if (!fs.existsSync(path.join(data, 'installs', name, version))) process.exit(1)
+    console.log(`/opt/milo-tools/installs/${name}/${version}/bin`)
+  } else process.exit(2)
+}

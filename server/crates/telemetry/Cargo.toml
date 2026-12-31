@@ -1,0 +1,36 @@
+[package]
+name = "milo-telemetry"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "telemetry"
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+bytes.workspace = true
+futures.workspace = true
+http.workspace = true
+indexmap.workspace = true
+milo-awsconf.workspace = true
+milo-base.workspace = true
+milo-ctx.workspace = true
+milo-httpc.workspace = true
+milo-js.workspace = true
+milo-jsjson.workspace = true
+regex.workspace = true
+tokio.workspace = true
+milo-uri.workspace = true
+
+[dev-dependencies]
+aws-credential-types.workspace = true
+milo-cruntime.workspace = true
+milo-testmods.workspace = true
+tokio = { workspace = true, features = ["test-util"] }

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import {
   DEFAULT_LIMITS,
   DEFAULT_TOKEN_LIMIT,
@@ -12,9 +12,11 @@ import {
   FACTORY_TURNS,
 } from '@milo/core'
 import { INSTALL_HOOK_TIMEOUT_MS, buildDraft } from '../plugins/milo/scripts/lib/draft.mjs'
-import { parseFactoryDefinition } from './support/definition-parser.js'
+import { buildDefinitionParser, parseFactoryDefinition } from './support/definition-parser.js'
+import { SERVER_BUILD_TIMEOUT_MS } from './support/server-binary.js'
 import { cleanTemporary, repository, testIo } from './support/setup-plugin.js'
 
+beforeAll(buildDefinitionParser, SERVER_BUILD_TIMEOUT_MS)
 afterEach(cleanTemporary)
 
 /** A commit's files as the draft reads them. */

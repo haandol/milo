@@ -53,6 +53,7 @@ These are the permissions the principal that runs `bun run cloud:deploy` needs. 
 | DynamoDB (adoption)          | `dynamodb:DescribeTable`, `dynamodb:DescribeContinuousBackups`                                                   | Checking the account, Region, status, keys, deletion protection and point-in-time recovery of the table to adopt with `--canonical-table`. Called only when this option is given.          |
 | CloudWatch                   | `cloudwatch:DescribeAlarms`                                                                                      | Platform's rollback trigger alarms                                                                                                                                                         |
 | S3                           | `s3:ListBucket`, `s3:PutObject`, `s3:DeleteObject`, `s3:GetObject`                                               | The Foundation output `BuildSourceBucket`. The command syncs the build input to `releases/<commit>/` and reads the SHA-256 of the Lambda zips with `head-object`.                          |
+| ECR                          | `ecr:DescribeImages`                                                                                             | The installation's image repositories `<namespace>/worker` and `<namespace>/runtime`. The command reads which images are already published for the commit and builds only the others.      |
 | CodeBuild                    | `codebuild:StartBuild`, `codebuild:BatchGetBuilds`                                                               | Image and zip builds of the Foundation output `ImageBuilderProject`                                                                                                                        |
 | AgentCore Runtime            | `bedrock-agentcore:InvokeAgentRuntime`                                                                           | The readiness check of Code Runtime (Platform output `CodeRuntimeArn`)                                                                                                                     |
 
@@ -312,7 +313,7 @@ What removal does not delete:
 
 If one stack cannot be deleted, the command leaves the stacks after it and the retained data, and ends as a failure. Fix the cause and run the same command again to delete the remaining stacks and data.
 
-When you update an older installation that used a Lambda@Edge signing function and API Gateway, the signing function `<namespace>-origin-signer` (`us-east-1`) that left the Edge stack, with its versions and role, stays in the account. Delete it yourself after the few hours CloudFront takes to withdraw the replicas. The image repository `<namespace>/api` of the previous TypeScript API, which left Foundation in the same update, also stays. The removal command does not list them.
+When you update an older installation that used a Lambda@Edge signing function and API Gateway, the signing function `<namespace>-origin-signer` (`us-east-1`) that left the Edge stack, with its versions and role, stays in the account. Delete it yourself after the few hours CloudFront takes to withdraw the replicas. The image repository `<namespace>/api` and the log group `/aws/lambda/<namespace>-api` of an API that ran from a container image also stay. The removal command does not list them.
 
 ## Troubleshooting
 

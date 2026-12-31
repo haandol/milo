@@ -2,24 +2,28 @@ import { COMMIT, DOCKERFILES, IMAGES, requireValue } from './common.mjs'
 import { buildInput } from './context.mjs'
 import { LAMBDA_PACKAGES } from '../../packages/infra/src/lambda-packages.ts'
 
-// The one Go build every image and zip takes its executables from, and the context verification it runs from.
-const GO_BUILD = ['scripts/cloud/build-go.mjs', 'scripts/cloud/common.mjs', 'scripts/cloud/context.mjs']
+// The one build every image and zip takes its executables from, and the context verification it runs from.
+const SERVER_BUILD = [
+  'scripts/cloud/build-server.mjs',
+  'scripts/cloud/common.mjs',
+  'scripts/cloud/context.mjs',
+]
 // The verified build every image goes through: a change to it rebuilds every image.
 const BUILD = [
-  ...GO_BUILD,
+  ...SERVER_BUILD,
   'scripts/architecture.mjs',
   'scripts/cloud/build-image.mjs',
   'scripts/cloud/probe-image.cjs',
   'scripts/cloud/tools-context.mjs',
 ]
-// The verified zip build: the packing script and the Go build.
-const ZIP_BUILD = [...GO_BUILD, 'scripts/cloud/build-zip.mjs']
+// The verified zip build: the packing script and the build of the executables.
+const ZIP_BUILD = [...SERVER_BUILD, 'scripts/cloud/build-zip.mjs']
 const within = (prefixes) => (path) =>
   prefixes.some((prefix) => (prefix.endsWith('/') ? path.startsWith(prefix) : path === prefix))
-// The control image's Dockerfile, which sits beside the Go module whose executables it holds but is no part of it.
+// The control image's Dockerfile, which sits beside the workspace whose executables it holds but is no part of it.
 const CONTROL_DOCKERFILE = DOCKERFILES.worker
-/** The Go module as the build context carries it: go.mod, go.sum, the non-test sources and embedded documents. */
-const goModule = (path) => path.startsWith('server/') && path !== CONTROL_DOCKERFILE && buildInput(path)
+/** The server's workspace as the build context carries it: manifests, non-test sources and embedded documents. */
+const serverSources = (path) => path.startsWith('server/') && path !== CONTROL_DOCKERFILE && buildInput(path)
 const ZIPS = Object.keys(LAMBDA_PACKAGES)
 
 /**
@@ -27,14 +31,14 @@ const ZIPS = Object.keys(LAMBDA_PACKAGES)
  * its deployed commit and the release keeps its deployed commit, so the platform update leaves it alone.
  */
 export const COMPONENT_INPUTS = {
-  // The runtime image is the Go server's runtime executables with the runner's assets beside them.
+  // The runtime image is the server's runtime executables with the runner's assets beside them.
   runtime: (path) =>
     within([...BUILD, 'tools.lock.json', DOCKERFILES.runtime, 'packages/runner/assets/'])(path) ||
-    goModule(path),
-  // The control image: the Go control steps built from the module, with git, on the Lambda OS-only runtime.
-  worker: (path) => within([...BUILD, CONTROL_DOCKERFILE])(path) || goModule(path),
-  // The Lambda zips (the Go API and the deployment steps) are built from the Go module alone.
-  ...Object.fromEntries(ZIPS.map((zip) => [zip, (path) => within(ZIP_BUILD)(path) || goModule(path)])),
+    serverSources(path),
+  // The control image: the server's control steps, with git, on the Lambda OS-only runtime.
+  worker: (path) => within([...BUILD, CONTROL_DOCKERFILE])(path) || serverSources(path),
+  // The Lambda zips (the API and the deployment steps) are built from the workspace alone.
+  ...Object.fromEntries(ZIPS.map((zip) => [zip, (path) => within(ZIP_BUILD)(path) || serverSources(path)])),
   configuration: within(['packages/infra/']),
 }
 const PARAMETERS = {

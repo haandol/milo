@@ -1,0 +1,26 @@
+[package]
+name = "milo-review-routes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "review_routes"
+doctest = false
+
+[dependencies]
+milo-automation.workspace = true
+milo-base.workspace = true
+milo-cstore.workspace = true
+milo-ctx.workspace = true
+milo-domain.workspace = true
+milo-httpapp.workspace = true
+milo-jsjson.workspace = true
+milo-records.workspace = true
+milo-routes.workspace = true
+milo-store.workspace = true

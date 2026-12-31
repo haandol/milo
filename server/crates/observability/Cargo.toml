@@ -1,0 +1,51 @@
+[package]
+name = "milo-observability"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "observability"
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+futures.workspace = true
+milo-base.workspace = true
+milo-cstore.workspace = true
+milo-ctx.workspace = true
+milo-domain.workspace = true
+milo-factory.workspace = true
+milo-factory-loop-domain.workspace = true
+milo-js.workspace = true
+milo-jsjson.workspace = true
+milo-loop-records.workspace = true
+milo-observability-domain.workspace = true
+milo-platform.workspace = true
+milo-records.workspace = true
+milo-requests.workspace = true
+milo-rules.workspace = true
+milo-schemaset.workspace = true
+milo-telemetry.workspace = true
+milo-tickets.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+aws-credential-types.workspace = true
+milo-apitest.workspace = true
+milo-connectors.workspace = true
+milo-cruntime.workspace = true
+milo-events.workspace = true
+milo-ports.workspace = true
+milo-replaytest.workspace = true
+milo-reviewtier.workspace = true
+milo-store.workspace = true
+milo-storetest.workspace = true
+milo-testmods.workspace = true
+serde.workspace = true
+tokio = { workspace = true, features = ["test-util"] }

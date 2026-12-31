@@ -146,7 +146,7 @@ export const ALARMS = {
   // The API, which serves every API path: a throttled request is refused like a failed one. A period
   // in which one of the two counts has no datapoint takes it as zero, so the other still counts alone.
   GoApiErrors: {
-    description: 'Go API invocations failed or were throttled.',
+    description: 'API invocations failed or were throttled.',
     measures: [
       { id: 'errors', source: 'goApi', metric: 'Errors', statistic: 'Sum' },
       { id: 'throttles', source: 'goApi', metric: 'Throttles', statistic: 'Sum' },

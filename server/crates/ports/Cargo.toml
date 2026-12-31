@@ -1,0 +1,28 @@
+[package]
+name = "milo-ports"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "ports"
+test = false
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+milo-base.workspace = true
+milo-cruntime.workspace = true
+milo-ctx.workspace = true
+milo-domain.workspace = true
+milo-jsjson.workspace = true
+milo-observability-domain.workspace = true
+
+[dev-dependencies]
+milo-testmods.workspace = true
+tokio.workspace = true

@@ -37,7 +37,7 @@ import {
 } from '../../packages/infra/src/config.ts'
 import { ensureCdkEnvironment, platformCreated, preflightRegion, probeRuntime } from './deploy/checks.mjs'
 import { buildImages, prepareImageInputs, unpublishedImages } from './deploy/images.mjs'
-import { packageDigests } from './deploy/packages.mjs'
+import { packageDigests, unpublishedZips } from './deploy/packages.mjs'
 import {
   COMMIT_PARAMETERS,
   PARAMETER_OPTIONS,
@@ -66,13 +66,14 @@ import { stacks } from './deploy/stacks.mjs'
 
 /**
  * Installs or updates the installation `argv` names. Tests replace the AWS and CDK calls, the programs it runs, the
- * reader of the synthesized template, its waits and its output.
+ * preparation of the build inputs, the reader of the synthesized template, its waits and its output.
  */
 export async function deploy(
   argv,
   {
     makeClients = clients,
     run = command,
+    prepare = prepareImageInputs,
     read = json,
     wait,
     write = (text) => process.stdout.write(text),
@@ -188,7 +189,7 @@ export async function deploy(
 
   // The image inputs depend only on the commit, so they are prepared while the CDK environments are.
   const work = mkdtempSync(join(tmpdir(), 'milo-release-'))
-  const inputs = building ? prepareImageInputs({ work, revision, images: plan.images }) : Promise.resolve()
+  const inputs = building ? prepare({ work, revision, images: plan.images }) : Promise.resolve()
   inputs.catch(() => {})
   try {
     step('Preparing the CDK environments')
@@ -222,11 +223,17 @@ export async function deploy(
         if (!building) return
         const foundation = await stack.outputs(names.foundation, region)
         await inputs
-        const images = await unpublishedImages({ find, foundation, region, revision, images: plan.images })
+        const bucket = foundation.BuildSourceBucket
+        const [images, zips] = await Promise.all([
+          unpublishedImages({ find, foundation, region, revision, images: plan.images }),
+          unpublishedZips({ find, bucket, region, revision, zips: plan.zips }),
+        ])
         for (const component of plan.images.filter((image) => !images.includes(image)))
           write(`${component} image already published for ${revision.slice(0, 7)}; kept\n`)
-        if (images.length === 0 && plan.zips.length === 0) return
-        await buildImages({ aws, foundation, region, work, revision, images, zips: plan.zips, elapsed })
+        for (const component of plan.zips.filter((zip) => !zips.includes(zip)))
+          write(`${component} zip already stored for ${revision.slice(0, 7)}; kept\n`)
+        if (images.length === 0 && zips.length === 0) return
+        await buildImages({ aws, foundation, region, work, revision, images, zips, elapsed, write, wait })
       })(),
       stack.deploy(names.edge, 'us-east-1'),
     ])
@@ -249,7 +256,7 @@ export async function deploy(
     // Each Lambda zip is pinned by the digest S3 checked when the builder stored it.
     const { BuildSourceBucket: bucket } = foundationOutputs
     for (const line of canonicalReport(foundationOutputs, foundationDeployed)) write(line + '\n')
-    const code = await packageDigests({ aws, bucket, region, plan })
+    const code = await packageDigests({ find, bucket, region, plan })
     const parameters = platformParameters({
       plan,
       code,

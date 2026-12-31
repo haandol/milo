@@ -15,6 +15,9 @@ import {
 
 const MARKER = '.milo-build-context.json'
 
+/** A crate's own test modules, which compile for its tests alone. */
+const RUST_TESTS = /\/(?:tests|[a-z0-9_]+_tests)\.rs$/
+
 /** Export only reviewed source/build inputs; user configuration, caches, keys and dependency trees never enter COPY. */
 export function buildInput(path) {
   if (/(^|\/)(?:node_modules|dist|\.git|\.milo|\.local|\.aws|\.ssh|tests|__tests__)(\/|$)/.test(path))
@@ -25,24 +28,21 @@ export function buildInput(path) {
   // The pinned tools the Code Runtime image carries.
   if (path === 'tools.lock.json') return true
   if (/^scripts\/.*\.(?:ts|mjs|cjs|js)$/.test(path)) return true
-  // The control image's build: the Go control steps on the Lambda OS-only runtime.
+  // The control image's build: the control steps on the Lambda OS-only runtime.
   if (path === 'server/Control.Dockerfile') return true
-  // The Go server: its module, its sources without tests or fixtures, and the contract documents it embeds,
-  // the named definitions the store's record documents refer to included.
-  if (/^server\/go\.(?:mod|sum)$/.test(path)) return true
-  // The zone database the server reads every time zone from, so no host's zone files decide a time.
-  if (path === 'server/internal/tz/zoneinfo.zip' || path === 'server/internal/tz/zones.json') return true
-  // The run candidate's shape the Runs service embeds.
-  if (path === 'server/internal/api/features/runs/handler/candidate_shape.json') return true
-  if (/^server\/(?:cmd|internal)\/(?:[a-z0-9-]+\/)*[a-z0-9_]+\.go$/.test(path) && !/_test\.go$/.test(path))
-    return true
-  if (
-    /^server\/internal\/contract\/[a-z]+\/(?:schema|answers)\/(?:[a-z0-9-]+\/)*[A-Za-z0-9-]+\.json$/.test(
-      path
-    )
-  )
-    return true
-  // The Code Runtime image's Dockerfile and the assets it copies beside the Go executables.
+  // The server's workspace: its manifests, its sources without tests or fixtures, and the documents they embed.
+  // Every crate enters as a whole, since one without a manifest or a source fails the build of all. The rules between
+  // the crates stay out as a whole: that crate has only tests, and no other names it.
+  if (/^server\/(?:Cargo\.toml|Cargo\.lock|rust-toolchain\.toml)$/.test(path)) return true
+  const [, crate = '', file = ''] = /^server\/crates\/([a-z0-9-]+)\/(.+)$/.exec(path) ?? []
+  if (crate === 'architecture') return false
+  if (file === 'Cargo.toml' || file === 'build.rs') return true
+  if (/^src\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.rs$/.test(file)) return !RUST_TESTS.test(file)
+  // What a crate embeds is in its `data/`, and the generated contract documents in the contract crates.
+  if (/^data\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(file)) return true
+  if (['chttp', 'cruntime', 'cstore'].includes(crate))
+    return /^(?:schema|answers)\/(?:[a-z0-9-]+\/)*[A-Za-z0-9-]+\.json$/.test(file)
+  // The Code Runtime image's Dockerfile and the assets it copies beside the server's executables.
   if (path === 'packages/runner/AgentCore.Dockerfile') return true
   return /^packages\/runner\/assets\/.*\.(?:mjs|cjs|js)$/.test(path)
 }
@@ -59,7 +59,7 @@ export function prepareContext(root, output, revision, git = (args) => run('git'
     'Commit/review source changes before creating a release image context'
   )
   const paths = git(['ls-files', '-z']).split('\0').filter(buildInput).sort()
-  requireValue(paths.includes('server/go.mod'), 'The Go server is not in the reviewed commit')
+  requireValue(paths.includes('server/Cargo.toml'), 'The server is not in the reviewed commit')
   const { destination, files } = exportInventory(root, output, paths, {
     sizes: true,
     notFile: (path) => `Build inputs must be regular files: ${path}`,

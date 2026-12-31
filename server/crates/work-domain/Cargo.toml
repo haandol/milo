@@ -1,0 +1,30 @@
+[package]
+name = "milo-work-domain"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "work_domain"
+test = false
+doctest = false
+
+[dependencies]
+hex.workspace = true
+milo-cruntime.workspace = true
+milo-cstore.workspace = true
+milo-domain.workspace = true
+milo-js.workspace = true
+milo-jsjson.workspace = true
+milo-rules.workspace = true
+milo-workscope.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+milo-testmods.workspace = true
+serde.workspace = true

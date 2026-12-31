@@ -1,0 +1,32 @@
+[package]
+name = "milo-pull-tasks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "pull_tasks"
+test = false
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+milo-base.workspace = true
+milo-cruntime.workspace = true
+milo-cstore.workspace = true
+milo-ctx.workspace = true
+milo-js.workspace = true
+milo-jsjson.workspace = true
+milo-platform.workspace = true
+milo-ports.workspace = true
+
+[dev-dependencies]
+milo-domain.workspace = true
+milo-store.workspace = true
+milo-testmods.workspace = true
+tokio.workspace = true

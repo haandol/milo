@@ -10,7 +10,7 @@ import {
 } from '@milo/runner'
 
 // How the trusted gateway records model calls, and how the runtime sends them with an output, is tested with the
-// Go runtime (server/internal/runtime/modelcalls, server/internal/runtime/gateway and server/internal/runtime/app).
+// runtime (server/crates/rt-modelcalls, server/crates/rt-gateway and server/crates/rt-app).
 describe('the runtime output contract', () => {
   const call: ModelCall = {
     model: 'fixture-model',

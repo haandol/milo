@@ -1,11 +1,22 @@
 import { afterAll as after, test } from 'vitest'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  writeFileSync,
+  readFileSync,
+  readdirSync,
+  existsSync,
+  rmSync,
+} from 'node:fs'
+import { availableParallelism, homedir, totalmem } from 'node:os'
 import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ROOT, hash, json } from './common.mjs'
-import { GO_VERSION } from './build-go.mjs'
+import { LAMBDA_PACKAGES } from '../../packages/infra/src/lambda-packages.ts'
+import { IMAGES, ROOT, hash, json } from './common.mjs'
+import { RELEASED, RUST_VERSION } from './build-server.mjs'
 import { buildInput, prepareContext, verifyContext } from './context.mjs'
 import { validateImage, buildArguments } from './build-image.mjs'
 import { prepareTools, verifyTools } from './tools-context.mjs'
@@ -29,9 +40,9 @@ const put = (path, content) => {
 test('filtered build context excludes user configuration and rejects modified/extra inputs', () => {
   const workspace = join(root, 'workspace')
   const files = [
-    'server/go.mod',
-    'server/cmd/api/main.go',
-    'server/cmd/api/user.env',
+    'server/Cargo.toml',
+    'server/crates/api/src/main.rs',
+    'server/crates/api/src/user.env',
     'package.json',
     '.env',
     '.aws/credentials',
@@ -43,21 +54,21 @@ test('filtered build context excludes user configuration and rejects modified/ex
   const manifest = prepareContext(workspace, out, revision, git)
   assert.deepEqual(
     manifest.files.map((file) => file.path),
-    ['server/cmd/api/main.go', 'server/go.mod']
+    ['server/Cargo.toml', 'server/crates/api/src/main.rs']
   )
   assert.equal(verifyContext(out).sourceCommit, revision)
   assert.equal(existsSync(join(out, '.env')), false)
   put(join(out, 'user.env'), 'not a real credential')
   assert.throws(() => verifyContext(out), /Unexpected context input/)
   for (const file of [
-    'server/cmd/api/.env.production',
-    'server/internal/api/key.pem',
+    'server/crates/api/data/.env.production',
+    'server/crates/api/data/key.pem',
     'packages/runner/node_modules/index.js',
     'scripts/cloud/.local/proof.json',
   ])
     assert.equal(buildInput(file), false)
-  // Every image and zip is built from the Go module and the Code Runtime's own files: no Node.js workspace,
-  // or package source enters the context.
+  // Every image and zip is built from the server's workspace and the Code Runtime's own files: no Node.js
+  // workspace or package source enters the context.
   for (const file of [
     'package.json',
     'bun.lock',
@@ -77,47 +88,109 @@ test('filtered build context excludes user configuration and rejects modified/ex
   // The image builder runs the build script and its image probe from the uploaded context.
   for (const file of ['scripts/cloud/build-image.mjs', 'scripts/cloud/probe-image.cjs'])
     assert.equal(buildInput(file), true)
-  // The Go server builds from its module, sources and embedded contract documents; its tests and fixtures stay out.
+  // The server builds from its workspace, sources and embedded documents; its tests and fixtures stay out, and so do
+  // what clippy reads, the crate that only checks the others, and cargo's configuration, which could change how a
+  // release is compiled.
   for (const file of [
-    'server/go.mod',
-    'server/go.sum',
-    'server/cmd/runtime/main.go',
-    'server/internal/runtime/app/runtime.go',
-    'server/internal/contract/runtime/schema/runtimeInput.json',
-    'server/internal/contract/runtime/answers/planOutput.json',
+    'server/Cargo.toml',
+    'server/Cargo.lock',
+    'server/rust-toolchain.toml',
+    'server/crates/rt-app/Cargo.toml',
+    'server/crates/rt-app/build.rs',
+    'server/crates/rt-app/src/lib.rs',
+    'server/crates/persistence/src/bin/local-setup.rs',
+    'server/crates/tz/data/zones.json',
+    'server/crates/rt-sandbox/data/hook-runner.js',
+    'server/crates/cruntime/schema/runtimeInput.json',
+    'server/crates/cruntime/answers/planOutput.json',
+    'server/crates/cstore/schema/definitions/Analysis.json',
   ])
     assert.equal(buildInput(file), true, file)
   for (const file of [
-    'server/internal/runtime/app/runtime_test.go',
-    'server/internal/runtime/prompts/testdata/typescript-prompts.json',
-    'server/internal/runtime/prompts/testdata/generate.mjs',
-    'server/internal/contract/runtime/schema/../../../../.env',
+    'server/.cargo/config.toml',
+    'server/clippy.toml',
+    'server/crates/domain/clippy.toml',
+    'server/crates/architecture/Cargo.toml',
+    'server/crates/architecture/src/lib.rs',
+    'server/crates/architecture/tests/it/layers.rs',
+    'server/crates/rt-app/.cargo/config.toml',
+    'server/crates/rt-app/src/runtime_tests.rs',
+    'server/crates/rt-app/src/runtime/tests.rs',
+    'server/crates/rt-app/src/tests/fixtures.rs',
+    'server/crates/rt-app/tests/it/main.rs',
+    'server/crates/rt-app/examples/demo.rs',
+    'server/crates/rt-prompts/testdata/typescript-prompts.json',
+    'server/crates/rt-app/schema/runtimeInput.json',
+    'server/crates/rt-app/data/config.json',
+    'server/crates/cruntime/schema/../../../../.env',
+    'server/target/release/api',
   ])
     assert.equal(buildInput(file), false, file)
-  put(join(out, 'server/cmd/api/main.go'), 'changed')
+  put(join(out, 'server/crates/api/src/main.rs'), 'changed')
   assert.throws(() => verifyContext(out), /Changed context input/)
 })
 
-test('every file a non-test Go package builds from or embeds is a build input', () => {
-  // Go names exactly what a build reads, so no embedded document can be left out of the release context.
-  // The module's listing is larger than the default 1 MiB buffer.
-  const listed = execFileSync('go', ['list', '-json', './...'], {
-    cwd: join(ROOT, 'server'),
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-  })
-  const packages = JSON.parse(`[${listed.replace(/\}\n\{/g, '},{')}]`)
-  const files = packages.flatMap((item) =>
-    [...(item.GoFiles ?? []), ...(item.EmbedFiles ?? [])].map((file) => relative(ROOT, join(item.Dir, file)))
+/** The files `source` of a crate names for a build without tests: the modules it declares and what it embeds. */
+function namedFiles(source, root) {
+  // An example in a comment names no file of the crate.
+  const text = readFileSync(source, 'utf8').replace(/^[ \t]*\/\/.*$/gm, '')
+  const directory = dirname(source)
+  // A crate's root and a `mod.rs` keep their modules beside them, any other module in a directory of its name.
+  const modules = root || source.endsWith('/mod.rs') ? directory : source.slice(0, -'.rs'.length)
+  const declared = [...text.matchAll(/^[ \t]*((?:#\[[^\n]*\]\s*)*)(?:pub(?:\([^)]*\))? )?mod (\w+);/gm)]
+    .filter(([, attributes]) => !attributes.includes('cfg(test)'))
+    .map(([, attributes, name]) => {
+      const path = /path = "([^"]+)"/.exec(attributes)?.[1]
+      if (path) return join(directory, path)
+      const file = join(modules, `${name}.rs`)
+      return existsSync(file) ? file : join(modules, name, 'mod.rs')
+    })
+  const embedded = [...text.matchAll(/include(?:_str|_bytes)?!\(\s*"([^"]+)"/g)].map(([, path]) =>
+    join(directory, path)
   )
-  assert.ok(
-    files.some((file) => file.endsWith('.json')),
-    'some package embeds documents'
+  return { declared, embedded }
+}
+
+test('the release context holds every file the server builds from', () => {
+  const inputs = join(root, 'server-inputs')
+  const server = join(ROOT, 'server')
+  const listed = readdirSync(join(server, 'crates'), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)))
+  for (const file of ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml']) listed.push(`server/${file}`)
+  for (const file of listed.filter(buildInput)) put(join(inputs, file), readFileSync(join(ROOT, file)))
+  // Cargo reads the workspace whole, so a crate that lacks its manifest or its source stops here.
+  const { packages } = JSON.parse(
+    execFileSync('cargo', ['metadata', '--format-version', '1', '--no-deps', '--offline', '--locked'], {
+      cwd: join(inputs, 'server'),
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    })
   )
-  assert.deepEqual(
-    files.filter((file) => !buildInput(file)),
-    []
-  )
+  const missing = []
+  const embeds = []
+  const read = (source, isRoot) => {
+    if (!existsSync(source)) return missing.push(relative(inputs, source))
+    const { declared, embedded } = namedFiles(source, isRoot)
+    embeds.push(...embedded)
+    missing.push(...embedded.filter((file) => !existsSync(file)).map((file) => relative(inputs, file)))
+    for (const module of declared) read(module, false)
+  }
+  // A crate that serves tests alone may embed a recording, which the context leaves out: no release compiles it.
+  const compiled = new Map()
+  const compile = (crate) => {
+    if (!crate || compiled.has(crate.name)) return
+    compiled.set(crate.name, crate)
+    for (const { name, kind } of crate.dependencies)
+      if (kind !== 'dev') compile(packages.find((other) => other.name === name))
+  }
+  for (const command of RELEASED)
+    compile(
+      packages.find(({ targets }) => targets.some(({ name, kind }) => name === command && kind[0] === 'bin'))
+    )
+  for (const { targets } of compiled.values()) for (const target of targets) read(target.src_path, true)
+  assert.ok(compiled.size > RELEASED.length && embeds.length > 0)
+  assert.deepEqual(missing, [])
 })
 
 test('a dirty or different checkout cannot become a source-commit image context', () => {
@@ -140,9 +213,9 @@ test('a Milo directory inside a larger repository exports its own paths and igno
     execFileSync('git', ['-C', top, '-c', 'user.email=t@example.test', '-c', 'user.name=t', ...args], {
       encoding: 'utf8',
     }).trim()
-  put(join(milo, 'server/go.mod'), 'module example.test/milo\n')
-  put(join(milo, 'server/cmd/api/main.go'), 'package main\n')
-  put(join(top, 'other/server/go.mod'), 'module example.test/other\n')
+  put(join(milo, 'server/Cargo.toml'), '[workspace]\n')
+  put(join(milo, 'server/crates/api/src/main.rs'), 'fn main() {}\n')
+  put(join(top, 'other/server/Cargo.toml'), '[workspace]\n')
   at('init', '--quiet', '--initial-branch=main')
   at('add', '-A')
   at('commit', '--quiet', '-m', 'projects')
@@ -151,9 +224,9 @@ test('a Milo directory inside a larger repository exports its own paths and igno
   const manifest = prepareContext(milo, join(root, 'monorepo-context'), head)
   assert.deepEqual(
     manifest.files.map((file) => file.path),
-    ['server/cmd/api/main.go', 'server/go.mod']
+    ['server/Cargo.toml', 'server/crates/api/src/main.rs']
   )
-  put(join(milo, 'server/cmd/api/extra.go'), 'package main\n')
+  put(join(milo, 'server/crates/api/src/extra.rs'), '\n')
   assert.throws(() => prepareContext(milo, join(root, 'monorepo-dirty'), head), /Commit\/review/)
   assert.equal(existsSync(join(root, 'monorepo-dirty')), false)
 })
@@ -731,7 +804,7 @@ test('read-only evidence checks bind image digests, aliases, IAM, readiness and 
     (value) => {
       value.dispatcherFunction.Configuration.PackageType = 'Zip'
     },
-    // Each control step runs its own Go command of the control image, with nothing in front of it.
+    // Each control step runs its own command of the control image, with nothing in front of it.
     (value) => {
       value.dispatcherFunction.Configuration.ImageConfigResponse.ImageConfig.Command = [
         '/opt/milo/bin/conductor-step',
@@ -846,7 +919,7 @@ test('read-only evidence checks bind image digests, aliases, IAM, readiness and 
     (value) => {
       value.data[0].after.physicalId = 'replacement-table'
     },
-    // The Go API's live version must hold exactly the zip its commit built, as an arm64 zip on the OS-only runtime.
+    // The API's live version must hold exactly the zip its commit built, as an arm64 zip on the OS-only runtime.
     (value) => {
       value.goApiFunction.Configuration.CodeSha256 = `${'Y'.repeat(42)}w=`
     },
@@ -914,9 +987,9 @@ test('read-only evidence checks bind image digests, aliases, IAM, readiness and 
     change(changed)
     assert.throws(() => verifyRelease(expected, changed))
   }
-  // A release whose Go API zip is not pinned is not accepted, nor one without the control image.
+  // A release whose API zip is not pinned is not accepted, nor one without the control image.
   const { goApi: _goApi, ...unpinned } = expected
-  assert.throws(() => verifyRelease(unpinned, evidence), /Go API zip evidence missing/)
+  assert.throws(() => verifyRelease(unpinned, evidence), /API zip evidence missing/)
   const { worker: _worker, ...images } = expected.images
   assert.throws(
     () => verifyRelease({ ...expected, images }, evidence),
@@ -1112,7 +1185,7 @@ test('operator output contains read-only command arguments, never deploy/publica
   const { expected, evidence } = releaseFixture()
   const commands = operatorCommands(expected)
   assert.ok(commands.length > 15)
-  // The Go API's alias, the version it names, that alias's invocation policy and its Function URL.
+  // The API's alias, the version it names, that alias's invocation policy and its Function URL.
   assert.deepEqual(
     commands.filter((command) => command.file.startsWith('goApi')).map((command) => command.argv.slice(3, 9)),
     [
@@ -1333,15 +1406,17 @@ test('a release rebuilds only components whose inputs changed and leaves the oth
     const untouched = plan([path])
     assert.deepEqual([path, untouched.images, untouched.zips, untouched.stack], [path, [], [], false])
   }
-  // A Go server change rebuilds the control image, the Code Runtime and every Go zip, and moves their commits.
+  // A server change rebuilds the control image, the Code Runtime and every zip, and moves their commits.
   for (const path of [
-    'server/internal/runtime/runner/runner.go',
-    'server/internal/control/pass.go',
-    'server/cmd/dispatcher/main.go',
-    'server/cmd/conductor-step/main.go',
-    'server/go.sum',
-    'server/internal/contract/store/schema/definitions/Analysis.json',
-    'server/internal/store/table/table.go',
+    'server/crates/rt-runner/src/runner.rs',
+    'server/crates/dispatcher/src/main.rs',
+    'server/crates/conductor-step/Cargo.toml',
+    'server/Cargo.toml',
+    'server/Cargo.lock',
+    'server/rust-toolchain.toml',
+    'server/crates/cstore/schema/definitions/Analysis.json',
+    'server/crates/tz/data/zones.json',
+    'server/crates/table/src/lib.rs',
   ]) {
     const server = plan([path])
     assert.deepEqual([path, server.images, server.zips], [path, ['worker', 'runtime'], zips])
@@ -1350,18 +1425,20 @@ test('a release rebuilds only components whose inputs changed and leaves the oth
     for (const name of zipCommits) assert.equal(server.parameters[name], revision, name)
     assert.equal(server.stack, true)
   }
-  // The zips and the images hold the module's sources only: a Go test or fixture leaves them alone.
+  // The zips and the images hold the server's sources only: a test, a fixture or a check leaves them alone.
   for (const path of [
-    'server/internal/store/store_test.go',
-    'server/internal/store/testdata/codec.json',
-    'server/cmd/runtime-verify/main_test.go',
+    'server/crates/store/tests/it/main.rs',
+    'server/crates/store/testdata/codec.json',
+    'server/crates/rt-verify/src/checks_tests.rs',
+    'server/crates/domain/clippy.toml',
+    'server/crates/architecture/src/lib.rs',
   ]) {
     assert.deepEqual(plan([path]).zips, [], path)
     assert.deepEqual(plan([path]).images, [], path)
   }
-  // The one Go build every zip and image takes its executables from rebuilds them all.
+  // The one build every zip and image takes its executables from rebuilds them all.
   assert.deepEqual(
-    [plan(['scripts/cloud/build-go.mjs']).images, plan(['scripts/cloud/build-go.mjs']).zips],
+    [plan(['scripts/cloud/build-server.mjs']).images, plan(['scripts/cloud/build-server.mjs']).zips],
     [['worker', 'runtime'], zips]
   )
   // The control image's Dockerfile rebuilds the control image alone.
@@ -1410,15 +1487,15 @@ test('every image is built on the bases the builder pulls, each pinned by digest
   )
 })
 
-test('the control image holds the release executables of the Go control steps and compiles nothing, with no Node.js', async () => {
-  const { COMMANDS } = await import('./build-go.mjs')
+test('the control image holds the release executables of the control steps and compiles nothing, with no Node.js', async () => {
+  const { COMMANDS } = await import('./build-server.mjs')
   const { CONTROL_COMMANDS } = await import('./build-image.mjs')
   const { CONTROL_COMMANDS: functions } = await import('../../packages/infra/src/lambda-packages.ts')
   assert.doesNotMatch(
     readFileSync(join(ROOT, 'server/Control.Dockerfile'), 'utf8'),
-    /go build|golang|\bnode\b|npm|\bbun\b/
+    /cargo|rustc|\bgcc\b|\bnode\b|npm|\bbun\b/
   )
-  // The executables of the release's one Go build; each function's command is one of them.
+  // The executables of the release's one build; each function's command is one of them.
   assert.deepEqual(Object.keys(CONTROL_COMMANDS), COMMANDS.worker)
   assert.deepEqual(functions, {
     dispatcher: CONTROL_COMMANDS.dispatcher,
@@ -1428,14 +1505,14 @@ test('the control image holds the release executables of the Go control steps an
 
 test('the Code Runtime release image compiles nothing and holds no development executable', () => {
   const file = readFileSync(join(ROOT, 'packages/runner/AgentCore.Dockerfile'), 'utf8')
-  assert.doesNotMatch(file, /go build|golang/)
+  assert.doesNotMatch(file, /cargo|rustc|\bgcc\b/)
   assert.doesNotMatch(
     file.slice(0, file.indexOf('FROM runtime AS development')),
     /runtime-development|runtime-verify|fixtureserver/
   )
 })
 
-test('the control image probe accepts its revision, git and every Go command failing closed, and nothing less', async () => {
+test('the control image probe accepts its revision, git and every command failing closed, and nothing less', async () => {
   const { CONTROL_COMMANDS, validControlProbe } = await import('./build-image.mjs')
   const answer = { errorType: 'ControlStepFailure', errorMessage: 'not_ready' }
   const result = {
@@ -3198,22 +3275,34 @@ test('a data deletion the credentials refuse for one resource still deletes the 
   assert.ok(world.output.some((line) => line.includes('AWS::IAM::Role') && line.includes('refused')))
 })
 
+const STUB_API = 'fn main() {\n    println!("api {}", std::env::args().count() * 3);\n}\n'
+
 /**
- * A source context of `revision` holding a Go module whose `cmd/api` is `main`, like a commit's.
+ * A source context of `revision` like a commit's: a workspace whose packages hold every released command, with no
+ * crate from elsewhere, and whose `api` is `api`.
  */
-function goContext(name, main) {
-  const workspace = join(root, `${name}-workspace`)
+async function serverContext(name, api = STUB_API) {
+  const { COMMANDS, PACKAGES } = await import('./build-server.mjs')
+  const crates = Map.groupBy(Object.values(COMMANDS).flat(), (command) => PACKAGES[command])
   const files = {
-    'server/go.mod': 'module example.com/stub\n\ngo 1.27\n',
-    'server/cmd/api/main.go': main,
-    // The images' commands, each a program of its own.
-    ...Object.fromEntries(
-      ['dispatcher', 'conductor-step', 'runtime', 'runtime-worker'].map((name) => [
-        `server/cmd/${name}/main.go`,
-        `package main\n\nimport "fmt"\n\nfunc main() { fmt.Println(${JSON.stringify(name)}) }\n`,
-      ])
-    ),
+    'server/Cargo.toml': '[workspace]\nresolver = "3"\nmembers = ["crates/*"]\n',
+    // Where rustup finds the compiler, as in a commit.
+    'server/rust-toolchain.toml': readFileSync(join(ROOT, 'server/rust-toolchain.toml'), 'utf8'),
+    'server/Cargo.lock': `version = 4\n${[...crates.keys()]
+      .sort()
+      .map((crate) => `\n[[package]]\nname = "${crate}"\nversion = "0.1.0"\n`)
+      .join('')}`,
   }
+  for (const [crate, commands] of crates) {
+    const directory = `server/crates/${crate.replace('milo-', '')}`
+    files[`${directory}/Cargo.toml`] =
+      `[package]\nname = "${crate}"\nversion = "0.1.0"\nedition = "2024"\n` +
+      commands.map((bin) => `\n[[bin]]\nname = "${bin}"\npath = "src/bin/${bin}.rs"\n`).join('')
+    for (const bin of commands)
+      files[`${directory}/src/bin/${bin}.rs`] =
+        bin === 'api' ? api : `fn main() {\n    println!("${bin}");\n}\n`
+  }
+  const workspace = join(root, `${name}-workspace`)
   for (const [file, content] of Object.entries(files)) put(join(workspace, file), content)
   const git = (args) =>
     args[0] === 'rev-parse' ? revision : args[0] === 'status' ? '' : Object.keys(files).join('\0') + '\0'
@@ -3222,26 +3311,30 @@ function goContext(name, main) {
   return context
 }
 
-const STUB_API = `package main
-
-import (
-	"flag"
-	"fmt"
-	"net/http"
-)
-
-func main() {
-	listen := flag.String("listen", "", "local HTTP address")
-	flag.Parse()
-	if *listen == "" {
-		return
-	}
-	http.ListenAndServe(*listen, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Set-Cookie", "milo_session=go; Path=/")
-		fmt.Fprintf(w, "go %s %s", r.Method, r.URL.RequestURI())
-	}))
+/** Run `operation` with the environment variables `values` set. */
+function withEnvironment(values, operation) {
+  const before = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]))
+  Object.assign(process.env, values)
+  try {
+    return operation()
+  } finally {
+    for (const [key, value] of Object.entries(before))
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+  }
 }
-`
+
+/** An AArch64 ELF executable of nothing but its headers, one program header of each type in `types`. */
+function elf(types, { machine = 183, count = types.length } = {}) {
+  const bytes = Buffer.alloc(64 + 56 * types.length)
+  bytes.set([0x7f, 0x45, 0x4c, 0x46, 2, 1])
+  bytes.writeUInt16LE(machine, 18)
+  bytes.writeBigUInt64LE(64n, 32)
+  bytes.writeUInt16LE(56, 54)
+  bytes.writeUInt16LE(count, 56)
+  types.forEach((type, index) => bytes.writeUInt32LE(type, 64 + 56 * index))
+  return bytes
+}
 
 /** The entries of a zip's central directory: name, method, MS-DOS time and date, Unix mode and stored size. */
 function zipEntries(zip) {
@@ -3265,27 +3358,69 @@ function zipEntries(zip) {
   return entries
 }
 
-test('a release builds its Go executables once, and two builds of one commit are the same bytes whatever else they build', async () => {
-  const { buildExecutables, verifyExecutables } = await import('./build-go.mjs')
-  // Two contexts of the same commit in different directories, the second built with an empty build cache, as
-  // on a fresh builder host, and the first with every component, the second with a zip alone.
-  const cached = process.env.GOCACHE
-  const builds = [
-    ['go-a', ['go-api', 'worker', 'runtime']],
-    ['go-b', ['go-api']],
-  ].map(([name, components], index) => {
-    const context = goContext(name, STUB_API)
-    const out = join(root, `${name}-executables`)
-    if (index) process.env.GOCACHE = mkdtempSync(join(root, 'go-cache-'))
-    try {
-      const manifest = buildExecutables({ context, revision, components, out })
-      return { context, out, manifest }
-    } finally {
-      if (cached === undefined) delete process.env.GOCACHE
-      else process.env.GOCACHE = cached
-    }
+test('an executable is released only when it is a static one for linux/arm64', async () => {
+  const { isStaticArm64Elf } = await import('./build-server.mjs')
+  const [load, interpreter] = [1, 3]
+  assert.equal(isStaticArm64Elf(elf([load, load])), true)
+  for (const [what, bytes] of [
+    ['a dynamic executable, which names an interpreter', elf([load, interpreter])],
+    ['one for x86-64', elf([load], { machine: 62 })],
+    ['one whose headers end behind the file', elf([load], { count: 2 })],
+    ['one that loads nothing', elf([])],
+    ['a script', Buffer.from('#!/bin/sh\n'.padEnd(100))],
+    ['an empty file', Buffer.alloc(0)],
+  ])
+    assert.equal(isStaticArm64Elf(bytes), false, what)
+})
+
+test('a release takes each crate from crates.io by its digest, and no changed one from the cache', async () => {
+  const { verifyCrates } = await import('./build-server.mjs')
+  const registry = join(root, 'registry')
+  const file = join(registry, 'cache/index.crates.io-1/ring-0.17.14.crate')
+  const entry = (source, checksum) =>
+    'version = 4\n\n[[package]]\nname = "milo-api"\nversion = "0.1.0"\ndependencies = [\n "ring",\n]\n' +
+    `\n[[package]]\nname = "ring"\nversion = "0.17.14"\nsource = "${source}"\n` +
+    (checksum ? `checksum = "${checksum}"\n` : '')
+  const cratesIo = 'registry+https://github.com/rust-lang/crates.io-index'
+  const lock = entry(cratesIo, hash('crate'))
+  // Nothing is cached on a fresh builder; cargo checks what it downloads.
+  verifyCrates(lock, registry)
+  put(file, 'crate')
+  verifyCrates(lock, registry)
+  put(file, 'other')
+  assert.throws(() => verifyCrates(lock, registry), /Changed crate in the cache: .*ring-0\.17\.14\.crate/)
+  for (const [source, checksum] of [
+    ['git+https://github.com/briansmith/ring#abc', undefined],
+    ['registry+https://crates.example.com/index', hash('crate')],
+    [cratesIo, undefined],
+  ])
+    assert.throws(() => verifyCrates(entry(source, checksum), registry), /Not a crate of crates\.io/)
+})
+
+test('a release builds its executables once, and two builds of one commit are the same bytes whatever else they ship', async () => {
+  const { buildExecutables, verifyExecutables } = await import('./build-server.mjs')
+  // Two contexts of the same commit in different directories, the second built with another, empty cargo home, as
+  // on a fresh builder host, and the first with every component, the second with a zip alone. The settings and the
+  // configuration file of the second machine would change the program, and do not.
+  const home = join(root, 'cargo-home')
+  put(
+    join(root, 'other-machine/.cargo/config.toml'),
+    '[build]\nrustflags = ["-Clink-arg=--build-id=sha1"]\n[profile.release]\noverflow-checks = true\n'
+  )
+  put(join(home, 'config.toml'), '[profile.release]\nstrip = "none"\n')
+  const settings = { CARGO_HOME: home, RUSTFLAGS: '-Copt-level=1', CARGO_PROFILE_RELEASE_PANIC: 'abort' }
+  const contexts = [await serverContext('server-a'), await serverContext('other-machine/server-b')]
+  const [all, one] = [
+    [{}, ['go-api', 'worker', 'runtime']],
+    [settings, ['go-api']],
+  ].map(([environment, components], index) => {
+    const context = contexts[index]
+    const out = join(root, `server-${index}-executables`)
+    const manifest = withEnvironment(environment, () =>
+      buildExecutables({ context, revision, components, out })
+    )
+    return { context, out, manifest }
   })
-  const [all, one] = builds
   assert.deepEqual(
     all.manifest.files.map((file) => file.path),
     ['api', 'conductor-step', 'dispatcher', 'runtime', 'runtime-worker']
@@ -3300,18 +3435,25 @@ test('a release builds its Go executables once, and two builds of one commit are
   )
   assert.ok(readFileSync(join(one.out, 'api')).equals(readFileSync(join(all.out, 'api'))))
   assert.deepEqual(
-    [all.manifest.go, all.manifest.platform, all.manifest.sourceCommit],
-    [GO_VERSION, 'linux/arm64', revision]
+    [all.manifest.rust, all.manifest.platform, all.manifest.sourceCommit],
+    [RUST_VERSION, 'linux/arm64', revision]
   )
   for (const file of all.manifest.files) {
     const bytes = readFileSync(join(all.out, file.path))
     assert.equal(hash(bytes), file.sha256)
-    // An AArch64 ELF executable, whatever this machine is.
+    // An AArch64 ELF executable, whatever this machine is, that names no path of it.
     assert.equal(bytes.subarray(1, 4).toString(), 'ELF')
     assert.equal(bytes.readUInt16LE(18), 183)
+    for (const path of [root, home, homedir()])
+      assert.equal(bytes.includes(path), false, `${file.path}: ${path}`)
   }
-  // A zip or an image takes executables only of its own context, unchanged, with every command it needs.
+  // The compile left nothing in the context and nothing beside the executables.
   const source = verifyContext(all.context)
+  assert.deepEqual(
+    readdirSync(root).filter((name) => name.includes('executables-build')),
+    []
+  )
+  // A zip or an image takes executables only of its own context, unchanged, with every command it needs.
   assert.equal(verifyExecutables(all.out, source, ['dispatcher']).sourceCommit, revision)
   assert.throws(() => verifyExecutables(one.out, source, ['dispatcher']), /Missing executable: dispatcher/)
   assert.throws(
@@ -3329,11 +3471,8 @@ test('a release builds its Go executables once, and two builds of one commit are
     () => verifyExecutables(one.out, verifyContext(one.context), ['api']),
     /Changed executable: api/
   )
-  // A changed context, another revision, an existing output, another toolchain or an unknown component builds
-  // nothing.
-  const fake = join(root, 'fake-go')
-  put(fake, '#!/bin/sh\necho go1.26.0\n')
-  chmodSync(fake, 0o755)
+  // A changed context, another revision, an existing output, another compiler or none, a crate changed in the
+  // cache, a source that does not compile or an unknown component builds nothing.
   const refused = (settings) =>
     buildExecutables({
       context: all.context,
@@ -3342,30 +3481,35 @@ test('a release builds its Go executables once, and two builds of one commit are
       out: join(root, 'refused'),
       ...settings,
     })
-  assert.throws(() => refused({ go: fake }), /built with go1\.27\.5, not go1\.26\.0/)
+  const other = join(root, 'other-toolchain')
+  put(join(other, 'rustc'), '#!/bin/sh\necho "rustc 1.99.1 (abc 2026-01-01)"\n')
+  chmodSync(join(other, 'rustc'), 0o755)
+  assert.throws(
+    () => refused({ toolchain: other }),
+    new RegExp(`built with rustc ${RegExp.escape(RUST_VERSION)} .*; this rustc is 1\\.99\\.1`)
+  )
+  assert.throws(() => refused({ toolchain: join(root, 'no-toolchain') }), /this rustc is missing/)
   assert.throws(() => refused({ revision: 'c'.repeat(40) }), /does not match the prepared source/)
   assert.throws(() => refused({ components: ['web'] }), /Choose components/)
   assert.throws(() => refused({ out: all.out }), /Output already exists/)
-  put(join(all.context, 'server/cmd/api/main.go'), 'package main\n\nfunc main() {}\n')
+  const broken = await serverContext('server-broken', 'fn main() { missing() }\n')
+  assert.throws(() => refused({ context: broken }), /cargo build/)
+  put(join(all.context, 'server/crates/api/src/bin/api.rs'), 'fn main() {}\n')
   assert.throws(() => refused({}), /Changed context input/)
-  assert.equal(existsSync(join(root, 'refused')), false)
-}, 180_000)
+  assert.deepEqual(
+    readdirSync(root).filter((name) => name.startsWith('refused')),
+    []
+  )
+}, 600_000)
 
 test('a Lambda zip holds the commit’s linux/arm64 bootstrap from the release executables and two builds of one commit are the same bytes', async () => {
-  const { buildExecutables } = await import('./build-go.mjs')
+  const { buildExecutables } = await import('./build-server.mjs')
   const { buildZip } = await import('./build-zip.mjs')
-  // Two contexts of the same commit in different directories, the second built with an empty build cache.
-  const cached = process.env.GOCACHE
-  const builds = ['zip-a', 'zip-b'].map((name, index) => {
-    const context = goContext(name, STUB_API)
+  // Two contexts of the same commit in different directories.
+  const contexts = { 'zip-a': await serverContext('zip-a'), 'zip-b': await serverContext('zip-b') }
+  const builds = Object.entries(contexts).map(([name, context]) => {
     const executables = join(root, `${name}-executables`)
-    if (index) process.env.GOCACHE = mkdtempSync(join(root, 'go-cache-'))
-    try {
-      buildExecutables({ context, revision, components: ['go-api'], out: executables })
-    } finally {
-      if (cached === undefined) delete process.env.GOCACHE
-      else process.env.GOCACHE = cached
-    }
+    buildExecutables({ context, revision, components: ['go-api'], out: executables })
     const out = join(root, `${name}.zip`)
     const proof = join(root, `${name}.json`)
     const result = buildZip({ context, executables, component: 'go-api', revision, out, proof })
@@ -3387,8 +3531,8 @@ test('a Lambda zip holds the commit’s linux/arm64 bootstrap from the release e
   assert.match(first.result.codeSha256, /^[A-Za-z0-9+/]{43}=$/)
   assert.equal(first.result.bytes, first.bytes.length)
   assert.deepEqual(
-    [first.result.platform, first.result.runtime, first.result.go, first.result.sourceCommit],
-    ['linux/arm64', 'provided.al2023', GO_VERSION, revision]
+    [first.result.platform, first.result.runtime, first.result.rust, first.result.sourceCommit],
+    ['linux/arm64', 'provided.al2023', RUST_VERSION, revision]
   )
   // A changed context, another revision, an existing output, executables of another context or a component
   // that is not a zip packs nothing.
@@ -3404,49 +3548,87 @@ test('a Lambda zip holds the commit’s linux/arm64 bootstrap from the release e
   assert.throws(() => pack({ revision: 'c'.repeat(40) }), /does not match the prepared source/)
   assert.throws(() => pack({ out: second.out }), /EEXIST/)
   assert.throws(() => pack({ component: 'worker' }), /Choose go-api/)
-  const other = goContext('zip-c', STUB_API.replace('go %s %s', 'other %s %s'))
+  const other = await serverContext('zip-c', STUB_API.replace('api {}', 'other {}'))
   assert.throws(() => pack({ context: other }), /not built from this context/)
-  put(join(first.context, 'server/cmd/api/main.go'), 'package main\n\nfunc main() {}\n')
+  put(join(first.context, 'server/crates/api/src/bin/api.rs'), 'fn main() {}\n')
   assert.throws(
     () => pack({ context: first.context, executables: first.executables }),
     /Changed context input/
   )
   assert.equal(existsSync(join(root, 'x.zip')), false)
-}, 180_000)
+}, 600_000)
 
-test('the builder builds with the Go release the executables require, and a developer’s Go settings change nothing', async () => {
-  const { goEnvironment } = await import('./build-go.mjs')
+test('the builder builds with the Rust release the executables require, and a developer’s settings change nothing', async () => {
+  const { COMMANDS, LOCAL_APP_COMMANDS, PACKAGES, cargoEnvironment } = await import('./build-server.mjs')
   const { ZIPS } = await import('./build-zip.mjs')
-  const { LAMBDA_PACKAGES } = await import('../../packages/infra/src/lambda-packages.ts')
-  const { TOOLCHAINS } = await import('../../packages/infra/src/toolchains.ts')
-  assert.equal(`go${TOOLCHAINS.go.version}`, GO_VERSION)
+  const { CHECK_TOOLCHAINS, TOOLCHAINS } = await import('../../packages/infra/src/toolchains.ts')
+  const workspace = readFileSync(join(ROOT, 'server/Cargo.toml'), 'utf8')
+  assert.deepEqual([TOOLCHAINS.rust.version, CHECK_TOOLCHAINS.rust.version], [RUST_VERSION, RUST_VERSION])
+  const [, oldest] = /^rust-version = "(.+)"$/m.exec(workspace)
+  assert.ok(`${RUST_VERSION}.`.startsWith(`${oldest}.`), oldest)
   const { engines, packageManager } = JSON.parse(
     readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
   )
   assert.deepEqual([engines.bun, packageManager], [TOOLCHAINS.bun.version, `bun@${TOOLCHAINS.bun.version}`])
   // The Code Runtime image runs Milo's scripts on the same Bun.
   const image = readFileSync(join(ROOT, 'packages/runner/AgentCore.Dockerfile'), 'utf8')
-  assert.ok(image.includes(TOOLCHAINS.bun.url) && image.includes(TOOLCHAINS.bun.sha256))
+  for (const { url, sha256 } of TOOLCHAINS.bun.archives)
+    assert.ok(image.includes(url) && image.includes(sha256))
   assert.deepEqual(Object.keys(ZIPS), Object.keys(LAMBDA_PACKAGES))
-  // A developer's own Go settings cannot change what is built; where modules come from may.
-  const environment = goEnvironment({
+  // Every command, a release's, a local image's or the one the contract tests ask, has a package.
+  assert.deepEqual(
+    Object.keys(PACKAGES).sort(),
+    [...new Set([...Object.values(COMMANDS).flat(), ...LOCAL_APP_COMMANDS, 'contract-check'])].sort()
+  )
+  // A developer's own settings cannot change what is built, and no credential reaches the code crates run while
+  // they build; where crates are and how to reach them may differ.
+  const kept = {
     PATH: '/bin',
-    GOFLAGS: '-race',
-    GOEXPERIMENT: 'x',
-    GOARCH: 'amd64',
-    CGO_CFLAGS: '-O0',
-    GOPROXY: 'https://proxy.example',
+    HOME: '/home/milo',
+    CARGO_HOME: '/cache/cargo',
+    CARGO_BUILD_JOBS: '4',
+    CARGO_HTTP_CAINFO: '/etc/ca.pem',
+    HTTPS_PROXY: 'http://proxy.example',
+    no_proxy: 'localhost',
+  }
+  const environment = cargoEnvironment({
+    ...kept,
+    AWS_CONTAINER_CREDENTIALS_RELATIVE_URI: '/v2/credentials',
+    CARGO_REGISTRY_TOKEN: 'token',
+    CARGO_PROFILE_RELEASE_OPT_LEVEL: '0',
+    CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS: 'true',
+    CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS: '-Ctarget-cpu=native',
+    CARGO_TARGET_DIR: '/elsewhere',
+    CC: 'other-cc',
+    CFLAGS: '-O0',
+    RUSTC_BOOTSTRAP: '1',
+    RUSTC_WRAPPER: 'sccache',
+    RUSTFLAGS: '-Ctarget-cpu=native',
+    RUSTUP_TOOLCHAIN: 'nightly',
   })
-  assert.deepEqual(environment, {
-    PATH: '/bin',
-    GOPROXY: 'https://proxy.example',
-    CGO_ENABLED: '0',
-    GOOS: 'linux',
-    GOARCH: 'arm64',
-    GOARM64: 'v8.0',
-    GOFLAGS: '-mod=readonly',
-    GOTOOLCHAIN: 'local',
-    GOWORK: 'off',
+  // As many compile jobs as the machine has processors, but none without 3 GiB of memory.
+  const jobs = Number(cargoEnvironment({}).CARGO_BUILD_JOBS)
+  assert.ok(jobs >= 1 && jobs <= availableParallelism(), `${jobs}`)
+  assert.ok(jobs === 1 || jobs * 3 * 2 ** 30 <= totalmem(), `${jobs}`)
+  const { CARGO_ENCODED_RUSTFLAGS, CARGO_INCREMENTAL, RUSTC_WRAPPER, RUSTC_WORKSPACE_WRAPPER, ...rest } =
+    environment
+  assert.deepEqual(
+    [CARGO_ENCODED_RUSTFLAGS, CARGO_INCREMENTAL, RUSTC_WRAPPER, RUSTC_WORKSPACE_WRAPPER],
+    ['', '0', '', '']
+  )
+  // The profile is the workspace's own: every value of it, and the defaults a configuration file could change.
+  const profile = /^\[profile\.release\]\n((?:[a-z-]+ = .+\n)+)/m.exec(workspace)[1]
+  assert.deepEqual(rest, {
+    ...kept,
+    CARGO_PROFILE_RELEASE_DEBUG: 'false',
+    CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS: 'false',
+    CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS: 'false',
+    ...Object.fromEntries(
+      [...profile.matchAll(/^([a-z-]+) = "?([^"\n]+)"?$/gm)].map(([, key, value]) => [
+        `CARGO_PROFILE_RELEASE_${key.toUpperCase().replaceAll('-', '_')}`,
+        value,
+      ])
+    ),
   })
 })
 
@@ -3465,11 +3647,11 @@ test('a release pins each Lambda zip by the digest S3 checked, and only changed 
     },
   }
   const calls = []
-  const aws = async (...parts) => {
+  const find = async (...parts) => {
     calls.push(parts)
     return { ChecksumSHA256: digest }
   }
-  const code = await packageDigests({ aws, bucket: 'builds', region, plan })
+  const code = await packageDigests({ find, bucket: 'builds', region, plan })
   // Each zip by the commit the plan pins it at.
   assert.deepEqual(code, { GoApiCodeSha256: digest, DeployStepsCodeSha256: digest })
   const head = (key) => [
@@ -3489,12 +3671,16 @@ test('a release pins each Lambda zip by the digest S3 checked, and only changed 
     head(`lambda/deploy-steps/${stepsCommit}.zip`),
   ])
   // A missing zip, or one stored without its SHA-256, stops the release.
-  for (const answer of [
-    () => Promise.reject(new Error('404')),
-    async () => ({}),
-    async () => ({ ChecksumSHA256: 'abc' }),
-  ])
-    await assert.rejects(packageDigests({ aws: answer, bucket: 'builds', region, plan }), /has no SHA-256/)
+  for (const answer of [null, {}, { ChecksumSHA256: 'abc' }])
+    await assert.rejects(
+      packageDigests({ find: async () => answer, bucket: 'builds', region, plan }),
+      /has no SHA-256 .*Platform was not changed/
+    )
+  // One that could not be read is not reported as missing.
+  const denied = async () => {
+    throw new Error('AccessDenied')
+  }
+  await assert.rejects(packageDigests({ find: denied, bucket: 'builds', region, plan }), /AccessDenied/)
   // The digest is a Platform parameter, so a new zip publishes a new version even with nothing else changed.
   const webAcl = 'arn:aws:wafv2:us-east-1:123456789012:global/webacl/milo-cloudfront/0123abcd'
   const pinned = platformParameters({ plan, code, webAcl, deployed: null })
@@ -3745,11 +3931,14 @@ test('a read of something gone is null for every missing-resource answer the dep
     'An error occurred (NoSuchBucket) when calling the HeadBucket operation',
     'An error occurred (ValidationError) when calling the DescribeStacks operation: Stack with id X does not exist',
     'An error occurred (RepositoryDoesNotExistException) when calling the GetRepository operation: milo for 1',
+    'An error occurred (404) when calling the HeadObject operation: Not Found',
   ])
     assert.ok(NOT_FOUND.test(answer), answer)
-  assert.ok(
-    !NOT_FOUND.test('An error occurred (AccessDeniedException) when calling the GetRepository operation')
-  )
+  for (const answer of [
+    'An error occurred (AccessDeniedException) when calling the GetRepository operation',
+    'An error occurred (403) when calling the HeadObject operation: Forbidden',
+  ])
+    assert.ok(!NOT_FOUND.test(answer), answer)
 })
 
 test('a retried release keeps the images already published under its commit and builds only the others', async () => {
@@ -3792,6 +3981,40 @@ test('a retried release keeps the images already published under its commit and 
   await assert.rejects(
     unpublishedImages({ find, foundation: {}, region: 'ap-northeast-1', revision, images: ['worker'] }),
     /names no worker repository/
+  )
+})
+
+test('a release keeps the zips already stored under its commit and builds only the others', async () => {
+  const { unpublishedZips } = await import('./deploy/packages.mjs')
+  const zips = ['go-api', 'deploy-steps']
+  const missing = async (answers) => {
+    const asked = []
+    const find = async (...parts) => {
+      const key = parts[parts.indexOf('--key') + 1]
+      asked.push(key)
+      return answers[key] ?? null
+    }
+    const left = await unpublishedZips({ find, bucket: 'builds', region, revision, zips })
+    assert.deepEqual(
+      asked,
+      zips.map((zip) => `lambda/${zip}/${revision}.zip`)
+    )
+    return left
+  }
+  const stored = { ChecksumSHA256: `${'Q'.repeat(42)}w=` }
+  const [api, steps] = zips.map((zip) => `lambda/${zip}/${revision}.zip`)
+  assert.deepEqual(await missing({}), zips)
+  // A rollback deploys an earlier commit again, whose zip a build with a later C compiler need not equal.
+  assert.deepEqual(await missing({ [api]: stored }), ['deploy-steps'])
+  assert.deepEqual(await missing({ [api]: stored, [steps]: stored }), [])
+  // One without its SHA-256 cannot be pinned, so the builder is asked for it and says so.
+  assert.deepEqual(await missing({ [api]: stored, [steps]: {} }), ['deploy-steps'])
+  const denied = async () => {
+    throw new Error('AccessDenied')
+  }
+  await assert.rejects(
+    unpublishedZips({ find: denied, bucket: 'builds', region, revision, zips }),
+    /AccessDenied/
   )
 })
 
@@ -3861,13 +4084,19 @@ test('the Code Runtime check passes only a ready answer at the expected revision
     assert.match((await probe(answer)).result.message, /Code Runtime is not ready/, JSON.stringify(answer))
 })
 
+/** The Lambda zips a release deploys. */
+const ZIP_NAMES = Object.keys(LAMBDA_PACKAGES)
+
 /**
- * An update of an installation whose every component already runs the commit, against recorded AWS, CDK and local
- * calls, so nothing is built. `dirty` is what git reports as changed, `alarms` the described rollback alarms,
- * `table` the DynamoDB table to adopt, `ready` whether the Code Runtime answers ready.
+ * An update of an installation against recorded AWS, CDK and local calls. Every component already runs `from`: by
+ * default the commit itself, so nothing is built; otherwise the builder is asked for what is not in `published`, the
+ * images and zips an earlier run left under the commit. `dirty` is what git reports as changed, `alarms` the
+ * described rollback alarms, `table` the DynamoDB table to adopt, `ready` whether the Code Runtime answers ready.
  */
 async function installationUpdate({
   argv = [],
+  from = revision,
+  published = [],
   dirty = '',
   alarms = [],
   table = null,
@@ -3879,17 +4108,27 @@ async function installationUpdate({
   const calls = []
   const output = []
   const deployed = {
-    MiloFoundation: { Outputs: { BuildSourceBucket: 'sources', CanonicalTableName: 'canonical' } },
+    MiloFoundation: {
+      Outputs: {
+        BuildSourceBucket: 'sources',
+        CanonicalTableName: 'canonical',
+        ImageBuilderProject: 'builder',
+        ...Object.fromEntries(IMAGES.map((image) => [`${image}RepositoryUri`, `registry/milo/${image}`])),
+      },
+    },
     MiloEdge: { Outputs: { WebAclArn: 'web-acl-arn' } },
     MiloPlatform: {
-      Parameters: Object.fromEntries(Object.values(COMMIT_PARAMETERS).map((key) => [key, revision])),
+      Parameters: Object.fromEntries(Object.values(COMMIT_PARAMETERS).map((key) => [key, from])),
       Outputs: { PublicUrl: 'https://milo.example', CodeRuntimeArn: 'runtime-arn' },
     },
   }
+  // What the registry and the bucket hold; the builder adds the rest.
+  let stored = from === revision ? [...IMAGES, ...ZIP_NAMES] : published
   const answer = async (...parts) => {
     calls.push(parts)
     const action = parts.slice(0, 2).join(' ')
-    const name = parts[parts.indexOf('--stack-name') + 1]
+    const option = (name) => parts[parts.indexOf(name) + 1]
+    const name = option('--stack-name')
     if (action === 'sts get-caller-identity') return { Account: account }
     if (action === 'cloudformation describe-stacks') {
       if (name === 'CDKToolkit') return { Stacks: [{}] }
@@ -3928,7 +4167,17 @@ async function installationUpdate({
     if (action === 'dynamodb describe-table') return table && { Table: table }
     if (action === 'dynamodb describe-continuous-backups') return {}
     if (action === 'cloudwatch describe-alarms') return { MetricAlarms: alarms }
-    if (action === 's3api head-object') return { ChecksumSHA256: `${'A'.repeat(43)}=` }
+    if (action === 's3api head-object')
+      return stored.includes(option('--key').split('/')[1]) ? { ChecksumSHA256: `${'A'.repeat(43)}=` } : null
+    if (action === 'ecr describe-images')
+      return stored.includes(option('--repository-name').split('/')[1]) ? { imageDetails: [{}] } : null
+    if (action === 's3 sync') return null
+    if (action === 'codebuild start-build') {
+      stored = [...IMAGES, ...ZIP_NAMES]
+      return { build: { id: 'build-1' } }
+    }
+    if (action === 'codebuild batch-get-builds')
+      return { builds: [{ currentPhase: 'COMPLETED', buildStatus: 'SUCCEEDED' }] }
     throw new Error(`unexpected aws ${parts.join(' ')}`)
   }
   const run = async (program, args) => {
@@ -3947,6 +4196,7 @@ async function installationUpdate({
       cdk: async (...parts) => calls.push(['cdk', ...parts]),
     }),
     run,
+    prepare: async () => {},
     read: () => alarmTemplate(),
     wait: async () => {},
     write: (text) => output.push(text),
@@ -3975,9 +4225,35 @@ test('an installation update deploys Foundation and Edge before Platform and che
   assert.ok(!calls.some((parts) => parts.includes('bootstrap')))
 })
 
+test('a release asks the builder only for the images and zips not yet stored under its commit', async () => {
+  // A commit this clone does not know, so every component counts as changed.
+  const from = 'd'.repeat(40)
+  const requested = ({ calls }) =>
+    calls
+      .filter((parts) => parts[1] === 'start-build')
+      .map((parts) => {
+        const asked = (name) =>
+          parts.find((part) => part.startsWith(`name=${name},`))?.match(/value=([^,]*)/)[1] ?? ''
+        return [...asked('MILO_COMPONENTS').split(' '), ...asked('MILO_ZIPS').split(' ')].filter(Boolean)
+      })
+  const every = [...IMAGES, ...ZIP_NAMES]
+  const some = [IMAGES[0], ZIP_NAMES[0]]
+  for (const [published, expected] of [
+    [[], [every]],
+    [some, [every.filter((component) => !some.includes(component))]],
+    [every, []],
+  ]) {
+    const update = await installationUpdate({ from, published })
+    assert.ok(!(update.result instanceof Error), update.result?.stack)
+    assert.deepEqual(requested(update), expected)
+    for (const component of published) assert.match(update.output, new RegExp(`${component} .*; kept`))
+    assert.ok(update.executed.includes('MiloPlatform'))
+  }
+})
+
 test('an installation update stops before it changes any stack when a precondition fails', async () => {
   for (const [name, options, message] of [
-    ['uncommitted changes', { dirty: ' M server/go.mod\n' }, /Commit or stash/],
+    ['uncommitted changes', { dirty: ' M server/Cargo.toml\n' }, /Commit or stash/],
     [
       'a rollback alarm in ALARM',
       { alarms: [described('milo-dispatcher-errors', 'ALARM')] },

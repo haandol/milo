@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { WorkInput } from '@milo/core'
 import { runtimeControlSchema, runtimeInputSchema, runtimeObjectKey } from '@milo/runner'
 
-// The Code Runtime's behaviour is tested in its Go packages (server/internal/runtime); these cases test the
-// TypeScript contract definition the JSON Schema documents and the Go types are generated from (`bun run contracts`).
+// The Code Runtime's behaviour is tested in its crates (server/crates/rt-*); these cases test the TypeScript contract
+// definition the JSON Schema documents and the server's types are generated from (`bun run contracts`).
 const digest = (text: string | Buffer) => createHash('sha256').update(text).digest('hex')
 const revision = 'a'.repeat(40)
 

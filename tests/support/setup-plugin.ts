@@ -121,7 +121,7 @@ async function commitTo(work: string, message: string, change: Record<string, st
 }
 
 /**
- * A clean Milo checkout holding this plugin and the release planner: an older commit `previous` whose Go API
+ * A clean Milo checkout holding this plugin and the release planner: an older commit `previous` whose API
  * differs, and `head`, the plugin's commit. With `within`, Milo is that subdirectory of a repository that holds
  * another project beside it; `dir` is the Milo directory and `top` the repository.
  */
@@ -138,8 +138,8 @@ export async function miloCheckout({ within = '' }: { within?: string } = {}) {
       join(MILO_ROOT, 'packages/infra/src/lambda-packages.ts'),
       join(root, 'packages/infra/src/lambda-packages.ts')
     )
-    mkdirSync(join(root, 'server/cmd/api'), { recursive: true })
-    writeFileSync(join(root, 'server/cmd/api/main.go'), 'package main\n\nconst version = 1\n')
+    mkdirSync(join(root, 'server/crates/api/src'), { recursive: true })
+    writeFileSync(join(root, 'server/crates/api/src/main.rs'), 'const VERSION: u32 = 1;\n')
     writeFileSync(join(root, 'package.json'), '{"name":"milo","private":true}\n')
     if (within) {
       mkdirSync(join(top, 'other'), { recursive: true })
@@ -148,7 +148,7 @@ export async function miloCheckout({ within = '' }: { within?: string } = {}) {
     await git(top, 'add', '-A')
     await git(top, 'commit', '--quiet', '-m', 'previous')
     const previous = await git(top, 'rev-parse', 'HEAD')
-    writeFileSync(join(root, 'server/cmd/api/main.go'), 'package main\n\nconst version = 2\n')
+    writeFileSync(join(root, 'server/crates/api/src/main.rs'), 'const VERSION: u32 = 2;\n')
     cpSync(PLUGIN_ROOT, join(root, 'plugins/milo'), { recursive: true })
     await git(top, 'add', '-A')
     await git(top, 'commit', '--quiet', '-m', 'head')

@@ -1,0 +1,49 @@
+[package]
+name = "milo-loop-improvements"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "loop_improvements"
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+milo-base.workspace = true
+milo-cruntime.workspace = true
+milo-cstore.workspace = true
+milo-ctx.workspace = true
+milo-domain.workspace = true
+milo-factory.workspace = true
+milo-factory-loop-domain.workspace = true
+milo-js.workspace = true
+milo-jsjson.workspace = true
+milo-loop-evolutions.workspace = true
+milo-loop-records.workspace = true
+milo-platform.workspace = true
+milo-profile.workspace = true
+milo-profile-candidate.workspace = true
+milo-profile-domain.workspace = true
+milo-records.workspace = true
+milo-rules.workspace = true
+milo-schemaset.workspace = true
+milo-store.workspace = true
+milo-work-domain.workspace = true
+
+[dev-dependencies]
+base64.workspace = true
+futures.workspace = true
+milo-projects.workspace = true
+milo-replaytest.workspace = true
+milo-requests.workspace = true
+milo-review.workspace = true
+milo-testmods.workspace = true
+milo-tickets.workspace = true
+serde.workspace = true
+tokio.workspace = true

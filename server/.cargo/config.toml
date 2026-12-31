@@ -1,0 +1,15 @@
+# Commands on one crate that share what they compile with those on the whole workspace: `cargo test-crate milo-runs`.
+# `cargo test -p milo-runs` alone gives the libraries fewer features and so compiles most of them once more
+# (crates/shared-features).
+[alias]
+test-crate = ["test", "--package", "milo-shared-features", "--package"]
+clippy-crate = ["clippy", "--all-targets", "--package", "milo-shared-features", "--package"]
+
+# On ARM64 Linux the commands of the repository compile for the platform of the executables. With the linker and the C
+# compiler they use (scripts/cloud/build-server.mjs), a plain `cargo --target` goes on with what they compiled.
+[target.aarch64-unknown-linux-musl]
+linker = "rust-lld"
+
+[env]
+CC_aarch64_unknown_linux_musl = "cc"
+AR_aarch64_unknown_linux_musl = "ar"

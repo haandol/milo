@@ -664,10 +664,10 @@ describe('immutable deployment and parent environment', () => {
   })
 
   it('requires exact 40-hex image/configuration commits and pairs every image with its own repository', () => {
-    // The control steps are images again, so no release names a zip of theirs.
+    // The control steps run from images, so no release names a zip of theirs.
     for (const name of ['DispatcherSourceCommit', 'DispatcherCodeSha256', 'ConductorStepSourceCommit'])
       expect(body.Parameters[name], name).toBeUndefined()
-    // No retired TypeScript API commit is asked for.
+    // The API is a zip and has no image commit.
     expect(body.Parameters.ApiSourceCommit).toBeUndefined()
     for (const name of ['Worker', 'Runtime', 'Configuration', 'GoApi']) {
       expect(body.Parameters[`${name}SourceCommit`]).toMatchObject({
@@ -699,7 +699,7 @@ describe('immutable deployment and parent environment', () => {
         `account.dkr.ecr.us-east-1.amazonaws.com/milo/${component!.toLowerCase()}:${commit}`
       )
     }
-    // Only the two control steps run images; each one's command is its Go command.
+    // Only the two control steps run images; each one's command is its executable.
     expect(
       resources('AWS::Lambda::Function')
         .filter(([, fn]) => fn.Properties.PackageType === 'Image')
@@ -749,7 +749,7 @@ describe('immutable deployment and parent environment', () => {
 
   it('logs every released function as JSON lines filtered at INFO into its own retained log group', () => {
     for (const name of ['GoApi', 'Dispatcher', 'ConductorStep']) {
-      // The Go commands' slog lines carry the `level` Lambda filters by; the Embedded Metric Format lines carry
+      // The server's log lines carry the `level` Lambda filters by; the Embedded Metric Format lines carry
       // none and count as INFO, so INFO keeps the alarm metrics, and the system level keeps START and REPORT.
       expect(body.Resources[`${name}Function`]!.Properties.LoggingConfig, name).toEqual({
         LogGroup: { Ref: expect.stringMatching(new RegExp(`^${name}Logs`)) },
@@ -760,7 +760,7 @@ describe('immutable deployment and parent environment', () => {
     }
   })
 
-  it('runs the Go API from the zip of its commit on the OS-only arm64 runtime and publishes only that digest', () => {
+  it('runs the API from the zip of its commit on the OS-only arm64 runtime and publishes only that digest', () => {
     for (const name of ['GoApiSourceCommit', 'GoApiCodeSha256'])
       expect(body.Parameters[name]!.Default, name).toBeUndefined()
     const digest = new RegExp(body.Parameters.GoApiCodeSha256!.AllowedPattern as string)
@@ -776,7 +776,7 @@ describe('immutable deployment and parent environment', () => {
       Architectures: ['arm64'],
     })
     expect(go.ImageConfig).toBeUndefined()
-    // The builder's bucket, under the key of the Go API's own commit.
+    // The builder's bucket, under the key of the API's own commit.
     const code = go.Code as { S3Bucket: unknown; S3Key: unknown }
     expect(serialized(code.S3Bucket)).toContain('BuildSources')
     expect(code.S3Key).toEqual({
@@ -807,7 +807,7 @@ describe('immutable deployment and parent environment', () => {
   })
 
   it('keeps repositories for the two images alone', () => {
-    // The retired TypeScript API's repository and its exports are gone; the deployed one is retained.
+    // The API is a zip, so no repository and no export is for it.
     expect(resources('AWS::ECR::Repository').map(([id]) => id.replace(/[0-9A-F]{8}$/, ''))).toEqual([
       'WorkerRepository',
       'RuntimeRepository',
@@ -1533,6 +1533,15 @@ describe('observability through CloudWatch Omni', () => {
     // Each sends its telemetry as its own service in the installation namespace.
     for (const name of ['GoApiFunction', 'DispatcherFunction', 'ConductorStepFunction'])
       expect(controlEnvironment(name).MILO_NAMESPACE).toBe('milo')
+  })
+
+  it('runs every function on ARM64 without a language runtime', () => {
+    const functions = resources('AWS::Lambda::Function')
+    expect(functions.length).toBeGreaterThan(6)
+    for (const [id, { Properties }] of functions) {
+      const runtime = Properties.PackageType === 'Image' ? undefined : 'provided.al2023'
+      expect([id, Properties.Runtime, Properties.Architectures]).toEqual([id, runtime, ['arm64']])
+    }
   })
 
   it('runs each deployment step from the one zip the builder made, in a function of its own', () => {

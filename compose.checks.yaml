@@ -11,15 +11,10 @@ services:
       dockerfile: Checks.Dockerfile
       args:
         BASE_IMAGE: ${MILO_CHECKS_BASE_IMAGE:?use bun run verify}
-        GO_URL: ${MILO_CHECKS_GO_URL:?use bun run verify}
-        GO_SHA256: ${MILO_CHECKS_GO_SHA256:?use bun run verify}
-        BUN_URL: ${MILO_CHECKS_BUN_URL:?use bun run verify}
-        BUN_SHA256: ${MILO_CHECKS_BUN_SHA256:?use bun run verify}
-    environment:
-      # Where this machine takes Go modules from, which go.sum verifies; empty is Go's default.
-      GOPROXY: ${MILO_CHECKS_GOPROXY:-}
+        TOOLCHAINS: ${MILO_CHECKS_TOOLCHAINS:?use bun run verify}
+        TOOLCHAIN_PATH: ${MILO_CHECKS_TOOLCHAIN_PATH:?use bun run verify}
     # Each check runs in it with `docker compose exec`.
-    command: [sleep, infinity]
+    command: [checks-hold]
     init: true
     cap_drop: ['ALL']
     security_opt: ['no-new-privileges:true']
@@ -47,7 +42,7 @@ services:
       test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:9006/health']
     restart: 'no'
 volumes:
-  # Bun's and Go's caches, kept between runs.
+  # The crates, what they compiled to and Bun's packages, kept between runs.
   check-cache:
-    name: milo-checks-cache
+    name: milo-checks-cache-rust
     external: true

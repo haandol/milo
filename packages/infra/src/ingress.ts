@@ -18,7 +18,7 @@ export function ingress(
   api: { resource: lambda.CfnFunction; alias: lambda.CfnAlias },
   webAclArn: string
 ) {
-  // The URL of the `live` alias, so a release moves it with the alias. It streams: the Go API answers in the
+  // The URL of the `live` alias, so a release moves it with the alias. It streams: the API answers in the
   // HTTP integration response stream format, which only a response-streaming invocation carries.
   const url = new lambda.CfnUrl(stack, 'GoApiUrl', {
     targetFunctionArn: api.resource.ref,
@@ -37,7 +37,7 @@ export function ingress(
     protocolPolicy: cloudfront.OriginProtocolPolicy.HTTPS_ONLY,
     originSslProtocols: [cloudfront.OriginSslPolicy.TLS_V1_2],
     originAccessControlId: apiAccess.originAccessControlId,
-    // CloudFront's default quota allows at most 120 seconds for the first byte; the Go API writes its answer's
+    // CloudFront's default quota allows at most 120 seconds for the first byte; the API writes its answer's
     // stream once the answer is complete, so a longer request is cut there whatever the Lambda's own timeout.
     readTimeout: cdk.Duration.seconds(120),
   })

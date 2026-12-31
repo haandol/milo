@@ -1,0 +1,10 @@
+# What the server's code does not call, with what it does instead. A place whose use a reason names says so with
+# `#[expect(clippy::disallowed_methods, reason = "…")]`.
+disallowed-methods = [
+  { path = "jiff::ZonedDateTime::now", reason = "it takes the host's time zone, which differs between a developer's machine, Lambda and the images; read a named zone with crates/tz, which embeds the database" },
+  { path = "jiff::tz::TimeZone::get", reason = "it reads the host's time zone database; read a named zone with crates/tz, which embeds one" },
+  { path = "jiff::tz::TimeZone::system", reason = "the host's time zone differs between a developer's machine, Lambda and the images; read a named zone with crates/tz" },
+  { path = "jiff::tz::TimeZone::try_system", reason = "the host's time zone differs between a developer's machine, Lambda and the images; read a named zone with crates/tz" },
+  { path = "jiff::Timestamp::now", reason = "a decision or a record takes its time from the clock its caller gives, or from base::system_now; only the time of a log line or an HTTP header is read directly" },
+  { path = "std::time::SystemTime::now", reason = "a decision or a record takes its time from the clock its caller gives, or from base::system_now; only what is compared with a time the machine or AWS keeps (a file's, a credential's, an invocation's end) or written into an HTTP header is read directly" },
+]

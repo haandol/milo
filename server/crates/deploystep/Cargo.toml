@@ -1,0 +1,47 @@
+[package]
+name = "milo-deploystep"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "deploystep"
+doctest = false
+
+[[bin]]
+name = "deploy-step"
+test = false
+
+[dependencies]
+async-trait.workspace = true
+aws-sdk-cloudwatchlogs.workspace = true
+aws-sdk-cloudwatchomni.workspace = true
+aws-sdk-cognitoidentityprovider.workspace = true
+aws-sdk-secretsmanager.workspace = true
+aws-sdk-ssm.workspace = true
+aws-sdk-xray.workspace = true
+aws-smithy-runtime-api.workspace = true
+bytes.workspace = true
+data-encoding.workspace = true
+futures.workspace = true
+http.workspace = true
+milo-awsconf.workspace = true
+milo-base.workspace = true
+milo-ctx.workspace = true
+milo-httpc.workspace = true
+milo-jsjson.workspace = true
+milo-lambda.workspace = true
+milo-logging.workspace = true
+milo-uri.workspace = true
+ring.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+aws-smithy-types.workspace = true
+tokio = { workspace = true, features = ["test-util"] }

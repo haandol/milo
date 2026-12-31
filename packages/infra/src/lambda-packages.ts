@@ -10,7 +10,7 @@ export const LAMBDA_PACKAGES = {
 export type LambdaPackage = keyof typeof LAMBDA_PACKAGES
 
 /**
- * The control-step functions, which run from the control image, each with the image's Go command it runs as its
+ * The control-step functions, which run from the control image, each with the command of the image it runs as its
  * image command.
  */
 export const CONTROL_COMMANDS = {

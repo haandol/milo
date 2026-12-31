@@ -1,8 +1,9 @@
-// One commit's Lambda zip: the component's Go command, from the executables build-go.mjs built from the
+// One commit's Lambda zip: the component's command, from the executables build-server.mjs built from the
 // verified source context, packed as its `bootstrap` so that the same commit always gives the same bytes. The
 // installation builder and a local build run this same script:
 //   bun scripts/cloud/context.mjs --out <context> --revision <commit>
-//   bun scripts/cloud/build-go.mjs --context <context> --revision <commit> --components go-api --out <executables>
+//   bun scripts/cloud/build-server.mjs --context <context> --revision <commit> --components go-api \
+//     --out <executables>
 //   bun scripts/cloud/build-zip.mjs --context <context> --executables <executables> --component go-api \
 //     --revision <commit> --out <zip> --proof <proof.json>
 import { createHash } from 'node:crypto'
@@ -11,16 +12,13 @@ import { join, resolve } from 'node:path'
 import { crc32 } from 'node:zlib'
 import { COMMIT, DOCKERFILES, hash, main, options, requireValue } from './common.mjs'
 import { verifyContext } from './context.mjs'
-import { COMMANDS, isArm64Elf, verifyExecutables } from './build-go.mjs'
+import { COMMANDS, isStaticArm64Elf, verifyExecutables } from './build-server.mjs'
 
-/**
- * Each zip component, every released component that is not an image, and the command of the Go module under
- * `server/` it holds.
- */
+/** Each zip component, every released component that is not an image, and the server's command it holds. */
 export const ZIPS = Object.fromEntries(
   Object.keys(COMMANDS)
     .filter((component) => !Object.hasOwn(DOCKERFILES, component))
-    .map((zip) => [zip, `./cmd/${COMMANDS[zip][0]}`])
+    .map((zip) => [zip, COMMANDS[zip][0]])
 )
 
 /** MS-DOS time and date of 1980-01-01 00:00, the earliest a zip records: no entry carries a build time. */
@@ -83,10 +81,10 @@ export function buildZip({ context, executables, component, revision, out, proof
   )
   const source = verifyContext(context)
   requireValue(source.sourceCommit === revision, 'Zip revision does not match the prepared source')
-  const [command] = COMMANDS[component]
+  const command = ZIPS[component]
   const built = verifyExecutables(executables, source, [command])
   const bytes = readFileSync(join(executables, command))
-  requireValue(isArm64Elf(bytes), 'The bootstrap is not a linux/arm64 executable')
+  requireValue(isStaticArm64Elf(bytes), 'The bootstrap is not a static linux/arm64 executable')
   const zip = storedZip('bootstrap', bytes)
   const digest = createHash('sha256').update(zip).digest()
   const result = {
@@ -94,10 +92,10 @@ export function buildZip({ context, executables, component, revision, out, proof
     component,
     sourceCommit: revision,
     sourceTreeSha256: source.sourceTreeSha256,
-    command: ZIPS[component],
+    command,
     platform: 'linux/arm64',
     runtime: 'provided.al2023',
-    go: built.go,
+    rust: built.rust,
     bytes: zip.length,
     sha256: digest.toString('hex'),
     // Lambda's CodeSha256 and S3's ChecksumSHA256 of the zip.

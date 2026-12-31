@@ -1,4 +1,4 @@
-# The container `git push` runs in (scripts/container-push.mjs), and nothing else: it has no Bun or Go.
+# The container `git push` runs in (scripts/container-push.mjs), and nothing else: it has no Bun or Rust.
 # Builds and checks run on the machine or in the containers of `bun run verify`.
 FROM alpine:3.22
 

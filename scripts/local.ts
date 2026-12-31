@@ -14,7 +14,7 @@ import {
   LOCAL_APP_COMMANDS,
   buildDevelopmentExecutables,
   executablesRevision,
-} from './cloud/build-go.mjs'
+} from './cloud/build-server.mjs'
 import { setting as readSetting } from './settings.mjs'
 import { toolsCheckout } from './tools-lock.mjs'
 
@@ -52,14 +52,18 @@ if (args[0] === 'up' && setting('MILO_MODEL_PROVIDER') === 'bedrock-runtime') {
   writeFileSync('.milo/runtime-aws.env', `${credentials}AWS_REGION=${region}\n`, { mode: 0o600 })
 }
 
-// The local images take their Go executables from the working tree, built here with the release's settings and
-// flags; a command that may build an image gets them current first. The full stack also serves the user's own
-// screen from .milo/web, a directory that is empty until there is one, and binds its control services to this
-// build's runtime: the runtime image's revision and the revision the API and the worker expect
-// are both the digest of these executables, so a runtime of another build refuses them.
+// The local images take their executables from the working tree, built here; a command that may build an image gets them
+// current first. The full stack also serves the user's own screen from .milo/web, a
+// directory that is empty until there is one, and binds its control services to this build's runtime: the runtime
+// image's revision and the revision the API and the worker expect are both the digest of these executables, so a
+// runtime of another build refuses them.
 let revision: string | undefined
 if (builds) {
-  const executables = buildDevelopmentExecutables(undefined, app ? LOCAL_APP_COMMANDS : DEVELOPMENT_COMMANDS)
+  const executables = buildDevelopmentExecutables({
+    commands: app ? LOCAL_APP_COMMANDS : DEVELOPMENT_COMMANDS,
+    // `release` in the complete gate, whose native gate and delivery flows judge what a release compiles.
+    profile: process.env.MILO_LOCAL_PROFILE ?? 'local',
+  })
   if (app) {
     mkdirSync('.milo/web', { recursive: true })
     revision = executablesRevision(executables)

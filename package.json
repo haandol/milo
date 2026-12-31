@@ -18,8 +18,8 @@
     "lint": "eslint --cache --cache-location node_modules/.cache/eslint/ packages tests scripts plugins",
     "test": "vitest run",
     "test:connections": "bun scripts/connections.mjs",
-    "test:flow": "bun run local run --rm runtime-flow",
-    "test:runtime": "bun run local run --rm --no-deps runtime-gate",
+    "test:flow": "bun run local run --build --rm runtime-flow",
+    "test:runtime": "bun run local run --build --rm --no-deps runtime-gate",
     "quality": "bun scripts/quality.ts",
     "verify": "bun scripts/verify.mjs",
     "operator": "bun scripts/operator.ts",
@@ -44,6 +44,7 @@
     "local": "bun scripts/local.ts",
     "contracts": "bun --conditions=development scripts/contracts.ts",
     "plugin:checker": "bun scripts/definition-check.mjs",
+    "server:format": "bun scripts/server-format.mjs",
     "server:verify": "bun scripts/server-verify.mjs",
     "git:push": "bun scripts/container-push.mjs"
   },

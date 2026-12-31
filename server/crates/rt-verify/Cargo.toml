@@ -1,0 +1,45 @@
+[package]
+name = "milo-rt-verify"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "rt_verify"
+doctest = false
+
+[[bin]]
+name = "runtime-verify"
+test = false
+
+[dependencies]
+base64.workspace = true
+bytes.workspace = true
+futures.workspace = true
+hex.workspace = true
+http.workspace = true
+milo-base.workspace = true
+milo-cruntime.workspace = true
+milo-ctx.workspace = true
+milo-domain.workspace = true
+milo-httpc.workspace = true
+milo-jsjson.workspace = true
+milo-logging.workspace = true
+milo-rt-app.workspace = true
+milo-rt-browser.workspace = true
+milo-rt-gateway.workspace = true
+milo-rt-process.workspace = true
+milo-rt-runner.workspace = true
+milo-rt-sandbox.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+milo-rt-evidence.workspace = true
+milo-rt-prompts.workspace = true

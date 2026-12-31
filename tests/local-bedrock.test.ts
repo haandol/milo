@@ -1,8 +1,8 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { GO_VERSION } from '../scripts/cloud/build-go.mjs'
+import { RUST_VERSION } from '../scripts/cloud/build-server.mjs'
 import { bootstrapBedrock, report, updateSettings, type BootstrapOptions } from '../scripts/local-bedrock.js'
 import { toolsCheckout } from '../scripts/tools-lock.mjs'
 
@@ -18,10 +18,6 @@ MILO_MODEL_REGION=
 MILO_LOCAL_SANDBOX=
 MILO_PROVIDER_ORIGINS=https://api.github.com,https://api.linear.app
 `
-
-// The Go release server/go.mod requires, and one patch older (or, at patch 0, an older minor release).
-const [major, minor, patch] = GO_VERSION.slice(2).split('.').map(Number) as [number, number, number]
-const OLDER_GO = patch > 0 ? `go${major}.${minor}.${patch - 1}` : `go${major}.${minor - 1}.0`
 
 const roots: string[] = []
 afterEach(() => {
@@ -42,7 +38,7 @@ type Answer = string | Error
 /** A host whose commands answer from `answers` by program and arguments, recording every call. */
 function host(overrides: Record<string, Answer> = {}) {
   const answers: Record<string, Answer> = {
-    'go env GOVERSION': `${GO_VERSION}\n`,
+    'rustc --version in server': `rustc ${RUST_VERSION} (0123456789 2026-01-01)\n`,
     'docker info --format {{.Architecture}}|{{.OSType}}|{{json .SecurityOptions}}':
       'aarch64|linux|["name=seccomp,profile=builtin","name=cgroupns"]\n',
     'docker compose version --short': '2.40.0\n',
@@ -63,8 +59,8 @@ function host(overrides: Record<string, Answer> = {}) {
     ...overrides,
   }
   const calls: string[] = []
-  const run: BootstrapOptions['run'] = async (program, args) => {
-    const call = [program, ...args].join(' ')
+  const run: BootstrapOptions['run'] = async (program, args, cwd) => {
+    const call = [program, ...args, ...(cwd ? ['in', basename(cwd)] : [])].join(' ')
     calls.push(call)
     const answer = answers[call] ?? new Error(`unexpected ${call}`)
     if (answer instanceof Error) throw Object.assign(answer, { stderr: answer.message })
@@ -149,8 +145,10 @@ describe('local Bedrock bootstrap', () => {
         },
         'Docker',
       ],
-      [{ 'go env GOVERSION': 'go1.26.2\n' }, 'Go'],
-      [{ 'go env GOVERSION': `${OLDER_GO}\n` }, 'Go'],
+      [{ 'rustc --version in server': new Error('spawn rustc ENOENT') }, 'Rust'],
+      // Another release than the declared one, older or newer.
+      [{ 'rustc --version in server': 'rustc 1.100.0 (0123456789 2026-01-01)\n' }, 'Rust'],
+      [{ 'rustc --version in server': `rustc ${RUST_VERSION}0 (0123456789 2026-01-01)\n` }, 'Rust'],
     ]
     for (const [overrides, name] of cases) {
       const root = repository()
