@@ -237,7 +237,7 @@ async fn a_fresh_head_is_rerun_first_and_judged_on_its_own() {
 }
 
 /// A check flaky on the head is neither a reason for a repair round nor its input: another required check that still fails
-/// after the re-run gets the round alone.
+/// after the re-run gets the round alone, and meanwhile the flaky one is not left to people.
 #[tokio::test]
 async fn a_flaky_check_is_left_out_of_another_checks_repair_round() {
     let case = &Case { source: Vec::new(), ..rerun_pass().clone() };
@@ -261,6 +261,7 @@ async fn a_flaky_check_is_left_out_of_another_checks_repair_round() {
         "replaced" => obj! { "test" => "run-1", "lint" => "lint-1" },
         "rerun" => arr!["test", "lint"],
     };
+    let left = obj! { "headSha" => &head, "state" => "unresolved", "reason" => FLAKY_LEFT };
     world
         .edit(|kind, record| {
             if kind == Kind::Profiles && record.text("id") == profile {
@@ -271,13 +272,15 @@ async fn a_flaky_check_is_left_out_of_another_checks_repair_round() {
                 record
                     .set("ciReruns", arr![&head])
                     .set("ciRerun", &rerun)
-                    .set("ciFlaky", arr![flaky_record(&head, 1)]);
+                    .set("ciFlaky", arr![flaky_record(&head, 1)])
+                    .set("ciRepair", &left);
             }
         })
         .await;
     let services = Services::of(&world, case);
     expect_failures(&services, case, &["lint"]).await;
     pass(&services, case).await;
+    assert!(!is_left_flaky(&services.pull(&recorded_pull(case).value.id).await.value));
     assert_eq!(repair_rounds(&services).await, [(head, vec!["lint".to_owned()])]);
 }
 

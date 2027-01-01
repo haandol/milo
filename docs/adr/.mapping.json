@@ -187,7 +187,7 @@
         {
           "path": "docs/adr/platform/runtime/0001-managed-platform.md",
           "status": "Accepted (2026-12-28)",
-          "summary": "The AWS platform for any account: Lambda, Step Functions, AgentCore and DynamoDB, installation and rollback, record compatibility and recovery, console login, and reasoning effort per stage."
+          "summary": "The AWS platform for any account: Lambda, Step Functions, AgentCore and DynamoDB, installation and rollback, record compatibility and recovery, sign-in, and reasoning effort per stage."
         }
       ],
       "dependsOn": []

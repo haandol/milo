@@ -34,6 +34,13 @@ optional for understanding the current decision.
     not start with NNNN-).
   - Replace the example entry below with real content when recording the first major transition. -->
 
+## 2027-01-01 — No confirmation of an event's target or order
+
+- **Current ADR**: [intake](./0001-intake.md)
+- **Change type**: requirement rule change
+- **What**: at intake, an event with no mapping or with several candidate repositories waited for target confirmation → no such wait; the target is the repository of the connection's project. An event whose revision order cannot be determined needed a contributor's confirmation → an event that is not newer than the newest one recorded for the same source object on the same connection is only recorded and changes no request.
+- **Why**: A connection belongs to one project and a project to one repository, so the target is never open. The order is decided by the time the source gives each event, so there is nothing for a person to confirm. The user decided to remove both confirmations.
+
 ## 2026-12-28 — Tell the requester why planning returned the request
 
 - **Current ADR**: [intake](./0001-intake.md)

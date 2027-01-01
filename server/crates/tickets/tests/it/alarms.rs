@@ -33,9 +33,14 @@ async fn with_alarms() -> Option<World> {
 
 /// Takes in that the alarm fired at the instant.
 async fn fire(world: &World, at: i64) {
+    fire_as(world, &at.to_string(), at).await;
+}
+
+/// The same, as the source revision.
+async fn fire_as(world: &World, revision: &str, at: i64) {
     let event = TicketEvent {
         object_id: ALARM.to_owned(),
-        revision: at.to_string(),
+        revision: revision.to_owned(),
         occurred_at: at as f64,
         title: "orders-5xx".to_owned(),
         body: "Threshold Crossed: 3 datapoints were greater than 1.".to_owned(),
@@ -74,6 +79,27 @@ async fn an_alarm_that_fires_again_joins_its_open_request() {
     let next: Vec<&WorkRequest> = requests.iter().filter(|request| request.id != open.id).collect();
     let [next] = &*next else { panic!("{} new requests, not the alarm's next revision", next.len()) };
     assert_eq!(next.predecessor_id.as_ref(), Some(&open.id));
+}
+
+/// An event that is not newer than the newest one recorded is recorded and changes no request, also when it is newer than
+/// the one recorded last. The alarm's request ended, so a newer one would start the next revision.
+#[tokio::test]
+async fn a_late_alarm_is_only_recorded() {
+    let Some(world) = with_alarms().await else { return };
+    fire(&world, 4_000).await;
+    let requests = alarm_requests(&world).await;
+    let [request] = &*requests else { panic!("{} requests, not the alarm's one", requests.len()) };
+    let ended = world.object(Kind::Requests, &request.id).await;
+    let ended = ended.with("state", WorkRequestState::Cancelled.as_str());
+    world.put(Kind::Requests, ended, request.revision as i64).await;
+    let before = alarm_requests(&world).await;
+
+    for (revision, at) in [("late", 2_000), ("newer than the late one", 3_000), ("at the same time", 4_000)] {
+        fire_as(&world, revision, at).await;
+        assert_eq!(alarm_requests(&world).await, before, "{revision}");
+    }
+    let receipts = listed::<EventReceipt>(&world.ctx, &*world.context.store, Some(&id("project"))).await.unwrap();
+    assert_eq!(receipts.iter().filter(|receipt| receipt.value.connection_id == CONNECTION).count(), 4);
 }
 
 /// A connection whose prefix can match the installation's own alarms is refused and nothing is stored; one of other

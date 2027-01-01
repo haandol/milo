@@ -34,6 +34,13 @@ optional for understanding the current decision.
     not start with NNNN-).
   - Replace the example entry below with real content when recording the first major transition. -->
 
+## 2027-01-01 — Show flaky CI for confirmation only while all failing required CI is flaky
+
+- **Current ADR**: [merge](./0001-merge.md)
+- **Change type**: requirement rule clarification
+- **What**: failing flaky CI was shown as needing a person's confirmation, with nothing said of other failures on the same head → it is not shown that way while required CI that is not flaky CI is failing there too.
+- **Why**: The other failure is handled first. A fix round for it makes a new head on which every required CI is judged again, and if no round can fix it, that failure is what is left to a person. The user confirmed the rule.
+
 ## 2026-12-28 — State that a held or canceled request is not merged
 
 - **Current ADR**: [merge](./0001-merge.md)

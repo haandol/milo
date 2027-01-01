@@ -1446,6 +1446,14 @@ test('a release rebuilds only components whose inputs changed and leaves the oth
     [plan(['server/Control.Dockerfile']).images, plan(['server/Control.Dockerfile']).zips],
     [['worker'], []]
   )
+  // The Code Runtime's own inputs rebuild the Code Runtime alone.
+  for (const path of [
+    'packages/runner/AgentCore.Dockerfile',
+    'packages/runner/assets/ontology-check.mjs',
+    'tools.lock.json',
+  ]) {
+    assert.deepEqual([path, plan([path]).images, plan([path]).zips], [path, ['runtime'], []])
+  }
   // The zip build and the context verification it runs from rebuild the zips, and no image.
   for (const path of ['scripts/cloud/build-zip.mjs', 'scripts/cloud/context.mjs']) {
     assert.deepEqual(plan([path]).zips, zips, path)
