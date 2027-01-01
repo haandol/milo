@@ -3,17 +3,13 @@
 use base::Result;
 use cstore::{Profile, Project, Pull, PullState, Run, User};
 use ctx::Ctx;
-use delivery::{pull_work_reason, pull_work_stops};
+use delivery::{FLAKY_LEFT, is_left_flaky, pull_work_reason, pull_work_stops};
 use jsjson::{Object, Value, obj};
 use records::{Entry, put, required};
 use store::atomic;
 
 use crate::checks::{failing_required, is_behind};
 use crate::landing::Landing;
-
-/// Why failing required CI is left to people while every failing check is flaky on the head: its results disagreed
-/// there, so a repair round would have no failure of the change to fix.
-pub(crate) const FLAKY_LEFT: &str = "같은 head에서 결과가 엇갈린 흔들리는 필수 CI가 실패해 수정 라운드를 열지 않고 사람에게 남깁니다. 다시 실행하거나 고쳐야 합니다.";
 
 /// How many heads a pull request keeps in each of its lists of heads, the latest ones.
 const HEADS_KEPT: usize = 20;
@@ -66,12 +62,6 @@ impl Undone {
     }
 }
 
-/// Whether the record says that every failing required CI of its current head is flaky.
-fn is_marked_flaky(pull: &Pull) -> bool {
-    let mark = Undone::CiRepair.mark(pull);
-    mark.is_some_and(|mark| mark.head == pull.remote.head_sha && mark.reason == FLAKY_LEFT)
-}
-
 impl Landing {
     /// Stores the changed record of the pull request.
     async fn update(&self, ctx: &Ctx, current: &Entry<Pull>, record: Object) -> Result<Entry<Pull>> {
@@ -91,8 +81,11 @@ impl Landing {
         reason: &str,
     ) -> Result<()> {
         let head = &pull.value.remote.head_sha;
+        // The first reason of a state stands, but why work is paused and that the failing CI is flaky follow what holds now.
+        let is_followed =
+            |mark: &Mark<'_>| state == PullState::Paused || [mark.reason, reason].contains(&FLAKY_LEFT);
         let is_recorded = undone.mark(&pull.value).is_some_and(|mark| {
-            mark.head == head && mark.state == state && (state != PullState::Paused || mark.reason == reason)
+            mark.head == head && mark.state == state && (mark.reason == reason || !is_followed(&mark))
         });
         if is_recorded {
             return Ok(());
@@ -124,7 +117,8 @@ impl Landing {
         Ok(true)
     }
 
-    /// Records the reason as paused for the head's failing required CI and its integration of a moved target. A Milo commit
+    /// Records the reason as paused for the head's failing required CI, or clears it once that CI no longer fails, and for
+    /// its integration of a moved target. A Milo commit
     /// whose outcome is still unclear keeps showing that: it is read back whether landing is paused or not.
     pub(crate) async fn pause(&self, ctx: &Ctx, pull: &Entry<Pull>, profile: &Profile, reason: &str) -> Result<()> {
         let value = &pull.value;
@@ -135,7 +129,8 @@ impl Landing {
                 self.mark(ctx, pull, undone, PullState::Paused, reason).await?;
             }
         }
-        Ok(())
+        // Failing CI that passed meanwhile is nothing that waits for the request.
+        if has_failing_ci { Ok(()) } else { self.unmark(ctx, pull, |pull| Undone::CiRepair.is_paused(pull)).await }
     }
 
     /// Clears what an earlier pass paused, now that the request stands behind the change again. Answers the pull request as
@@ -163,13 +158,18 @@ impl Landing {
 
     /// Clears that every failing required CI of the head was flaky, once that no longer holds; any other reason stays.
     pub(crate) async fn unmark_flaky(&self, ctx: &Ctx, pull: &Entry<Pull>) -> Result<()> {
-        if !is_marked_flaky(&pull.value) {
+        self.unmark(ctx, pull, is_left_flaky).await
+    }
+
+    /// Clears why failing required CI is left undone while that is the reason `is_over` names.
+    async fn unmark(&self, ctx: &Ctx, pull: &Entry<Pull>, is_over: fn(&Pull) -> bool) -> Result<()> {
+        if !is_over(&pull.value) {
             return Ok(());
         }
         let store = &*self.context.store;
         let transaction = atomic(store, ctx, |ctx| async move {
             let current = required::<Pull>(&ctx, store, &pull.value.id).await?;
-            if is_marked_flaky(&current.value) {
+            if is_over(&current.value) {
                 let record = current.object().clone().with(Undone::CiRepair.member(), Value::Null);
                 self.update(&ctx, &current, record).await?;
             }

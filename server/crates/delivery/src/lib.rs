@@ -37,7 +37,7 @@ mod writes_tests;
 
 pub use delivery::{Delivery, DeliveryObserver};
 pub use integration::{IntegrateInput, RepairInput};
-pub use observed::{flaky_on, observe_flaky, reviewed_pull};
+pub use observed::{FLAKY_LEFT, fails_on_head, flaky_on, is_left_flaky, observe_flaky, reviewed_pull};
 pub use pull_work::{
     HELD_PULL_WORK, PullWorkStop, REVIEWING_PULL_WORK, TicketWaits, UNADMITTED_PULL_WORK, head_key_prefix,
     pull_work_reason, pull_work_stops, stopped_or_unconfirmed,

@@ -5,8 +5,8 @@ use base::Result;
 use connectors::source::Authority;
 use cstore::{
     ApprovalCount, BaselineStatus, CiCheckStatus, Operation, OperationKind, OperationState, Profile, Project,
-    ProjectReviewMode, ProjectStatus, Provider, Pull, PullMergeState, PullTierJudgment, PullTierLabel, RemotePull,
-    RemotePullState, Role, Run, User, WorkRequest,
+    ProjectReviewMode, ProjectStatus, Provider, Pull, PullMergeState, PullState, PullTierJudgment, PullTierLabel,
+    RemotePull, RemotePullState, Role, Run, User, WorkRequest,
 };
 use ctx::Ctx;
 use delivery::{PullWorkStop, head_key_prefix, pull_work_stops, stopped_or_unconfirmed};
@@ -342,13 +342,17 @@ impl Automation {
         let recording = atomic(store, ctx, |ctx| async move {
             let latest = self.pull(&ctx, id).await?;
             let is_first = is_merged && latest.value.remote.state != RemotePullState::Merged;
-            let changes = obj! {
+            let mut changes = obj! {
                 "remote" => remote_value(observed),
                 "approvals" => approval_object(approvals),
                 "mergeState" => state.as_str(),
                 "mergeReasons" => arr![],
                 "updatedAt" => self.context.now(),
             };
+            // The request is back and its required CI passed: nothing of either is paused any more.
+            if latest.value.ci_repair.get().is_some_and(|left| left.state == PullState::Paused) {
+                changes.set("ciRepair", Value::Null);
+            }
             let next = with_changes(latest.object(), &changes);
             Ok((put::<Pull>(&ctx, store, next, latest.value.revision).await?, is_first))
         });

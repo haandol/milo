@@ -4,7 +4,7 @@ use base::Result;
 use connectors::source::CiFailure;
 use cstore::{Pull, PullState, RemotePull, Role, Run, RunKind, RunStatus, User};
 use ctx::Ctx;
-use delivery::{RepairInput, flaky_on};
+use delivery::{FLAKY_LEFT, RepairInput, flaky_on};
 use domain::{CI_FAILURE_EXCERPT_CHARS, Code, recorded_checks_passed};
 use js::prefix_utf16;
 use jsjson::{Object, Value, obj};
@@ -17,7 +17,7 @@ use crate::checks::{
     is_published,
 };
 use crate::landing::{ISOLATION_LEFT, Landing, Pass, code_of, crossed_isolation, is_active};
-use crate::marks::{FLAKY_LEFT, Undone};
+use crate::marks::Undone;
 use crate::repository::Repository;
 
 /// Why failing required CI is left to people once the request's allowance is used up.

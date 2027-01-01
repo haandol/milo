@@ -7,6 +7,10 @@ use records::{Entry, string_list, unique};
 /// How many flaky CI records a pull request keeps, the latest ones.
 const FLAKY_KEPT: usize = 20;
 
+/// Why failing required CI is left to people while every failing check is flaky on the head: its results disagreed
+/// there, so a repair round would have no failure of the change to fix.
+pub const FLAKY_LEFT: &str = "같은 head에서 결과가 엇갈린 흔들리는 필수 CI가 실패해 수정 라운드를 열지 않고 사람에게 남깁니다. 다시 실행하거나 고쳐야 합니다.";
+
 /// The JSON of the pull request as Milo's record keeps it.
 pub(crate) fn remote_value(remote: &RemotePull) -> Value {
     jsjson::to_value(remote).expect("a pull request has a JSON form")
@@ -27,10 +31,12 @@ pub(crate) fn ended_merge(state: RemotePullState) -> Option<PullMergeState> {
 /// Milo's record of a pull request once the provider shows it as `remote`, as a refresh records it.
 ///
 /// A tier judgment and its basis belong to one head and target, development checks to the head they ran on, and the merge
-/// state follows what the provider shows. An ended pull request keeps no reason Milo waited or did not merge (see
-/// [`ended_merge`]); one read closed again keeps what its record shows, as tier processing recorded it; and one a person
-/// reopened starts again without the reason it was not open, as a pull request Milo just published does, until its tier
-/// processing records anew. Members the record has keep their place.
+/// state follows what the provider shows. The mark that leaves flaky CI of the head to people is withdrawn once the read
+/// shows that CI passed (see [`has_passed_again`]): a pass that merges the pull request then never reaches landing, which
+/// keeps that mark otherwise. An ended pull request keeps no reason Milo waited or did not merge (see [`ended_merge`]); one
+/// read closed again keeps what its record shows, as tier processing recorded it; and one a person reopened starts again
+/// without the reason it was not open, as a pull request Milo just published does, until its tier processing records anew.
+/// Members the record has keep their place.
 pub(crate) fn observed_pull(current: &Entry<Pull>, remote: &RemotePull) -> Object {
     let (recorded, record) = (&current.value, current.object());
     let is_same_diff = recorded.remote.head_sha == remote.head_sha && recorded.remote.base_sha == remote.base_sha;
@@ -45,6 +51,10 @@ pub(crate) fn observed_pull(current: &Entry<Pull>, remote: &RemotePull) -> Objec
         .with("tierJudgment", of_same_diff("tierJudgment"))
         .with("tierBasis", of_same_diff("tierBasis"))
         .with("developmentPassed", is_tested && recorded.development_passed);
+
+    if has_passed_again(recorded, remote) {
+        next.set("ciRepair", Value::Null);
+    }
 
     let was_closed = recorded.remote.state == RemotePullState::Closed;
     if was_closed && remote.state == RemotePullState::Closed {
@@ -113,6 +123,34 @@ pub fn observe_flaky(next: &mut Object, at: i64) -> usize {
 pub fn flaky_on(pull: &Pull, head: &str) -> Vec<String> {
     let records = pull.ci_flaky.iter().flatten().filter(|record| record.head_sha == head);
     unique(records.map(|record| record.name.clone()))
+}
+
+/// Whether the record leaves the failing required CI of its head to people because every failing check is flaky there.
+pub fn is_left_flaky(pull: &Pull) -> bool {
+    let left = pull.ci_repair.get();
+    left.is_some_and(|left| left.head_sha == pull.remote.head_sha && left.reason == FLAKY_LEFT)
+}
+
+/// Whether the check fails on the head: a run of it failed there, and none that the repository enforces and trusts passed.
+/// Another app may report a check of the same name.
+pub fn fails_on_head(remote: &RemotePull, name: &str) -> bool {
+    let is_enforced_pass = |run: &CiCheck| run.status == CiCheckStatus::Passed && run.trusted && run.enforced;
+    runs_on_head(remote, name).any(|run| run.status == CiCheckStatus::Failed)
+        && !runs_on_head(remote, name).any(is_enforced_pass)
+}
+
+fn runs_on_head<'a>(remote: &'a RemotePull, name: &str) -> impl Iterator<Item = &'a CiCheck> {
+    remote.checks.iter().filter(move |check| check.name == name && check.head_sha == remote.head_sha)
+}
+
+/// Whether the flaky CI of the shown head that the record leaves to people passes there again.
+fn has_passed_again(pull: &Pull, remote: &RemotePull) -> bool {
+    let is_passing = |name: &String| {
+        runs_on_head(remote, name).any(|run| run.status == CiCheckStatus::Passed) && !fails_on_head(remote, name)
+    };
+    is_left_flaky(pull)
+        && pull.remote.head_sha == remote.head_sha
+        && flaky_on(pull, &remote.head_sha).iter().all(is_passing)
 }
 
 /// The pull request as a review runtime receives it: without the protection's approval count and the checks' execution

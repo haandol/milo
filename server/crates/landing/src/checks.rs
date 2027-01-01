@@ -1,17 +1,11 @@
 //! What the provider shows of a pull request's required CI and target.
 
 use cstore::{CiCheck, CiCheckStatus, Profile, Pull, RemotePull};
-use domain::external_checks_passed;
+use delivery::fails_on_head;
 
-/// The required CI of the profile that failed on the current head, in the profile's order; none once the required CI
-/// passed as a whole.
+/// The required CI of the profile that fails on the current head (see [`fails_on_head`]), in the profile's order.
 pub(crate) fn failing_required(profile: &Profile, remote: &RemotePull) -> Vec<String> {
-    let is_failed = |check: &CiCheck| check.head_sha == remote.head_sha && check.status == CiCheckStatus::Failed;
-    let failed = |name: &&String| remote.checks.iter().any(|check| check.name == **name && is_failed(check));
-    if external_checks_passed(&profile.required_ci, remote) {
-        return Vec::new();
-    }
-    profile.required_ci.iter().filter(failed).cloned().collect()
+    profile.required_ci.iter().filter(|name| fails_on_head(remote, name)).cloned().collect()
 }
 
 /// The head's check with the name.

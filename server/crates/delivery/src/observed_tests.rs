@@ -5,11 +5,11 @@ use cstore::{
     PullTierJudgment, PullTierJudgmentPerspectives, PullTierJudgmentStatus, PullTierLabel, RemotePull,
     RemotePullState, TierFacts, TierFactsBoundaries,
 };
-use jsjson::{Object, Value, to_value};
+use jsjson::{Object, Value, arr, obj, to_value};
 use records::Entry;
 
 use crate::fixtures::{cases, read};
-use crate::observed::{ended_merge, observed_pull, remote_value, reviewed_pull, set_merge_state};
+use crate::observed::{FLAKY_LEFT, ended_merge, observed_pull, remote_value, reviewed_pull, set_merge_state};
 
 /// The recorded pull request with values a record may hold where the recording has stand-ins: for a judgment, its basis and
 /// a merge state that a read keeps.
@@ -43,6 +43,44 @@ fn a_read_records_what_the_provider_shows() {
         // In the order of members in which Milo writes a pull request.
         wanted.set("remote", remote_value(&read(wanted.member("remote"))));
         assert_eq!(observed, wanted, "{}", case.text("name"));
+    }
+}
+
+/// The check `test` is flaky on the head. The mark that says so goes once it passes; one with any other reason stays.
+#[test]
+fn a_read_that_shows_flaky_ci_passed_withdraws_what_left_it_to_people() {
+    use CiCheckStatus::{Failed, Passed};
+    let case = cases("observed").next().expect("a recorded read");
+    let recorded = pull(case, "current");
+    let mut remote: RemotePull = read(recorded.member("remote"));
+    let head = remote.head_sha.clone();
+    let flaky = obj! { "name" => "test", "headSha" => &head, "first" => "failed", "rerun" => "passed", "at" => 1 };
+    // As GitHub shows the checks of a pull request that is not mergeable yet: without a base.
+    let check = |name: &str, status, is_enforced| CiCheck {
+        name: name.to_owned(),
+        head_sha: head.clone(),
+        trusted: is_enforced,
+        enforced: is_enforced,
+        ..CiCheck::new(status)
+    };
+    let (passed, failed) = (check("test", Passed, true), check("test", Failed, true));
+    let [failed_namesake, passed_namesake] = [Failed, Passed].map(|status| check("test", status, false));
+    let other = check("lint", Failed, true);
+    for (reason, checks, is_left) in [
+        (FLAKY_LEFT, vec![&failed], true),
+        (FLAKY_LEFT, vec![&passed], false),
+        (FLAKY_LEFT, vec![&passed, &failed_namesake], false),
+        (FLAKY_LEFT, vec![&failed, &passed_namesake], true),
+        (FLAKY_LEFT, vec![&passed, &other], false),
+        ("a round crossed its isolation", vec![&passed], true),
+    ] {
+        let left = obj! { "headSha" => &head, "state" => "unresolved", "reason" => reason };
+        let record = recorded.clone().with("ciRepair", &left).with("ciFlaky", arr![&flaky]);
+        let current: Entry<Pull> = Entry::read(record.to_json().into()).expect("a pull request");
+        remote.checks = checks.into_iter().cloned().collect();
+        let wanted = if is_left { left.into() } else { Value::Null };
+        let observed = observed_pull(&current, &remote);
+        assert_eq!(observed.member("ciRepair"), &wanted, "{reason}: {:?}", remote.checks);
     }
 }
 
