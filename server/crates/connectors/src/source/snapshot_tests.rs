@@ -1,6 +1,10 @@
 use std::collections::HashSet;
 
-use cruntime::{EEncoding, RuntimeSnapshot, RuntimeSnapshotFile, RuntimeSnapshotFileKind, RuntimeSnapshotFileMode};
+use cruntime::{
+    EEncoding, INPUT_MAX_BYTES, Kind, RuntimeInput, RuntimeNStatus, RuntimeReviewEvidenceSessionProfileStage,
+    RuntimeSnapshot, RuntimeSnapshotFile, RuntimeSnapshotFileKind, RuntimeSnapshotFileMode, RuntimeWorkInput,
+    RuntimeWorkInputProject, RuntimeWorkInputProjectStatus, RuntimeWorkInputRun,
+};
 use cstore::{EChangeEncoding, FileChange};
 use domain::{Code, SnapshotTooLarge, code_of};
 use sha2::{Digest, Sha256};
@@ -154,4 +158,22 @@ fn the_snapshot_limit_is_forty_eight_mebibytes_of_encoded_json() {
     let mut texts = (0..).map(|i| text_file(&format!("text/{i:02}.txt"), 2 * MIB));
     assert!(texts.by_ref().take(23).all(|file| size.add(&file).is_ok()));
     assert_eq!(size.add(&texts.next().unwrap()), Err(SnapshotTooLarge));
+}
+
+#[test]
+fn work_that_carries_the_largest_snapshot_fits_in_what_the_runtime_accepts() {
+    const MIB: usize = 1024 * 1024;
+    // JSON writes a line break in two bytes, so this text takes 48 MiB in the work input.
+    let lines = |count: usize| [snapshot_file("docs/all.txt", &vec![b'\n'; count], false)];
+    let mut largest = lines(24 * MIB - 512);
+    fit_snapshot(&mut largest).unwrap();
+    assert_eq!(fit_snapshot(&mut lines(24 * MIB)), Err(SnapshotTooLarge));
+
+    let project = RuntimeWorkInputProject::new(RuntimeWorkInputProjectStatus::Active);
+    let run = RuntimeWorkInputRun::new(RuntimeReviewEvidenceSessionProfileStage::Change, RuntimeNStatus::Running);
+    let work = RuntimeWorkInput { snapshot: snapshot('a', &largest), ..RuntimeWorkInput::new(project, run) };
+    let input = RuntimeInput { work: Some(work), ..RuntimeInput::new(Kind::Perform) };
+    let bytes = jsjson::encode(&input).unwrap().len();
+    assert!(bytes > 48 * MIB - 2048, "{bytes}: the snapshot is no largest one");
+    assert!(bytes + 15 * MIB <= INPUT_MAX_BYTES, "{bytes}: the rest of the work has no room");
 }

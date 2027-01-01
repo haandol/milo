@@ -7,7 +7,7 @@ use schemaset::Nullable;
 use crate::fake::{credential, ctx, refusal};
 use crate::wire::{KINDS, Wire, base, head};
 
-const MERGE_REASON: &str = "현재 대상 브랜치의 보호 검사와 조건부 병합 보장을 확인해야 합니다.";
+pub const MERGE_REASON: &str = "현재 대상 브랜치의 보호 검사와 조건부 병합 보장을 확인해야 합니다.";
 const TOKEN_REASON: &str =
     "현재 토큰의 PR 쓰기 범위가 없거나 조회로 확인되지 않아 자동 머지를 활성화하지 않습니다.";
 const REVIEW_REASON: &str = "리뷰어 요청에 필요한 PR 쓰기 권한을 확인하지 못했습니다.";

@@ -1,5 +1,6 @@
 //! The `run.cost` line of the operational log: what an ended run's line has, and what it leaves out.
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use cstore::Run;
@@ -133,19 +134,59 @@ async fn without_every_price_there_is_a_line_and_no_estimate() {
     assert_eq!((line.number("inputTokens"), line.number("activeMs")), (Some(1_000_000.0), Some(1_800_000.0)));
 }
 
-#[tokio::test]
-async fn the_line_names_the_ticket_and_the_plain_paths_of_approved_decisions() {
-    let Some(installation) = Installation::start(Prices::default()).await else { return };
-    let world = &installation.world;
-    let ticket = obj! {
+/// The ticket a request came from.
+fn ticket(identifier: &str) -> Object {
+    obj! {
         "createdAt" => Value::Null,
-        "identifier" => "ABC-123",
+        "identifier" => identifier,
         "labels" => arr![],
         "observedAt" => 0,
         "priority" => Value::Null,
         "state" => Value::Null,
+    }
+}
+
+/// Stores a decision of the request, owned by the ADR of this path.
+async fn put_decision(world: &World, id: &str, request_id: &str, status: &str, path: &str) {
+    let owner = obj! {
+        "path" => path,
+        "question" => "q",
+        "boundary" => "b",
+        "mode" => "amend",
+        "rationale" => Value::Null,
+        "branchOf" => Value::Null,
     };
-    world.edit(Kind::Requests, &world.request_id, |request| request.with("ticket", ticket)).await;
+    let decision = obj! {
+        "id" => id,
+        "projectId" => &world.project_id,
+        "revision" => 1,
+        "createdAt" => 1,
+        "updatedAt" => 1,
+        "requestId" => request_id,
+        "title" => "Decision title",
+        "body" => "Decision body",
+        "verification" => arr![],
+        "prerequisites" => arr![],
+        "basis" => "basis",
+        "status" => status,
+        "approvedBy" => Value::Null,
+        "approvedPrerequisites" => arr![],
+        "scope" => obj! {
+            "contextIds" => arr![],
+            "ruleIds" => arr![],
+            "handoffIds" => arr![],
+            "scenarioIds" => arr![],
+            "owner" => owner,
+        },
+    };
+    world.put(&*world.store, Kind::Decisions, decision, 0).await;
+}
+
+#[tokio::test]
+async fn the_line_names_the_ticket_and_the_plain_paths_of_approved_decisions() {
+    let Some(installation) = Installation::start(Prices::default()).await else { return };
+    let world = &installation.world;
+    world.edit(Kind::Requests, &world.request_id, |request| request.with("ticket", ticket("ABC-123"))).await;
     let decisions = [
         ("decision-1", &*world.request_id, "approved", "docs/adr/orders/0001-order.md"),
         ("decision-2", &*world.request_id, "proposed", "docs/adr/drafts/0001-draft.md"),
@@ -153,38 +194,7 @@ async fn the_line_names_the_ticket_and_the_plain_paths_of_approved_decisions() {
         ("decision-4", "another-request", "approved", "docs/adr/other/0001-other.md"),
     ];
     for (id, request_id, status, path) in decisions {
-        let owner = obj! {
-            "path" => path,
-            "question" => "q",
-            "boundary" => "b",
-            "mode" => "amend",
-            "rationale" => Value::Null,
-            "branchOf" => Value::Null,
-        };
-        let decision = obj! {
-            "id" => id,
-            "projectId" => &world.project_id,
-            "revision" => 1,
-            "createdAt" => 1,
-            "updatedAt" => 1,
-            "requestId" => request_id,
-            "title" => "Decision title",
-            "body" => "Decision body",
-            "verification" => arr![],
-            "prerequisites" => arr![],
-            "basis" => "basis",
-            "status" => status,
-            "approvedBy" => Value::Null,
-            "approvedPrerequisites" => arr![],
-            "scope" => obj! {
-                "contextIds" => arr![],
-                "ruleIds" => arr![],
-                "handoffIds" => arr![],
-                "scenarioIds" => arr![],
-                "owner" => owner,
-            },
-        };
-        world.put(&*world.store, Kind::Decisions, decision, 0).await;
+        put_decision(world, id, request_id, status, path).await;
     }
     let line = installation.end().await;
     assert_eq!(line.text("ticket"), "ABC-123");
@@ -238,4 +248,139 @@ async fn what_cannot_be_read_is_left_out_of_the_line() {
     assert_eq!((line.number("estimatedUsd"), line.bool("canary")), (Some(3.5), Some(false)));
     assert_eq!(line.member("adrPaths").to_json(), "[]");
     assert!(!line.has("ticket"));
+}
+
+/// The rows a query of the operating guide answers from these lines of the log, oldest first, as CloudWatch Logs Insights
+/// reads them: each member of a line is a field, and so is the line itself.
+fn rows(query: &str, lines: &[String]) -> Vec<Object> {
+    let fields = |line: &String| {
+        let line = line.trim_end();
+        let parsed = jsjson::parse(line).expect("a JSON line").as_object().expect("an object").clone();
+        parsed.with("@message", line)
+    };
+    let mut rows: Vec<Object> = lines.iter().map(fields).collect();
+    for command in query.split("\n| ") {
+        let (command, rest) = command.split_once(' ').expect("a command and its arguments");
+        match command {
+            "fields" | "sort" => {}
+            "filter" => {
+                for condition in rest.split(" and ") {
+                    rows.retain(|row| holds(condition, row));
+                }
+            }
+            "stats" => rows = stats(rest, &rows),
+            command => panic!("an unknown command {command}"),
+        }
+    }
+    rows
+}
+
+fn holds(condition: &str, row: &Object) -> bool {
+    if let Some((field, text)) = condition.split_once(" not like ") {
+        return !row.text(field).contains(text.trim_matches('\''));
+    }
+    if let Some((field, text)) = condition.split_once(" like ") {
+        return row.text(field).contains(text.trim_matches('\''));
+    }
+    let (field, text) = condition.split_once(" = ").expect("a comparison");
+    row.text(field) == text.trim_matches('"')
+}
+
+/// The functions' values for each group of the rows; a row that lacks a field they read fails the test.
+fn stats(functions: &str, rows: &[Object]) -> Vec<Object> {
+    let (functions, group) = functions.split_once(" by ").unwrap_or((functions, ""));
+    let mut groups: BTreeMap<String, Vec<&Object>> = BTreeMap::new();
+    for row in rows {
+        groups.entry(row.text(group)).or_default().push(row);
+    }
+    let of = |(of_group, rows): (String, Vec<&Object>)| {
+        let mut answer = Object::new();
+        if !group.is_empty() {
+            answer.set(group, of_group);
+        }
+        for function in functions.split(", ") {
+            let (call, name) = function.split_once(" as ").expect("a name");
+            let (call, field) = call.trim_end_matches(')').split_once('(').expect("a function");
+            let numbers =
+                || rows.iter().map(|row| row.number(field).unwrap_or_else(|| panic!("no number {field}")));
+            let value: Value = match call {
+                "count" => rows.len().into(),
+                "sum" => numbers().sum::<f64>().into(),
+                "latest" => rows[rows.len() - 1].get(field).unwrap_or_else(|| panic!("no {field}")).clone(),
+                call => panic!("an unknown function {call}"),
+            };
+            answer.set(name, value);
+        }
+        answer
+    };
+    groups.into_iter().map(of).collect()
+}
+
+/// The queries of the operating guide that add the cost of runs up, by what each is for.
+fn guide_queries() -> [String; 3] {
+    let guide = std::fs::read_to_string(apitest::repository().join("docs/operations.md")).expect("the guide");
+    ["\nBy ticket:", "\nBy ADR path", "\nBy project:"].map(|title| {
+        let (_, after) = guide.split_once(title).unwrap_or_else(|| panic!("no query {title:?}"));
+        after.split("```\n").nth(1).expect("a query").trim_end().to_owned()
+    })
+}
+
+#[tokio::test]
+async fn the_guides_queries_add_up_each_runs_last_line_without_canary_work() {
+    let Some(installation) = Installation::start(Prices::default()).await else { return };
+    let world = &installation.world;
+    let canary = obj! {
+        "day" => "2026-12-08",
+        "deadline" => 1_900_000_100_000_i64,
+        "outcome" => "running",
+        "judgedAt" => Value::Null,
+        "cleanedAt" => Value::Null,
+    };
+    let requests = [
+        ("first", obj! { "ticket" => ticket("ABC-1") }),
+        ("second", obj! { "ticket" => ticket("ABC-2"), "projectId" => "refunds" }),
+        ("canary", obj! { "ticket" => ticket("ABC-1"), "canary" => canary }),
+        ("canary-part", obj! { "ticket" => ticket("ABC-1"), "parentId" => "canary" }),
+    ];
+    for (id, change) in requests {
+        let request = |mut request: Object| {
+            request.extend(change);
+            request.with("logicalKey", id)
+        };
+        world.copy(Kind::Requests, &world.request_id, id, request).await;
+        let path = if id == "second" { "docs/adr/refunds/0001-refund.md" } else { "docs/adr/orders/0001-order.md" };
+        put_decision(world, &format!("decision-{id}"), id, "approved", path).await;
+    }
+    let price = obj! {
+        "inputPerMillion" => 1, "cachedInputPerMillion" => 1, "outputPerMillion" => 1, "runtimePerHour" => 1,
+    };
+    // The first run ended, was resumed and ended again at a higher cost.
+    for (id, request_id, project_id, usd) in [
+        ("run-1", "first", &*world.project_id, 1.0),
+        ("run-2", "first", &world.project_id, 0.5),
+        ("run-3", "second", "refunds", 2.0),
+        ("run-4", "canary", &world.project_id, 64.0),
+        ("run-5", "canary-part", &world.project_id, 128.0),
+        ("run-1", "first", &world.project_id, 3.0),
+    ] {
+        let estimate = obj! { "usd" => usd, "prices" => price.clone(), "at" => 1 };
+        let run = world.record(Kind::Runs, &world.run_id).await.with("id", id).with("projectId", project_id);
+        let run = run.with("requestId", request_id).with("costEstimate", estimate);
+        let run: Run = cstore::decode(run.to_json().as_bytes()).expect("a run");
+        installation.telemetry.run_ended(&world.ctx, &run).await;
+    }
+
+    let lines = installation.lines.lock().unwrap().clone();
+    let [by_ticket, by_path, by_project] = guide_queries().map(|query| rows(&query, &lines));
+    let total = |usd: f64, runs: usize| obj! { "estimatedUsd" => usd, "runs" => runs };
+    let of = |name: &str, group: &str, usd, runs| {
+        let mut row = obj! { name => group };
+        row.extend(total(usd, runs));
+        row
+    };
+    assert_eq!(by_ticket, [of("ticket", "ABC-1", 3.5, 2), of("ticket", "ABC-2", 2.0, 1)]);
+    assert_eq!(by_path, [total(3.5, 2)]);
+    let mut projects = [of("project", &world.project_id, 3.5, 2), of("project", "refunds", 2.0, 1)];
+    projects.sort_by_key(|row| row.text("project"));
+    assert_eq!(by_project, projects);
 }

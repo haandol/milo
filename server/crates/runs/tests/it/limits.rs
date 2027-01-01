@@ -1,8 +1,9 @@
 //! The allowance of a request — its tokens and its rounds — and what a round keeps of what its work printed.
 
-use cstore::RunStatus;
+use cstore::{Run, RunKind, RunStatus};
 use domain::{DEFAULT_LIMITS, STALL_MS, repair_evidence};
 use jsjson::{Object, Value, arr, obj};
+use ports::StepOutcome;
 use store::{Credential, atomic};
 
 use crate::work::{Work, limited_to};
@@ -32,6 +33,34 @@ async fn a_build_that_reaches_the_token_limit_keeps_its_change_without_an_evalua
         assert_eq!(run.stage == "budget_exhausted", status == RunStatus::Failed, "{}", run.stage);
         assert_eq!(work.publisher.published(), 1);
         assert!(!run.changes.is_empty());
+    }
+}
+
+/// The step in progress ends with its result; the work then goes on from there once the use is a day old.
+#[tokio::test(flavor = "multi_thread")]
+async fn no_build_or_evaluation_starts_once_the_installation_reached_its_daily_cap() {
+    for (index, started, rounds) in [(0, 1, 0.0), (1, 2, 1.0)] {
+        let Some(work) = Work::change(|_| ()).await else { return };
+        let used = |tokens: i64| obj! { "inputTokens" => tokens, "outputTokens" => 0 };
+        let runs = records::listed::<Run>(&work.world.ctx, &*work.world.store, None).await.unwrap();
+        let other = runs.into_iter().find(|run| run.value.kind == RunKind::Baseline).expect("an earlier run");
+        let used_before = other.object().clone().with("usage", used(399_999_000));
+        work.put::<Run>(used_before.with("updatedAt", work.world.time.now()), other.value.revision).await;
+        let mut results = work.runner.results();
+        results[index] = answered(&work, index, |answer| {
+            answer.set("usage", used(1_000));
+        });
+        work.runner.set_results(results);
+        let outcome = work.advance("conductor", 20_000).await;
+        assert!(matches!(outcome, StepOutcome::Wait { .. }), "{outcome:?}");
+        let run = work.run().await;
+        assert_eq!((run.status, &*run.stage), (RunStatus::Queued, "retry_waiting"));
+        assert_eq!((run.reason.as_deref(), run.rounds), (Some("budget_exhausted"), rounds));
+        assert_eq!(work.runner.started(), started);
+
+        work.world.time.set(work.world.time.now() + 24 * 60 * 60_000 + 1);
+        assert_eq!(work.conducted_to_its_end("conductor").await.status, RunStatus::Completed);
+        assert_eq!(work.runner.started(), 3);
     }
 }
 

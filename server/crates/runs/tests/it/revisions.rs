@@ -15,7 +15,7 @@ use crate::work::Work;
 const REVISED: &str = "22222222-2222-4222-8222-222222222222";
 
 /// The first recorded execution of a ready request's code work that made no decision.
-static CODE_WORK: LazyLock<Call> = LazyLock::new(|| {
+pub static CODE_WORK: LazyLock<Call> = LazyLock::new(|| {
     RECORDING.first(|call| {
         let case = &call.case;
         let probes = || case.source.iter().any(|asked| asked.operation == "probe" && asked.failure.is_none());

@@ -1,5 +1,5 @@
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_LIMITS,
   DEFAULT_TOKEN_LIMIT,
@@ -66,6 +66,10 @@ const COGNITO = JSON.stringify({
   jwks: { keys: [{ ...keys.publicKey.export({ format: 'jwk' }), kid: 'k', alg: 'RS256', use: 'sig' }] },
 })
 
+// A test waits on git, the fixture server and the database, longer beside other work, so the per-test limit only has to
+// catch a hang.
+vi.setConfig({ testTimeout: 60_000 })
+
 beforeAll(() => {
   buildFixtureServer()
   buildDefinitionParser()
@@ -107,6 +111,12 @@ const FILES = {
   '.nvmrc': '24.13.0\n',
 }
 
+/** What the skill reads of a project's state. */
+type State = {
+  runs: { kind: string; status: string; stage: string }[]
+  factoryDefinitions: { goal: string; status: string; profileId: string | null }[]
+}
+
 /** The installation, a GitHub repository and the skill's helper, with Milo's real API behind the installation address. */
 async function onboarding({ person = true } = {}) {
   const f = await fixtureServer({ MILO_FIXTURE_COGNITO: COGNITO })
@@ -119,6 +129,9 @@ async function onboarding({ person = true } = {}) {
     ? (await f.control<{ user: User }>('add-user', { id: 'ops@example.test' })).user
     : null
   const repo = await repository(FILES, { remoteUrl: 'https://github.com/team/agent.git' })
+  let change: ((state: State) => void) | null = null
+  /** From now on Milo's answers about a project's state are changed this way, for what the fixture cannot arrange. */
+  const answerState = (next: (state: State) => void) => void (change = next)
   const t = testIo({
     env: SECRETS,
     gh: (args) => {
@@ -143,7 +156,13 @@ async function onboarding({ person = true } = {}) {
         headers: init.headers as Record<string, string>,
         body: typeof init.body === 'string' ? init.body : undefined,
       })
-      return new Response((await answer.text()) || null, {
+      let text = await answer.text()
+      if (change && target.pathname.endsWith('/state')) {
+        const state = JSON.parse(text) as State
+        change(state)
+        text = JSON.stringify(state)
+      }
+      return new Response(text || null, {
         status: answer.status,
         headers: { 'content-type': 'application/json' },
       })
@@ -174,6 +193,11 @@ async function onboarding({ person = true } = {}) {
       '--tracker-token-env',
       'TRACKER_TOKEN'
     )
+  /** Plans the step and applies exactly that plan. */
+  const confirmed = async (step: string, ...argv: string[]) => {
+    const { plan } = await cli('milo', step, '--plan', ...argv)
+    return await cli('milo', step, '--apply', '--confirmed', plan!.digest!, ...argv)
+  }
   const miloRequests = () => t.requests.filter((request) => request.url.startsWith(PUBLIC_URL))
   const writes = () =>
     miloRequests()
@@ -182,7 +206,7 @@ async function onboarding({ person = true } = {}) {
         (request) =>
           `${request.method} ${new URL(request.url).pathname.replace(/\/(projects|baselines|profiles|members)\/[^/]+/g, '/$1/:id')}`
       )
-  return { f, ...reads(f), t, cli, repo, operator, miloRequests, writes }
+  return { f, ...reads(f), t, cli, confirmed, answerState, repo, operator, miloRequests, writes }
 }
 
 /** A person's project of the repository, created by the operator as a management screen creates it. */
@@ -317,6 +341,8 @@ describe('the installation agent client', () => {
     const left = report.remaining.map((item) => item.id)
     expect(left).toEqual(expect.arrayContaining(['people_reviewers', 'people_decisions']))
     expect(left).not.toContain('merge_init_pr')
+    // People do that work on a screen of their own, which their agent builds from the specification.
+    expect(report.remaining.find((item) => item.id === 'people_reviewers')!.text).toContain('SPEC.md')
     const definition = (
       await f.control<{ record: { profileId: string; commit: string } }>('records', {
         kind: 'factoryDefinitions',
@@ -471,5 +497,85 @@ describe('the installation agent client', () => {
     })
     expect((await source()).publishCount).toBe(0)
     expect(writes().filter((write) => /publish|adopt|activate/.test(write))).toEqual([])
+  })
+
+  it('publishes, adopts and activates nothing once the baseline run ended without a result', async () => {
+    const { cli, confirmed, answerState, writes } = await onboarding()
+    expect((await confirmed('setup')).failure).toBeNull()
+    const before = writes()
+    for (const [status, stage] of [
+      ['failed', 'model_output_rejected'],
+      // The run reached its time or token limit.
+      ['failed', 'budget_exhausted'],
+      ['unknown', 'termination_unknown'],
+    ] as const) {
+      answerState(({ runs }) => {
+        Object.assign(
+          runs.find((run) => run.kind === 'baseline')!,
+          { status, stage }
+        )
+      })
+      await cli('preflight')
+      for (const step of ['publish', 'finish'])
+        expect((await cli('milo', step, '--plan')).plan).toMatchObject({
+          digest: null,
+          blocked: { category: 'baseline_failed' },
+        })
+      expect((await cli('milo', 'wait')).failure).toMatchObject({ category: 'baseline_failed' })
+      for (const step of ['publish', 'finish'])
+        expect((await cli('milo', step, '--apply', '--confirmed', 'x')).failure).toMatchObject({
+          category: 'earlier_step_failed',
+        })
+    }
+    expect(writes()).toEqual(before)
+  })
+
+  it('changes nothing in Milo once the installation agent could not sign in', async () => {
+    const { t, cli, records, writes } = await onboarding()
+    await cli('preflight')
+    const { digest } = (await cli('milo', 'setup', '--plan')).plan!
+    t.aws.fail = (service) => (service === 'cognito-idp' ? 'NotAuthorizedException' : null)
+    const refused = await cli('milo', 'setup', '--apply', '--confirmed', digest!)
+    expect(refused.failure).toMatchObject({ category: 'agent_auth_failed' })
+    // A later step of the session stays refused even when the agent could sign in again.
+    t.aws.fail = () => null
+    const later = await cli('milo', 'setup', '--apply', '--confirmed', digest!)
+    expect(later.failure).toMatchObject({ category: 'earlier_step_failed' })
+    expect(writes()).toEqual([])
+    expect(await records('projects')).toEqual([])
+  })
+
+  it('activates no profile when Milo found an error in the merged definition', async () => {
+    const { f, records, cli, confirmed, answerState, writes } = await onboarding()
+    await confirmed('setup')
+    await cli('milo', 'wait')
+    await confirmed('publish')
+    const [before] = await records<Project>('projects')
+    await f.control('merge-pull', { projectId: before!.id })
+    answerState(({ factoryDefinitions }) => {
+      for (const definition of factoryDefinitions)
+        if (definition.goal === 'product' && definition.status === 'proposed')
+          Object.assign(definition, { status: 'invalid', profileId: null })
+    })
+    await cli('preflight')
+    expect((await confirmed('finish')).failure).toMatchObject({ category: 'definition_invalid' })
+    expect((await cli('milo', 'finish', '--apply', '--confirmed', 'x')).failure).toMatchObject({
+      category: 'earlier_step_failed',
+    })
+    expect(writes().filter((write) => write.includes('/profiles/'))).toEqual([])
+    const [after] = await records<Project>('projects')
+    expect(after!.profileId).toBe(before!.profileId)
+  })
+
+  it('connects the repository to the installation of the namespace it is given and sends the default one nothing', async () => {
+    const { t, confirmed, records, miloRequests } = await onboarding()
+    const other = 'https://default.example.test'
+    t.aws.install(OPERATING_REGION, { outputs: { PublicUrl: other } })
+    t.aws.install(OPERATING_REGION, { namespace: 'team-a' })
+    const applied = await confirmed('setup', '--namespace', 'team-a')
+    expect(applied.failure).toBeNull()
+    expect(await records('projects')).toHaveLength(1)
+    expect(miloRequests()).not.toEqual([])
+    expect(t.requests.filter((request) => request.url.startsWith(other))).toEqual([])
   })
 })

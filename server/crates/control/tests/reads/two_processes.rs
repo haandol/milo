@@ -17,7 +17,7 @@ use crate::scene::{LATENCY_MS, numbered};
 /// What the writes of both processes left on the tickets of a tracker. A write finds Milo's comment by its id or its
 /// marker, and makes one when the ticket carries none.
 #[derive(Default)]
-struct Board(Mutex<BoardState>);
+pub struct Board(Mutex<BoardState>);
 
 #[derive(Default)]
 struct BoardState {
@@ -36,7 +36,7 @@ struct Comment {
 
 impl Board {
     /// The board of the world's tracker, whose credential may write.
-    fn of(world: &World) -> Arc<Board> {
+    pub fn of(world: &World) -> Arc<Board> {
         let board = Arc::new(Board::default());
         world
             .tracker
@@ -90,6 +90,14 @@ impl Board {
             }
         };
         Ok(TicketWriteOutcome { comment_id, transitioned, ..TicketWriteOutcome::default() })
+    }
+
+    /// What the one comment says.
+    #[track_caller]
+    pub fn comment(&self) -> String {
+        let state = self.state();
+        let [comment] = &*state.comments else { panic!("{} comments", state.comments.len()) };
+        comment.body.clone()
     }
 
     /// Fails unless a write is on its way.

@@ -42,6 +42,28 @@ const evidenceOf = (items: { key: string; evidence: string }[], key: string) =>
 const leftOut = (items: { kind: string; name: string; reason: string }[], name: string) =>
   items.find((item) => item.name === name)
 
+/**
+ * The keys a draft's text names evidence (근거) for, and the ones it marks as defaults (기본값): on their own line, or
+ * by a comment line that holds for everything below it. Its list of checks is left out.
+ */
+function marks(text: string) {
+  const named: string[] = []
+  const defaulted: string[] = []
+  let section = ''
+  let below = false
+  for (const line of text.split('\n')) {
+    if (line.startsWith('#')) below ||= line.includes('기본값')
+    const [, indent, name, value] = /^( *)(\w+):(.*)$/.exec(line) ?? []
+    if (!name) continue
+    if (!indent) section = name
+    if (!value || section === 'checks') continue
+    const key = indent ? `${section}.${name}` : name
+    if (value.includes('# 근거: ')) named.push(key)
+    if (below || value.includes('# 기본값')) defaulted.push(key)
+  }
+  return { named, defaulted }
+}
+
 describe('the MILO.md draft from repository evidence', () => {
   it("declares a yarn repository's own yarn, which the image lacks, and installs with it", async () => {
     for (const [version, extra, install] of [
@@ -111,6 +133,46 @@ describe('the MILO.md draft from repository evidence', () => {
     expect(INSTALL_HOOK_TIMEOUT_MS).toBe(FACTORY_HOOK_TIMEOUT_MS.max)
     // An empty body keeps the instructions the project already works under.
     expect(parsed.body).toBe('')
+  })
+
+  it('marks each key in its text with its evidence or as a default, and states no concurrency and no body', async () => {
+    const files = {
+      '.nvmrc': '24.13.0\n',
+      'pnpm-lock.yaml': '',
+      'package.json': '{"scripts":{"test":"jest"}}',
+    }
+    const states = [
+      { name: 'Todo', type: 'unstarted' },
+      { name: 'Done', type: 'completed' },
+    ]
+    const full = await buildDraft(tree(files), { provider: 'linear', scope: 'ENG', states, labels: ['milo'] })
+    const evidence = {
+      'tools.node': '.nvmrc',
+      'hooks.after_create': 'pnpm-lock.yaml',
+      // The reason the install gives; the keys below name what the tracker has.
+      'hooks.timeout_ms': 'install',
+      'tracker.active_states': 'Todo',
+      'tracker.terminal_states': 'Done',
+      'tracker.required_labels': 'milo',
+    }
+    for (const [draft, expected] of [
+      [full, evidence],
+      [await buildDraft(tree({}), null), {}],
+    ] as const) {
+      const parsed = parseFactoryDefinition(draft.text)
+      if ('problems' in parsed) throw new Error(parsed.problems.join(' '))
+      const { checks: _, ...sections } = parsed.definition
+      const keys = Object.entries(sections).flatMap(([section, values]) =>
+        Object.keys(values as object).map((key) => `${section}.${key}`)
+      )
+      const { named, defaulted } = marks(draft.text)
+      expect(named.toSorted()).toEqual(Object.keys(expected).toSorted())
+      expect([...named, ...defaulted].toSorted()).toEqual(keys.toSorted())
+      for (const [key, source] of Object.entries(expected))
+        expect(evidenceOf(draft.items, key), key).toContain(source)
+      expect(keys.filter((key) => key.includes('concurrent'))).toEqual([])
+      expect(parsed.body).toBe('')
+    }
   })
 
   it('drafts a Node.js/pnpm repository: the declared tool, the frozen install and its check scripts', async () => {

@@ -216,6 +216,25 @@ fn it_goes_to_the_work_after_the_ticket_of_priority_1_while_the_read_of_that_tic
     });
 }
 
+/// At the cap neither the work nor the free place is taken; what waited the longest does not come first afterwards.
+#[test]
+fn it_goes_to_nothing_at_the_daily_token_cap_and_to_the_ticket_of_priority_1_once_that_use_is_a_day_old() {
+    on_paused_clock(async || {
+        let test = "goes to the priority-1 ticket in the pass the end of a conductor starts";
+        let Some(place) = OnePlace::of(test, Answers::AtOnce).await else { return };
+        let freed_at = place.frees().await;
+        place.spend(&place.holder, 400_000_000).await;
+        place.announce().await;
+        for run in [&place.next, &place.first] {
+            place.assert_still_queued(run).await;
+            assert_eq!(place.conductors.first_started(&run.text("id")), None);
+        }
+        place.clock.pass(24 * 60 * 60_000 + 1).await;
+        place.announce().await;
+        place.assert_goes_to_first(freed_at).await;
+    });
+}
+
 /// What the recorded tests did to the administrator who had connected the tracker of ticket 901.
 const OWNER_LOSSES: [&str; 2] = ["contributor", "removed"];
 

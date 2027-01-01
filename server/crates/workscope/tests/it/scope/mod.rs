@@ -3,6 +3,7 @@
 mod analysis;
 mod evidence;
 mod ontology;
+mod verification;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;

@@ -6,7 +6,7 @@ use control::SCHEDULE_MS;
 use control_testkit::{Dispatch, Happening, Notice, Schedule, Scheduled, assert_holds, at, text_at, ticket};
 use cstore::RunKind;
 use futures::FutureExt;
-use jsjson::{Object, Value};
+use jsjson::{Object, Value, obj};
 use platform::Dependencies;
 use ports::{STEP_SLICE_MS, StepOutcome};
 use store::Kind;
@@ -117,6 +117,17 @@ impl Scene {
             definition.object_mut("operations").expect("the operations").set(name, value);
         })
         .await;
+    }
+
+    /// Records on the run, which ended, that its model used these tokens now.
+    pub async fn spend(&self, run_id: &str, tokens: i64) {
+        let used = |run: &mut Object| {
+            run.set("model", "gpt-test");
+            run.set("toolVersion", "codex-test");
+            run.set("usage", obj! { "inputTokens" => tokens, "outputTokens" => 0, "totalTokens" => tokens });
+            run.set("updatedAt", self.clock.now());
+        };
+        self.edit(Kind::Runs, run_id, used).await;
     }
 
     /// Fails unless the run runs under a conductor whose start was confirmed.

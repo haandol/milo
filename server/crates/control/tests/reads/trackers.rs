@@ -122,6 +122,18 @@ impl TimedTrackers {
         self.state().filed.entry(scope.to_owned()).or_default().push(issue);
     }
 
+    /// A person edits the text of an issue filed before, which its polls find from now on.
+    pub fn edit(&self, scope: &str, object_id: &str, body: &str) {
+        let now = self.clock.now() as f64;
+        let mut state = self.state();
+        let filed = state.filed.get_mut(scope).expect("an issue of the scope");
+        let issue = filed.iter_mut().find(|issue| issue.object_id == object_id).expect("the filed issue");
+        issue.kind = EventKind::Updated;
+        issue.revision = js::iso_string(now);
+        issue.occurred_at = now;
+        issue.body = body.to_owned();
+    }
+
     /// Leaves the scope's polls as many pages of changes to read, each of which takes a second.
     pub fn leave_pages(&self, scope: &str, pages: usize) {
         self.state().pages_left.insert(scope.to_owned(), pages);

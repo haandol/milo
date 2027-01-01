@@ -28,8 +28,10 @@ type Start = Box<dyn Fn(&Ctx, SessionOptions) -> Result<Arc<dyn Session>> + Send
 
 struct Double {
     options: Options,
-    /// How each command ends.
+    /// How each command ends, apart from the next.
     command: ExitResult,
+    /// How the check of the ontology-writer's library ends, which alone runs read-only.
+    library: ExitResult,
     /// How long the CLI takes to report its version.
     version_delay: Duration,
     start: Start,
@@ -52,6 +54,7 @@ impl Double {
                 ..Options::default()
             },
             command: completed("milo-sandbox-ok"),
+            library: completed(""),
             version_delay: Duration::ZERO,
             start: Box::new(|_, options| Ok(AppServer::start(options.on_stdout))),
             commands: Mutex::default(),
@@ -83,8 +86,9 @@ impl Isolation for Double {
     }
 
     async fn command(&self, _: &Ctx, _: &Path, command: &[String], options: CommandOptions) -> Result<ExitResult> {
+        let ended = if options.read_only { &self.library } else { &self.command };
         self.commands.lock().unwrap().push((command.to_owned(), options));
-        Ok(self.command.clone())
+        Ok(ended.clone())
     }
 }
 
@@ -342,31 +346,48 @@ async fn an_isolation_that_reaches_the_sessions_loopback_is_not_ready() {
 }
 
 #[tokio::test]
-async fn readiness_needs_the_pinned_adr_writer_with_its_import_skill() {
+async fn readiness_needs_both_pinned_writers_with_their_skills() {
+    /// The skills and the version of an installed plugin.
+    type Plugin = (&'static [&'static str], Option<&'static str>);
     const PINNED: Option<&str> = Some(TOOL_VERSION);
-    for (skills, version, ready) in [
-        (&["adr-import", "adr-new"][..], PINNED, true),
-        (&["adr-new"], PINNED, false),
-        (&["adr-import"], PINNED, false),
-        (&["adr-import", "adr-new"], Some("0.10.0"), false),
-        (&["adr-import", "adr-new"], None, false),
-        // Not installed.
-        (&[], None, false),
+    const ADR: Plugin = (&["adr-import", "adr-new"], PINNED);
+    const ONTOLOGY: Plugin = (&["ontology-build"], PINNED);
+    const ABSENT: Plugin = (&[], None);
+    for (adr, ontology, ready) in [
+        (ADR, ONTOLOGY, true),
+        ((&["adr-new"], PINNED), ONTOLOGY, false),
+        ((&["adr-import"], PINNED), ONTOLOGY, false),
+        ((ADR.0, Some("0.10.0")), ONTOLOGY, false),
+        ((ADR.0, None), ONTOLOGY, false),
+        (ABSENT, ONTOLOGY, false),
+        (ADR, (&["ontology-view"], PINNED), false),
+        (ADR, (ONTOLOGY.0, Some("0.10.0")), false),
+        (ADR, (ONTOLOGY.0, None), false),
+        (ADR, ABSENT, false),
     ] {
         let root = directory();
         let (adr_writer, ontology_writer) = (root.path().join("adr-writer"), root.path().join("ontology-writer"));
-        install(&ontology_writer, &["ontology-build"], PINNED);
-        if !skills.is_empty() {
-            install(&adr_writer, skills, version);
+        for (path, (skills, version)) in [(&adr_writer, adr), (&ontology_writer, ontology)] {
+            if !skills.is_empty() {
+                install(path, skills, version);
+            }
         }
         let double = Double::new(root.path(), adr_writer, ontology_writer);
         if ready {
             let readiness = prove(&Ctx::background(), &double).await.unwrap();
-            assert_eq!(readiness.adr_writer.as_deref(), PINNED);
+            assert_eq!((readiness.adr_writer.as_deref(), readiness.ontology_writer.as_deref()), (PINNED, PINNED));
         } else {
-            assert_eq!(double.failure().await, ProbeFailure::new(Stage::Tools), "{skills:?} {version:?}");
+            assert_eq!(double.failure().await, ProbeFailure::new(Stage::Tools), "{adr:?} {ontology:?}");
         }
     }
+}
+
+#[tokio::test]
+async fn an_ontology_writer_that_cannot_validate_a_model_is_not_ready() {
+    let root = directory();
+    let double = Double { library: ExitResult { code: Some(1), ..completed("") }, ..Double::ready(root.path()) };
+    let library = ProbeFailure { exit_code: Some(1), ..ProbeFailure::new(Stage::Library) };
+    assert_eq!(double.failure().await, library);
 }
 
 /// It says nothing about the isolation.

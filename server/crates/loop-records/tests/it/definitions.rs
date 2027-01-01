@@ -4,7 +4,7 @@ use cstore::{FactoryDefinitionRecord, FactoryDefinitionRecordStatus as Status, F
 use domain::{Code, Failure};
 use factory::LOOP_PATH;
 use jsjson::{Object, Value};
-use loop_records::FactoryLoopDefinitions;
+use loop_records::{FactoryLoopDefinitions, active_definition};
 use profile::{LoopObserver, SharedReads, factory_loop_record_id};
 use records::{Entry, listed, required};
 use replaytest::{Case, World};
@@ -103,4 +103,31 @@ async fn a_definition_is_activated_only_at_the_project_revision_the_administrato
     assert_eq!(refused.find::<Failure>().map(|failure| failure.code), Some(Code::Conflict));
     assert_eq!(project().await.object().to_json(), before.object().to_json());
     assert!(world.audits().await.is_empty());
+}
+
+/// The product's active profile stays what it was all along.
+#[tokio::test]
+async fn an_administrator_selects_a_later_definition_over_the_active_one_and_rolls_back_to_the_earlier() {
+    let case = observation(|file| {
+        file.set("content", format!("{}\nPropose one change at a time.\n", file.text("content")));
+    });
+    let Some(world) = World::start(&CALLS, &case, |dependencies| dependencies).await else { return };
+    let World { ctx, store, context, .. } = &world;
+    let (project_id, definitions) = (&case.args.text("projectId"), FactoryLoopDefinitions::new(context.clone()));
+    let project = async || required::<Project>(ctx, &**store, project_id).await.expect("the project").value;
+    let active = async || {
+        let active = active_definition(ctx, &**store, &project().await).await.expect("the store's answer");
+        active.expect("an active definition").value
+    };
+    let (first, product) = (active().await, project().await.profile_id);
+
+    let [_, record] = observe(&world, &case).await;
+    let candidate = record.value.profile_id.expect("a candidate");
+    assert_eq!((record.value.status, active().await.id), (Status::Proposed, first.id.clone()));
+    for selected in [&candidate, &first.id] {
+        let revision = project().await.revision;
+        definitions.activate(ctx, "admin", project_id, selected, revision).await.expect("an activation");
+        assert_eq!((&active().await.id, &project().await.profile_id), (selected, &product));
+    }
+    assert_eq!(active().await, first);
 }

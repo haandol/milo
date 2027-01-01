@@ -5,6 +5,8 @@ use jsjson::{JsString, Object, from_utf16};
 use replaytest::ports::World;
 use store::Kind;
 
+use super::calls::{policy, texts};
+use super::provider::Provider;
 use super::support::{FIXTURE, Services, Shared, after, entry, find};
 use crate::automation::code_of;
 
@@ -74,4 +76,40 @@ async fn the_revisions_are_shown_with_what_keeps_them_from_activation() {
     assert!(!under.is_empty());
     assert_eq!(view.member("requiredCases").to_json(), policy.member("underCases").to_json());
     assert!(view.array("activationProblems").is_some_and(|problems| !problems.is_empty()));
+}
+
+/// A case the draft was derived from, or another example of the same pull request, tells nothing new of the draft. The
+/// recorded validation of the same cases without it passed, and the revision was activated on it.
+#[tokio::test]
+async fn a_draft_is_neither_validated_nor_activated_with_what_it_was_derived_from() {
+    let test = "activates a validated rubric for an administrator only";
+    let case = find(test, "validate", |_| true);
+    let probe = &find(test, "activate", |case| case.failure.is_none()).source[0].answer;
+    for reuses_the_example in [true, false] {
+        let Some(world) = World::start(&FIXTURE, case).await else { return };
+        let (services, shared) = (Services::of(&world, case), Shared::of(&world));
+        Provider::of(&world, case, "").answer("probe", probe);
+        let asked = policy(case);
+        let draft = shared.object(Kind::Policies, &asked.id).await;
+        let trained = texts(draft.member("trainingIds")).remove(0);
+        let mut cases = texts(case.args.member("exampleIds"));
+        if reuses_the_example {
+            cases.push(trained);
+        } else {
+            let validated = shared.object(Kind::Examples, &cases[0]).await;
+            let url = validated.member("remote").member("url");
+            let of_same_pull = |example: &mut Object| {
+                example.object_mut("remote").expect("the pull request").set("url", url);
+            };
+            shared.change(Kind::Examples, &trained, of_same_pull).await;
+        }
+
+        let (automation, ctx) = (&services.automation, &world.ctx);
+        let actor = world.user(&case.args.text("actor")).await;
+        let validated = automation.validate(ctx, &actor, &asked, &cases, None).await;
+        assert_eq!(validated.err().as_ref().and_then(code_of), Some(Code::InvalidInput));
+        let activated = automation.activate(ctx, &actor, &asked.project_id, &asked.id, asked.revision).await;
+        assert_eq!(activated.err().as_ref().and_then(code_of), Some(Code::NotReady));
+        assert_eq!(shared.object(Kind::Policies, &asked.id).await.to_json(), draft.to_json());
+    }
 }

@@ -14,7 +14,7 @@ use fingerprint::fingerprint;
 use rt_browser::uitest::SIDE_STEPS;
 use rt_process::ExitResult;
 use rt_sandbox::hooks::PROXY_SOCKET;
-use rt_sandbox::sandbox::{LANGUAGE_TOOLS_ROOT, Tools};
+use rt_sandbox::sandbox::{LANGUAGE_TOOLS_ROOT, Tools, dependency_cache_of};
 use rt_testkit::browser::PNG;
 use serde_json::{Value, json};
 
@@ -180,7 +180,10 @@ async fn the_assessment_is_the_same_whatever_the_ui_tests_do() {
 #[tokio::test]
 async fn each_side_has_a_workspace_of_its_own_prepared_by_after_create_alone() {
     let work = ui_work();
-    let harness = stand(&work, [action(write_ui_tests)]);
+    // Where the change rounds keep their workspace and its dependency cache.
+    let storage = tempfile::tempdir().unwrap();
+    let setup = Setup { workspace_cache: Some(storage.path().into()), ..Setup::default() };
+    let harness = browse(setup.build().follow(&work, [action(write_ui_tests)]), |_| {});
     // What a side's workspace holds as its process starts: the hook's file, and the change on the candidate alone.
     let held = Arc::new(Mutex::new(Vec::new()));
     let (note, others) = (held.clone(), harness.host.command_handler());
@@ -213,6 +216,9 @@ async fn each_side_has_a_workspace_of_its_own_prepared_by_after_create_alone() {
     let sides = sides(&harness);
     assert_eq!((hooks.len(), sides.len()), (2, 2));
     assert_ne!(sides[0].workspace, sides[1].workspace);
+    let caches: Vec<_> = sides.iter().map(|side| dependency_cache_of(&side.workspace)).collect();
+    assert_ne!(caches[0], caches[1]);
+    assert!(!caches.iter().any(|cache| cache.starts_with(storage.path())), "{caches:?}");
     let account = UiAccountValue { name: "member".into(), username: USERNAME.into(), password: PASSWORD.into() };
     for (hook, side) in hooks.iter().zip(&sides) {
         assert!(hook.dependency_cache && hook.workspace == side.workspace && !side.workspace.exists());

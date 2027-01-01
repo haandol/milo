@@ -252,6 +252,77 @@ async fn landing_is_off_for_a_draft_or_a_bootstrap_change() {
     }
 }
 
+/// A profile that turned landing off gets no integration, no re-run and no CI repair round, whatever the pull request needs:
+/// a pass asks the provider nothing and writes nothing.
+#[tokio::test]
+async fn landing_turned_off_in_the_profile_integrates_reruns_and_repairs_nothing() {
+    let integration = FIXTURE.find("integrates a moved target without overlap as a new Milo head", "consider");
+    for (recorded, retries) in [(integration, 1), (rerun_pass(), 1), (repair_pass(), 0)] {
+        let case = &unanswered(recorded);
+        let Some(world) = World::start(&FIXTURE, case).await else { return };
+        let profile = case.args.object("project").expect("the project").text("profileId");
+        edit(&world, Kind::Profiles, &profile, |profile| {
+            let landing = obj! { "enabled" => false, "ciRetries" => retries };
+            profile.set("factory", obj! { "landing" => landing });
+        })
+        .await;
+        let before = world.records().await;
+        Services::of(&world, case).consider(case).await.expect("the pass");
+        assert_asked_as_recorded(&world);
+        assert_eq!(world.records().await, before, "{}", recorded.test);
+    }
+}
+
+/// A repaired head whose required CI fails again gets one repair round of its own, started from that head, while the request
+/// has rounds left. Once they are used up the failure is left to people and no round opens.
+#[tokio::test]
+async fn a_repaired_head_that_fails_again_gets_the_next_round_within_the_limit() {
+    let case = repair_pass();
+    let repaired = FIXTURE.find("traces a CI repair round in the repair run's trace", "repaired");
+    let earlier = recorded_pull(case).value;
+    // The profile allows 3 rounds, and the first repair was one.
+    for (used_by_the_change, opens) in [(1, true), (2, false)] {
+        let Some(world) = World::start(&FIXTURE, repaired).await else { return };
+        let services = Services::of(&world, repaired);
+        services.call(repaired).await.expect("the first repair's publication");
+        edit(&world, Kind::Runs, &earlier.run_id, |run| {
+            run.set("rounds", used_by_the_change);
+        })
+        .await;
+        edit(&world, Kind::Pulls, &earlier.id, |pull| {
+            change_remote(pull, |remote| {
+                let checks = remote.get_mut("checks").and_then(Value::as_array_mut).into_iter().flatten();
+                checks.filter_map(Value::as_object_mut).for_each(|check| {
+                    check.set("status", "failed");
+                });
+            });
+        })
+        .await;
+        let remote = services.pull(&earlier.id).await.value.remote;
+        assert_ne!(remote.head_sha, earlier.remote.head_sha);
+        if opens {
+            world.recording.expect(no_failure_text(&remote, &["test"]));
+        }
+
+        for _ in 0..2 {
+            services.consider(case).await.expect("the pass");
+        }
+        assert_asked_as_recorded(&world);
+        let rounds = services.runs(RunKind::PullRepair).await;
+        let is_of_new_head =
+            |round: &&Run| round.pull_task.as_ref().is_some_and(|task| task.head_sha == remote.head_sha);
+        let of_new_head = rounds.iter().filter(is_of_new_head).count();
+        let mark = services.pull(&earlier.id).await.value.ci_repair;
+        let mark = mark.get().map(|mark| (&*mark.head_sha, mark.state));
+        if opens {
+            assert_eq!((rounds.len(), of_new_head, mark), (2, 1, None));
+        } else {
+            let exhausted = Some((&*remote.head_sha, PullState::Exhausted));
+            assert_eq!((rounds.len(), of_new_head, mark), (1, 0, exhausted));
+        }
+    }
+}
+
 /// While a conflict-resolution round of the pull request is queued or running, a later pass opens no other one and reads
 /// nothing from the provider.
 #[tokio::test]

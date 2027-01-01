@@ -2,7 +2,7 @@
 //! installation's rolling daily cap, which only holds back what would start.
 
 use control_testkit::{assert_holds, at, number_at, on_paused_clock, text_at};
-use domain::{DEFAULT_TOKEN_LIMIT, FACTORY_RETRY_BACKOFF_MS};
+use domain::DEFAULT_TOKEN_LIMIT;
 use jsjson::{Object, Value, obj};
 use platform::{DAILY_TOKEN_WINDOW_MS, Dependencies};
 use ports::StepOutcome;
@@ -102,17 +102,26 @@ fn running_work_starts_no_further_phase_at_the_daily_cap_and_waits_without_a_fai
     on_paused_clock(async || {
         let Some(work) = queued_below_a_cap().await else { return };
         let claimed = work.claim().await;
+        // It failed twice and worked for a minute before.
+        let earlier = |run: &mut Object| {
+            run.set("activeMs", 60_000).set("rounds", 1);
+            run.set("retry", obj! { "failures" => 2, "dueAt" => run.member("activeSince").clone() });
+        };
+        work.dispatch.edit(Kind::Runs, &work.run, earlier).await;
         work.spend(Some(DAILY_LIMIT)).await;
+        work.dispatch.clock.pass(5_000).await;
         let outcome = work.step(&claimed).await;
         // It waits for the longest retry wait of the profile, with what it did.
         let parked = work.run().await;
-        let due_at = work.dispatch.clock.now() + FACTORY_RETRY_BACKOFF_MS.default;
+        let due_at = work.dispatch.clock.now() + 300_000;
+        let worked = 60_000 + work.dispatch.clock.now() - number_at(&claimed, "activeSince");
         let waiting = [
             ("status", "queued".into()),
             ("stage", "retry_waiting".into()),
             ("reason", "budget_exhausted".into()),
-            ("retry.failures", 0.into()),
-            ("rounds", at(&claimed, "rounds").clone()),
+            ("retry.failures", 2.into()),
+            ("activeMs", worked.into()),
+            ("rounds", 1.into()),
         ];
         assert_holds(&parked, &waiting);
         assert_eq!(number_at(&parked, "retry.dueAt"), due_at);
@@ -123,6 +132,28 @@ fn running_work_starts_no_further_phase_at_the_daily_cap_and_waits_without_a_fai
         work.step(&claimed).await;
         assert_eq!(work.executions(), 1);
         assert_ne!(text_at(&work.run().await, "reason"), "budget_exhausted");
+    });
+}
+
+#[test]
+fn a_retry_that_comes_due_at_the_daily_cap_goes_on_waiting() {
+    on_paused_clock(async || {
+        let Some(work) = queued_below_a_cap().await else { return };
+        let claimed = work.claim().await;
+        work.spend(Some(DAILY_LIMIT)).await;
+        work.step(&claimed).await;
+        let parked = work.run().await;
+        work.dispatch.clock.until(number_at(&parked, "retry.dueAt")).await;
+        // Neither its conductor nor a pass starts it.
+        work.step(&claimed).await;
+        work.announce().await;
+        let waiting = ["status", "stage", "retry", "activeMs", "rounds"];
+        assert_holds(&work.run().await, &waiting.map(|path| (path, at(&parked, path).clone())));
+        assert_eq!(work.executions(), 0);
+        work.dispatch.clock.pass(DAILY_TOKEN_WINDOW_MS + 1).await;
+        let claimed = work.claim().await;
+        work.step(&claimed).await;
+        assert_eq!(work.executions(), 1);
     });
 }
 

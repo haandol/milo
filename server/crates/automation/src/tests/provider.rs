@@ -62,6 +62,11 @@ impl Provider {
         self.state().answers.set(operation, answer);
     }
 
+    /// Shows the member of the recorded review state so from now on.
+    pub fn show_review(&self, member: &str, value: impl Into<Value>) {
+        self.state().answers.object_mut("reviewState").expect("a recorded review state").set(member, value);
+    }
+
     /// Fails the next such call before anything is sent.
     pub fn fail_next(&self, operation: &'static str, code: Code) {
         self.state().failure = Some((operation, code));

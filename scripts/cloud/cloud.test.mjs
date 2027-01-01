@@ -2744,14 +2744,15 @@ const removalKind = (type) =>
 /**
  * An account with installations of the given namespaces, the Region's shared spans log group and the CDK
  * bootstrap stack, for the removal command. `aws` fails like the AWS CLI; `find` answers null for what does not
- * exist. Deleting an Edge stack fails `edgeFailures` times.
+ * exist. Deleting an Edge stack fails `edgeFailures` times. `adopted` names the table that the installations use
+ * instead of the one their stack created.
  */
 async function removalAccount(
   namespaces,
-  { region = 'ap-northeast-1', edgeFailures = 0, bucketVersions = 2 } = {}
+  { region = 'ap-northeast-1', edgeFailures = 0, bucketVersions = 2, adopted = null } = {}
 ) {
   const { NOT_FOUND } = await import('./deploy/shell.mjs')
-  const { stackNames } = await import('../../packages/infra/src/config.ts')
+  const { CANONICAL_TABLE, stackNames } = await import('../../packages/infra/src/config.ts')
   const calls = []
   const existing = new Set(['logs|aws/spans', 'iam|someone-elses-role'])
   const stacks = []
@@ -2771,6 +2772,7 @@ async function removalAccount(
     for (const resource of Object.values(resources))
       if (resource.DeletionPolicy) existing.add(`${removalKind(resource.Type)}|${resource.physicalId}`)
   }
+  if (adopted) existing.add(`table|${adopted}`)
   add('CDKToolkit', region, { StagingBucket: item('AWS::S3::Bucket', 'cdk-staging', 'Retain') })
   for (const namespace of namespaces) {
     const names = stackNames(namespace)
@@ -2851,6 +2853,8 @@ async function removalAccount(
               StackName: stack.name,
               StackStatus: stack.status,
               StackStatusReason: stack.reason,
+              Parameters: [{ ParameterKey: CANONICAL_TABLE.parameter, ParameterValue: adopted ?? '' }],
+              Outputs: [{ OutputKey: CANONICAL_TABLE.output, OutputValue: adopted ?? '' }],
             },
           ],
         }
@@ -3170,6 +3174,19 @@ test('a stack whose deletion fails stops the removal before any data goes, and a
     [...world.existing].filter((key) => key.includes('team-a')),
     ['iam|team-a-omni-access']
   )
+})
+
+test('a confirmed data deletion leaves the table an installation adopted and takes the one its stack created', async () => {
+  const { destroy } = await import('./destroy.mjs')
+  const world = await removalAccount(['team-a'], { adopted: 'team-a-restored' })
+  const { removed } = await destroy(
+    ['--namespace', 'team-a', '--delete-data', '--confirm', 'team-a'],
+    world.deps()
+  )
+  assert.ok(removed.includes('team-a-table'))
+  assert.ok(!world.existing.has('table|team-a-table'))
+  assert.ok(world.existing.has('table|team-a-restored'))
+  assert.ok(!world.mutations().some((parts) => parts.includes('team-a-restored')))
 })
 
 test('a data deletion after a plain removal still finds what the deleted stacks retained', async () => {
@@ -4249,6 +4266,14 @@ test('a release asks the builder only for the images and zips not yet stored und
     for (const component of published) assert.match(update.output, new RegExp(`${component} .*; kept`))
     assert.ok(update.executed.includes('MiloPlatform'))
   }
+})
+
+test('an installation with a first operator reports where the temporary password is', async () => {
+  const { result, output } = await installationUpdate({ argv: ['--operator', 'operator@example.com'] })
+  assert.ok(!(result instanceof Error), result?.stack)
+  const told = output.split('\n').find((line) => line.includes('SecureString'))
+  for (const part of ['operator@example.com', '/milo/operator/initial-password'])
+    assert.ok(told?.includes(part), part)
 })
 
 test('an installation update stops before it changes any stack when a precondition fails', async () => {

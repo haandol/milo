@@ -3,9 +3,10 @@ use connectors::source::{Authority, Port};
 use cstore::{CiCheckStatus, Provider, RemotePull};
 use ctx::Ctx;
 use domain::{Code, external_checks_passed};
-use jsjson::{Value, obj};
+use jsjson::{Object, Value, obj};
 
 use crate::fake::{Counted, credential, ctx, refusal};
+use crate::probe::MERGE_REASON;
 use crate::wire::{KINDS, Wire, base, head};
 
 impl Wire {
@@ -40,6 +41,37 @@ async fn gitlab_puts_the_checked_head_on_the_merge_train() {
     assert_eq!(wire.writes()[0].body, obj! { "sha" => head(), "auto_merge" => true }.into());
     assert_eq!(authority.count(), 2);
     assert!(wire.pull().await.merge_queued);
+}
+
+/// The merge train is used only where its guarantees are verified: merged results are tested, and only a successful pipeline
+/// merges. Elsewhere Milo still publishes the merge request, says what it misses and leaves the merge to people, also for
+/// one it decided to merge before the project changed.
+#[tokio::test]
+async fn gitlab_without_a_verified_merge_train_gets_no_merge_from_milo() {
+    let developer = obj! { "project_access" => obj! { "access_level" => 30 } };
+    for (setting, value) in [
+        ("merge_trains_enabled", false.into()),
+        ("merge_trains_enabled", Value::Null),
+        ("merge_pipelines_enabled", false.into()),
+        ("only_allow_merge_if_pipeline_succeeds", false.into()),
+        ("allow_merge_on_skipped_pipeline", true.into()),
+        ("permissions", Value::from(developer)),
+    ] {
+        let wire = Wire::new(Provider::Gitlab);
+        let decided = wire.pull().await;
+        wire.state().project = Object::new().with(setting, value);
+
+        let probe = wire.connector.probe(&ctx(), wire.target(), &credential()).await.unwrap();
+        let capabilities = probe.capabilities;
+        assert_eq!((capabilities.merge, capabilities.merge_strategy), (Some(false), None), "{setting}");
+        assert_eq!(capabilities.publish, Some(true), "{setting}");
+        assert!(capabilities.reasons.iter().any(|reason| reason == MERGE_REASON), "{setting}");
+
+        let authority = Counted::default();
+        assert_eq!(refusal(wire.merge(&decided, &authority).await), Code::Conflict, "{setting}");
+        assert_eq!((wire.written_lines(), authority.count()), (vec![], 0), "{setting}");
+        assert!(!wire.pull().await.merge_queued, "{setting}");
+    }
 }
 
 #[tokio::test]

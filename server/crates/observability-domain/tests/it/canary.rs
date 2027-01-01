@@ -28,7 +28,7 @@ fn the_canary_day_is_the_utc_date() {
 fn the_canary_request_is_fixed_but_for_its_day() {
     let request = canary_request("2026-12-08");
     assert_eq!(request, canary_request("2026-12-08"));
-    assert_eq!(request.title, format!("{CANARY_TITLE_PREFIX}2026-12-08"));
+    assert_eq!(request.title, "팩토리 카나리 · 2026-12-08");
     assert!(request.body.contains("milo-canary/2026-12-08.txt"), "{}", request.body);
     let next = canary_request("2026-12-09");
     assert_eq!(next.title.replace("12-09", "12-08"), request.title);

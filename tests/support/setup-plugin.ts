@@ -16,6 +16,7 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll } from 'vitest'
+import { DEFAULT_NAMESPACE, stackNames } from '../../plugins/milo/scripts/lib/installation.mjs'
 import { exec as realExec } from '../../plugins/milo/scripts/lib/io.mjs'
 import { stepOf, totp } from '../../plugins/milo/scripts/lib/totp.mjs'
 import { TEST_IDENTITY } from './git.js'
@@ -220,9 +221,14 @@ export class FakeAws {
 
   install(
     region = this.region,
-    extra: { parameters?: Record<string, string>; outputs?: Record<string, string> } = {}
+    extra: {
+      namespace?: string
+      parameters?: Record<string, string>
+      outputs?: Record<string, string>
+    } = {}
   ) {
-    this.stacks.set(`${region}/MiloFoundation`, {
+    const names = stackNames(extra.namespace ?? DEFAULT_NAMESPACE)
+    this.stacks.set(`${region}/${names.foundation}`, {
       status: 'UPDATE_COMPLETE',
       parameters: {},
       outputs: {
@@ -230,7 +236,7 @@ export class FakeAws {
         WorkerRoleArn: `arn:aws:iam::${this.account}:role/milo-worker`,
       },
     })
-    this.stacks.set(`${region}/MiloPlatform`, {
+    this.stacks.set(`${region}/${names.platform}`, {
       status: 'UPDATE_COMPLETE',
       parameters: { InstallationAgent: 'enabled', SourceRoleArns: '', ...extra.parameters },
       outputs: {

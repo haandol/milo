@@ -13,6 +13,11 @@ use rt_modelcalls::{CALL_MESSAGES_MAX, CHANGED_FILES_MAX, MESSAGE_PARTS_MAX, Rec
 
 use crate::support::{SECRET, keep, redact_secret, spans_json, traced};
 
+/// The most characters of one side of a call.
+const SIDE_MAX: usize = 16_000;
+/// The most characters of one message.
+const MESSAGE_MAX: usize = 8_000;
+
 /// Records model calls through the trusted gateway's recorder, each a request's input and a response's output, and reads
 /// them as the control service receives them in the runtime output.
 fn recorded_calls(exchanges: Vec<(Vec<Value>, Vec<Value>)>) -> Vec<ModelCall> {
@@ -244,7 +249,7 @@ fn every_span_of_a_large_round_stays_far_within_the_providers_span_size() {
         assert!(exported_bytes(span) + 1_000 < 100_000, "{} takes {} bytes", span.name, exported_bytes(span));
         for key in [INPUT_MESSAGES_KEY, OUTPUT_MESSAGES_KEY] {
             let length = span.attributes.string(key).map_or(0, JsStr::length);
-            assert!(length <= AGENT_MESSAGES_MAX_CHARS, "{} {key} has {length} characters", span.name);
+            assert!(length <= SIDE_MAX, "{} {key} has {length} characters", span.name);
         }
     }
 
@@ -259,7 +264,7 @@ fn every_span_of_a_large_round_stays_far_within_the_providers_span_size() {
     assert!(newest.text("id").starts_with(&expected), "the newest tool call kept is {}", newest.text("id"));
     let (listed, omitted) = (newest.array("files").expect("files").len(), newest.number("omitted_files").unwrap());
     assert!(listed > 0 && listed + omitted as usize == FILES, "listed {listed} files and omitted {omitted}");
-    assert!(chars(&message.to_json()) <= AGENT_MESSAGE_MAX_CHARS);
+    assert!(chars(&message.to_json()) <= MESSAGE_MAX);
     let trace = spans_json(&spans).to_json();
     assert!(!trace.contains(SECRET) && !trace.contains("export"), "the trace carries the patches' content");
 }
@@ -386,7 +391,7 @@ fn a_message_of_the_most_parts_and_files_stays_within_its_bound() {
         let output = side(&spans[1], OUTPUT_MESSAGES_KEY);
         let metadata = output[0].as_object().expect("a message");
         let size = chars(&metadata.to_json());
-        assert!(size <= AGENT_MESSAGE_MAX_CHARS, "{name}: the message takes {size} characters");
+        assert!(size <= MESSAGE_MAX, "{name}: the message takes {size} characters");
         let listed = |part: &Object| part.array("files").map_or(0, <[Value]>::len);
         let parts = metadata.array("parts").expect("parts");
         assert_eq!(parts.len(), MESSAGE_PARTS_MAX, "{name}");
@@ -424,7 +429,36 @@ fn an_answer_full_of_files_stays_within_its_bound_with_its_finish_reason() {
         chars(&output[0].to_json())
     });
     let sizes: Vec<usize> = sizes.collect();
-    assert!(sizes.iter().all(|size| *size <= AGENT_MESSAGE_MAX_CHARS), "the messages take {sizes:?} characters");
+    assert!(sizes.iter().all(|size| *size <= MESSAGE_MAX), "the messages take {sizes:?} characters");
+}
+
+/// A side keeps its latest messages, 16 of them and 16,000 characters at most.
+#[test]
+fn a_side_past_either_of_its_bounds_loses_its_oldest_messages_and_says_so() {
+    let asked = (0..17).map(|index| message_text("user", "input_text", &"x".repeat(index + 1))).collect();
+    let spans = traced(recorded_calls(vec![(asked, Vec::new())]), &keep);
+    let shown = side(&spans[1], INPUT_MESSAGES_KEY);
+    assert_eq!((shown.len(), mark(&spans[1]).as_deref()), (16, Some("partial")));
+    assert_eq!(part(&shown[0], 0).number("length"), Some(2.0), "the first message kept is the second");
+
+    // Five messages whose tool calls' ids have `more` characters over the shortest ones; the length, the number of messages
+    // and the mark of their side.
+    let side_with = |mut more: usize| {
+        let mut answer = |_| {
+            let longer = more.min(100);
+            more -= longer;
+            let id = Nullable::Value("i".repeat(100 + longer));
+            ModelMessagePart { id, length: 5, ..ModelMessagePart::new(Type::ToolCallResponse) }
+        };
+        let input = (0..5).map(|_| message(ModelMessageRole::Tool, (0..16).map(&mut answer).collect())).collect();
+        let spans = traced(vec![call(input, Vec::new())], &keep);
+        let length = spans[1].attributes.string(INPUT_MESSAGES_KEY).expect("a side").length();
+        (length, side(&spans[1], INPUT_MESSAGES_KEY).len(), mark(&spans[1]))
+    };
+    let room = SIDE_MAX - side_with(0).0;
+    assert_eq!(side_with(room), (SIDE_MAX, 5, None));
+    let (_, messages, mark) = side_with(room + 1);
+    assert_eq!((messages, mark.as_deref()), (4, Some("partial")));
 }
 
 /// A call recorded without messages, or one past the round's bound, says so; a call that left messages out says it shows

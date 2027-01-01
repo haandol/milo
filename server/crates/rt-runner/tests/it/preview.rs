@@ -2,6 +2,7 @@
 
 use std::net::TcpListener;
 use std::process::Command;
+use std::sync::atomic::Ordering;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -12,8 +13,8 @@ use serde_json::json;
 
 use crate::harness::app_server::Reply;
 use crate::harness::json::{assert_matches, typed};
-use crate::harness::work::{change, completed, file, work};
-use crate::harness::{Harness, Setup, directory};
+use crate::harness::work::{REMAINING_MS, change, completed, file, work};
+use crate::harness::{Clock, Harness, Setup, directory};
 
 /// The directory of the stand-in `chromium`.
 const BROWSER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/browser");
@@ -45,7 +46,11 @@ fn the_script_waits_for_the_preview_captures_each_route_and_stops_the_preview() 
 
 /// A build of this profile that adds a document.
 fn documented(work: &RuntimeWorkInput) -> Harness {
-    let harness = Setup::default().build().observe(work);
+    documented_by(Setup::default(), work)
+}
+
+fn documented_by(setup: Setup, work: &RuntimeWorkInput) -> Harness {
+    let harness = setup.build().observe(work);
     harness.host.on_turn(|_, turn| {
         turn.write("docs/new.md", "new\n");
         async { Ok(Reply { answer: change("Documented."), ..Reply::default() }) }
@@ -86,6 +91,32 @@ async fn the_base_and_the_candidate_are_captured_separately_and_a_failure_fails_
     assert!(result.screens.unwrap()[1].reason.as_ref().unwrap().contains("size"));
     let [base, candidate] = &harness.host.events()[..] else { panic!("each side is captured once") };
     assert_ne!(base, candidate);
+}
+
+#[tokio::test]
+async fn captures_take_their_time_from_their_round_and_start_no_other() {
+    for (base_ends, left_for_the_candidate) in [(REMAINING_MS - 5_000.0, Some(5)), (REMAINING_MS, None)] {
+        let mut work = work(Stage::Change, &[]);
+        work.run.profile.factory = typed(json!({"preview": {"command": ["serve"], "port": 4173, "routes": ["/"]}}));
+        let clock = Clock::default();
+        let harness = documented_by(Setup { clock: Some(clock.clone()), ..Setup::default() }, &work);
+        harness.host.on_command(move |_, _, command, _| {
+            std::fs::write(command.mounted(PREVIEW_OUTPUT).unwrap().join("0.png"), PNG).unwrap();
+            clock.set(base_ends);
+            async { Ok(completed("")) }
+        });
+        let result = harness.perform(&work).await;
+        let candidate = harness.host.commands().get(1).map(|command| command.timeout.as_secs());
+        assert_eq!(candidate, left_for_the_candidate);
+        let candidate = if candidate.is_some() { "captured" } else { "failed" };
+        assert_matches(
+            &result.screens,
+            json!([{"status": "captured"}, {"side": "candidate", "status": candidate}]),
+        );
+        // One round and one turn of the model, whose change stands however the captures ended.
+        assert_eq!((harness.started.load(Ordering::Relaxed), harness.host.sessions().len()), (1, 1));
+        assert_eq!((result.interrupted, result.candidate.changes.unwrap().len()), (None, 1));
+    }
 }
 
 #[tokio::test]

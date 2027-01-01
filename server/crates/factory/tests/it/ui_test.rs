@@ -43,6 +43,10 @@ fn account(name: &str, username: &str, password: &str) -> String {
     format!("    {name}:\n      username: {username}\n      password: {password}\n")
 }
 
+fn with_seed(words: &[&str]) -> String {
+    with_ui_test(&["  seed: [", &words.join(", "), "]\n"])
+}
+
 fn with_accounts(accounts: &[String]) -> String {
     with_ui_test(&["  accounts:\n", &accounts.concat()])
 }
@@ -128,6 +132,8 @@ fn a_ui_test_within_its_bounds_is_taken() {
         with_accounts(&[account("member", &"a".repeat(200), "p")]),
         // 200 code points that are 400 UTF-16 code units.
         with_accounts(&[account("member", &"😀".repeat(200), "p")]),
+        with_seed(&["w"; 100]),
+        with_seed(&["node", &"w".repeat(4_000)]),
         with_ui_test(&["  seedSeconds: 1\n"]),
         with_ui_test(&["  seedSeconds: 300\n"]),
         login(route, username, ""),
@@ -150,7 +156,10 @@ fn a_ui_test_outside_its_bounds_is_refused_with_a_problem_that_names_it() {
         (with_ui_test(&["  seedSeconds: 0\n"]), "uiTest.seedSeconds"),
         (with_ui_test(&["  seedSeconds: 301\n"]), "uiTest.seedSeconds"),
         (with_ui_test(&["  seedSeconds: 1.5\n"]), "uiTest.seedSeconds"),
-        (with_ui_test(&["  seed: []\n"]), "uiTest.seed"),
+        (with_seed(&[]), "uiTest.seed"),
+        (with_seed(&["w"; 101]), "uiTest.seed"),
+        (with_seed(&["node", "''"]), "uiTest.seed.1"),
+        (with_seed(&["node", &"w".repeat(4_001)]), "uiTest.seed.1"),
         (
             with_accounts(&[account("member", "u", r#""pass\aword""#)]),
             "uiTest.accounts.member.password: a value holds no control characters",

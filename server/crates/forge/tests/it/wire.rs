@@ -33,6 +33,8 @@ pub struct State {
     pub scopes: Option<&'static str>,
     /// What changes in GitHub's answer about the protection.
     pub protection: Object,
+    /// What changes in GitLab's answer about the project.
+    pub project: Object,
     /// Whether the protection requires the check `test`.
     pub enforced: bool,
     pub required_reviews: i64,
@@ -78,6 +80,7 @@ impl Wire {
             can_push: true,
             scopes: Some("repo"),
             protection: Object::new(),
+            project: Object::new(),
             enforced: true,
             required_reviews: 0,
             deny_checks: false,
@@ -252,16 +255,7 @@ fn gitlab(state: &State, sent: &Sent) -> Answer {
         return Answer::ok(obj! { "parent_ids" => [head(), base()] });
     }
     match path {
-        "" => Answer::ok(obj! {
-            "id" => state.repository_id,
-            "path_with_namespace" => "team/repository",
-            "http_url_to_repo" => "https://gitlab.com/team/repository.git",
-            "permissions" => obj! { "project_access" => obj! { "access_level" => 40 } },
-            "merge_trains_enabled" => true,
-            "merge_pipelines_enabled" => true,
-            "only_allow_merge_if_pipeline_succeeds" => true,
-            "allow_merge_on_skipped_pipeline" => false,
-        }),
+        "" => Answer::ok(gitlab_project(state)),
         "/pipelines" if state.deny_checks => Answer::denied(),
         "/pipelines" => Answer::ok([obj! { "id" => 7, "sha" => integration() }]),
         "/repository/branches/main" => Answer::ok(obj! { "commit" => obj! { "id" => base() } }),
@@ -313,4 +307,19 @@ fn gitlab(state: &State, sent: &Sent) -> Answer {
         "/merge_trains/merge_requests/1" => Answer::missing(),
         _ => panic!("GitLab was asked for {}", sent.line()),
     }
+}
+
+fn gitlab_project(state: &State) -> Object {
+    let mut project = obj! {
+        "id" => state.repository_id,
+        "path_with_namespace" => "team/repository",
+        "http_url_to_repo" => "https://gitlab.com/team/repository.git",
+        "permissions" => obj! { "project_access" => obj! { "access_level" => 40 } },
+        "merge_trains_enabled" => true,
+        "merge_pipelines_enabled" => true,
+        "only_allow_merge_if_pipeline_succeeds" => true,
+        "allow_merge_on_skipped_pipeline" => false,
+    };
+    project.extend(state.project.clone());
+    project
 }

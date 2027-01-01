@@ -14,6 +14,7 @@ mod provider;
 mod repairs;
 mod replay;
 mod support;
+mod tier_untiered;
 mod unclear_merge;
 mod under_tier;
 

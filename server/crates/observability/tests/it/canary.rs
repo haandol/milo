@@ -1,5 +1,6 @@
 //! The factory canary's duty at a scheduled dispatcher pass: the day's request, its judgment, and its cleanup.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::Ordering::SeqCst;
 
@@ -9,16 +10,16 @@ use cstore::{FrozenDecision, WorkRequest};
 use ctx::Ctx;
 use futures::future::join_all;
 use jsjson::{Object, Value, obj};
-use observability::Canary;
+use observability::{Canary, Dashboard, FactoryTelemetry};
 use observability_domain::{CANARY_BOUND_MS, canary_day, canary_request};
-use platform::{Context, Dependencies};
+use platform::{Context, Dependencies, membership_id};
 use records::Entry;
 use replaytest::failure;
 use requests::{Approvals, Requests, TicketReviews};
 use store::Kind;
 
 use crate::closing_source::ClosingSource;
-use crate::support::World;
+use crate::support::{Kept, World};
 
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 
@@ -167,6 +168,15 @@ async fn a_project_without_an_enabled_administrator_gets_no_canary_request() {
 }
 
 #[tokio::test]
+async fn a_canary_project_that_does_not_exist_gets_no_request() {
+    let Some(world) = World::start().await else { return };
+    let canary = canary(Dependencies { canary_project: Some("nowhere".to_owned()), ..world.dependencies() });
+    let before = world.table.everything().await;
+    assert_eq!(canary.due(&world.ctx).await.as_ref().map_err(failure), Err("not_ready".to_owned()));
+    assert_eq!(world.table.everything().await, before);
+}
+
+#[tokio::test]
 async fn a_canary_that_passed_is_ended_and_its_pull_request_closed_once() {
     let Some(world) = World::start().await else { return };
     let ctx = &world.ctx;
@@ -306,4 +316,49 @@ async fn a_canary_that_cannot_be_cleaned_up_does_not_stop_the_days_request() {
 
 fn day_of(request: &Object) -> String {
     request.object("canary").expect("a canary").text("day")
+}
+
+/// What the project's dashboard shows, and its gauges by their name.
+async fn measures(world: &World, project_id: &str) -> (Object, BTreeMap<String, f64>) {
+    let telemetry = Arc::<Kept>::default();
+    let dependencies = Dependencies { telemetry: telemetry.clone(), ..world.dependencies() };
+    let context = Arc::new(Context::new(dependencies).expect("a context"));
+    FactoryTelemetry::new(context.clone()).snapshot(&world.ctx).await.expect("the gauges");
+    let points = telemetry.batches().into_iter().flat_map(|batch| batch.points);
+    let own = points.filter(|point| point.attributes["milo.project.id"] == project_id);
+    let gauges = own.map(|point| (point.name, point.value)).collect();
+    let shown = Dashboard::new(context).view(&world.ctx, "admin", project_id).await.expect("the dashboard");
+    (shown, gauges)
+}
+
+#[tokio::test]
+async fn the_work_of_a_canary_project_enters_its_own_measures_and_no_other_projects() {
+    let Some(world) = World::start().await else { return };
+    let (people, ctx) = (&*world.project_id, &world.ctx);
+    world.copy(Kind::Projects, people, "canaries", |project| project.with("projectId", "canaries")).await;
+    let members = (membership_id(people, "admin"), membership_id("canaries", "admin"));
+    world.copy(Kind::Memberships, &members.0, &members.1, |member| member.with("projectId", "canaries")).await;
+    let before = measures(&world, people).await;
+
+    let canary = canary(Dependencies { canary_project: Some("canaries".to_owned()), ..world.dependencies() });
+    canary.due(ctx).await.expect("the day's canary");
+    let [request] = &canary_requests(&world).await[..] else { panic!("not one canary request") };
+    assert_eq!(request.text("projectId"), "canaries");
+    // It ended a moment ago, while its second run still works.
+    let (id, ended_at) = (&request.text("id"), world.time.now() - 1);
+    let end = |request: Object| request.with("state", "cancelled").with("updatedAt", ended_at);
+    world.edit(Kind::Requests, id, end).await;
+    for (run_id, status) in [("canary-run-1", "completed"), ("canary-run-2", "running")] {
+        let run = world.copy(Kind::Runs, &world.run_id, run_id, |run| {
+            let run = run.with("projectId", "canaries").with("requestId", id);
+            run.with("logicalKey", run_id).with("status", status)
+        });
+        run.await;
+    }
+
+    let (shown, gauges) = measures(&world, "canaries").await;
+    let product = |shown: &Object| shown.object("tension").and_then(|tension| tension.object("product")).cloned();
+    assert_eq!(product(&shown).and_then(|measure| measure.number("ended")), Some(1.0));
+    assert_eq!((gauges["milo.factory.in_flight"], gauges["milo.factory.awaiting_human"]), (1.0, 0.0));
+    assert_eq!(measures(&world, people).await, before);
 }

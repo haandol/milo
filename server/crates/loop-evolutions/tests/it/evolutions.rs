@@ -4,9 +4,10 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use base::{Result, err};
+use cstore::PatternPeriodExcluded;
 use ctx::Ctx;
 use domain::{Code, code_of};
-use jsjson::{Raw, Value};
+use jsjson::{Raw, Value, arr};
 use loop_evolutions::{Evolutions, PatternGroup};
 use platform::{Dependencies, StateStore};
 use replaytest::{Answer, Case, World, replay};
@@ -14,6 +15,7 @@ use store::{Boxed, Kind, Transactions, atomic};
 
 use crate::recording::{RECORDING, evolutions_of};
 use crate::review_rules::with_decision_basis;
+use crate::support::save;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn every_call_answers_and_writes_as_recorded() {
@@ -151,4 +153,39 @@ async fn an_adopted_bundle_answers_as_it_is_when_it_is_activated_again() {
     let again = answer(&evolutions, case, &world.ctx).await.expect("the adopted bundle");
     assert_eq!(again, first);
     assert_eq!((world.records(&calls.kinds).await, world.audits().await), adopted);
+}
+
+/// Both requests have them too, so they would recur often enough for an improvement of the execution method.
+#[tokio::test]
+async fn findings_about_business_meaning_wait_for_their_owner_outside_the_improvement() {
+    let calls = &RECORDING.calls;
+    let case = calls.cases.iter().find(|case| case.call == "startPattern" && case.failure.is_none());
+    let case = case.expect("a started pattern review");
+    let Some(world) = World::start(calls, case, with_decision_basis).await else { return };
+    let (ctx, project_id) = (&world.ctx, &case.args.text("projectId"));
+    for mut review in world.records(&[Kind::Reviews]).await.objects(Kind::Reviews) {
+        let Some(assessment) = review.object_mut("assessment") else { continue };
+        let findings = assessment.get_mut("findings").and_then(Value::as_array_mut).expect("the findings");
+        let found = findings[0].as_object().expect("a finding").clone();
+        for cause in ["knowledge_gap", "requirement_unclear"] {
+            findings.push(found.clone().with("id", cause).with("cause", cause).into());
+        }
+        save(&world, Kind::Reviews, &review).await;
+    }
+
+    let (evolutions, _) = evolutions_of(case, &world);
+    let found = evolutions.pattern_findings(ctx, &case.actor_id(), project_id).await.expect("the findings");
+    let waits = |finding: &PatternPeriodExcluded| {
+        (finding.finding_id.clone(), finding.cause.as_str().to_owned(), finding.reason.contains("소유자의 확인"))
+    };
+    let mut waiting: Vec<_> = found.excluded.iter().map(waits).collect();
+    waiting.sort();
+    let meaning = ["knowledge_gap", "knowledge_gap", "requirement_unclear", "requirement_unclear"];
+    assert_eq!(waiting, meaning.map(|cause| (cause.to_owned(), cause.to_owned(), true)));
+
+    answer(&evolutions, case, ctx).await.expect("the pattern review of the other findings");
+    let reviews = world.records(&[Kind::Reviews]).await.objects(Kind::Reviews);
+    let pattern = reviews.iter().find(|review| review.text("kind") == "pattern").expect("the pattern review");
+    let grouped = pattern.member("evidence").member("pattern").member("causes");
+    assert_eq!(grouped, &arr!["instruction_ignored"]);
 }

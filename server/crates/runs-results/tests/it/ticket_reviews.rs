@@ -2,12 +2,13 @@
 
 use cstore::{TicketReview, TicketTicketReviewStatus};
 use domain::ModelOutputRejected;
-use jsjson::{Object, Value};
+use jsjson::Value;
 use replaytest::Case;
 use store::Kind;
 use workscope::ticket::{CONTRACT_UNEVIDENCED, EVIDENCE_UNVERIFIED, milo_caused_failure};
 
-use crate::recording::{RECORDING, accepted, with_argument};
+use crate::analysis_results::with_analysis;
+use crate::recording::{RECORDING, accepted};
 use crate::scene::Scene;
 
 /// The analysis of a ticket request that asks the requester a question, with these uncertainties in place of its own.
@@ -15,12 +16,9 @@ fn uncertain(uncertainties: &[&str]) -> Case {
     let test = "starts no analysis or code work for the earlier ready revision while the newer ticket revision is \
                 needs_clarification";
     let case = accepted("accept", |case| case.test.ends_with(test));
-    let set = |candidate: &mut Object| {
-        let analysis = candidate.object_mut("analysis").expect("an analysis");
+    with_analysis(case, |analysis| {
         analysis.set("uncertainties", uncertainties.iter().copied().collect::<Value>());
-    };
-    let case = with_argument(case, "candidate", set);
-    with_argument(&case, "result", |result| set(result.object_mut("candidate").expect("the result's candidate")))
+    })
 }
 
 /// Evidence the control service could not verify in the fixed source is no point the requester left open: the run is

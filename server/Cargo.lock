@@ -2559,6 +2559,7 @@ dependencies = [
  "milo-testmods",
  "milo-tickets",
  "milo-work-domain",
+ "milo-workscope",
  "regex",
  "tempfile",
  "tokio",

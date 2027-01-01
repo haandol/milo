@@ -1,8 +1,8 @@
 use cstore::ReviewPerspective::{Business, Complexity, Novelty, Verification};
 use cstore::{
     FileKind, FixedCategory, Importance, PerspectiveReview, PullReviewFixedCategory, PullTierBasis,
-    PullTierJudgmentFixed, PullTierJudgmentStatus, ReviewEffect, SimilarLocation, TierFactsBehaviors,
-    TierFactsFixed, TierFactsSpecial, TierFloor, TierValidationRowOutcome,
+    PullTierJudgmentFixed, PullTierJudgmentStatus, ReviewEffect, SimilarLocation, TierFactsAddedTests,
+    TierFactsBehaviors, TierFactsExtraHigh, TierFactsFixed, TierFactsSpecial, TierFloor, TierValidationRowOutcome,
 };
 use reviewtier::{PERSPECTIVES, Tier, built_in_fixed_categories, judge_tier, validation_outcome};
 
@@ -190,6 +190,29 @@ fn a_fixed_category_is_high_whatever_the_other_perspectives_say() {
         assert_mentions(&judged.reasons, "고정 상향 범주");
         assert_tier(&judged, Tier::High);
     }
+}
+
+/// The test file counts for no lane and no size bound, so without a category of its location the change is low.
+#[test]
+fn a_change_is_high_for_the_location_of_a_test_file_it_adds() {
+    let test = "src/auth/guide.test.ts";
+    let tested = facts_with(|facts| {
+        (facts.lines, facts.files) = (42.0, 2.0);
+        facts.paths = texts(&["docs/guide.md", test]);
+        facts.added_tests = Some(TierFactsAddedTests { paths: texts(&[test]), lines: 40.0 });
+    });
+    assert_tier(&judge(tested.clone(), review()), Tier::Low);
+
+    let category = FixedCategory::Permissions;
+    let mut fixed = tested.clone();
+    fixed.fixed = vec![TierFactsFixed { category, paths: texts(&[test]) }];
+    let judged = judge(fixed, review());
+    assert_tier(&judged, Tier::High);
+    assert_eq!((judged.fixed[0].category, &judged.fixed[0].paths[..]), (category, &texts(&[test])[..]));
+
+    let mut escalated = tested;
+    escalated.extra_high = vec![TierFactsExtraHigh { name: "billing".to_owned(), paths: texts(&[test]) }];
+    assert_tier(&judge(escalated, review()), Tier::High);
 }
 
 #[test]

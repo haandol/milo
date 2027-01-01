@@ -18,6 +18,19 @@ use crate::reviewer::Reviewer;
 /// The time between two scheduled passes.
 pub const MINUTE: i64 = SCHEDULE_MS;
 
+/// What Milo asks a provider that changes anything there.
+pub const WRITES: [&str; 9] = [
+    "publish",
+    "rerunChecks",
+    "setTierLabel",
+    "upsertTierComment",
+    "requestReview",
+    "withdrawReview",
+    "merge",
+    "cancelMerge",
+    "closePull",
+];
+
 /// The identities of the recorded project's reviewers.
 pub const REVIEWERS: [&str; 2] = ["user:alice", "user:bob"];
 
@@ -232,17 +245,6 @@ impl Scenario {
     /// Fails when Milo asked the provider to change anything since then.
     #[track_caller]
     pub fn assert_nothing_written_since(&self, moment: &Moment) {
-        const WRITES: [&str; 9] = [
-            "publish",
-            "rerunChecks",
-            "setTierLabel",
-            "upsertTierComment",
-            "requestReview",
-            "withdrawReview",
-            "merge",
-            "cancelMerge",
-            "closePull",
-        ];
         let operations = &self.source.operations()[moment.asked..];
         let written: Vec<_> = operations.iter().filter(|operation| WRITES.contains(operation)).collect();
         assert!(written.is_empty(), "{written:?}");

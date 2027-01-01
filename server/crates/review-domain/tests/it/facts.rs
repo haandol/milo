@@ -2,11 +2,11 @@
 
 use std::sync::LazyLock;
 
-use cstore::{DiffFile, FileKind, FixedCategory, TierFacts, TierFactsFixed, TierRubricExtraHigh};
+use cstore::{DiffFile, FileKind, FixedCategory, TierFacts, TierFactsFixed, TierRubric, TierRubricExtraHigh};
 use indexmap::IndexMap;
 use jsjson::Value;
 
-use crate::support::{Fixed, cases, sorted, texts, with_readers};
+use crate::support::{Fixed, cases, snapshot, sorted, texts, with_readers};
 
 pub static TIER_RULES: LazyLock<Value> =
     LazyLock::new(|| jsjson::parse(include_str!("../../testdata/facts.review-tier-rules.json")).unwrap());
@@ -62,6 +62,27 @@ fn the_added_test_files_are_named_with_their_lines() {
     );
     let added = facts[0].added_tests.as_ref().unwrap();
     assert_eq!((added.paths.as_slice(), added.lines), (&texts(&["tests/lookup.test.ts"])[..], 2.0));
+}
+
+/// The size bounds leave it out; the locations that raise a change do not.
+#[test]
+fn an_added_test_file_is_at_its_fixed_location_and_in_the_escalation_of_the_rubric() {
+    let source = ("src/fee.ts", "export const fee = 1");
+    let tests = ["src/auth/fee.test.ts", "live/fee.test.ts", "billing/fee.test.ts", "tests/fee.test.ts"];
+    let head: Vec<_> = tests.iter().map(|path| (*path, "test('fee', () => {})")).chain([source]).collect();
+    let mut change = Fixed::of(snapshot(&[source]), snapshot(&head), &tests);
+    let mut rubric = TierRubric::default();
+    rubric.fixed_paths.infrastructure = texts(&["live/**"]);
+    rubric.extra_high = vec![TierRubricExtraHigh { name: "billing".to_owned(), paths: texts(&["billing/**"]) }];
+    change.rubric = Some(rubric);
+
+    let facts = change.plain_facts();
+    assert_eq!(facts.added_tests.expect("the added tests").paths, tests);
+    let fixed = |category, path| TierFactsFixed { category, paths: texts(&[path]) };
+    let expected = [fixed(FixedCategory::Permissions, tests[0]), fixed(FixedCategory::Infrastructure, tests[1])];
+    assert_eq!(facts.fixed, expected);
+    let escalated: Vec<_> = facts.extra_high.iter().map(|item| (item.name.as_str(), &item.paths[..])).collect();
+    assert_eq!(escalated, [("billing", &texts(&tests[2..3])[..])]);
 }
 
 #[test]

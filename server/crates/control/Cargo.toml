@@ -61,5 +61,6 @@ milo-schemaset.workspace = true
 milo-storetest.workspace = true
 milo-table.workspace = true
 milo-testmods.workspace = true
+milo-workscope.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["test-util"] }

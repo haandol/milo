@@ -245,6 +245,34 @@ async fn the_same_thread_goes_on_with_only_the_confirmed_failure_until_the_check
     }
 }
 
+/// The variable the next test has a credential in.
+const CREDENTIAL: &str = "MILO_TEST_CREDENTIAL";
+
+#[tokio::test]
+#[ignore = "run by the next test with a credential in its environment"]
+async fn a_build_beside_a_credential() {
+    let credential = std::env::var(CREDENTIAL).unwrap();
+    let script = format!(r#"env; printenv {CREDENTIAL}; [ "$(cat answer.txt)" = after ]"#);
+    for work in builds(&[check("prints its environment", &script)]) {
+        let scripted = Scripted::new(&work, [writes("wrong"), writes("after")]);
+        assert_eq!(scripted.perform().await.interrupted, None);
+        let inputs = scripted.inputs();
+        let [_, continuation] = &inputs[..] else { panic!("{} turns", inputs.len()) };
+        assert!(continuation.contains("PATH=") && !continuation.contains(&credential), "{continuation}");
+    }
+}
+
+#[test]
+fn a_credential_beside_the_runner_does_not_reach_the_next_turn_through_a_check_that_prints_its_environment() {
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "appserver::a_build_beside_a_credential", "--ignored"])
+        .env(CREDENTIAL, "TEST-CREDENTIAL-5d1b7e")
+        .output()
+        .unwrap();
+    let printed = String::from_utf8(output.stdout).unwrap();
+    assert!(output.status.success() && printed.contains("1 passed"), "{printed}");
+}
+
 #[tokio::test]
 async fn what_the_checks_of_a_turn_leave_behind_is_no_part_of_the_change() {
     // A build may leave links, as a bundler's does.

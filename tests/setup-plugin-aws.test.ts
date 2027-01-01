@@ -593,9 +593,11 @@ describe.concurrent('installing from the plugin’s commit', () => {
   const deployed = (
     t: ReturnType<typeof testIo>,
     commits: Record<string, string>,
-    parameters: Record<string, string> = {}
+    parameters: Record<string, string> = {},
+    namespace?: string
   ) =>
     t.aws.install(REGION, {
+      namespace,
       parameters: {
         WorkerSourceCommit: commits.worker!,
         RuntimeSourceCommit: commits.runtime!,
@@ -787,6 +789,74 @@ describe.concurrent('installing from the plugin’s commit', () => {
     // The plugin names the stacks exactly as the installation command does.
     for (const namespace of ['milo', 'team-a', 'prod-2', 'a1-b2-c3'])
       expect(stackNames(namespace)).toEqual(installedStackNames(namespace))
+  })
+
+  /** Installations by namespace, each at a commit, and an installation command that deploys the plugin's commit. */
+  async function installations(
+    commits: (milo: { previous: string; head: string }) => Record<string, string>
+  ) {
+    const milo = await miloCheckout()
+    const repo = await repository({ 'package.json': '{}' })
+    const everywhere = (commit: string) =>
+      Object.fromEntries(Object.keys(COMPONENT_INPUTS).map((component) => [component, commit]))
+    const deployments: string[] = []
+    const t = testIo({
+      bun: (args) => {
+        if (args[1] === 'cloud:deploy') {
+          const namespace = args[args.indexOf('--namespace') + 1]!
+          deployments.push(namespace)
+          deployed(t, everywhere(milo.head), {}, namespace)
+        }
+        return { code: 0 }
+      },
+    })
+    for (const [namespace, commit] of Object.entries(commits(milo)))
+      deployed(t, everywhere(commit), {}, namespace)
+    const options = ['--repo', repo.dir, '--region', REGION, '--milo-source', milo.dir]
+    const cli = (...argv: string[]) => t.run('install', ...argv, ...options, '--operator', 'ops@example.test')
+    const stack = (name: string) => structuredClone(t.aws.stacks.get(`${REGION}/${name}`))
+    return { milo, t, cli, deployments, stack }
+  }
+
+  it('updates only the installation of the namespace it is given', async () => {
+    const { milo, t, cli, deployments, stack } = await installations(({ previous }) => ({
+      milo: previous,
+      'team-a': previous,
+    }))
+    const other = stack('MiloPlatform')
+    const named = ['--namespace', 'team-a', '--allow-update']
+    const plan = await cli('--plan', ...named)
+    expect(plan.plan!.changes).toMatchObject([
+      { action: 'update', target: `Milo installation team-a in ${REGION}` },
+    ])
+    const applied = await cli('--apply', '--confirmed', plan.plan!.digest!, ...named)
+    expect(applied.failure).toBeNull()
+    expect((await cli('--wait', ...named)).failure).toBeNull()
+    expect(deployments).toEqual(['team-a'])
+    expect(stack('TeamAPlatform')!.parameters.WorkerSourceCommit).toBe(milo.head)
+    expect(stack('MiloPlatform')).toEqual(other)
+    const reads = t.aws.calls.filter(([, operation]) => operation === 'describe-stacks')
+    expect(reads).not.toEqual([])
+    for (const call of reads) {
+      expect(Object.values(installedStackNames('team-a'))).toContain(call[call.indexOf('--stack-name') + 1])
+    }
+  })
+
+  it('shows a new default installation to confirm when the namespace is omitted, and leaves the other one alone', async () => {
+    const { milo, cli, deployments, stack } = await installations(({ previous }) => ({ 'team-a': previous }))
+    const other = stack('TeamAPlatform')
+    const plan = await cli('--plan', '--allow-update')
+    expect(plan.plan!.changes).toMatchObject([
+      { action: 'install', target: `Milo installation in ${REGION}` },
+    ])
+    expect((await cli('--apply', '--allow-update')).failure).toMatchObject({ category: 'not_confirmed' })
+    expect(deployments).toEqual([])
+    expect(stack('MiloPlatform')).toBeUndefined()
+
+    await cli('--apply', '--allow-update', '--confirmed', plan.plan!.digest!)
+    expect(deployments).toEqual(['milo'])
+    expect(stack('MiloPlatform')!.parameters.WorkerSourceCommit).toBe(milo.head)
+    expect(stack('TeamAPlatform')).toEqual(other)
   })
 
   it('adds the origins and the delegation role to the deployed lists instead of replacing them', async () => {

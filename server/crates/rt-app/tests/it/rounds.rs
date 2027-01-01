@@ -385,9 +385,14 @@ async fn work_this_runtime_cannot_finish_never_starts() {
 }
 
 #[tokio::test]
-async fn work_whose_image_lacks_the_pinned_adr_writer_never_starts() {
-    for adr_writer in [Some("0.10.0".to_owned()), None] {
-        let reported = RuntimeProbeReadiness { adr_writer, ..ready() };
+async fn work_whose_image_lacks_a_pinned_writer_never_starts() {
+    let other = || Some("0.10.0".to_owned());
+    for reported in [
+        RuntimeProbeReadiness { adr_writer: other(), ..ready() },
+        RuntimeProbeReadiness { adr_writer: None, ..ready() },
+        RuntimeProbeReadiness { ontology_writer: other(), ..ready() },
+        RuntimeProbeReadiness { ontology_writer: None, ..ready() },
+    ] {
         let runtime = Harness::start(Arc::new(Work { reported, ..Work::default() })).await;
         runtime.start_job().await;
         assert_matches(
