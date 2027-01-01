@@ -2,10 +2,18 @@
 // runs Milo's executable with it, and sends the answer back. Each executable runs under the Lambda runtime
 // interface emulator in a container that shares the emulator's network, with the environment the function sent:
 // the values the stacks set and the credentials of its role.
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import {
+  CreateQueueCommand,
+  DeleteMessageCommand,
+  ReceiveMessageCommand,
+  SQSClient,
+  SendMessageCommand,
+} from '@aws-sdk/client-sqs'
 import { command, pause } from '../cloud/deploy/shell.mjs'
 import { QUEUES } from './functions.mjs'
-import { containerLogs } from './emulator.mjs'
+import { EMULATOR_ACCOUNT, containerLogs } from './emulator.mjs'
 
 const IMAGE = 'milo-connections-lambda:local'
 /** What an executable reads of the function's environment; the rest describes the emulator's own runtime. */
@@ -28,49 +36,56 @@ export const buildLambdaImage = () =>
     'config',
   ])
 
-/** The two queues of each function, which any role of the emulator's account may use. */
-export async function createQueues(aws, account, names) {
-  await Promise.all(
-    names.flatMap((name) =>
-      ['requests', 'replies'].map((kind) =>
-        aws(
-          'sqs',
-          'create-queue',
-          '--queue-name',
-          `${QUEUES}-${name}-${kind}`,
-          '--attributes',
-          JSON.stringify({
-            Policy: JSON.stringify({
-              Version: '2012-10-17',
-              Statement: [
-                {
-                  Effect: 'Allow',
-                  Principal: '*',
-                  Action: 'sqs:*',
-                  Resource: '*',
-                  Condition: { StringEquals: { 'aws:PrincipalAccount': account } },
-                },
-              ],
-            }),
-          })
-        )
-      )
-    )
-  )
+/** Any role of the emulator's account may use the queues: each function has a role of its own. */
+const QUEUE_POLICY = JSON.stringify({
+  Version: '2012-10-17',
+  Statement: [
+    {
+      Effect: 'Allow',
+      Principal: '*',
+      Action: 'sqs:*',
+      Resource: '*',
+      Condition: { StringEquals: { 'aws:PrincipalAccount': EMULATOR_ACCOUNT } },
+    },
+  ],
+})
+
+/**
+ * The emulator's SQS in this process. An AWS CLI process for each call takes longer than the emulator waits for a
+ * function's answer once a few scenarios share the machine.
+ */
+function queueClient({ endpoint, files }, region) {
+  const credentials = readFileSync(join(files, 'emulator_credentials'), 'utf8')
+  const value = (name) => credentials.match(new RegExp(`^${name}\\s*=\\s*(\\S+)`, 'm'))?.[1]
+  return new SQSClient({
+    endpoint,
+    region,
+    credentials: {
+      accessKeyId: value('aws_access_key_id'),
+      secretAccessKey: value('aws_secret_access_key'),
+      sessionToken: value('aws_session_token'),
+    },
+    maxAttempts: 5,
+    requestHandler: { httpsAgent: { ca: readFileSync(join(files, 'ca.pem')), maxSockets: 100 } },
+  })
 }
 
 /**
- * Relay the events of `functions` (name and executable) until `stop`. `exchanges` lists every event a function
- * received with what Milo's code answered.
+ * Create the two queues of each of `functions` (name and executable) and relay their events until `stop`. `exchanges`
+ * lists every event a function received with what Milo's code answered.
  */
-export function startRelay({ aws, emulator, executables, functions }) {
+export async function startRelay({ emulator, region, executables, functions }) {
   const exchanges = []
   const started = new Map()
-  let running = true
+  /** Every container this relay asked for, whether or not it started. */
+  const containers = new Set()
+  const sqs = queueClient(emulator, region)
+  const stopped = new AbortController()
 
   /** Start a function's executable with the environment its first event came with. */
   const start = async ({ name, command: executable }, index, environment) => {
     const container = `${emulator.name}-${name}`
+    containers.add(container)
     // Inside the emulator's network: nothing is published.
     const [address, api] = [`127.0.0.1:${9100 + index}`, `127.0.0.1:${9200 + index}`]
     const passed = Object.keys(environment).filter((key) => PASSED.test(key))
@@ -143,16 +158,34 @@ export function startRelay({ aws, emulator, executables, functions }) {
     return { body, failed: Boolean(parsed?.errorType), parsed }
   }
 
+  const queue = async (name, kind) =>
+    (
+      await sqs.send(
+        new CreateQueueCommand({
+          QueueName: `${QUEUES}-${name}-${kind}`,
+          Attributes: { Policy: QUEUE_POLICY },
+        })
+      )
+    ).QueueUrl
+  const queues = await Promise.all(
+    functions.map(({ name }) => Promise.all([queue(name, 'requests'), queue(name, 'replies')]))
+  )
+
   const serve = async (one, index) => {
     const { name } = one
-    const url = async (kind) =>
-      (await aws('sqs', 'get-queue-url', '--queue-name', `${QUEUES}-${name}-${kind}`)).QueueUrl
-    const [requests, replies] = await Promise.all([url('requests'), url('replies')])
-    while (running) {
-      const found = await aws('sqs', 'receive-message', '--queue-url', requests, '--wait-time-seconds', '2')
+    const [requests, replies] = queues[index]
+    while (!stopped.signal.aborted) {
+      const found = await sqs
+        .send(new ReceiveMessageCommand({ QueueUrl: requests, WaitTimeSeconds: 20 }), {
+          abortSignal: stopped.signal,
+        })
+        .catch((error) => {
+          if (stopped.signal.aborted) return null
+          throw error
+        })
       for (const message of found?.Messages ?? []) {
         const { id, event, environment } = JSON.parse(message.Body)
-        await aws('sqs', 'delete-message', '--queue-url', requests, '--receipt-handle', message.ReceiptHandle)
+        await sqs.send(new DeleteMessageCommand({ QueueUrl: requests, ReceiptHandle: message.ReceiptHandle }))
         if (!started.has(name)) started.set(name, await start(one, index, environment))
         const { body, failed, parsed } = await answer(name, event).catch((error) => ({
           body: JSON.stringify({ errorType: 'RelayFailure', errorMessage: error.message }),
@@ -161,7 +194,7 @@ export function startRelay({ aws, emulator, executables, functions }) {
         }))
         exchanges.push({ name, event, failed, answer: parsed })
         const reply = { id, failed, body: Buffer.from(body, 'latin1').toString('base64') }
-        await aws('sqs', 'send-message', '--queue-url', replies, '--message-body', JSON.stringify(reply))
+        await sqs.send(new SendMessageCommand({ QueueUrl: replies, MessageBody: JSON.stringify(reply) }))
       }
     }
   }
@@ -185,6 +218,8 @@ export function startRelay({ aws, emulator, executables, functions }) {
   }
   return {
     exchanges,
+    /** What ended the relay of a function while it was needed, if anything did. */
+    failure: () => failure ?? null,
     /** The first exchange of `name` that `match` accepts, waiting for it up to `seconds`. */
     exchange: (name, match, seconds) =>
       until(() => exchanges.find((one) => one.name === name && match(one.event)), seconds),
@@ -193,10 +228,10 @@ export function startRelay({ aws, emulator, executables, functions }) {
     logs: (name) => containerLogs(started.get(name).container),
     /** End the relay before the emulator goes away, so that no call of it is left waiting. */
     stop: async () => {
-      running = false
+      stopped.abort()
       await Promise.all(loops)
-      const containers = [...started.values()].map((one) => one.container)
-      if (containers.length) await command('docker', ['rm', '--force', ...containers]).catch(() => {})
+      sqs.destroy()
+      if (containers.size) await command('docker', ['rm', '--force', ...containers]).catch(() => {})
     },
   }
 }

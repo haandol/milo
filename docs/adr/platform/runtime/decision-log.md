@@ -1,5 +1,12 @@
 # Decision log
 
+## 2027-01-01 — A second emulator check runs the installation commands
+
+- **Current ADR**: [managed-platform](./0001-managed-platform.md)
+- **Change type**: requirement rule change
+- **What**: One check on the AWS emulator, of the connections between the installed services → a second one that runs the commands of installation, update, rollback, removal and the development CI with the permissions the installation guide lists. Either counts as the deployment when a decision record is judged. The statement that the emulator requires no second factor at sign-in is gone: it does.
+- **Why**: The user decided to test the AWS infrastructure only on the emulator for now, without a deployment, and that it must be ready to be deployed as it is. The connection check does not run the commands an operator runs, so it could not show that they install, update, roll back and remove.
+
 ## 2026-12-28 — Serve only the user's own screen
 
 - **Current ADR**: [managed-platform](./0001-managed-platform.md)

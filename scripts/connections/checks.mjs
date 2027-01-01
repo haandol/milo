@@ -9,8 +9,11 @@ import { clients, pause } from '../cloud/deploy/shell.mjs'
 
 /** The page the test puts in the place of the user's screen. */
 export const PAGE = '<!doctype html><title>Milo connection test</title>'
-/** An event reaches its function within this many seconds, or the connection is broken. */
-const ARRIVES = 60
+/**
+ * An event reaches its function within this many seconds, or the connection is broken. The schedule's comes once a
+ * minute, so the wait is longer than that.
+ */
+const ARRIVES = 120
 
 /**
  * One HTTPS request to the emulator, trusting its certificate only; redirects are not followed. It names a user
@@ -350,8 +353,9 @@ export const CHECKS = [
           installed.get(name)?.AlarmActions.includes(platform.AlarmTopicArn),
           `The alarm ${name} does not notify the topic`
         )
-      // One of them really alarms, and a subscriber of the topic receives it.
-      const queue = 'milo-connections-alarms'
+      // One of them really alarms, and a subscriber of the topic receives it: one of this run, whose queue holds no
+      // message of an earlier one.
+      const queue = `${platform.AlarmTopicArn.split(':').at(-1)}-connection-${randomUUID().slice(0, 8)}`
       const { QueueUrl } = await aws(
         'sqs',
         'create-queue',
@@ -391,16 +395,11 @@ export const CHECKS = [
         '--notification-endpoint',
         Attributes.QueueArn
       )
-      await aws(
-        'cloudwatch',
-        'set-alarm-state',
-        '--alarm-name',
-        alarms[0],
-        '--state-value',
-        'ALARM',
-        '--state-reason',
-        'connection test'
-      )
+      const set = (state) => {
+        const why = ['--state-value', state, '--state-reason', 'connection test']
+        return aws('cloudwatch', 'set-alarm-state', '--alarm-name', alarms[0], ...why)
+      }
+      await set('ALARM')
       await eventually(
         async () =>
           (
@@ -409,6 +408,8 @@ export const CHECKS = [
         30,
         `The topic did not deliver the alarm ${alarms[0]}`
       )
+      // An installation with an alarm in ALARM takes no update.
+      await set('OK')
     },
   },
 ]

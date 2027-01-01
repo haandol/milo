@@ -2,7 +2,7 @@
 // Emulator does not do as AWS does. The templates an installation deploys are never changed for the emulator, and
 // everything not listed here is deployed as synthesized.
 import { requireValue } from '../cloud/common.mjs'
-import { FUNCTION_URL, forwarding } from './functions.mjs'
+import { FUNCTION_URL, USER_POOL_MFA, forwarding } from './functions.mjs'
 
 /** Milo's functions by logical ID: the executable each runs and whether it answers a stream. */
 export const SERVER_FUNCTIONS = {
@@ -17,7 +17,6 @@ const DEPLOY_STEPS = [
   'CodeRuntimeLogRetention',
   'SharedObservability',
 ]
-const FUNCTION_URL_STEP = 'ConnectionsFunctionUrl'
 
 const ofType = (template, type) =>
   Object.entries(template.Resources).filter(([, resource]) => resource.Type === type)
@@ -43,6 +42,45 @@ export const serverFunctions = (template) => ({
     })
   ),
 })
+
+/**
+ * Add a custom resource of the test's own to `template`: a function that runs `code` and may call `actions`. Answers
+ * the resource's service token.
+ */
+function addStep(template, name, code, actions) {
+  template.Resources[`${name}Role`] = {
+    Type: 'AWS::IAM::Role',
+    Properties: {
+      AssumeRolePolicyDocument: {
+        Version: '2012-10-17',
+        Statement: [
+          { Effect: 'Allow', Principal: { Service: 'lambda.amazonaws.com' }, Action: 'sts:AssumeRole' },
+        ],
+      },
+      Policies: [
+        {
+          PolicyName: name,
+          PolicyDocument: {
+            Version: '2012-10-17',
+            Statement: [{ Effect: 'Allow', Action: actions, Resource: '*' }],
+          },
+        },
+      ],
+    },
+  }
+  template.Resources[`${name}Function`] = {
+    Type: 'AWS::Lambda::Function',
+    Properties: {
+      Runtime: 'nodejs22.x',
+      Handler: 'index.handler',
+      Timeout: 60,
+      Role: { 'Fn::GetAtt': [`${name}Role`, 'Arn'] },
+      Environment: { Variables: { AWS_LAMBDA_NODEJS_NO_GLOBAL_AWSLAMBDA: '1' } },
+      Code: { ZipFile: code },
+    },
+  }
+  return { 'Fn::GetAtt': [`${name}Function`, 'Arn'] }
+}
 
 /** A template parameter's default as the number CloudFormation would convert its reference to. */
 function numberOf(template, value) {
@@ -86,15 +124,29 @@ export const ADJUSTMENTS = [
   },
   {
     stack: 'platform',
-    what: 'the user pool does not require an authenticator app',
+    what: "the user pool's required authenticator app is set through the Cognito API",
     why: "the emulator's CloudFormation refuses MFA without SMS, which AWS accepts for authenticator apps",
     apply(template) {
       const pools = ofType(template, 'AWS::Cognito::UserPool').filter(
-        ([, { Properties }]) => Properties.EnabledMfas
+        ([, { Properties }]) => JSON.stringify(Properties.EnabledMfas) === '["SOFTWARE_TOKEN_MFA"]'
       )
-      for (const [, { Properties }] of pools) {
+      if (!pools.length) return 0
+      const ServiceToken = addStep(template, 'ConnectionsUserPoolMfa', USER_POOL_MFA, [
+        'cognito-idp:SetUserPoolMfaConfig',
+      ])
+      for (const [id, { Properties }] of pools) {
+        const { MfaConfiguration } = Properties
         delete Properties.MfaConfiguration
         delete Properties.EnabledMfas
+        const step = `${id}Mfa`
+        template.Resources[step] = {
+          Type: 'Custom::ConnectionsUserPoolMfa',
+          Properties: { ServiceToken, UserPoolId: { Ref: id }, MfaConfiguration },
+        }
+        // A step that signs a user in finds the pool as AWS would have created it.
+        for (const resource of Object.values(template.Resources))
+          if (resource.Properties?.userPoolId?.Ref === id)
+            resource.DependsOn = [resource.DependsOn ?? [], step].flat()
       }
       return pools.length
     },
@@ -131,43 +183,13 @@ export const ADJUSTMENTS = [
     apply(template) {
       const urls = ofType(template, 'AWS::Lambda::Url')
       if (!urls.length) return 0
-      template.Resources[`${FUNCTION_URL_STEP}Role`] = {
-        Type: 'AWS::IAM::Role',
-        Properties: {
-          AssumeRolePolicyDocument: {
-            Version: '2012-10-17',
-            Statement: [
-              { Effect: 'Allow', Principal: { Service: 'lambda.amazonaws.com' }, Action: 'sts:AssumeRole' },
-            ],
-          },
-          Policies: [
-            {
-              PolicyName: 'CreateFunctionUrl',
-              PolicyDocument: {
-                Version: '2012-10-17',
-                Statement: [{ Effect: 'Allow', Action: 'lambda:CreateFunctionUrlConfig', Resource: '*' }],
-              },
-            },
-          ],
-        },
-      }
-      template.Resources[`${FUNCTION_URL_STEP}Function`] = {
-        Type: 'AWS::Lambda::Function',
-        Properties: {
-          Runtime: 'nodejs22.x',
-          Handler: 'index.handler',
-          Timeout: 60,
-          Role: { 'Fn::GetAtt': [`${FUNCTION_URL_STEP}Role`, 'Arn'] },
-          Environment: { Variables: { AWS_LAMBDA_NODEJS_NO_GLOBAL_AWSLAMBDA: '1' } },
-          Code: { ZipFile: FUNCTION_URL },
-        },
-      }
+      const ServiceToken = addStep(template, 'ConnectionsFunctionUrl', FUNCTION_URL, [
+        'lambda:CreateFunctionUrlConfig',
+        'lambda:UpdateFunctionUrlConfig',
+      ])
       for (const [, url] of urls) {
         url.Type = 'Custom::ConnectionsFunctionUrl'
-        url.Properties = {
-          ServiceToken: { 'Fn::GetAtt': [`${FUNCTION_URL_STEP}Function`, 'Arn'] },
-          ...url.Properties,
-        }
+        url.Properties = { ServiceToken, ...url.Properties }
       }
       return urls.length
     },

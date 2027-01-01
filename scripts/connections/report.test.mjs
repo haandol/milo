@@ -19,8 +19,7 @@ vi.mock('./emulator.mjs', async (original) => ({
 }))
 vi.mock('./relay.mjs', () => ({
   buildLambdaImage: async () => {},
-  createQueues: async () => {},
-  startRelay: () => ({ exchanges: [], logs: () => '', stop: async () => {} }),
+  startRelay: async () => ({ exchanges: [], logs: () => '', stop: async () => {} }),
 }))
 vi.mock('./observability.mjs', () => ({
   SHARED_OBSERVABILITY: 'shared observability',

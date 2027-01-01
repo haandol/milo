@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { devNull, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { compileFunction } from 'node:vm'
 import { test } from 'vitest'
-import { rewriteTemplate } from '../connections.mjs'
+import { rewriteTemplate } from './assembly.mjs'
 import { CHECKS, brokenConnections, refusals, requireConnections } from './checks.mjs'
-import { emulatorEnvironment } from './emulator.mjs'
-import { FUNCTION_URL, forwarding } from './functions.mjs'
+import { emulatorEnvironment, withoutAwsIdentity } from './emulator.mjs'
+import { FUNCTION_URL, USER_POOL_MFA, forwarding } from './functions.mjs'
 import { ADJUSTMENTS, adjust } from './template.mjs'
 
 test('the emulator environment takes away every credential source of the machine', () => {
@@ -33,6 +33,29 @@ test('the emulator environment takes away every credential source of the machine
   }
 })
 
+test('a call that misses the emulator environment finds no identity of this machine', () => {
+  const env = {
+    HOME: '/home/someone',
+    AWS_REGION: 'ap-northeast-1',
+    AWS_PROFILE: 'production',
+    AWS_ACCESS_KEY_ID: 'a key',
+    AWS_SECRET_ACCESS_KEY: 'a secret',
+    AWS_SESSION_TOKEN: 'a token',
+    AWS_WEB_IDENTITY_TOKEN_FILE: '/run/token',
+    AWS_CONTAINER_CREDENTIALS_FULL_URI: 'http://169.254.170.23/v1/credentials',
+    AWS_SHARED_CREDENTIALS_FILE: '/home/someone/.aws/credentials',
+  }
+  withoutAwsIdentity(env)
+  // Neither the variables, the two files (the default ones included) nor the instance metadata give one.
+  assert.deepEqual(env, {
+    HOME: '/home/someone',
+    AWS_REGION: 'ap-northeast-1',
+    AWS_SHARED_CREDENTIALS_FILE: devNull,
+    AWS_CONFIG_FILE: devNull,
+    AWS_EC2_METADATA_DISABLED: 'true',
+  })
+})
+
 test('an adjustment that finds nothing to change stops the check instead of passing unnoticed', () => {
   assert.throws(() => adjust('edge', { Resources: {} }), /nothing left to adjust.*Remove the adjustment/)
   const group = { Name: 'AWSManagedRulesKnownBadInputsRuleSet', VendorName: 'AWS' }
@@ -50,7 +73,7 @@ test('an adjustment that finds nothing to change stops the check instead of pass
 })
 
 test('the inline functions compile and fit in a template', () => {
-  for (const code of [forwarding(true), forwarding(false), FUNCTION_URL]) {
+  for (const code of [forwarding(true), forwarding(false), FUNCTION_URL, USER_POOL_MFA]) {
     assert.ok(code.length <= 4096)
     compileFunction(code, ['require', 'exports', 'awslambda'])
   }

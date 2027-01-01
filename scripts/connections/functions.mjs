@@ -55,21 +55,18 @@ ${
 }
 
 /**
- * The custom resource that creates the Function URL the emulator's CloudFormation accepts without creating. It
- * answers the URL in AWS's form, by which the emulator's CloudFront finds the function.
+ * The code of a custom resource the test adds for what the emulator's CloudFormation does not do but the service's
+ * own API does: `run`, with `properties` the resource's and `data` what it answers, runs for a create and an update.
  */
-export const FUNCTION_URL = `const https = require('node:https')
-const { LambdaClient, CreateFunctionUrlConfigCommand } = require('@aws-sdk/client-lambda')
+const customResource = (run) => `const https = require('node:https')
 exports.handler = async (event) => {
-  const answer = { Status: 'SUCCESS', Data: {}, PhysicalResourceId: event.PhysicalResourceId ?? event.LogicalResourceId,
+  const data = {}
+  const answer = { Status: 'SUCCESS', Data: data, PhysicalResourceId: event.PhysicalResourceId ?? event.LogicalResourceId,
     StackId: event.StackId, RequestId: event.RequestId, LogicalResourceId: event.LogicalResourceId }
   try {
-    if (event.RequestType === 'Create') {
-      const { TargetFunctionArn: FunctionName, Qualifier, AuthType, InvokeMode } = event.ResourceProperties
-      const created = await new LambdaClient().send(
-        new CreateFunctionUrlConfigCommand({ FunctionName, Qualifier, AuthType, InvokeMode }))
-      const id = new URL(created.FunctionUrl).pathname.split('/').filter(Boolean).at(-1)
-      answer.Data.FunctionUrl = 'https://' + id + '.lambda-url.' + process.env.AWS_REGION + '.on.aws/'
+    const properties = event.ResourceProperties
+    if (event.RequestType !== 'Delete') {
+${run}
     }
   } catch (error) {
     Object.assign(answer, { Status: 'FAILED', Reason: String(error) })
@@ -84,3 +81,26 @@ exports.handler = async (event) => {
   })
 }
 `
+
+/**
+ * Creates the Function URL the emulator's CloudFormation accepts without creating, or updates the one it created before.
+ * It answers the URL in AWS's form, by which the emulator's CloudFront finds the function.
+ */
+export const FUNCTION_URL =
+  customResource(`      const { LambdaClient, CreateFunctionUrlConfigCommand, UpdateFunctionUrlConfigCommand } = require('@aws-sdk/client-lambda')
+      const { TargetFunctionArn: FunctionName, Qualifier, AuthType, InvokeMode } = properties
+      const lambda = new LambdaClient()
+      const url = { FunctionName, Qualifier, AuthType, InvokeMode }
+      const { FunctionUrl } = await lambda.send(new CreateFunctionUrlConfigCommand(url))
+        .catch((error) => {
+          if (error.name !== 'ResourceConflictException') throw error
+          return lambda.send(new UpdateFunctionUrlConfigCommand(url))
+        })
+      const id = new URL(FunctionUrl).pathname.split('/').filter(Boolean).at(-1)
+      data.FunctionUrl = 'https://' + id + '.lambda-url.' + process.env.AWS_REGION + '.on.aws/'`)
+
+/** Sets a user pool's MFA, which the emulator's CloudFormation refuses without SMS and its Cognito accepts. */
+export const USER_POOL_MFA =
+  customResource(`      const { CognitoIdentityProviderClient, SetUserPoolMfaConfigCommand } = require('@aws-sdk/client-cognito-identity-provider')
+      await new CognitoIdentityProviderClient().send(new SetUserPoolMfaConfigCommand({ UserPoolId: properties.UserPoolId,
+        MfaConfiguration: properties.MfaConfiguration, SoftwareTokenMfaConfiguration: { Enabled: true } }))`)

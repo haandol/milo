@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process'
 import { randomBytes, randomInt } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync } from 'node:fs'
 import { createServer } from 'node:net'
+import { devNull } from 'node:os'
 import { join } from 'node:path'
 import { requireValue } from '../cloud/common.mjs'
 import { command, pause } from '../cloud/deploy/shell.mjs'
@@ -32,6 +33,30 @@ async function freePorts(count) {
   throw new Error(`No ${count} free ports in a row on 127.0.0.1`)
 }
 
+/** The variables an AWS identity can come from, besides the two files. */
+const IDENTITY = [
+  'AWS_PROFILE',
+  'AWS_DEFAULT_PROFILE',
+  'AWS_ACCESS_KEY_ID',
+  'AWS_SECRET_ACCESS_KEY',
+  'AWS_SESSION_TOKEN',
+  'AWS_ROLE_ARN',
+  'AWS_WEB_IDENTITY_TOKEN_FILE',
+  'AWS_CONTAINER_CREDENTIALS_RELATIVE_URI',
+  'AWS_CONTAINER_CREDENTIALS_FULL_URI',
+]
+
+/**
+ * Take this machine's AWS identity away from this process and all it starts. A call that is made without the emulator's
+ * environment by mistake then has no credentials, where it would have changed the account this machine is signed in to.
+ */
+export function withoutAwsIdentity(env = process.env) {
+  for (const name of IDENTITY) delete env[name]
+  env.AWS_SHARED_CREDENTIALS_FILE = devNull
+  env.AWS_CONFIG_FILE = devNull
+  env.AWS_EC2_METADATA_DISABLED = 'true'
+}
+
 /**
  * The variables that point the AWS CLI, the CDK and an SDK at the emulator. The machine's own profiles and
  * credentials are taken away, not only overridden, so no call can reach an AWS account.
@@ -48,36 +73,23 @@ export function emulatorEnvironment({ endpoint, files, region }) {
     AWS_DISABLE_HOST_PREFIX_INJECTION: 'true',
     AWS_EC2_METADATA_DISABLED: 'true',
     AWS_IGNORE_CONFIGURED_ENDPOINT_URLS: undefined,
-    ...Object.fromEntries(
-      [
-        'AWS_PROFILE',
-        'AWS_DEFAULT_PROFILE',
-        'AWS_ACCESS_KEY_ID',
-        'AWS_SECRET_ACCESS_KEY',
-        'AWS_SESSION_TOKEN',
-        'AWS_ROLE_ARN',
-        'AWS_WEB_IDENTITY_TOKEN_FILE',
-        'AWS_CONTAINER_CREDENTIALS_RELATIVE_URI',
-        'AWS_CONTAINER_CREDENTIALS_FULL_URI',
-      ].map((name) => [name, undefined])
-    ),
+    ...Object.fromEntries(IDENTITY.map((name) => [name, undefined])),
   }
 }
 
 /** Build the emulator's image and start it; `work` is this run's private directory. */
 export async function startEmulator({ work, region }) {
   await command('docker', ['build', '-q', '-t', IMAGE, '-f', 'config/Emulator.Dockerfile', 'config'])
-  const port = await freePorts(ENDPOINT_PORTS + 1)
-  const endpoints = `${port + 1}-${port + ENDPOINT_PORTS}`
   const name = `milo-connections-${randomBytes(4).toString('hex')}`
   const home = join(work, 'emulator')
   mkdirSync(home)
   chmodSync(home, 0o700)
   const user = process.platform === 'linux' ? ['--user', `${process.getuid()}:${process.getgid()}`] : []
   const stop = () => command('docker', ['rm', '--force', '--volumes', name]).then(() => {})
-  try {
-    await command('docker', [
-      'run',
+  const run = async (attempts = 3) => {
+    const port = await freePorts(ENDPOINT_PORTS + 1)
+    const endpoints = `${port + 1}-${port + ENDPOINT_PORTS}`
+    const container = [
       '--detach',
       '--name',
       name,
@@ -94,12 +106,21 @@ export async function startEmulator({ work, region }) {
       `EMULATOR_LISTENER_PORT_RANGE=${endpoints}`,
       '--volume',
       `${home}:/home/emulator/.aws/emulator`,
-      IMAGE,
-      '--port',
-      String(port),
-      '--telemetry',
-      'off',
-    ])
+    ]
+    const options = ['--port', String(port), '--telemetry', 'off']
+    try {
+      await command('docker', ['run', ...container, IMAGE, ...options], { errors: true })
+      return port
+    } catch (error) {
+      // Another program, or another emulator that starts now, took one of the ports after they were found free.
+      if (attempts === 1 || !/port is already allocated|address already in use/i.test(error.errors))
+        throw error
+      await stop()
+      return run(attempts - 1)
+    }
+  }
+  try {
+    const port = await run()
     const files = join(home, String(port))
     const endpoint = `https://127.0.0.1:${port}`
     const environment = emulatorEnvironment({ endpoint, files, region })

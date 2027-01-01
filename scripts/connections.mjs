@@ -6,7 +6,7 @@
 // names the connection when one is broken, and prints what the emulator does not do as AWS does and what it
 // therefore skipped. `--keep` leaves the emulator running and prints the environment that reaches it.
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -17,7 +17,7 @@ import {
 } from '../packages/infra/src/config.ts'
 import { CODE_SHA256, LAMBDA_PACKAGES } from '../packages/infra/src/lambda-packages.ts'
 import { buildDevelopmentExecutables } from './cloud/build-server.mjs'
-import { json, main, requireValue } from './cloud/common.mjs'
+import { main, requireValue } from './cloud/common.mjs'
 import {
   foundationParameters,
   platformParameters,
@@ -27,6 +27,7 @@ import {
 import { clients, command, pause } from './cloud/deploy/shell.mjs'
 import { stacks } from './cloud/deploy/stacks.mjs'
 import { releasePlan } from './cloud/release-plan.mjs'
+import { quietCdk, rewriteTemplate } from './connections/assembly.mjs'
 import {
   CHECKS,
   PAGE,
@@ -40,8 +41,8 @@ import {
   sharedObservability,
   turnOnTransactionSearch,
 } from './connections/observability.mjs'
-import { EMULATOR_ACCOUNT, startEmulator } from './connections/emulator.mjs'
-import { buildLambdaImage, createQueues, startRelay } from './connections/relay.mjs'
+import { EMULATOR_ACCOUNT, startEmulator, withoutAwsIdentity } from './connections/emulator.mjs'
+import { buildLambdaImage, startRelay } from './connections/relay.mjs'
 import { ADJUSTMENTS, SERVER_FUNCTIONS, adjust, serverFunctions } from './connections/template.mjs'
 
 /** What this command leaves out of an installation, and why. */
@@ -57,42 +58,13 @@ export const SKIPPED = [
 /** The logical name each stack's adjustments are listed under. */
 const LABELS = ['foundation', 'edge', 'platform']
 
-/** Rewrite a stack's template in the assembly, named by its new digest so that the CDK publishes that one. */
-export function rewriteTemplate(assembly, stack, change) {
-  const path = join(assembly, `${stack}.template.json`)
-  const template = change(json(path))
-  const text = JSON.stringify(template)
-  writeFileSync(path, text)
-  const digest = createHash('sha256').update(text).digest('hex')
-  const assetsPath = join(assembly, `${stack}.assets.json`)
-  const assets = json(assetsPath)
-  const [before] = Object.entries(assets.files).find(
-    ([, { source }]) => source.path === `${stack}.template.json`
-  )
-  for (const file of [assetsPath, join(assembly, 'manifest.json')]) {
-    const next = `${file}.next`
-    writeFileSync(next, readFileSync(file, 'utf8').replaceAll(before, digest))
-    renameSync(next, file)
-  }
-  return template
-}
-
-/** The CDK CLI, whose progress is shown only when it fails. */
-const quietCdk =
-  (env) =>
-  (...parts) =>
-    command('bun', ['--bun', 'run', '--cwd', 'packages/infra', 'cdk', ...parts], { env, errors: true }).catch(
-      (error) => {
-        throw new Error(`${error.message}\n${error.errors ?? ''}`)
-      }
-    )
-
 export async function connections(argv) {
   const keep = argv.includes('--keep')
   requireValue(
     argv.every((argument) => argument === '--keep'),
     'Usage: bun run test:connections [--keep]'
   )
+  withoutAwsIdentity()
   const started = Date.now()
   const elapsed = () => `+${Math.round((Date.now() - started) / 1000)}s`
   const step = (name) => process.stdout.write(`\n== ${name} (${elapsed()})\n`)
@@ -157,11 +129,6 @@ export async function connections(argv) {
     step('Installing Foundation and Edge')
     const functions = serverFunctions(templates.platform)
     await Promise.all([
-      createQueues(
-        aws,
-        EMULATOR_ACCOUNT,
-        Object.values(functions).map((one) => one.name)
-      ),
       ...[region, 'us-east-1'].map((target) =>
         cdk('bootstrap', `aws://${EMULATOR_ACCOUNT}/${target}`, '--app', assembly)
       ),
@@ -177,7 +144,7 @@ export async function connections(argv) {
     ])
     step('Installing Platform')
     // The schedule invokes the dispatcher as soon as it exists.
-    relay = startRelay({ aws, emulator, executables, functions: Object.values(functions) })
+    relay = await startRelay({ emulator, region, executables, functions: Object.values(functions) })
     const [edge, foundation] = await Promise.all([
       stack.outputs(names.edge, 'us-east-1'),
       stack.outputs(names.foundation, region),

@@ -18,6 +18,7 @@
     "lint": "eslint --cache --cache-location node_modules/.cache/eslint/ packages tests scripts plugins",
     "test": "vitest run",
     "test:connections": "bun scripts/connections.mjs",
+    "test:installation": "bun scripts/installation.mjs",
     "test:flow": "bun run local run --build --rm runtime-flow",
     "test:runtime": "bun run local run --build --rm --no-deps runtime-gate",
     "quality": "bun scripts/quality.ts",
@@ -52,6 +53,7 @@
     "packages/*"
   ],
   "devDependencies": {
+    "@aws-sdk/client-sqs": "3.1141.0",
     "@eslint/js": "9.39.1",
     "@milo/core": "workspace:*",
     "@milo/runner": "workspace:*",
