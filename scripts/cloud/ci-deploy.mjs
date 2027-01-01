@@ -101,9 +101,9 @@ export async function ciDeploy(
       ? `repository ${repository}: ${deployed?.CreateRepository === 'true' ? 'held by the stack' : 'created by the stack'}\n`
       : `repository ${repository}: exists, used as it is\n`
   )
-  // The account's CDK environment in the Region, created only when it is missing, as the installation does.
-  await ensureCdkEnvironment({ find, cdk, account, region })
   await run('bun', ['--bun', 'run', '--cwd', 'packages/infra', 'synth:ci'], { capture: false })
+  // The account's CDK environment in the Region, created only when it is missing, as the installation does.
+  await ensureCdkEnvironment({ find, cdk, account, region, app: CI_ASSEMBLY })
   await stack.deploy(CI_STACK_NAME, region, { RepositoryName: repository, CreateRepository: create })
   const outputs = await stack.outputs(CI_STACK_NAME, region)
   write(

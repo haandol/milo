@@ -22,6 +22,7 @@ import {
 } from './destroy/rules.mjs'
 import { retainedTypes } from './destroy/resources.mjs'
 import { clients, pause } from './deploy/shell.mjs'
+import { templateOf } from './deploy/stacks.mjs'
 
 /** Ask the operator on the terminal; an ended input answers nothing. */
 async function ask(question) {
@@ -55,7 +56,9 @@ export async function destroy(
   const types = retainedTypes({ aws, find })
 
   // The live stack of that name, or else the last deleted one CloudFormation still records, and every earlier
-  // deleted stack of that name, such as a first create that rolled back, whose retained resources stayed too.
+  // deleted stack of that name, such as a first create that rolled back, whose retained resources stayed too. A
+  // stack whose first change set never ran has no template and no resources: it retained nothing, and nothing shows
+  // whose it is.
   const locate = async (stack) => {
     const live = (
       await find('cloudformation', 'describe-stacks', '--stack-name', stack.name, '--region', stack.region)
@@ -75,39 +78,41 @@ export async function destroy(
       .filter((summary) => summary.StackName === stack.name)
       .sort((a, b) => String(b.DeletionTime).localeCompare(String(a.DeletionTime)))
       .map((summary) => summary.StackId)
-    if (live && live.StackStatus !== 'DELETE_COMPLETE')
-      return { id: live.StackId, status: live.StackStatus, earlier: deleted }
-    return deleted.length ? { id: deleted[0], status: 'DELETE_COMPLETE', earlier: deleted.slice(1) } : null
+    const records = deleted.map((id) => ({ id, status: 'DELETE_COMPLETE' }))
+    if (live?.StackStatus === 'REVIEW_IN_PROGRESS')
+      write(
+        `${stack.name} in ${stack.region} has no resources, since its first change set never ran; it is left as it is. ` +
+          `Continue it with bun run cloud:deploy, or delete it with aws cloudformation delete-stack --stack-name ${stack.name} --region ${stack.region}`
+      )
+    else if (live && live.StackStatus !== 'DELETE_COMPLETE')
+      records.unshift({ id: live.StackId, status: live.StackStatus })
+    for (const one of records) one.template = await templateOf(aws, one.id, stack.region)
+    return records.filter((one) => one.template || one.status !== 'DELETE_COMPLETE')
   }
 
   // Everything is read before anything is deleted: a deleted stack's resource list is the only record of what
   // it retained.
   const found = []
   for (const stack of removalStacks(namespace, region)) {
-    const located = await locate(stack)
-    if (!located) continue
-    const at = ['--stack-name', located.id, '--region', stack.region]
-    const body = (await aws('cloudformation', 'get-template', ...at)).TemplateBody
-    const template = typeof body === 'string' ? JSON.parse(body) : body
+    const [current, ...earlier] = await locate(stack)
+    if (!current) continue
     requireValue(
-      ownsStack(template, stack.marker),
+      ownsStack(current.template, stack.marker),
       `${stack.name} in ${stack.region} is not the Milo installation of namespace ${namespace}; nothing was deleted`
     )
-    const resources = (await aws('cloudformation', 'list-stack-resources', ...at)).StackResourceSummaries
-    const retained = retainedResources(stack, template, resources)
-    for (const id of located.earlier) {
-      const earlier = ['--stack-name', id, '--region', stack.region]
-      const text = (await aws('cloudformation', 'get-template', ...earlier)).TemplateBody
-      const record = typeof text === 'string' ? JSON.parse(text) : text
-      // An earlier stack of the name that was not this namespace's installation is none of its records.
-      if (!ownsStack(record, stack.marker)) continue
-      const listed = (await aws('cloudformation', 'list-stack-resources', ...earlier)).StackResourceSummaries
-      for (const resource of retainedResources(stack, record, listed))
+    const retained = []
+    // An earlier stack of the name that was not this namespace's installation is none of its records.
+    for (const { id, template } of [
+      current,
+      ...earlier.filter((one) => ownsStack(one.template, stack.marker)),
+    ]) {
+      const at = ['--stack-name', id, '--region', stack.region]
+      const resources = (await aws('cloudformation', 'list-stack-resources', ...at)).StackResourceSummaries
+      for (const resource of retainedResources(stack, template, resources))
         if (!retained.some((kept) => kept.type === resource.type && kept.physicalId === resource.physicalId))
           retained.push(resource)
     }
-    const { earlier: _earlier, ...current } = located
-    found.push({ ...stack, ...current, retained })
+    found.push({ ...stack, id: current.id, status: current.status, retained })
   }
   requireValue(
     found.length > 0,

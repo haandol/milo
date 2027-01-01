@@ -8,10 +8,12 @@ import { command } from './shell.mjs'
 
 /**
  * The account's CDK environment in a Region, shared with its other applications: created only when CloudFormation
- * answers that there is none, and otherwise used as it is. A read that fails for any other reason stops the
- * command, since bootstrapping then could change an environment that exists.
+ * answers that there is none or that its creation never completed, and otherwise used as it is. A read that fails for any other reason stops the
+ * command, since bootstrapping then could change an environment that exists. `app` is the synthesized assembly (the
+ * CDK package's `cdk.out` by default): given the app itself, the CDK CLI would synthesize it again, which fails while
+ * the CLI of another Region does the same.
  */
-export async function ensureCdkEnvironment({ find, cdk, account, region, context = [] }) {
+export async function ensureCdkEnvironment({ find, cdk, account, region, app = 'cdk.out' }) {
   const existing = await find(
     'cloudformation',
     'describe-stacks',
@@ -20,7 +22,7 @@ export async function ensureCdkEnvironment({ find, cdk, account, region, context
     '--region',
     region
   )
-  if (existing === null) await cdk('bootstrap', `aws://${account}/${region}`, ...context)
+  if (!stackCreated(existing?.Stacks?.[0])) await cdk('bootstrap', `aws://${account}/${region}`, '--app', app)
 }
 
 /** Probe the Code Runtime at the expected revision; anything but a ready answer fails the release. */
@@ -93,10 +95,10 @@ function lambdaConcurrencyProblem(settings) {
     `(${unreserved} of ${limit} unreserved, Lambda keeps ${minimum}; request a higher Concurrent executions quota)`
   )
 }
-/** The statuses of a stack whose first creation never completed: a Platform in one holds no reservation. */
+/** The statuses of a stack whose first creation never completed: it holds nothing that can be used. */
 const NEVER_CREATED = new Set(['REVIEW_IN_PROGRESS', 'CREATE_FAILED', 'ROLLBACK_COMPLETE', 'ROLLBACK_FAILED'])
-/** Whether Platform (`stack`, as `describe-stacks` answers it, or null) was created, so holds its resources. */
-export const platformCreated = (stack) => Boolean(stack) && !NEVER_CREATED.has(stack.StackStatus)
+/** Whether `stack`, as `describe-stacks` answers it, or null, was created, so holds its resources. */
+export const stackCreated = (stack) => Boolean(stack) && !NEVER_CREATED.has(stack.StackStatus)
 /** The dispatcher's reserved concurrency (`packages/infra/src/compute.ts`). */
 const DISPATCHER_RESERVATION = 1
 /** The unreserved concurrency Lambda keeps in an account whose limit is at least this. */

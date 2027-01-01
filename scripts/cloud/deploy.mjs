@@ -35,7 +35,7 @@ import {
   DEFAULT_REGION,
   stackNames,
 } from '../../packages/infra/src/config.ts'
-import { ensureCdkEnvironment, platformCreated, preflightRegion, probeRuntime } from './deploy/checks.mjs'
+import { ensureCdkEnvironment, preflightRegion, probeRuntime, stackCreated } from './deploy/checks.mjs'
 import { buildImages, prepareImageInputs, unpublishedImages } from './deploy/images.mjs'
 import { packageDigests, unpublishedZips } from './deploy/packages.mjs'
 import {
@@ -62,7 +62,7 @@ import {
   workModel,
 } from './deploy/rules.mjs'
 import { clients, command } from './deploy/shell.mjs'
-import { stacks } from './deploy/stacks.mjs'
+import { stacks, templateOf } from './deploy/stacks.mjs'
 
 /**
  * Installs or updates the installation `argv` names. Tests replace the AWS and CDK calls, the programs it runs, the
@@ -130,16 +130,16 @@ export async function deploy(
   // The work model is the installation's choice: MILO_MODEL, else the one the deployed Code Runtime runs, else
   // the CDK app's default.
   const stack = stacks({ aws, cdk, revision, elapsed, write, ...(wait ? { wait } : {}) })
-  const platformTemplate = platformStack ? await stack.template(names.platform, region) : null
+  const platformTemplate = platformStack ? await templateOf(aws, names.platform, region) : null
   const { model, report: modelReport } = workModel({
     requested: process.env.MILO_MODEL,
     deployed: deployedModel(platformTemplate),
-    installed: Boolean(platformStack),
+    installed: stackCreated(platformStack),
     fallback: DEFAULT_MODEL,
   })
   for (const line of modelReport) write(line + '\n')
   step('Checking the operating Region')
-  await preflightRegion({ aws: probe, region, model, installed: platformCreated(platformStack) })
+  await preflightRegion({ aws: probe, region, model, installed: stackCreated(platformStack) })
   // A table to adopt is checked before anything is built or deployed.
   let adopted = null
   if (args.canonicalTable) {
@@ -193,13 +193,13 @@ export async function deploy(
   inputs.catch(() => {})
   try {
     step('Preparing the CDK environments')
+    // The app is synthesized once; the environments and every stack come from that one assembly.
+    await cdk('synth', '--quiet', ...context)
     await Promise.all(
-      [region, 'us-east-1'].map((target) =>
-        ensureCdkEnvironment({ find, cdk, account, region: target, context })
+      [...new Set([region, 'us-east-1'])].map((target) =>
+        ensureCdkEnvironment({ find, cdk, account, region: target })
       )
     )
-    // The app is synthesized once; every stack deploys from that one assembly.
-    await cdk('synth', '--quiet', ...context)
     const template = read(join(ROOT, 'packages/infra/cdk.out', `${names.platform}.template.json`))
     // Platform's rollback triggers are the core alarms that exist; one already in ALARM stops the release here,
     // before anything is deployed, and again just before Platform, since a build takes minutes.

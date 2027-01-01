@@ -1,4 +1,4 @@
-import { afterAll as after, test } from 'vitest'
+import { afterAll as after, afterEach, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import {
@@ -22,12 +22,13 @@ import { validateImage, buildArguments } from './build-image.mjs'
 import { prepareTools, verifyTools } from './tools-context.mjs'
 import { assemblyManifest } from './synth-manifest.mjs'
 import { operatorCommands, verifyRelease } from './verify-release.mjs'
-import { ensureCdkEnvironment, platformCreated, preflightRegion, probeRuntime } from './deploy/checks.mjs'
+import { ensureCdkEnvironment, preflightRegion, probeRuntime, stackCreated } from './deploy/checks.mjs'
 
 const local = fileURLToPath(new URL('./.local/', import.meta.url))
 mkdirSync(local, { recursive: true })
 const root = mkdtempSync(join(local, 'cloud-test-'))
 after(() => rmSync(root, { recursive: true, force: true }))
+afterEach(() => void vi.unstubAllEnvs())
 const revision = 'a'.repeat(40)
 const configurationRevision = 'b'.repeat(40)
 const account = '0'.repeat(12)
@@ -2377,7 +2378,14 @@ test('Platform rolls back on its core alarms that exist, and an alarm already in
  * A fake AWS CLI and CDK CLI for one stack deployment: `statuses` are the stack statuses the waiter reads in turn,
  * `alarms` what CloudWatch describes.
  */
-function deployment({ statuses, alarms = [], stack = 'MiloPlatform', changes = [], template = '{}' }) {
+function deployment({
+  statuses,
+  events = statuses,
+  alarms = [],
+  stack = 'MiloPlatform',
+  changes = [],
+  template = '{}',
+}) {
   const calls = []
   const written = []
   let read = -1
@@ -2397,6 +2405,20 @@ function deployment({ statuses, alarms = [], stack = 'MiloPlatform', changes = [
         Stacks: [
           { StackName: stack, StackStatus: status, StackStatusReason: reason, LastUpdatedTime: started },
         ],
+      }
+    }
+    if (action === 'cloudformation describe-stack-events') {
+      if (!events) throw new Error('AccessDenied')
+      return {
+        // The newest first, as CloudFormation answers.
+        StackEvents: events
+          .map((one) => [one].flat())
+          .map(([ResourceStatus, ResourceStatusReason]) => ({
+            LogicalResourceId: stack,
+            ResourceStatus,
+            ResourceStatusReason,
+          }))
+          .reverse(),
       }
     }
     if (action === 'cloudwatch describe-alarms') return { MetricAlarms: alarms }
@@ -2523,6 +2545,49 @@ test('a Platform update CloudFormation rolls back is reported as rolled back, na
   // The waiter read the stack until the rollback had finished, and never reported a deployment.
   assert.equal(fake.calls.filter((parts) => parts[1] === 'describe-stacks').length, 4)
   assert.ok(!fake.written.join('').includes('deployed'))
+})
+
+test('a rollback that is over before the next read, its alarm back to OK, still says why', async () => {
+  const { stacks } = await import('./deploy/stacks.mjs')
+  const fake = deployment({
+    statuses: ['UPDATE_IN_PROGRESS', 'UPDATE_ROLLBACK_COMPLETE'],
+    events: [
+      ['UPDATE_ROLLBACK_IN_PROGRESS', 'an earlier rollback'],
+      'UPDATE_ROLLBACK_COMPLETE',
+      'UPDATE_IN_PROGRESS',
+      ['UPDATE_ROLLBACK_IN_PROGRESS', 'The alarm milo-dispatcher-errors was in ALARM state'],
+      'UPDATE_ROLLBACK_COMPLETE',
+    ],
+    alarms: [described('milo-dispatcher-errors')],
+  })
+  const { aws, cdk, write } = fake
+  const deploy = stacks({ aws, cdk, write, revision, elapsed: () => '+0s', wait: async () => {} })
+  const triggers = [{ name: 'milo-dispatcher-errors', arn: described('milo-dispatcher-errors').AlarmArn }]
+  await assert.rejects(
+    deploy.deploy('MiloPlatform', 'ap-northeast-1', {}, { triggers }),
+    (error) =>
+      error.message.includes('MiloPlatform was rolled back to its previous deployment') &&
+      error.message.includes('CloudFormation: The alarm milo-dispatcher-errors was in ALARM state') &&
+      !error.message.includes('an earlier rollback')
+  )
+})
+
+test('a rollback is reported without the events, with the reason of its status when one was read', async () => {
+  const { stacks } = await import('./deploy/stacks.mjs')
+  const message = async (...rolling) => {
+    const fake = deployment({
+      statuses: ['UPDATE_IN_PROGRESS', ...rolling, 'UPDATE_ROLLBACK_COMPLETE'],
+      events: null,
+    })
+    const deploy = stacks({ ...fake, revision, elapsed: () => '+0s', wait: async () => {} })
+    return deploy.deploy('MiloPlatform', 'ap-northeast-1').then(
+      () => assert.fail('The rollback was reported as a deployment'),
+      (error) => error.message
+    )
+  }
+  const seen = await message(['UPDATE_ROLLBACK_IN_PROGRESS', 'The following resource(s) failed to update'])
+  assert.match(seen, /rolled back .* CloudFormation: The following resource\(s\) failed to update$/)
+  assert.match(await message(), /rolled back to its previous deployment.*did not take effect\.$/)
 })
 
 test('a first Platform deployment clears rollback triggers', async () => {
@@ -2725,16 +2790,16 @@ test("a new installation stops before anything is created when Lambda cannot res
 })
 
 test('only a Platform whose first creation completed counts as holding its resources', () => {
-  assert.equal(platformCreated(null), false)
+  assert.equal(stackCreated(null), false)
   for (const status of ['REVIEW_IN_PROGRESS', 'CREATE_FAILED', 'ROLLBACK_COMPLETE', 'ROLLBACK_FAILED'])
-    assert.equal(platformCreated({ StackStatus: status }), false, status)
+    assert.equal(stackCreated({ StackStatus: status }), false, status)
   for (const status of [
     'CREATE_COMPLETE',
     'UPDATE_COMPLETE',
     'UPDATE_ROLLBACK_COMPLETE',
     'UPDATE_IN_PROGRESS',
   ])
-    assert.equal(platformCreated({ StackStatus: status }), true, status)
+    assert.equal(stackCreated({ StackStatus: status }), true, status)
 })
 
 /** The AWS CLI's kind of a retained resource type, as the stand-in account files them. */
@@ -2883,7 +2948,10 @@ async function removalAccount(
             .map((stack) => ({ StackId: stack.id, StackName: stack.name, DeletionTime: stack.deletedAt })),
         }
       case 'cloudformation get-template': {
-        const resources = Object.entries(stackOf(value('--stack-name')).resources).map(([id, resource]) => [
+        const stack = stackOf(value('--stack-name'))
+        // CloudFormation has none for a stack whose first change set never ran.
+        if (Object.keys(stack.resources).length === 0) return { TemplateBody: '' }
+        const resources = Object.entries(stack.resources).map(([id, resource]) => [
           id,
           {
             Type: resource.Type,
@@ -3191,6 +3259,49 @@ test('a stack whose deletion fails stops the removal before any data goes, and a
     [...world.existing].filter((key) => key.includes('team-a')),
     ['iam|team-a-omni-access']
   )
+})
+
+/** Leave `name` as a deployment does that stopped before the first change set of its new stack ran. */
+const unexecuted = (world, name) => {
+  const earlier = world.stacks.find((stack) => stack.name === name)
+  world.stacks.push({ ...earlier, id: `${earlier.id}-new`, status: 'REVIEW_IN_PROGRESS', resources: {} })
+}
+
+test('a removal passes a stack whose first change set never ran, and removes the rest of the installation', async () => {
+  const { destroy } = await import('./destroy.mjs')
+  const world = await removalAccount(['team-a'])
+  unexecuted(world, 'TeamAPlatform')
+  world.stacks.splice(
+    world.stacks.findIndex((stack) => stack.name === 'TeamAPlatform'),
+    1
+  )
+  const result = await destroy(['--namespace', 'team-a'], world.deps())
+  assert.deepEqual(result.deleted, ['TeamAFoundation', 'TeamAEdge'])
+  assert.deepEqual(deletedStacks(world), ['TeamAFoundation', 'TeamAEdge'])
+  assert.ok(
+    world.output.some((line) =>
+      /^TeamAPlatform in ap-northeast-1 has no resources.*--stack-name TeamAPlatform/.test(line)
+    )
+  )
+})
+
+test('a data deletion finds what a deleted stack retained past one of its name whose change set never ran', async () => {
+  const { destroy } = await import('./destroy.mjs')
+  const argv = ['--namespace', 'team-a', '--delete-data', '--confirm', 'team-a']
+  for (const deleted of [false, true]) {
+    const world = await removalAccount(['team-a'])
+    await destroy(['--namespace', 'team-a'], world.deps())
+    unexecuted(world, 'TeamAFoundation')
+    // The operator deleted the empty stack too: it is now the last deleted one of the name.
+    if (deleted)
+      Object.assign(world.stacks.at(-1), { status: 'DELETE_COMPLETE', deletedAt: '2099-01-01T00:00:00.000Z' })
+    const result = await destroy(argv, world.deps())
+    assert.ok(result.removed.includes('team-a-table'), `deleted: ${deleted}`)
+    assert.deepEqual(
+      [...world.existing].filter((key) => key.includes('team-a')),
+      ['iam|team-a-omni-access']
+    )
+  }
 })
 
 test('a confirmed data deletion leaves the table an installation adopted and takes the one its stack created', async () => {
@@ -4057,20 +4168,35 @@ test('the CDK environment is created only when CloudFormation answers that there
       cdk: async (...parts) => cdkCalls.push(parts),
       account,
       region,
-      context: ['-c', 'milo:namespace=milo'],
     }).catch((error) => error)
     return { result, cdkCalls }
   }
-  assert.deepEqual((await run(async () => ({ Stacks: [{}] }))).cdkCalls, [])
-  assert.deepEqual((await run(async () => null)).cdkCalls, [
-    ['bootstrap', `aws://${account}/${region}`, '-c', 'milo:namespace=milo'],
-  ])
+  const stack = (StackStatus) => async () => ({ Stacks: [{ StackStatus }] })
+  for (const existing of ['CREATE_COMPLETE', 'UPDATE_ROLLBACK_COMPLETE', 'CREATE_IN_PROGRESS'])
+    assert.deepEqual((await run(stack(existing))).cdkCalls, [], existing)
+  // A stack an earlier bootstrap failed to create is no environment; the CDK CLI replaces it.
+  for (const missing of [async () => null, stack('ROLLBACK_COMPLETE')])
+    assert.deepEqual((await run(missing)).cdkCalls, [
+      ['bootstrap', `aws://${account}/${region}`, '--app', 'cdk.out'],
+    ])
   // A denied or throttled read says nothing about the environment, so an existing one is never bootstrapped over.
   const denied = await run(async () => {
     throw new Error('AccessDenied')
   })
   assert.match(denied.result.message, /AccessDenied/)
   assert.deepEqual(denied.cdkCalls, [])
+})
+
+test('the CI deployment creates a missing CDK environment from the CI assembly', async () => {
+  const { result, calls } = await ciDeployment({
+    argv: ['--repository', 'milo'],
+    repositoryExists: true,
+    environment: async () => null,
+  })
+  assert.ok(!(result instanceof Error), result?.stack)
+  const at = (word) => calls.findIndex((call) => call.includes(word))
+  assert.ok(at('synth:ci') >= 0 && at('synth:ci') < at('bootstrap') && at('bootstrap') < at('deploy'))
+  assert.deepEqual(calls[at('bootstrap')].slice(-3), [`aws://${account}/${region}`, '--app', 'cdk.out.ci'])
 })
 
 test('the CI deployment stops when it cannot read the CDK environment', async () => {
@@ -4123,6 +4249,7 @@ const ZIP_NAMES = Object.keys(LAMBDA_PACKAGES)
  * default the commit itself, so nothing is built; otherwise the builder is asked for what is not in `published`, the
  * images and zips an earlier run left under the commit. `dirty` is what git reports as changed, `alarms` the
  * described rollback alarms, `table` the DynamoDB table to adopt, `ready` whether the Code Runtime answers ready.
+ * `unexecuted` is a stack an earlier run stopped before, whose first change set never ran.
  */
 async function installationUpdate({
   argv = [],
@@ -4133,6 +4260,8 @@ async function installationUpdate({
   table = null,
   ready = true,
   changes = {},
+  bootstrapped = true,
+  unexecuted = null,
 } = {}) {
   const { deploy } = await import('./deploy.mjs')
   const { COMMIT_PARAMETERS } = await import('./deploy/rules.mjs')
@@ -4160,9 +4289,14 @@ async function installationUpdate({
     const action = parts.slice(0, 2).join(' ')
     const option = (name) => parts[parts.indexOf(name) + 1]
     const name = option('--stack-name')
+    const reviewed =
+      name === unexecuted && !calls.some((call) => call[1] === 'execute-change-set' && call.includes(name))
     if (action === 'sts get-caller-identity') return { Account: account }
+    if (action === 'lambda get-account-settings')
+      return { AccountLimit: { ConcurrentExecutions: 1000, UnreservedConcurrentExecutions: 1000 } }
     if (action === 'cloudformation describe-stacks') {
-      if (name === 'CDKToolkit') return { Stacks: [{}] }
+      if (name === 'CDKToolkit') return bootstrapped ? { Stacks: [{}] } : null
+      if (reviewed) return { Stacks: [{ StackName: name, StackStatus: 'REVIEW_IN_PROGRESS' }] }
       const { Parameters = {}, Outputs = {} } = deployed[name]
       return {
         Stacks: [
@@ -4180,14 +4314,16 @@ async function installationUpdate({
     }
     if (action === 'cloudformation get-template')
       return {
-        TemplateBody: {
-          Resources: {
-            CodeRuntime: {
-              Type: 'AWS::BedrockAgentCore::Runtime',
-              Properties: { EnvironmentVariables: { MILO_MODEL: 'deployed-model' } },
+        TemplateBody: reviewed
+          ? ''
+          : {
+              Resources: {
+                CodeRuntime: {
+                  Type: 'AWS::BedrockAgentCore::Runtime',
+                  Properties: { EnvironmentVariables: { MILO_MODEL: 'deployed-model' } },
+                },
+              },
             },
-          },
-        },
       }
     if (action === 'cloudformation describe-change-set')
       return { Status: 'CREATE_COMPLETE', Changes: changes[name] ?? [] }
@@ -4239,6 +4375,14 @@ async function installationUpdate({
 }
 const at = (calls, match) => calls.findIndex((parts) => match(parts.join(' ')))
 
+test('the installation command continues a first installation that stopped before Platform was made', async () => {
+  const { result, executed, output } = await installationUpdate({ unexecuted: 'MiloPlatform' })
+  assert.ok(!(result instanceof Error), result?.stack)
+  assert.equal(executed.at(-1), 'MiloPlatform')
+  // Nothing is deployed whose model it could keep.
+  assert.match(output, /work model: \S+, the default/)
+})
+
 test('an installation update deploys Foundation and Edge before Platform and checks the Code Runtime last', async () => {
   const { result, calls, executed } = await installationUpdate({
     alarms: [described('milo-api-errors')],
@@ -4254,6 +4398,28 @@ test('an installation update deploys Foundation and Edge before Platform and che
   assert.ok(platform < at(calls, (call) => call.includes('invoke-agent-runtime')))
   assert.ok(calls[platform].includes(described('milo-api-errors').AlarmArn))
   assert.ok(!calls.some((parts) => parts.includes('bootstrap')))
+})
+
+test('an account without CDK environments gets each once, from the one synthesized assembly', async () => {
+  for (const [operating, environments] of [
+    ['ap-northeast-1', ['ap-northeast-1', 'us-east-1']],
+    // Edge's Region: the two stacks share the environment.
+    ['us-east-1', ['us-east-1']],
+  ]) {
+    vi.stubEnv('MILO_REGION', operating)
+    const { result, calls } = await installationUpdate({ bootstrapped: false })
+    assert.ok(!(result instanceof Error), result?.stack)
+    // A CLI given the app instead of its assembly synthesizes it, and two at once refuse each other.
+    const cdk = calls.filter(([program]) => program === 'cdk').map(([, ...parts]) => parts)
+    const actions = cdk.map(([action]) => action)
+    assert.equal(actions.filter((action) => action === 'synth').length, 1)
+    assert.ok(actions.indexOf('synth') < actions.indexOf('bootstrap'))
+    assert.ok(actions.lastIndexOf('bootstrap') < actions.indexOf('deploy'))
+    assert.deepEqual(
+      cdk.filter(([action]) => action === 'bootstrap').toSorted((a, b) => a[1].localeCompare(b[1])),
+      environments.map((target) => ['bootstrap', `aws://${account}/${target}`, '--app', 'cdk.out'])
+    )
+  }
 })
 
 test('a release asks the builder only for the images and zips not yet stored under its commit', async () => {

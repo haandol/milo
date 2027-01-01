@@ -12,6 +12,16 @@ import {
 import { pause } from './shell.mjs'
 
 /**
+ * A stack's template, or null for a stack whose first change set never ran: CloudFormation answers an empty body for
+ * it. A failed read throws.
+ */
+export async function templateOf(aws, stack, region) {
+  const at = ['--stack-name', stack, '--region', region]
+  const body = (await aws('cloudformation', 'get-template', ...at)).TemplateBody
+  return typeof body === 'string' && body ? JSON.parse(body) : body || null
+}
+
+/**
  * `app` is the synthesized assembly the stacks deploy from (the CDK package's `cdk.out` by default); `wait` and
  * `write` are the pause between status reads and the command's output; tests replace them.
  */
@@ -24,13 +34,6 @@ export function stacks({
   wait = pause,
   write = (text) => process.stdout.write(text),
 }) {
-  /** A deployed stack's template; a failed read throws. */
-  const template = async (stack, region) => {
-    const body = (await aws('cloudformation', 'get-template', '--stack-name', stack, '--region', region))
-      .TemplateBody
-    return typeof body === 'string' ? JSON.parse(body) : body
-  }
-
   /**
    * Create a change set from the synthesized assembly, refuse one that loses data, then execute it and wait.
    * `triggers` (`rollbackTriggers`) are the alarms CloudFormation rolls the update back on, during it and for
@@ -86,7 +89,7 @@ export function stacks({
         `${changeSet?.StatusReason ? ` (${changeSet.StatusReason})` : ''}, so it was not executed`
     )
     const losses = dataLosses(changeSet.Changes ?? [], {
-      deployedRetained: retainedIds(await template(stack, region).catch(() => null)),
+      deployedRetained: retainedIds(await templateOf(aws, stack, region).catch(() => null)),
     })
     requireValue(
       losses.length === 0,
@@ -113,7 +116,8 @@ export function stacks({
       const outcome = stackOutcome(state.StackStatus)
       if (outcome === 'succeeded') break
       if (outcome === 'rolling back') reason ??= state.StackStatusReason
-      if (outcome === 'rolled back') throw await rolledBack(stack, region, triggers, reason)
+      if (outcome === 'rolled back')
+        throw await rolledBack(stack, region, triggers, reason ?? (await rollbackReason(stack, region)))
       requireValue(
         outcome !== 'failed',
         `${stack} ended ${state.StackStatus}: ${state.StackStatusReason ?? ''}`
@@ -125,6 +129,18 @@ export function stacks({
         `${stack}: no rollback trigger alarmed during the update or the ${ROLLBACK_MONITORING_MINUTES} minutes after it\n`
       )
     write(`${stack}: deployed (${elapsed()})\n`)
+  }
+
+  /**
+   * Why CloudFormation began to roll the last update back, from the stack's events: its status says so only while it
+   * rolls back, which can be over between two reads, and by then the alarm can be back to OK.
+   */
+  const rollbackReason = async (stack, region) => {
+    const at = ['--stack-name', stack, '--region', region, '--max-items', '500']
+    const read = await aws('cloudformation', 'describe-stack-events', ...at).catch(() => null)
+    return read?.StackEvents?.find(
+      (event) => event.LogicalResourceId === stack && event.ResourceStatus === 'UPDATE_ROLLBACK_IN_PROGRESS'
+    )?.ResourceStatusReason
   }
 
   /** The error that reports an update CloudFormation rolled back, naming the rollback triggers in ALARM. */
@@ -161,5 +177,5 @@ export function stacks({
     return { outputs: outputsOf(described), parameters: parametersOf(described) }
   }
 
-  return { deploy, outputs, state, template }
+  return { deploy, outputs, state }
 }
