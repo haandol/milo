@@ -8,10 +8,14 @@ use reviewtier::*;
 
 use crate::support::{review, rubric};
 
+fn rubric_value() -> Object {
+    jsjson::to_value(&rubric()).unwrap().as_object().unwrap().clone()
+}
+
 fn rubric_with(change: impl FnOnce(&mut Object)) -> Result<TierRubric> {
-    let mut value = jsjson::to_value(&rubric()).unwrap();
-    change(value.as_object_mut().unwrap());
-    parse_tier_rubric(&value)
+    let mut value = rubric_value();
+    change(&mut value);
+    parse_tier_rubric(&value.into())
 }
 
 fn rubric_with_lane(change: impl FnOnce(&mut Object)) -> Result<TierRubric> {
@@ -68,6 +72,22 @@ fn an_escalation_can_be_added_but_no_exception_to_the_fixed_rules() {
         rubric.set("extraHigh", vec![escalation]);
     });
     assert_eq!(read.unwrap().extra_high[0].name, "billing");
+}
+
+/// Only the conditions of complexity are the rubric's: those of the other perspectives are fixed rules.
+#[test]
+fn a_rubric_holds_no_low_or_medium_condition_of_another_perspective() {
+    let conditions = || rubric_value().object("complexity").unwrap().clone();
+    for perspective in ["novelty", "verification"] {
+        assert_refused(rubric_with(|rubric| {
+            rubric.set(perspective, conditions());
+        }));
+    }
+    for tier in ["low", "medium"] {
+        assert_refused(rubric_with(|rubric| {
+            rubric.object_mut("business").unwrap().set(tier, conditions().member(tier).clone());
+        }));
+    }
 }
 
 #[test]

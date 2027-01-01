@@ -34,6 +34,29 @@ async fn the_name_of_a_draft_is_bounded_in_code_points() {
     }
 }
 
+/// Before a draft is activated, its view states the low and medium conditions of complexity and what each comes from.
+#[tokio::test]
+async fn a_draft_is_shown_with_the_conditions_of_complexity_and_their_rationale() {
+    let case = find("", "draft", |case| case.failure.is_none());
+    let Some(world) = World::start(&FIXTURE, &after(case)).await else { return };
+    let services = Services::of(&world, case);
+    let actor = world.user(&case.args.text("actor")).await;
+    let project_id = &case.args.text("projectId");
+    let mut input = case.args.object("raw").expect("the input").clone();
+    input.delete("rubric");
+    let draft = services.automation.draft(&world.ctx, &actor, project_id, &input.into()).await.unwrap();
+    let views = services.automation.views(&world.ctx, project_id, &[draft]).await.unwrap();
+    let [view] = &views[..] else { panic!("{} views", views.len()) };
+    assert_eq!(view.text("status"), "draft");
+    let (rationale, complexity) = (view.text("rationale"), view.member("rubric").member("complexity"));
+    for tier in ["low", "medium"] {
+        let [lines, files, contexts] = ["maxLines", "maxFiles", "maxContexts"]
+            .map(|measure| complexity.member(tier).member(measure).as_number().expect("a condition"));
+        let stated = format!("복잡도 {tier}: 최대 {lines}행 · {files}개 파일 · 업무 경계 {contexts}개 — ");
+        assert!(rationale.contains(&stated), "{stated} is not in {rationale}");
+    }
+}
+
 /// A revision that judged a case under its tier is shown with why it is not activated, and every revision with the cases
 /// its next validation must include.
 #[tokio::test]
