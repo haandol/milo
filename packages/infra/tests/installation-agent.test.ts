@@ -205,13 +205,9 @@ describe('the installation agent in the platform template', () => {
         reaches(statement.Resource)
     )
     expect(readers).toEqual([])
-    // The managed policy attached is the Lambda basic execution policy, which grants no Secrets Manager read.
-    const managed = new Set(
-      [...Object.values(body.Resources), ...Object.values(edge.Resources)]
-        .filter((resource) => resource.Type === 'AWS::IAM::Role')
-        .flatMap((resource) => list(resource.Properties.ManagedPolicyArns).map(serialized))
-    )
-    for (const arn of managed) expect(arn).toMatch(/service-role\/AWSLambdaBasicExecutionRole"/)
+    // No role has a managed policy, whose statements the check above would not see.
+    for (const resource of [...Object.values(body.Resources), ...Object.values(edge.Resources)])
+      if (resource.Type === 'AWS::IAM::Role') expect(resource.Properties.ManagedPolicyArns).toBeUndefined()
     const [, policy] = resources('AWS::SecretsManager::ResourcePolicy')[0]!
     expect(policy.Properties.SecretId).toEqual({ Ref: SECRET })
     const [deny] = (policy.Properties.ResourcePolicy as { Statement: Record<string, unknown>[] }).Statement

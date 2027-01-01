@@ -648,6 +648,8 @@ describe('immutable deployment and parent environment', () => {
     expect(actions(grants)).toEqual([
       'cognito-idp:AdminCreateUser',
       'cognito-idp:AdminGetUser',
+      'logs:CreateLogStream',
+      'logs:PutLogEvents',
       'ssm:PutParameter',
     ])
     expect(serialized(grants)).toContain('parameter/milo/operator/initial-password')
@@ -1493,11 +1495,7 @@ describe('observability through CloudWatch Omni', () => {
     expect(step.Properties).toMatchObject({ spaceName: { Ref: 'ObservabilitySpace' } })
     expect(body.Parameters.ObservabilitySpace!.Default).toBe('milo')
     expect(serialized(step.Properties.domainName)).toContain('milo-')
-    // The step's role holds only Lambda's basic logging policy besides its own statements.
     const ensureRole = roleId('SharedObservabilityFunctionServiceRole')
-    expect(serialized(body.Resources[ensureRole]!.Properties.ManagedPolicyArns)).toMatch(
-      /^\[\{"Fn::Join":\["",\["arn:",\{"Ref":"AWS::Partition"\},":iam::aws:policy\/service-role\/AWSLambdaBasicExecutionRole"\]\]\}\]$/
-    )
     const ensure = resources('AWS::IAM::Policy')
       .filter(([, policy]) => serialized(policy.Properties.Roles).includes(`"Ref":"${ensureRole}"`))
       .flatMap(([, policy]) => (policy.Properties.PolicyDocument as Document).Statement)
@@ -1571,6 +1569,29 @@ describe('observability through CloudWatch Omni', () => {
     expect(roles.size).toBe(4)
   })
 
+  it('lets a deployment step write to its own log group and never make it, which would outlive the stack', () => {
+    for (const id of [
+      'OperatorBootstrap',
+      'InstallationAgentBootstrap',
+      'CodeRuntimeLogRetention',
+      'SharedObservability',
+    ]) {
+      const role = roleId(`${id}FunctionServiceRole`)
+      const [group] = resources('AWS::Logs::LogGroup').find(([one]) => one.startsWith(`${id}Logs`))!
+      expect([id, body.Resources[role]!.Properties.ManagedPolicyArns]).toEqual([id, undefined])
+      const granted = resources('AWS::IAM::Policy')
+        .filter(([, policy]) => serialized(policy.Properties.Roles).includes(`"Ref":"${role}"`))
+        .flatMap(([, policy]) => (policy.Properties.PolicyDocument as Document).Statement)
+      const writing = granted.filter((s) => actions([s]).includes('logs:PutLogEvents'))
+      expect([id, writing.map((s) => [actions([s]), s.Resource])]).toEqual([
+        id,
+        [[['logs:CreateLogStream', 'logs:PutLogEvents'], { 'Fn::GetAtt': [group, 'Arn'] }]],
+      ])
+      for (const statement of granted.filter((s) => actions([s]).includes('logs:CreateLogGroup')))
+        expect(serialized(statement.Resource)).not.toMatch(new RegExp(`${group}|log-group:\\*|^"\\*"$`))
+    }
+  })
+
   it("keeps the Code Runtime's own log groups for the installation's log retention, and no others", () => {
     const [[, step]] = resources('Custom::MiloCodeRuntimeLogRetention') as [[string, Resource]]
     const properties = step.Properties
@@ -1599,7 +1620,9 @@ describe('observability through CloudWatch Omni', () => {
       expect(serialized(statement.Resource)).toContain('/aws/bedrock-agentcore/runtimes/milo_code-*')
     expect(actions(statements).filter((action) => action.startsWith('logs:'))).toEqual([
       'logs:CreateLogGroup',
+      'logs:CreateLogStream',
       'logs:DescribeLogGroups',
+      'logs:PutLogEvents',
       'logs:PutRetentionPolicy',
     ])
   })

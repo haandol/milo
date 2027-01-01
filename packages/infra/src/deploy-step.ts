@@ -1,4 +1,5 @@
 import * as cdk from 'aws-cdk-lib'
+import type * as iam from 'aws-cdk-lib/aws-iam'
 import * as lambda from 'aws-cdk-lib/aws-lambda'
 import * as logs from 'aws-cdk-lib/aws-logs'
 import type * as s3 from 'aws-cdk-lib/aws-s3'
@@ -41,6 +42,11 @@ export function deployStep(
     // group Lambda would create by itself would never expire.
     logGroup: group,
   })
+  // It may write to that group and not create it: the last lines of the step's run at a removal can arrive after the
+  // stack deleted the group, and Lambda would make it again, without retention and with no stack to delete it.
+  const role = handler.role!.node.defaultChild as iam.CfnRole
+  role.managedPolicyArns = undefined
+  group.grantWrite(handler)
   const version = new lambda.CfnVersion(stack, `${id}Version`, {
     functionName: handler.functionName,
     codeSha256: options.zip.codeSha256,
