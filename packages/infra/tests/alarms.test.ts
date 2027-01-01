@@ -98,9 +98,9 @@ describe('the alarms', () => {
       DispatchScheduleDropped: platform('dispatchSchedule:InvocationDroppedCount'),
       DispatchScheduleTargetErrors: platform('dispatchSchedule:TargetErrorCount'),
       // A throttled API request is refused like a failed one, so both count toward the one API alarm.
-      GoApiErrors: {
-        ...platform('goApi:Errors'),
-        metrics: ['goApi:Errors:Sum', 'goApi:Throttles:Sum'],
+      ApiErrors: {
+        ...platform('api:Errors'),
+        metrics: ['api:Errors:Sum', 'api:Throttles:Sum'],
         expression: 'FILL(errors, 0) + FILL(throttles, 0)',
       },
       // In flight through each of twelve 15-minute periods, 3 hours, with no run end or merge in any of them.
@@ -191,7 +191,7 @@ describe('the alarms', () => {
         .sort()
     )
     const dimension = {
-      goApi: { Name: 'FunctionName', Value: { Ref: 'GoApiFunction' } },
+      api: { Name: 'FunctionName', Value: { Ref: 'ApiFunction' } },
       dispatcher: { Name: 'FunctionName', Value: { Ref: 'DispatcherFunction' } },
       conductorStep: { Name: 'FunctionName', Value: { Ref: 'ConductorStepFunction' } },
       conductorMachine: { Name: 'StateMachineArn', Value: { 'Fn::GetAtt': ['ConductorMachine', 'Arn'] } },
@@ -199,7 +199,7 @@ describe('the alarms', () => {
       factory: { Name: 'Installation', Value: 'milo' },
     }
     const namespaces = {
-      goApi: 'AWS/Lambda',
+      api: 'AWS/Lambda',
       dispatcher: 'AWS/Lambda',
       conductorStep: 'AWS/Lambda',
       conductorMachine: 'AWS/States',
@@ -259,14 +259,13 @@ describe('the alarms', () => {
       'milo-daily-tokens-near-limit'
     )
     expect(body.Resources.DailyTokensAtLimitAlarm!.Properties.AlarmName).toBe('milo-daily-tokens-at-limit')
-    expect(body.Resources.ApiErrorsAlarm).toBeUndefined()
-    expect(body.Resources.GoApiErrorsAlarm!.Properties.AlarmName).toBe('milo-go-api-errors')
+    expect(body.Resources.ApiErrorsAlarm!.Properties.AlarmName).toBe('milo-api-errors')
     expect(body.Resources.WorkWithoutProgressAlarm!.Properties.AlarmName).toBe('milo-work-without-progress')
     expect(body.Resources.CanaryFailingAlarm!.Properties.AlarmName).toBe('milo-canary-failing')
   })
 
   it('alarm on the API when its invocations fail or are throttled, either alone', () => {
-    const rule: AlarmRule = ALARMS.GoApiErrors
+    const rule: AlarmRule = ALARMS.ApiErrors
     const ids = Object.fromEntries(rule.measures.map((measure) => [measure.metric, measure.id]))
     // The rule's metric math, for the forms it uses: FILL(id, 0) takes a period without a datapoint as zero.
     const value = (counts: Record<string, number>) => {
@@ -285,25 +284,25 @@ describe('the alarms', () => {
     expect(breaches({ Errors: 0, Throttles: 0 })).toBe(false)
     expect(breaches({})).toBe(false)
     // Both counts are of the installation's own API function.
-    const metrics = body.Resources.GoApiErrorsAlarm!.Properties.Metrics as {
+    const metrics = body.Resources.ApiErrorsAlarm!.Properties.Metrics as {
       MetricStat?: { Metric: { MetricName: string; Dimensions: unknown } }
     }[]
     expect(metrics.flatMap((metric) => (metric.MetricStat ? [metric.MetricStat.Metric] : []))).toEqual([
       expect.objectContaining({
         MetricName: 'Errors',
-        Dimensions: [{ Name: 'FunctionName', Value: { Ref: 'GoApiFunction' } }],
+        Dimensions: [{ Name: 'FunctionName', Value: { Ref: 'ApiFunction' } }],
       }),
       expect.objectContaining({
         MetricName: 'Throttles',
-        Dimensions: [{ Name: 'FunctionName', Value: { Ref: 'GoApiFunction' } }],
+        Dimensions: [{ Name: 'FunctionName', Value: { Ref: 'ApiFunction' } }],
       }),
     ])
   })
 
   it('add no separate throttle, duration or Code Runtime alarm, which existing alarms already cover', () => {
     for (const key of [
-      'GoApiThrottles',
-      'GoApiDuration',
+      'ApiThrottles',
+      'ApiDuration',
       'ConductorStepDuration',
       'CodeRuntimeSystemErrors',
       'CodeRuntimeThrottles',

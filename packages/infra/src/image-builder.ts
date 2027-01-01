@@ -177,8 +177,8 @@ export function imageBuilder(
       },
       // Keyed by the toolchains and Cargo.lock; a new key starts from the most recent copy of any key.
       cache: {
-        key: `milo-rust${TOOLCHAINS.rust.version}-bun${TOOLCHAINS.bun.version}-$(codebuild-hash-files context/server/Cargo.lock)`,
-        'fallback-keys': ['milo-rust'],
+        key: `milo-build-${TOOLCHAINS.rust.version}-${TOOLCHAINS.bun.version}-$(codebuild-hash-files context/server/Cargo.lock)`,
+        'fallback-keys': ['milo-build'],
         paths: cachePaths(CACHE),
       },
       artifacts: { files: ['proofs/*.json'], 'discard-paths': 'yes' },

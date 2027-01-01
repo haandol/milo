@@ -44,5 +44,5 @@ services:
 volumes:
   # The crates, what they compiled to and Bun's packages, kept between runs.
   check-cache:
-    name: milo-checks-cache-rust
+    name: milo-checks-build-cache
     external: true

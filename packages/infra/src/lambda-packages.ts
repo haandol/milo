@@ -4,7 +4,7 @@
  * `lambdaPackageKey`; the published version must hold exactly that digest.
  */
 export const LAMBDA_PACKAGES = {
-  'go-api': { commit: 'GoApiSourceCommit', codeSha256: 'GoApiCodeSha256' },
+  api: { commit: 'ApiSourceCommit', codeSha256: 'ApiCodeSha256' },
   'deploy-steps': { commit: 'DeployStepsSourceCommit', codeSha256: 'DeployStepsCodeSha256' },
 } as const
 export type LambdaPackage = keyof typeof LAMBDA_PACKAGES

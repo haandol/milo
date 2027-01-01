@@ -125,9 +125,8 @@ describe('the installation agent in the platform template', () => {
     for (const id of ['InstallationAgentClientId', 'InstallationAgentUsername', 'InstallationAgentSecretArn'])
       expect(body.Outputs![id]!.Condition, id).toBe(CONDITION)
     // The API alone learns the agent's client and subject, and nothing at all without the agent.
-    const api = (
-      body.Resources.GoApiFunction!.Properties.Environment as { Variables: Record<string, unknown> }
-    ).Variables
+    const api = (body.Resources.ApiFunction!.Properties.Environment as { Variables: Record<string, unknown> })
+      .Variables
     expect(api.MILO_AGENT_CLIENT_ID).toEqual({ 'Fn::If': [CONDITION, { Ref: agentClient()[0] }, ''] })
     expect(api.MILO_AGENT_SUBJECT).toEqual({
       'Fn::If': [CONDITION, { 'Fn::GetAtt': ['InstallationAgentBootstrap', 'Sub'] }, ''],

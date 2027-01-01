@@ -102,7 +102,7 @@ export const AGENT_PASSWORD_RESOURCE = 'InstallationAgentPassword'
  * installation command attaches the ones that exist to the Platform change set.
  */
 export const ROLLBACK_ALARMS = [
-  'GoApiErrors',
+  'ApiErrors',
   'DispatcherErrors',
   'ConductorStepErrors',
   'ConductorExecutionsFailed',
@@ -183,6 +183,6 @@ export function installationMarkers(namespace: string) {
   return {
     edge: { type: 'AWS::WAFv2::WebACL', property: 'Name', value: `${namespace}-cloudfront` },
     foundation: { type: 'AWS::CodeBuild::Project', property: 'Name', value: `${namespace}-image-builder` },
-    platform: { type: 'AWS::Lambda::Function', property: 'FunctionName', value: `${namespace}-go-api` },
+    platform: { type: 'AWS::Lambda::Function', property: 'FunctionName', value: `${namespace}-dispatcher` },
   } as const
 }

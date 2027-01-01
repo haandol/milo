@@ -167,7 +167,7 @@ describe('the release image builder', () => {
     stand('aws', `case "$2" in head-object) ${answer} ;; esac`)
     stand('bun', 'case "$1" in -p) echo new-digest ;; esac')
     const definition = /lambda_zip\(\) \{\n[\s\S]*?\n\}/.exec(build)![0]
-    const { status } = spawnSync('/bin/sh', ['-c', `${definition}\nlambda_zip go-api`], {
+    const { status } = spawnSync('/bin/sh', ['-c', `${definition}\nlambda_zip api`], {
       cwd: room,
       env: { PATH: `${room}:/usr/bin:/bin`, MILO_PACKAGE_BUCKET: 'sources', MILO_REVISION: 'a'.repeat(40) },
     })
@@ -183,7 +183,7 @@ describe('the release image builder', () => {
     const made = storeZip(null)
     expect(made.status).toBe(0)
     expect(made.calls).toMatch(
-      new RegExp(`put-object .*--key lambda/go-api/${'a'.repeat(40)}\\.zip .*--checksum-sha256 new-digest`)
+      new RegExp(`put-object .*--key lambda/api/${'a'.repeat(40)}\\.zip .*--checksum-sha256 new-digest`)
     )
     // The release pins S3's digest, so a zip without one is never taken for a stored one.
     const unchecked = storeZip('None')

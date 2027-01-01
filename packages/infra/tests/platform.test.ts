@@ -457,9 +457,8 @@ describe('canonical data and task isolation', () => {
 
 describe('immutable deployment and parent environment', () => {
   it("binds the API's address and sign-in records and each control step to the exact synthesized resources", () => {
-    const api = (
-      body.Resources.GoApiFunction!.Properties.Environment as { Variables: Record<string, unknown> }
-    ).Variables
+    const api = (body.Resources.ApiFunction!.Properties.Environment as { Variables: Record<string, unknown> })
+      .Variables
     // The API reads the installation's address and sign-in client from records, which the distribution and the client
     // it fronts are declared after; it holds no gateway or signer trust of its own.
     expect(api.MILO_PUBLIC_URL_PARAMETER).toBe('/milo/console/public-url')
@@ -479,9 +478,8 @@ describe('immutable deployment and parent environment', () => {
 
   it('exposes reviewed provider origins only to the API and control steps without provider IAM grants', () => {
     expect(body.Parameters.ProviderOrigins!.Default).toBe('https://api.github.com,https://api.linear.app')
-    const api = (
-      body.Resources.GoApiFunction!.Properties.Environment as { Variables: Record<string, unknown> }
-    ).Variables
+    const api = (body.Resources.ApiFunction!.Properties.Environment as { Variables: Record<string, unknown> })
+      .Variables
     const worker = controlEnvironment('ConductorStepFunction')
     const runtime = body.Resources.CodeRuntime!.Properties.EnvironmentVariables as Record<string, unknown>
     // The reviewed origins plus the operating Region's CodeCommit, CodeBuild and IAM endpoints, whatever the Region.
@@ -566,14 +564,13 @@ describe('immutable deployment and parent environment', () => {
     for (const id of ['DispatcherFunction', 'ConductorStepFunction'])
       expect(controlEnvironment(id).MILO_CANARY_PROJECT).toEqual({ Ref: 'CanaryProject' })
     expect(runtime.MILO_CANARY_PROJECT).toBeUndefined()
-    expect(JSON.stringify(body.Resources.GoApiFunction!.Properties)).not.toContain('MILO_CANARY_PROJECT')
+    expect(JSON.stringify(body.Resources.ApiFunction!.Properties)).not.toContain('MILO_CANARY_PROJECT')
   })
 
   it('passes the four prices, empty by default, to the API and the control steps only', () => {
     const runtime = body.Resources.CodeRuntime!.Properties.EnvironmentVariables as Record<string, unknown>
-    const api = (
-      body.Resources.GoApiFunction!.Properties.Environment as { Variables: Record<string, unknown> }
-    ).Variables
+    const api = (body.Resources.ApiFunction!.Properties.Environment as { Variables: Record<string, unknown> })
+      .Variables
     for (const [name, price] of Object.entries(PRICE_PARAMETERS)) {
       // No default price: an installation estimates no amount until the operator sets all four.
       expect(body.Parameters[name]).toMatchObject({ Type: 'String', Default: '' })
@@ -624,8 +621,8 @@ describe('immutable deployment and parent environment', () => {
     expect(pattern.test('subject-one,subject-two')).toBe(true)
     expect(pattern.test('subject-one,,subject-two')).toBe(false)
     expect(
-      (body.Resources.GoApiFunction!.Properties.Environment as { Variables: Record<string, unknown> })
-        .Variables.MILO_OPERATOR_SUBJECTS
+      (body.Resources.ApiFunction!.Properties.Environment as { Variables: Record<string, unknown> }).Variables
+        .MILO_OPERATOR_SUBJECTS
     ).toEqual({
       'Fn::Join': [
         ',',
@@ -667,9 +664,7 @@ describe('immutable deployment and parent environment', () => {
     // The control steps run from images, so no release names a zip of theirs.
     for (const name of ['DispatcherSourceCommit', 'DispatcherCodeSha256', 'ConductorStepSourceCommit'])
       expect(body.Parameters[name], name).toBeUndefined()
-    // The API is a zip and has no image commit.
-    expect(body.Parameters.ApiSourceCommit).toBeUndefined()
-    for (const name of ['Worker', 'Runtime', 'Configuration', 'GoApi']) {
+    for (const name of ['Worker', 'Runtime', 'Configuration', 'Api']) {
       expect(body.Parameters[`${name}SourceCommit`]).toMatchObject({
         Type: 'String',
         AllowedPattern: '^[a-f0-9]{40}$',
@@ -720,7 +715,7 @@ describe('immutable deployment and parent environment', () => {
 
   it('changes every Lambda configuration before publishing retained versions, including with reused images', () => {
     for (const [name, component] of [
-      ['GoApi', 'GoApi'],
+      ['Api', 'Api'],
       ['Dispatcher', 'Worker'],
       ['ConductorStep', 'Worker'],
     ] as const) {
@@ -748,7 +743,7 @@ describe('immutable deployment and parent environment', () => {
   })
 
   it('logs every released function as JSON lines filtered at INFO into its own retained log group', () => {
-    for (const name of ['GoApi', 'Dispatcher', 'ConductorStep']) {
+    for (const name of ['Api', 'Dispatcher', 'ConductorStep']) {
       // The server's log lines carry the `level` Lambda filters by; the Embedded Metric Format lines carry
       // none and count as INFO, so INFO keeps the alarm metrics, and the system level keeps START and REPORT.
       expect(body.Resources[`${name}Function`]!.Properties.LoggingConfig, name).toEqual({
@@ -761,47 +756,47 @@ describe('immutable deployment and parent environment', () => {
   })
 
   it('runs the API from the zip of its commit on the OS-only arm64 runtime and publishes only that digest', () => {
-    for (const name of ['GoApiSourceCommit', 'GoApiCodeSha256'])
+    for (const name of ['ApiSourceCommit', 'ApiCodeSha256'])
       expect(body.Parameters[name]!.Default, name).toBeUndefined()
-    const digest = new RegExp(body.Parameters.GoApiCodeSha256!.AllowedPattern as string)
+    const digest = new RegExp(body.Parameters.ApiCodeSha256!.AllowedPattern as string)
     expect(digest.test(`${'A'.repeat(42)}w=`)).toBe(true)
     for (const invalid of ['', 'a'.repeat(64), `sha256:${'a'.repeat(64)}`, `${'A'.repeat(43)}`])
       expect(digest.test(invalid)).toBe(false)
-    const go = body.Resources.GoApiFunction!.Properties
-    expect(go).toMatchObject({
-      FunctionName: 'milo-go-api',
+    const api = body.Resources.ApiFunction!.Properties
+    expect(api).toMatchObject({
+      FunctionName: 'milo-management-api',
       PackageType: 'Zip',
       Runtime: 'provided.al2023',
       Handler: 'bootstrap',
       Architectures: ['arm64'],
     })
-    expect(go.ImageConfig).toBeUndefined()
+    expect(api.ImageConfig).toBeUndefined()
     // The builder's bucket, under the key of the API's own commit.
-    const code = go.Code as { S3Bucket: unknown; S3Key: unknown }
+    const code = api.Code as { S3Bucket: unknown; S3Key: unknown }
     expect(serialized(code.S3Bucket)).toContain('BuildSources')
     expect(code.S3Key).toEqual({
-      'Fn::Join': ['', ['lambda/go-api/', { Ref: 'GoApiSourceCommit' }, '.zip']],
+      'Fn::Join': ['', ['lambda/api/', { Ref: 'ApiSourceCommit' }, '.zip']],
     })
     // Lambda refuses to publish a version whose code is not the zip the builder made, and live names that version.
-    expect(body.Resources.GoApiVersion!.Properties.CodeSha256).toEqual({ Ref: 'GoApiCodeSha256' })
-    expect(body.Resources.GoApiAlias!.Properties.FunctionVersion).toEqual({
-      'Fn::GetAtt': ['GoApiVersion', 'Version'],
+    expect(body.Resources.ApiVersion!.Properties.CodeSha256).toEqual({ Ref: 'ApiCodeSha256' })
+    expect(body.Resources.ApiAlias!.Properties.FunctionVersion).toEqual({
+      'Fn::GetAtt': ['ApiVersion', 'Version'],
     })
     // The API identity, its own revision, and its own retained logs.
-    expect(go.Role).toEqual({ 'Fn::GetAtt': [roleId('ApiRole'), 'Arn'] })
-    expect(go).toMatchObject({ Timeout: 900, MemorySize: 1024, EphemeralStorage: { Size: 512 } })
-    expect(go.VpcConfig).toBeUndefined()
-    const variables = (go.Environment as { Variables: Record<string, unknown> }).Variables
-    expect(variables.MILO_REVISION).toEqual({ Ref: 'GoApiSourceCommit' })
-    const logGroup = resources('AWS::Logs::LogGroup').find(([logId]) => logId.startsWith('GoApiLogs'))![1]
+    expect(api.Role).toEqual({ 'Fn::GetAtt': [roleId('ApiRole'), 'Arn'] })
+    expect(api).toMatchObject({ Timeout: 900, MemorySize: 1024, EphemeralStorage: { Size: 512 } })
+    expect(api.VpcConfig).toBeUndefined()
+    const variables = (api.Environment as { Variables: Record<string, unknown> }).Variables
+    expect(variables.MILO_REVISION).toEqual({ Ref: 'ApiSourceCommit' })
+    const logGroup = resources('AWS::Logs::LogGroup').find(([logId]) => logId.startsWith('ApiLogs'))![1]
     expect(logGroup.Properties).toMatchObject({
-      LogGroupName: '/aws/lambda/milo-go-api',
+      LogGroupName: '/aws/lambda/milo-management-api',
       RetentionInDays: 30,
     })
     expect(logGroup.DeletionPolicy).toBe('RetainExceptOnCreate')
-    expect(go.LoggingConfig).toMatchObject({ LogGroup: { Ref: expect.stringMatching(/^GoApiLogs/) } })
+    expect(api.LoggingConfig).toMatchObject({ LogGroup: { Ref: expect.stringMatching(/^ApiLogs/) } })
     // It waits for the grants it runs with and for the announcement it makes.
-    const waits = body.Resources.GoApiFunction!.DependsOn ?? []
+    const waits = body.Resources.ApiFunction!.DependsOn ?? []
     for (const grant of ['WorkerCodeDiscovery', 'ApiChangeAnnouncement'])
       expect([grant, waits.some((dependency) => dependency.startsWith(grant))]).toEqual([grant, true])
   })
@@ -868,7 +863,7 @@ describe('immutable deployment and parent environment', () => {
     const pull = serialized(worker.Properties.RepositoryPolicyText)
     for (const name of ['function:milo-dispatcher', 'function:milo-conductor-step'])
       expect(pull).toContain(name)
-    expect(pull).not.toMatch(/function:milo-(?:api|go-api)\b/)
+    expect(pull).not.toMatch(/function:milo-(?:management-)?api\b/)
   })
 
   it('uses eight-hour Runtime capacity with idle 60s and lets the default endpoint follow each version', () => {
@@ -882,7 +877,7 @@ describe('immutable deployment and parent environment', () => {
     expect(runtime.UpdateReplacePolicy).toBe('Retain')
     expect(body.Resources.CodeRuntimeEndpoint).toBeUndefined()
     // Every caller checks the exact expected revision, so nothing waits for an endpoint to switch.
-    for (const name of ['GoApiFunction', 'DispatcherFunction', 'ConductorStepFunction'])
+    for (const name of ['ApiFunction', 'DispatcherFunction', 'ConductorStepFunction'])
       expect(JSON.stringify(body.Resources[name]!.DependsOn ?? [])).not.toContain('Endpoint')
   })
 
@@ -937,7 +932,7 @@ describe('immutable deployment and parent environment', () => {
     )
     expect(serialized(discovery.PolicyDocument.Statement[0]!.Resource)).not.toContain('*')
     expect(discovery.Roles).toHaveLength(2)
-    for (const step of ['GoApiFunction', 'DispatcherFunction', 'ConductorStepFunction'])
+    for (const step of ['ApiFunction', 'DispatcherFunction', 'ConductorStepFunction'])
       expect(body.Resources[step]!.DependsOn).toContain(discoveryId)
     // No Lambda waits for the Code Runtime, so the runtime's multi-minute update runs beside theirs.
     const waitsForRuntime = (id: string, seen = new Set<string>()): boolean => {
@@ -953,7 +948,7 @@ describe('immutable deployment and parent environment', () => {
       )
       return [...refs].some((ref) => ref === 'CodeRuntime' || waitsForRuntime(ref, seen))
     }
-    for (const fn of ['GoApiFunction', 'DispatcherFunction', 'ConductorStepFunction'])
+    for (const fn of ['ApiFunction', 'DispatcherFunction', 'ConductorStepFunction'])
       expect([fn, waitsForRuntime(fn)]).toEqual([fn, false])
     // Invocation stays scoped to the exact Code Runtime and its default endpoint, for the API and the worker.
     const invocations = resources('AWS::IAM::Policy').filter(([, policy]) =>
@@ -969,15 +964,14 @@ describe('immutable deployment and parent environment', () => {
     expect(serialized(invoked)).not.toContain('*')
     // No function waits for the record or the invocation permission: one that cannot read the record or call
     // the runtime yet is not ready.
-    for (const step of ['GoApiFunction', 'DispatcherFunction', 'ConductorStepFunction'])
+    for (const step of ['ApiFunction', 'DispatcherFunction', 'ConductorStepFunction'])
       for (const dependency of ['CodeRuntimeRecord', invocationId])
         expect(body.Resources[step]!.DependsOn).not.toContain(dependency)
   })
 
   it('passes canonical settings only to the control plane and the model secret only to Code Runtime', () => {
-    const api = (
-      body.Resources.GoApiFunction!.Properties.Environment as { Variables: Record<string, unknown> }
-    ).Variables
+    const api = (body.Resources.ApiFunction!.Properties.Environment as { Variables: Record<string, unknown> })
+      .Variables
     const worker = controlEnvironment('ConductorStepFunction')
     const runtime = body.Resources.CodeRuntime!.Properties.EnvironmentVariables as Record<string, unknown>
     expect(controlEnvironment('DispatcherFunction')).toEqual(worker)
@@ -1205,10 +1199,10 @@ describe('single product origin and user identity', () => {
       AuthType: 'AWS_IAM',
       InvokeMode: 'RESPONSE_STREAM',
       Qualifier: 'live',
-      TargetFunctionArn: { Ref: 'GoApiFunction' },
+      TargetFunctionArn: { Ref: 'ApiFunction' },
     })
-    expect(url.DependsOn).toContain('GoApiAlias')
-    expect(body.Resources.GoApiFunction!.Properties.Timeout).toBe(900)
+    expect(url.DependsOn).toContain('ApiAlias')
+    expect(body.Resources.ApiFunction!.Properties.Timeout).toBe(900)
     const distribution = resources('AWS::CloudFront::Distribution')[0]![1].Properties.DistributionConfig as {
       Origins: Record<string, unknown>[]
       CacheBehaviors: Record<string, unknown>[]
@@ -1266,14 +1260,14 @@ describe('single product origin and user identity', () => {
     ).toEqual([
       {
         Action: 'lambda:InvokeFunction',
-        FunctionName: { 'Fn::GetAtt': ['GoApiAlias', 'AliasArn'] },
+        FunctionName: { 'Fn::GetAtt': ['ApiAlias', 'AliasArn'] },
         InvokedViaFunctionUrl: true,
         Principal: 'cloudfront.amazonaws.com',
         SourceArn: source,
       },
       {
         Action: 'lambda:InvokeFunctionUrl',
-        FunctionName: { 'Fn::GetAtt': ['GoApiAlias', 'AliasArn'] },
+        FunctionName: { 'Fn::GetAtt': ['ApiAlias', 'AliasArn'] },
         FunctionUrlAuthType: 'AWS_IAM',
         Principal: 'cloudfront.amazonaws.com',
         SourceArn: source,
@@ -1281,7 +1275,7 @@ describe('single product origin and user identity', () => {
     ])
     expect(
       resources('AWS::Lambda::Permission').filter(([, r]) =>
-        serialized(r.Properties.FunctionName).includes('GoApi')
+        serialized(r.Properties.FunctionName).includes('Api')
       )
     ).toHaveLength(2)
     template.hasResourceProperties('AWS::CloudFront::OriginRequestPolicy', {
@@ -1379,7 +1373,7 @@ describe('single product origin and user identity', () => {
       expect.objectContaining({ Action: 'ssm:GetParameter' }),
     ])
     // The function waits for its permission to read them, not for the records, so no cycle forms.
-    expect(body.Resources.GoApiFunction!.DependsOn).toContain(readerId)
+    expect(body.Resources.ApiFunction!.DependsOn).toContain(readerId)
   })
 
   it('creates a public code-flow client with exact CloudFront callback and no Cognito group authority', () => {
@@ -1524,14 +1518,14 @@ describe('observability through CloudWatch Omni', () => {
 
   it('sends the spans of the API, the dispatcher and the conductor step over OTLP only, with the permission it needs', () => {
     // Their spans are Milo's own OTLP spans; no Lambda writes invocation segments of its own.
-    for (const name of ['GoApi', 'Dispatcher', 'ConductorStep'])
+    for (const name of ['Api', 'Dispatcher', 'ConductorStep'])
       expect(body.Resources[`${name}Function`]!.Properties.TracingConfig).toBeUndefined()
     for (const role of ['ApiRole', 'WorkerRole'])
       expect(actions(statementsFor(role))).toEqual(
         expect.arrayContaining(['xray:PutTraceSegments', 'xray:PutTelemetryRecords'])
       )
     // Each sends its telemetry as its own service in the installation namespace.
-    for (const name of ['GoApiFunction', 'DispatcherFunction', 'ConductorStepFunction'])
+    for (const name of ['ApiFunction', 'DispatcherFunction', 'ConductorStepFunction'])
       expect(controlEnvironment(name).MILO_NAMESPACE).toBe('milo')
   })
 

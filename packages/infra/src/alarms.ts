@@ -23,7 +23,7 @@ export const factoryNamespace = (namespace: string) => `Milo/${namespace}`
 
 /** What an alarm watches: one of the installation's resources, or Milo's own metrics. */
 export type AlarmSource =
-  'goApi' | 'dispatcher' | 'conductorStep' | 'conductorMachine' | 'dispatchSchedule' | 'factory'
+  'api' | 'dispatcher' | 'conductorStep' | 'conductorMachine' | 'dispatchSchedule' | 'factory'
 export interface AlarmMeasure {
   /** The measure's name in the alarm's metric math; lowercase. */
   id: string
@@ -145,11 +145,11 @@ export const ALARMS = {
   ),
   // The API, which serves every API path: a throttled request is refused like a failed one. A period
   // in which one of the two counts has no datapoint takes it as zero, so the other still counts alone.
-  GoApiErrors: {
+  ApiErrors: {
     description: 'API invocations failed or were throttled.',
     measures: [
-      { id: 'errors', source: 'goApi', metric: 'Errors', statistic: 'Sum' },
-      { id: 'throttles', source: 'goApi', metric: 'Throttles', statistic: 'Sum' },
+      { id: 'errors', source: 'api', metric: 'Errors', statistic: 'Sum' },
+      { id: 'throttles', source: 'api', metric: 'Throttles', statistic: 'Sum' },
     ],
     expression: 'FILL(errors, 0) + FILL(throttles, 0)',
     ...SUSTAINED,
@@ -260,7 +260,7 @@ export const ALARMS = {
 /** The resources the platform alarms watch, by the dimension value CloudWatch reports them under. */
 export interface AlarmTargets {
   /** Function names. */
-  goApi: string
+  api: string
   dispatcher: string
   conductorStep: string
   conductorMachineArn: string
@@ -298,7 +298,7 @@ export function alarms(stack: cdk.Stack, namespace: string, targets: AlarmTarget
     dimensions: [{ name: 'FunctionName', value: name }],
   })
   const sources: Record<AlarmSource, { namespace: string; dimensions: { name: string; value: string }[] }> = {
-    goApi: lambda(targets.goApi),
+    api: lambda(targets.api),
     dispatcher: lambda(targets.dispatcher),
     conductorStep: lambda(targets.conductorStep),
     conductorMachine: {

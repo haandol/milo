@@ -69,7 +69,7 @@ The command does not check or raise service quotas. Before production, check the
 
 ### Log retention
 
-The installation's Lambda log groups (`/aws/lambda/<namespace>-go-api`, `-dispatcher`, `-conductor-step`) and the Code Runtime log group are retained for 30 days (one month) (`LOG_RETENTION` in `packages/infra/src/compute.ts`). Logs of the image builder also stay in an installation-owned log group retained for 30 days. Logs that an earlier release left in groups without retention, which CodeBuild and Lambda created themselves (such as `/aws/codebuild/<namespace>-image-builder`), are still there; delete them yourself if you do not need them. The image repositories (`<namespace>/worker`, `<namespace>/runtime`) keep only the 20 most recently pushed images. The deployed image and the image a rollback returns to are among them, and when you redeploy an earlier commit whose image has expired, the command builds that image again. The `run.cost` lines of [Run cost estimates](operations.md#run-cost-estimates) are also in these Lambda logs, so a Logs Insights cost query reaches back only 30 days. To keep costs longer, save the query results elsewhere within that time.
+The installation's Lambda log groups (`/aws/lambda/<namespace>-management-api`, `-dispatcher`, `-conductor-step`) and the Code Runtime log group are retained for 30 days (one month) (`LOG_RETENTION` in `packages/infra/src/compute.ts`). Logs of the image builder also stay in an installation-owned log group retained for 30 days. Logs that an earlier release left in groups without retention, which CodeBuild and Lambda created themselves (such as `/aws/codebuild/<namespace>-image-builder`), are still there; delete them yourself if you do not need them. The image repositories (`<namespace>/worker`, `<namespace>/runtime`) keep only the 20 most recently pushed images. The deployed image and the image a rollback returns to are among them, and when you redeploy an earlier commit whose image has expired, the command builds that image again. The `run.cost` lines of [Run cost estimates](operations.md#run-cost-estimates) are also in these Lambda logs, so a Logs Insights cost query reaches back only 30 days. To keep costs longer, save the query results elsewhere within that time.
 
 ## 2. Installation values
 
@@ -283,6 +283,12 @@ Run the same command again with the same `--namespace` and the same `MILO_REGION
 
 On an update, four core alarms are attached as rollback triggers. The command prints those alarms and the monitoring time (10 minutes); if one of them alarms within 10 minutes of the update, Platform returns to the previous deployment and the command reports the rollback and that alarm. An update therefore takes that much longer. If one of those alarms is already in alarm, the command shows its name and stops without changing Platform. To deploy a fix unrelated to that alarm, deploy without rollback triggers with `--no-rollback-triggers` ([Deployment rollback triggers](operations.md#deployment-rollback-triggers)).
 
+An update from a release whose API function is not named `<namespace>-management-api` replaces that function, its Function URL and the alarm of API errors, once:
+
+- The management API is unavailable for the minutes that CloudFront takes to move to the new URL, because the distribution may call the new function only after CloudFormation has updated the distribution. Runs in progress do not use this function and go on.
+- The new alarm of API errors does not exist before the update, so only the other three core alarms are its rollback triggers.
+- The log group of the replaced function stays. CloudFormation does not create a log group that exists, so to deploy the earlier release again after this update, first [delete that log group](operations.md#stopping-recovery-and-retention), and before you then update to this release again, delete `/aws/lambda/<namespace>-management-api`. CloudFormation's own rollback during the update needs neither.
+
 ### Pausing the whole installation
 
 ```sh
@@ -314,6 +320,8 @@ What removal does not delete:
 If one stack cannot be deleted, the command leaves the stacks after it and the retained data, and ends as a failure. Fix the cause and run the same command again to delete the remaining stacks and data.
 
 When you update an older installation that used a Lambda@Edge signing function and API Gateway, the signing function `<namespace>-origin-signer` (`us-east-1`) that left the Edge stack, with its versions and role, stays in the account. Delete it yourself after the few hours CloudFront takes to withdraw the replicas. The image repository `<namespace>/api` and the log group `/aws/lambda/<namespace>-api` of an API that ran from a container image also stay. The removal command does not list them.
+
+An update that replaced the API's function ([Updating](#updating)) leaves that function's log group, which the removal command does not list either ([Stopping, recovery and retention](operations.md#stopping-recovery-and-retention)).
 
 ## Troubleshooting
 

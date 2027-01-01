@@ -6,7 +6,7 @@
 
 ## API requests and login
 
-Every `/api` path reaches the API's `live` alias (`<namespace>-go-api`), whose `bootstrap` (`server/crates/api`) answers the Function URL of that alias on `provided.al2023`. CloudFront forwards only `/api` and `/api/*` to it. The URL authenticates with `AWS_IAM` and streams (`InvokeMode=RESPONSE_STREAM`): the handler answers in Lambda's HTTP integration response stream format, a prelude of status, headers and cookies, eight NUL bytes, then the body. The API Lambda allows up to 900 seconds; CloudFront waits at most 120 seconds for the origin's first byte and between its packets, its default quota, and the handler writes its stream once the answer is complete, so a request that takes longer is cut there. Long generation remains in AgentCore.
+Every `/api` path reaches the API's `live` alias (`<namespace>-management-api`), whose `bootstrap` (`server/crates/api`) answers the Function URL of that alias on `provided.al2023`. CloudFront forwards only `/api` and `/api/*` to it. The URL authenticates with `AWS_IAM` and streams (`InvokeMode=RESPONSE_STREAM`): the handler answers in Lambda's HTTP integration response stream format, a prelude of status, headers and cookies, eight NUL bytes, then the body. The API Lambda allows up to 900 seconds; CloudFront waits at most 120 seconds for the origin's first byte and between its packets, its default quota, and the handler writes its stream once the answer is complete, so a request that takes longer is cut there. Long generation remains in AgentCore.
 
 ```mermaid
 sequenceDiagram

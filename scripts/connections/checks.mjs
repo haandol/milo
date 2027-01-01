@@ -121,7 +121,7 @@ export const CHECKS = [
         'lambda',
         'get-policy',
         '--function-name',
-        functions.GoApiFunction.name,
+        functions.ApiFunction.name,
         '--qualifier',
         'live'
       )
@@ -150,7 +150,7 @@ export const CHECKS = [
         'lambda',
         'get-function-url-config',
         '--function-name',
-        functions.GoApiFunction.name,
+        functions.ApiFunction.name,
         '--qualifier',
         'live'
       )
@@ -210,7 +210,7 @@ export const CHECKS = [
     connection: 'API role → EventBridge → conductor step',
     async run(installation) {
       const { relay, functions, namespace } = installation
-      const role = await roleOf(installation, functions.GoApiFunction)
+      const role = await roleOf(installation, functions.ApiFunction)
       const sent = await role.aws(
         'events',
         'put-events',
@@ -279,7 +279,7 @@ export const CHECKS = [
       const { functions, foundation, work } = installation
       const body = join(work, 'artifact')
       writeFileSync(body, 'connection test')
-      for (const one of [functions.GoApiFunction, functions.DispatcherFunction]) {
+      for (const one of [functions.ApiFunction, functions.DispatcherFunction]) {
         const { name } = one
         const { environment, aws: role } = await roleOf(installation, one)
         const { ARN } = await role(

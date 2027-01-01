@@ -2,9 +2,9 @@
 // verified source context, packed as its `bootstrap` so that the same commit always gives the same bytes. The
 // installation builder and a local build run this same script:
 //   bun scripts/cloud/context.mjs --out <context> --revision <commit>
-//   bun scripts/cloud/build-server.mjs --context <context> --revision <commit> --components go-api \
+//   bun scripts/cloud/build-server.mjs --context <context> --revision <commit> --components api \
 //     --out <executables>
-//   bun scripts/cloud/build-zip.mjs --context <context> --executables <executables> --component go-api \
+//   bun scripts/cloud/build-zip.mjs --context <context> --executables <executables> --component api \
 //     --revision <commit> --out <zip> --proof <proof.json>
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'

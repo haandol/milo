@@ -177,7 +177,7 @@ export class DirectChecks {
 }
 
 const SERVICES = ['checks', 'dynamodb-test', 'objects']
-const CACHE_VOLUME = 'milo-checks-cache-rust'
+const CACHE_VOLUME = 'milo-checks-build-cache'
 /** The checks whose isolation Docker's default confinement can stop. */
 const ISOLATION = ['server:verify', 'test:runtime', 'test:flow']
 

@@ -89,8 +89,8 @@ export class PlatformStack extends cdk.Stack {
       auth.agent.environment,
       steps
     )
-    workloads.goApi.resource.node.addDependency(recordAccess)
-    edge = ingress(this, namespace, web, workloads.goApi, webAclArn.valueAsString)
+    workloads.api.resource.node.addDependency(recordAccess)
+    edge = ingress(this, namespace, web, workloads.api, webAclArn.valueAsString)
     new ssm.CfnParameter(this, 'ConsoleUrlRecord', {
       name: records.publicUrl,
       type: 'String',
@@ -104,7 +104,7 @@ export class PlatformStack extends cdk.Stack {
       description: "The sign-in client of the installation's address, which the API reads when it starts.",
     })
     const alarming = alarms(this, namespace, {
-      goApi: workloads.goApi.resource.ref,
+      api: workloads.api.resource.ref,
       dispatcher: workloads.dispatcher.resource.ref,
       conductorStep: workloads.conductorStep.resource.ref,
       conductorMachineArn: workloads.stateMachine.attrArn,
@@ -119,9 +119,9 @@ export class PlatformStack extends cdk.Stack {
     output('PublicUrl', edge.publicUrl)
     output('DistributionId', edge.distribution.distributionId)
     output('WebBucket', web.bucketName)
-    output('GoApiUrl', edge.url.attrFunctionUrl)
-    output('GoApiAliasArn', workloads.goApi.alias.attrAliasArn)
-    output('GoApiVersion', workloads.goApi.version.attrVersion)
+    output('ApiUrl', edge.url.attrFunctionUrl)
+    output('ApiAliasArn', workloads.api.alias.attrAliasArn)
+    output('ApiVersion', workloads.api.version.attrVersion)
     output('DispatcherAliasArn', workloads.dispatcher.alias.attrAliasArn)
     output('DispatcherVersion', workloads.dispatcher.version.attrVersion)
     output('ConductorStepAliasArn', workloads.conductorStep.alias.attrAliasArn)

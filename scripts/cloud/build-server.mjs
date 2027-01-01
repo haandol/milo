@@ -3,7 +3,7 @@
 // the workspace compiles once per release. The installation builder and a local build run this same script:
 //   bun scripts/cloud/context.mjs --out <context> --revision <commit>
 //   bun scripts/cloud/build-server.mjs --context <context> --revision <commit> \
-//     --components 'go-api worker runtime' --out <executables>
+//     --components 'api worker runtime' --out <executables>
 import { createHash } from 'node:crypto'
 import {
   existsSync,
@@ -66,7 +66,7 @@ export const PACKAGES = {
  * commands under `/opt/milo/bin/`.
  */
 export const COMMANDS = {
-  'go-api': ['api'],
+  api: ['api'],
   'deploy-steps': ['deploy-step'],
   worker: ['dispatcher', 'conductor-step'],
   runtime: ['runtime', 'runtime-worker'],

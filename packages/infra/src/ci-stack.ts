@@ -146,8 +146,8 @@ export class CiStack extends cdk.Stack {
         },
         // Keyed by the toolchains and both lockfiles; a new key starts from the most recent copy of any key.
         cache: {
-          key: `milo-ci-rust${CHECK_TOOLCHAINS.rust.version}-bun${CHECK_TOOLCHAINS.bun.version}-deny${CHECK_TOOLCHAINS.deny.version}-$(codebuild-hash-files server/Cargo.lock)-$(codebuild-hash-files bun.lock)`,
-          'fallback-keys': ['milo-ci-rust'],
+          key: `milo-ci-${CHECK_TOOLCHAINS.rust.version}-${CHECK_TOOLCHAINS.bun.version}-${CHECK_TOOLCHAINS.deny.version}-$(codebuild-hash-files server/Cargo.lock)-$(codebuild-hash-files bun.lock)`,
+          'fallback-keys': ['milo-ci'],
           paths: [...cachePaths(CACHE), `${CACHE}/bun/**/*`],
         },
       }),

@@ -6,7 +6,7 @@ import { FUNCTION_URL, forwarding } from './functions.mjs'
 
 /** Milo's functions by logical ID: the executable each runs and whether it answers a stream. */
 export const SERVER_FUNCTIONS = {
-  GoApiFunction: { command: 'api', streaming: true },
+  ApiFunction: { command: 'api', streaming: true },
   DispatcherFunction: { command: 'dispatcher', streaming: false },
   ConductorStepFunction: { command: 'conductor-step', streaming: false },
 }

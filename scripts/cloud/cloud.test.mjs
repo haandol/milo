@@ -412,8 +412,8 @@ function releaseFixture() {
       distributionId: 'E1TESTDISTRIBUTION',
       webAclArn: `arn:aws:wafv2:us-east-1:${account}:global/webacl/milo-cloudfront/0123abcd-test`,
     },
-    goApi: {
-      aliasArn: `${lambdaArn('milo-go-api')}:live`,
+    api: {
+      aliasArn: `${lambdaArn('milo-management-api')}:live`,
       version: '5',
       sourceCommit: revision,
       codeSha256: `${'Z'.repeat(42)}w=`,
@@ -451,9 +451,9 @@ function releaseFixture() {
     repositories: {},
     images: {},
     imageTags: {},
-    goApiUrl: {
+    apiUrl: {
       FunctionUrl: `https://abcdefghijklmnopqrstuvwxyz012345.lambda-url.${region}.on.aws/`,
-      FunctionArn: expected.goApi.aliasArn,
+      FunctionArn: expected.api.aliasArn,
       AuthType: 'AWS_IAM',
       InvokeMode: 'RESPONSE_STREAM',
     },
@@ -493,7 +493,7 @@ function releaseFixture() {
         },
       },
     },
-    goApiLambdaPolicy: {
+    apiLambdaPolicy: {
       Policy: {
         Statement: [
           ['lambda:InvokeFunctionUrl', { StringEquals: { 'lambda:FunctionUrlAuthType': 'AWS_IAM' } }],
@@ -502,7 +502,7 @@ function releaseFixture() {
           Effect: 'Allow',
           Principal: { Service: 'cloudfront.amazonaws.com' },
           Action,
-          Resource: expected.goApi.aliasArn,
+          Resource: expected.api.aliasArn,
           Condition: {
             ArnLike: { 'AWS:SourceArn': `arn:aws:cloudfront::${account}:distribution/E1TESTDISTRIBUTION` },
             ...condition,
@@ -510,8 +510,8 @@ function releaseFixture() {
         })),
       },
     },
-    goApiAlias: { AliasArn: expected.goApi.aliasArn, FunctionVersion: '5' },
-    goApiFunction: {
+    apiAlias: { AliasArn: expected.api.aliasArn, FunctionVersion: '5' },
+    apiFunction: {
       Configuration: {
         Version: '5',
         State: 'Active',
@@ -519,7 +519,7 @@ function releaseFixture() {
         PackageType: 'Zip',
         Runtime: 'provided.al2023',
         Architectures: ['arm64'],
-        CodeSha256: expected.goApi.codeSha256,
+        CodeSha256: expected.api.codeSha256,
         Environment: {
           Variables: { MILO_REVISION: revision, MILO_CONFIGURATION_REVISION: configurationRevision },
         },
@@ -850,23 +850,23 @@ test('read-only evidence checks bind image digests, aliases, IAM, readiness and 
       value.runtimeRuntime.environmentVariables.MILO_CONFIGURATION_REVISION = revision
     },
     (value) => {
-      value.goApiAlias.FunctionVersion = '$LATEST'
+      value.apiAlias.FunctionVersion = '$LATEST'
     },
     (value) => {
-      value.goApiUrl.AuthType = 'NONE'
+      value.apiUrl.AuthType = 'NONE'
     },
     (value) => {
-      value.goApiUrl.InvokeMode = 'BUFFERED'
+      value.apiUrl.InvokeMode = 'BUFFERED'
     },
     (value) => {
       // A URL of the function's other versions, not of the live alias.
-      value.goApiUrl.FunctionArn = value.goApiUrl.FunctionArn.replace(/:live$/, '')
+      value.apiUrl.FunctionArn = value.apiUrl.FunctionArn.replace(/:live$/, '')
     },
     (value) => {
-      value.goApiLambdaPolicy.Policy.Statement.pop()
+      value.apiLambdaPolicy.Policy.Statement.pop()
     },
     (value) => {
-      value.goApiLambdaPolicy.Policy.Statement[0].Resource = '*'
+      value.apiLambdaPolicy.Policy.Statement[0].Resource = '*'
     },
     (value) => {
       value.roles.conductorMachine.inlinePolicies[0].Statement[0].Action = [
@@ -921,22 +921,22 @@ test('read-only evidence checks bind image digests, aliases, IAM, readiness and 
     },
     // The API's live version must hold exactly the zip its commit built, as an arm64 zip on the OS-only runtime.
     (value) => {
-      value.goApiFunction.Configuration.CodeSha256 = `${'Y'.repeat(42)}w=`
+      value.apiFunction.Configuration.CodeSha256 = `${'Y'.repeat(42)}w=`
     },
     (value) => {
-      value.goApiFunction.Configuration.PackageType = 'Image'
+      value.apiFunction.Configuration.PackageType = 'Image'
     },
     (value) => {
-      value.goApiFunction.Configuration.Runtime = 'nodejs26.x'
+      value.apiFunction.Configuration.Runtime = 'nodejs26.x'
     },
     (value) => {
-      value.goApiFunction.Configuration.Architectures = ['x86_64']
+      value.apiFunction.Configuration.Architectures = ['x86_64']
     },
     (value) => {
-      value.goApiAlias.FunctionVersion = '4'
+      value.apiAlias.FunctionVersion = '4'
     },
     (value) => {
-      value.goApiFunction.Configuration.Environment.Variables.MILO_REVISION = configurationRevision
+      value.apiFunction.Configuration.Environment.Variables.MILO_REVISION = configurationRevision
     },
     // An `/api` path that reaches another origin, an unsigned or path-prefixed origin, an edge function, a
     // distribution without the web ACL, or an invocation grant to anyone but this distribution is refused.
@@ -967,16 +967,16 @@ test('read-only evidence checks bind image digests, aliases, IAM, readiness and 
       value.apiOriginAccess.OriginAccessControl.Id = 'OTHER'
     },
     (value) => {
-      value.goApiLambdaPolicy.Policy.Statement[0].Condition.ArnLike['AWS:SourceArn'] = '*'
+      value.apiLambdaPolicy.Policy.Statement[0].Condition.ArnLike['AWS:SourceArn'] = '*'
     },
     (value) => {
-      value.goApiLambdaPolicy.Policy.Statement[1].Principal = { Service: 'apigateway.amazonaws.com' }
+      value.apiLambdaPolicy.Policy.Statement[1].Principal = { Service: 'apigateway.amazonaws.com' }
     },
     (value) => {
-      delete value.goApiLambdaPolicy.Policy.Statement[1].Condition.Bool
+      delete value.apiLambdaPolicy.Policy.Statement[1].Condition.Bool
     },
     (value) => {
-      value.goApiLambdaPolicy.Policy.Statement.push({ ...value.goApiLambdaPolicy.Policy.Statement[0] })
+      value.apiLambdaPolicy.Policy.Statement.push({ ...value.apiLambdaPolicy.Policy.Statement[0] })
     },
     (value) => {
       value.waf.WebACL.ARN = value.waf.WebACL.ARN.replace('milo-cloudfront', 'other')
@@ -988,7 +988,7 @@ test('read-only evidence checks bind image digests, aliases, IAM, readiness and 
     assert.throws(() => verifyRelease(expected, changed))
   }
   // A release whose API zip is not pinned is not accepted, nor one without the control image.
-  const { goApi: _goApi, ...unpinned } = expected
+  const { api: _api, ...unpinned } = expected
   assert.throws(() => verifyRelease(unpinned, evidence), /API zip evidence missing/)
   const { worker: _worker, ...images } = expected.images
   assert.throws(
@@ -1116,7 +1116,7 @@ test('release acceptance requires notifications to run their tick through the co
         target(value).Arn = expected.dispatcher.aliasArn
       },
       (value) => {
-        target(value).Arn = expected.goApi.aliasArn
+        target(value).Arn = expected.api.aliasArn
       },
       (value) => {
         delete target(value).RetryPolicy
@@ -1187,13 +1187,15 @@ test('operator output contains read-only command arguments, never deploy/publica
   assert.ok(commands.length > 15)
   // The API's alias, the version it names, that alias's invocation policy and its Function URL.
   assert.deepEqual(
-    commands.filter((command) => command.file.startsWith('goApi')).map((command) => command.argv.slice(3, 9)),
+    commands
+      .filter((command) => command.argv[3] === 'lambda' && command.file.startsWith('api'))
+      .map((command) => command.argv.slice(3, 9)),
     [
       [
         'lambda',
         'get-alias',
         '--function-name',
-        `arn:aws:lambda:${region}:${account}:function:milo-go-api`,
+        `arn:aws:lambda:${region}:${account}:function:milo-management-api`,
         '--name',
         'live',
       ],
@@ -1201,7 +1203,7 @@ test('operator output contains read-only command arguments, never deploy/publica
         'lambda',
         'get-function',
         '--function-name',
-        `arn:aws:lambda:${region}:${account}:function:milo-go-api`,
+        `arn:aws:lambda:${region}:${account}:function:milo-management-api`,
         '--qualifier',
         '5',
       ],
@@ -1209,7 +1211,7 @@ test('operator output contains read-only command arguments, never deploy/publica
         'lambda',
         'get-policy',
         '--function-name',
-        `arn:aws:lambda:${region}:${account}:function:milo-go-api`,
+        `arn:aws:lambda:${region}:${account}:function:milo-management-api`,
         '--qualifier',
         'live',
       ],
@@ -1217,7 +1219,7 @@ test('operator output contains read-only command arguments, never deploy/publica
         'lambda',
         'get-function-url-config',
         '--function-name',
-        `arn:aws:lambda:${region}:${account}:function:milo-go-api`,
+        `arn:aws:lambda:${region}:${account}:function:milo-management-api`,
         '--qualifier',
         'live',
       ],
@@ -1250,7 +1252,7 @@ test('operator output contains read-only command arguments, never deploy/publica
   ]
   assert.deepEqual(ingress(commands), global)
   assert.deepEqual(
-    ingress(operatorCommands(expected, { distribution: evidence.distribution, goApiUrl: evidence.goApiUrl })),
+    ingress(operatorCommands(expected, { distribution: evidence.distribution, apiUrl: evidence.apiUrl })),
     [
       global[0],
       ['apiOriginAccess.json', '--region us-east-1 cloudfront get-origin-access-control --id APIOAC'],
@@ -1341,7 +1343,7 @@ test('release acceptance requires active Transaction Search, 90-day spans and th
 test('a release whose records the deployed one refuses is named before anything is deployed', async () => {
   const { recordBreaks } = await import('./release-plan.mjs')
   const revision = 'b'.repeat(40)
-  const deployed = { worker: 'a'.repeat(40), 'go-api': 'a'.repeat(40) }
+  const deployed = { worker: 'a'.repeat(40), api: 'a'.repeat(40) }
   const path = 'contracts/store/definitions/Item.json'
   const schema = (fields, required) => ({
     type: 'object',
@@ -1375,12 +1377,12 @@ test('a release rebuilds only components whose inputs changed and leaves the oth
     deployed = {
       worker: 'a'.repeat(40),
       runtime: 'a'.repeat(40),
-      'go-api': 'a'.repeat(40),
+      api: 'a'.repeat(40),
       'deploy-steps': 'a'.repeat(40),
       configuration: 'c'.repeat(40),
     }
-  const zips = ['go-api', 'deploy-steps']
-  const zipCommits = ['GoApiSourceCommit', 'DeployStepsSourceCommit']
+  const zips = ['api', 'deploy-steps']
+  const zipCommits = ['ApiSourceCommit', 'DeployStepsSourceCommit']
   const plan = (paths) => releasePlan({ revision, deployed, changed: () => paths })
   // A change of the documents alone updates no image, no zip and no stack parameter.
   assert.deepEqual(plan(['SPEC.md']), {
@@ -1390,7 +1392,7 @@ test('a release rebuilds only components whose inputs changed and leaves the oth
     parameters: {
       WorkerSourceCommit: deployed.worker,
       RuntimeSourceCommit: deployed.runtime,
-      GoApiSourceCommit: deployed['go-api'],
+      ApiSourceCommit: deployed['api'],
       DeployStepsSourceCommit: deployed['deploy-steps'],
       ConfigurationSourceCommit: deployed.configuration,
     },
@@ -1469,11 +1471,11 @@ test('a release rebuilds only components whose inputs changed and leaves the oth
   // A deployed commit unknown to this checkout is rebuilt, and so is a component never deployed before.
   const unknown = releasePlan({ revision, deployed, changed: () => null })
   assert.deepEqual([unknown.images, unknown.zips], [['worker', 'runtime'], zips])
-  const { 'go-api': _never, ...before } = deployed
+  const { api: _never, ...before } = deployed
   const first = releasePlan({ revision, deployed: before, changed: () => ['SPEC.md'] })
   assert.deepEqual(
-    [first.images, first.zips, first.parameters.GoApiSourceCommit, first.parameters.WorkerSourceCommit],
-    [[], ['go-api'], revision, deployed.worker]
+    [first.images, first.zips, first.parameters.ApiSourceCommit, first.parameters.WorkerSourceCommit],
+    [[], ['api'], revision, deployed.worker]
   )
 })
 
@@ -1626,7 +1628,7 @@ test('the installation command refuses a change set that would lose data', async
   // data resource are safe.
   assert.deepEqual(
     losses([
-      change('Modify', 'GoApiVersion', 'AWS::Lambda::Version', 'True'),
+      change('Modify', 'ApiVersion', 'AWS::Lambda::Version', 'True'),
       change('Modify', 'Function', 'AWS::Lambda::Function', 'False'),
       change('Add', 'Bucket', 'AWS::S3::Bucket'),
       change('Remove', 'Artifacts', 'AWS::S3::Bucket'),
@@ -2266,9 +2268,9 @@ test('the installation command reads a deployment outcome from the stack status 
 
 const alarmTemplate = (namespace = 'milo') => ({
   Resources: {
-    GoApiErrorsAlarm: {
+    ApiErrorsAlarm: {
       Type: 'AWS::CloudWatch::Alarm',
-      Properties: { AlarmName: `${namespace}-go-api-errors` },
+      Properties: { AlarmName: `${namespace}-api-errors` },
     },
     DispatcherErrorsAlarm: {
       Type: 'AWS::CloudWatch::Alarm',
@@ -2301,7 +2303,7 @@ test('Platform rolls back on its core alarms that exist, and an alarm already in
     await import('./deploy/rules.mjs')
   const names = rollbackAlarmNames(alarmTemplate('team-a'))
   assert.deepEqual(names, [
-    'team-a-go-api-errors',
+    'team-a-api-errors',
     'team-a-dispatcher-errors',
     'team-a-conductor-step-errors',
     'team-a-conductor-executions-failed',
@@ -2310,7 +2312,7 @@ test('Platform rolls back on its core alarms that exist, and an alarm already in
   const fewer = alarmTemplate()
   delete fewer.Resources.ConductorStepErrorsAlarm
   fewer.Resources.DispatcherErrorsAlarm.Condition = 'Something'
-  assert.deepEqual(rollbackAlarmNames(fewer), ['milo-go-api-errors', 'milo-conductor-executions-failed'])
+  assert.deepEqual(rollbackAlarmNames(fewer), ['milo-api-errors', 'milo-conductor-executions-failed'])
   assert.deepEqual(rollbackAlarmNames(null), [])
 
   // The first deployment: no alarm exists yet, so there are no triggers, and the options clear earlier ones.
@@ -2323,15 +2325,15 @@ test('Platform rolls back on its core alarms that exist, and an alarm already in
 
   // An update: every existing alarm is a trigger, watched for 10 minutes, two of the alarms' periods.
   const triggers = rollbackTriggers(names, [
-    described('team-a-go-api-errors'),
+    described('team-a-api-errors'),
     described('team-a-dispatcher-errors', 'INSUFFICIENT_DATA'),
     described('team-a-conductor-step-errors'),
     // Another alarm CloudWatch answered with is not a trigger.
-    described('other-go-api-errors', 'ALARM'),
+    described('other-api-errors', 'ALARM'),
   ])
   assert.deepEqual(
     triggers.map((trigger) => trigger.name),
-    ['team-a-go-api-errors', 'team-a-dispatcher-errors', 'team-a-conductor-step-errors']
+    ['team-a-api-errors', 'team-a-dispatcher-errors', 'team-a-conductor-step-errors']
   )
   const options = rollbackOptions(triggers)
   assert.deepEqual(options.slice(-2), ['--monitoring-time-minutes', '10'])
@@ -2347,13 +2349,13 @@ test('Platform rolls back on its core alarms that exist, and an alarm already in
   // --no-rollback-triggers deploys without triggers and says so, naming the alarms in ALARM instead of stopping.
   assert.deepEqual(
     noRollbackReport(names, [
-      described('team-a-go-api-errors', 'ALARM'),
+      described('team-a-api-errors', 'ALARM'),
       described('team-a-dispatcher-errors'),
       described('other-conductor-step-errors', 'ALARM'),
     ]),
     [
       'rollback triggers: none (--no-rollback-triggers); this Platform deployment does not roll back on an alarm',
-      'rollback alarms in ALARM before it: team-a-go-api-errors',
+      'rollback alarms in ALARM before it: team-a-api-errors',
     ]
   )
   assert.equal(noRollbackReport(names, [])[1], 'rollback alarms in ALARM before it: none')
@@ -2362,7 +2364,7 @@ test('Platform rolls back on its core alarms that exist, and an alarm already in
   assert.throws(
     () =>
       rollbackTriggers(names, [
-        described('team-a-go-api-errors'),
+        described('team-a-api-errors'),
         described('team-a-conductor-executions-failed', 'ALARM'),
       ]),
     (error) =>
@@ -2456,7 +2458,7 @@ test('a Platform update carries its rollback triggers and waits for the stack to
     wait: async () => {},
     write: fake.write,
   })
-  const triggers = [described('milo-go-api-errors'), described('milo-dispatcher-errors')].map((alarm) => ({
+  const triggers = [described('milo-api-errors'), described('milo-dispatcher-errors')].map((alarm) => ({
     name: alarm.AlarmName,
     arn: alarm.AlarmArn,
   }))
@@ -2490,7 +2492,7 @@ test('a Platform update CloudFormation rolls back is reported as rolled back, na
       'UPDATE_ROLLBACK_COMPLETE_CLEANUP_IN_PROGRESS',
       'UPDATE_ROLLBACK_COMPLETE',
     ],
-    alarms: [described('milo-go-api-errors'), described('milo-dispatcher-errors', 'ALARM')],
+    alarms: [described('milo-api-errors'), described('milo-dispatcher-errors', 'ALARM')],
   })
   const deploy = stacks({
     aws: fake.aws,
@@ -2506,7 +2508,7 @@ test('a Platform update CloudFormation rolls back is reported as rolled back, na
       'ap-northeast-1',
       {},
       {
-        triggers: [described('milo-go-api-errors'), described('milo-dispatcher-errors')].map((alarm) => ({
+        triggers: [described('milo-api-errors'), described('milo-dispatcher-errors')].map((alarm) => ({
           name: alarm.AlarmName,
           arn: alarm.AlarmArn,
         })),
@@ -2515,7 +2517,7 @@ test('a Platform update CloudFormation rolls back is reported as rolled back, na
     (error) =>
       error.message.includes('MiloPlatform was rolled back to its previous deployment') &&
       error.message.includes('Rollback trigger in ALARM: milo-dispatcher-errors.') &&
-      !error.message.includes('milo-go-api-errors') &&
+      !error.message.includes('milo-api-errors') &&
       error.message.includes('Rollback triggered by alarm milo-dispatcher-errors')
   )
   // The waiter read the stack until the rollback had finished, and never reported a deployment.
@@ -2629,7 +2631,7 @@ test('a change to the verified image build rebuilds every image, and only the im
   const deployed = {
     worker: 'a'.repeat(40),
     runtime: 'a'.repeat(40),
-    'go-api': 'a'.repeat(40),
+    api: 'a'.repeat(40),
     'deploy-steps': 'a'.repeat(40),
     configuration: 'c'.repeat(40),
   }
@@ -2786,17 +2788,24 @@ async function removalAccount(
     const names = stackNames(namespace)
     const lambda = (at, name) => `arn:aws:lambda:${at}:${account}:function:${name}`
     add(names.platform, region, {
-      GoApiFunction: item('AWS::Lambda::Function', `${namespace}-go-api`, undefined, {
-        FunctionName: `${namespace}-go-api`,
+      ApiFunction: item('AWS::Lambda::Function', `${namespace}-management-api`, undefined, {
+        FunctionName: `${namespace}-management-api`,
+      }),
+      DispatcherFunction: item('AWS::Lambda::Function', `${namespace}-dispatcher`, undefined, {
+        FunctionName: `${namespace}-dispatcher`,
       }),
       UserPool6BA7E5F2: item('AWS::Cognito::UserPool', `${region}_${namespace}`, 'Retain'),
       CodeRuntime: item('AWS::BedrockAgentCore::Runtime', `${namespace}_code-abc`, 'RetainExceptOnCreate'),
-      GoApiLogs3D05D88B: item(
+      ApiLogs3D05D88B: item(
         'AWS::Logs::LogGroup',
-        `/aws/lambda/${namespace}-go-api`,
+        `/aws/lambda/${namespace}-management-api`,
         'RetainExceptOnCreate'
       ),
-      GoApiVersion: item('AWS::Lambda::Version', `${lambda(region, `${namespace}-go-api`)}:3`, 'Retain'),
+      ApiVersion: item(
+        'AWS::Lambda::Version',
+        `${lambda(region, `${namespace}-management-api`)}:3`,
+        'Retain'
+      ),
       WebAssets27872646: item('AWS::S3::Bucket', `${namespace}-web`, 'Retain'),
       Distribution: item('AWS::CloudFront::Distribution', 'E123', undefined),
     })
@@ -3037,7 +3046,7 @@ test('the removal command deletes one namespace’s stacks in order and keeps th
   // Only the Lambda versions went, with their functions; every other retained resource is left and listed.
   assert.deepEqual(
     [...before].filter((key) => !world.existing.has(key)).map((key) => key.split(':').at(-2)),
-    ['team-a-go-api']
+    ['team-a-management-api']
   )
   const listed = world.output.filter((line) => line.startsWith('  ')).join('\n')
   for (const name of [
@@ -3046,7 +3055,7 @@ test('the removal command deletes one namespace’s stacks in order and keeps th
     'team-a-web',
     'team-a/worker',
     'team-a/data-encryption',
-    '/aws/lambda/team-a-go-api',
+    '/aws/lambda/team-a-management-api',
     'team-a_code-abc',
     'ap-northeast-1_team-a',
     'team-a-omni-access',
@@ -3436,8 +3445,8 @@ test('a release builds its executables once, and two builds of one commit are th
   const settings = { CARGO_HOME: home, RUSTFLAGS: '-Copt-level=1', CARGO_PROFILE_RELEASE_PANIC: 'abort' }
   const contexts = [await serverContext('server-a'), await serverContext('other-machine/server-b')]
   const [all, one] = [
-    [{}, ['go-api', 'worker', 'runtime']],
-    [settings, ['go-api']],
+    [{}, ['api', 'worker', 'runtime']],
+    [settings, ['api']],
   ].map(([environment, components], index) => {
     const context = contexts[index]
     const out = join(root, `server-${index}-executables`)
@@ -3502,7 +3511,7 @@ test('a release builds its executables once, and two builds of one commit are th
     buildExecutables({
       context: all.context,
       revision,
-      components: ['go-api'],
+      components: ['api'],
       out: join(root, 'refused'),
       ...settings,
     })
@@ -3534,10 +3543,10 @@ test('a Lambda zip holds the commit’s linux/arm64 bootstrap from the release e
   const contexts = { 'zip-a': await serverContext('zip-a'), 'zip-b': await serverContext('zip-b') }
   const builds = Object.entries(contexts).map(([name, context]) => {
     const executables = join(root, `${name}-executables`)
-    buildExecutables({ context, revision, components: ['go-api'], out: executables })
+    buildExecutables({ context, revision, components: ['api'], out: executables })
     const out = join(root, `${name}.zip`)
     const proof = join(root, `${name}.json`)
-    const result = buildZip({ context, executables, component: 'go-api', revision, out, proof })
+    const result = buildZip({ context, executables, component: 'api', revision, out, proof })
     assert.deepEqual(json(proof), result)
     return { context, executables, out, proof, result, bytes: readFileSync(out) }
   })
@@ -3564,7 +3573,7 @@ test('a Lambda zip holds the commit’s linux/arm64 bootstrap from the release e
   const pack = (settings) =>
     buildZip({
       ...second,
-      component: 'go-api',
+      component: 'api',
       revision,
       out: join(root, 'x.zip'),
       proof: join(root, 'x.json'),
@@ -3572,7 +3581,7 @@ test('a Lambda zip holds the commit’s linux/arm64 bootstrap from the release e
     })
   assert.throws(() => pack({ revision: 'c'.repeat(40) }), /does not match the prepared source/)
   assert.throws(() => pack({ out: second.out }), /EEXIST/)
-  assert.throws(() => pack({ component: 'worker' }), /Choose go-api/)
+  assert.throws(() => pack({ component: 'worker' }), /Choose api/)
   const other = await serverContext('zip-c', STUB_API.replace('api {}', 'other {}'))
   assert.throws(() => pack({ context: other }), /not built from this context/)
   put(join(first.context, 'server/crates/api/src/bin/api.rs'), 'fn main() {}\n')
@@ -3667,7 +3676,7 @@ test('a release pins each Lambda zip by the digest S3 checked, and only changed 
   const plan = {
     parameters: {
       WorkerSourceCommit: revision,
-      GoApiSourceCommit: commit,
+      ApiSourceCommit: commit,
       DeployStepsSourceCommit: stepsCommit,
     },
   }
@@ -3678,7 +3687,7 @@ test('a release pins each Lambda zip by the digest S3 checked, and only changed 
   }
   const code = await packageDigests({ find, bucket: 'builds', region, plan })
   // Each zip by the commit the plan pins it at.
-  assert.deepEqual(code, { GoApiCodeSha256: digest, DeployStepsCodeSha256: digest })
+  assert.deepEqual(code, { ApiCodeSha256: digest, DeployStepsCodeSha256: digest })
   const head = (key) => [
     's3api',
     'head-object',
@@ -3691,10 +3700,7 @@ test('a release pins each Lambda zip by the digest S3 checked, and only changed 
     '--region',
     region,
   ]
-  assert.deepEqual(calls, [
-    head(`lambda/go-api/${commit}.zip`),
-    head(`lambda/deploy-steps/${stepsCommit}.zip`),
-  ])
+  assert.deepEqual(calls, [head(`lambda/api/${commit}.zip`), head(`lambda/deploy-steps/${stepsCommit}.zip`)])
   // A missing zip, or one stored without its SHA-256, stops the release.
   for (const answer of [null, {}, { ChecksumSHA256: 'abc' }])
     await assert.rejects(
@@ -3709,16 +3715,16 @@ test('a release pins each Lambda zip by the digest S3 checked, and only changed 
   // The digest is a Platform parameter, so a new zip publishes a new version even with nothing else changed.
   const webAcl = 'arn:aws:wafv2:us-east-1:123456789012:global/webacl/milo-cloudfront/0123abcd'
   const pinned = platformParameters({ plan, code, webAcl, deployed: null })
-  assert.equal(pinned.GoApiCodeSha256, digest)
+  assert.equal(pinned.ApiCodeSha256, digest)
   const moved = platformParameters({
     plan,
-    code: { ...code, GoApiCodeSha256: `${'R'.repeat(42)}w=` },
+    code: { ...code, ApiCodeSha256: `${'R'.repeat(42)}w=` },
     webAcl,
     deployed: pinned,
   })
   assert.notEqual(moved.DeploymentDigest, pinned.DeploymentDigest)
   // An unchanged zip keeps its deployed digest.
-  assert.equal(platformParameters({ plan, webAcl, deployed: pinned }).GoApiCodeSha256, digest)
+  assert.equal(platformParameters({ plan, webAcl, deployed: pinned }).ApiCodeSha256, digest)
   // A parameter an earlier deployment set that the template no longer declares is not passed: CloudFormation
   // would refuse the change set.
   const declared = templateParameters({
@@ -3735,9 +3741,9 @@ test('a release pins each Lambda zip by the digest S3 checked, and only changed 
     platformParameters({ plan, code, webAcl, deployed: earlier }).RetiredSourceCommit,
     'a'.repeat(40)
   )
-  assert.deepEqual(builderVariables({ revision, images: [], zips: ['go-api'] }), [
+  assert.deepEqual(builderVariables({ revision, images: [], zips: ['api'] }), [
     `name=MILO_REVISION,value=${revision},type=PLAINTEXT`,
-    'name=MILO_ZIPS,value=go-api,type=PLAINTEXT',
+    'name=MILO_ZIPS,value=api,type=PLAINTEXT',
   ])
   assert.deepEqual(builderVariables({ revision, images: ['worker', 'runtime'], zips: [] }), [
     `name=MILO_REVISION,value=${revision},type=PLAINTEXT`,
@@ -4011,7 +4017,7 @@ test('a retried release keeps the images already published under its commit and 
 
 test('a release keeps the zips already stored under its commit and builds only the others', async () => {
   const { unpublishedZips } = await import('./deploy/packages.mjs')
-  const zips = ['go-api', 'deploy-steps']
+  const zips = ['api', 'deploy-steps']
   const missing = async (answers) => {
     const asked = []
     const find = async (...parts) => {
@@ -4235,7 +4241,7 @@ const at = (calls, match) => calls.findIndex((parts) => match(parts.join(' ')))
 
 test('an installation update deploys Foundation and Edge before Platform and checks the Code Runtime last', async () => {
   const { result, calls, executed } = await installationUpdate({
-    alarms: [described('milo-go-api-errors')],
+    alarms: [described('milo-api-errors')],
   })
   assert.ok(!(result instanceof Error), result?.stack)
   assert.deepEqual(executed.slice(0, 2).toSorted(), ['MiloEdge', 'MiloFoundation'])
@@ -4246,7 +4252,7 @@ test('an installation update deploys Foundation and Edge before Platform and che
     at(calls, (call) => call.startsWith('cdk synth')) < at(calls, (call) => call.startsWith('cdk deploy'))
   )
   assert.ok(platform < at(calls, (call) => call.includes('invoke-agent-runtime')))
-  assert.ok(calls[platform].includes(described('milo-go-api-errors').AlarmArn))
+  assert.ok(calls[platform].includes(described('milo-api-errors').AlarmArn))
   assert.ok(!calls.some((parts) => parts.includes('bootstrap')))
 })
 

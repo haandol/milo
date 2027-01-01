@@ -62,7 +62,7 @@ export function compute(
   apiIdentity: Record<string, string>,
   stepsZip: LambdaZip
 ) {
-  const goApiZip = lambdaZip(stack, 'go-api', 'API', data.builder.sources)
+  const apiZip = lambdaZip(stack, 'api', 'API', data.builder.sources)
   const workerCommit = sourceCommit(stack, 'Worker')
   const runtimeCommit = sourceCommit(stack, 'Runtime')
   const configCommit = sourceCommit(stack, 'Configuration')
@@ -287,19 +287,20 @@ export function compute(
     ...apiIdentity,
   })
   // The API, which serves every API path: the zip the builder made from its commit.
-  const goApiRelease = release(goApiZip.commit)
-  const goApi = releasedLambda(stack, 'GoApi', {
-    functionName: `${namespace}-go-api`,
+  const apiRelease = release(apiZip.commit)
+  const api = releasedLambda(stack, 'Api', {
+    // Not `<namespace>-api`: an installation updated from the API's container image still holds its log group.
+    functionName: `${namespace}-management-api`,
     role: data.roles.api,
-    code: goApiZip.code,
-    versionDescription: goApiRelease.versionDescription,
-    environment: apiEnvironment(goApiRelease.revision),
+    code: apiZip.code,
+    versionDescription: apiRelease.versionDescription,
+    environment: apiEnvironment(apiRelease.revision),
     timeoutSeconds: API_STREAM_TIMEOUT_SECONDS,
     memorySize: 1024,
   })
   const announcement = controlAnnouncement(stack, 'ApiChangeAnnouncement', data.roles.api)
   // Nothing here waits for the Code Runtime: its multi-minute update and the API's run side by side.
-  goApi.resource.node.addDependency(
+  api.resource.node.addDependency(
     data.policies.canonical,
     data.policies.telemetry,
     data.policies.telemetryRead,
@@ -345,7 +346,7 @@ export function compute(
     controlAnnouncement(stack, 'ControlStepAnnouncement', data.roles.worker)
   )
   return {
-    goApi,
+    api,
     runtime,
     dispatcher: control.dispatcher,
     conductorStep: control.conductorStep,

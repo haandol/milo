@@ -85,7 +85,7 @@ function verifyImages(expected, evidence) {
  * The Lambda functions released as zips, by their expectation and evidence key: the API, which serves every API
  * path.
  */
-const ZIP_FUNCTIONS = { goApi: 'API' }
+const ZIP_FUNCTIONS = { api: 'API' }
 
 /**
  * Each zip function runs the zip its commit built: the version live names is an arm64 zip on the OS-only runtime
@@ -372,9 +372,9 @@ function verifyIngress(expected, evidence) {
       /^arn:aws[a-z-]*:wafv2:us-east-1:\d{12}:global\/webacl\/[^/]+\/[^/]+$/.test(webAclArn ?? ''),
     'Invalid ingress expectation'
   )
-  const url = evidence.goApiUrl
+  const url = evidence.apiUrl
   requireValue(
-    url?.FunctionArn === expected.goApi.aliasArn &&
+    url?.FunctionArn === expected.api.aliasArn &&
       url.AuthType === 'AWS_IAM' &&
       url.InvokeMode === 'RESPONSE_STREAM' &&
       /^https:\/\/[a-z0-9]+\.lambda-url\.[a-z0-9-]+\.on\.aws\/$/.test(url.FunctionUrl ?? ''),
@@ -411,7 +411,7 @@ function verifyIngress(expected, evidence) {
   )
   const distributionArn = `arn:aws:cloudfront::${expected.account}:distribution/${distributionId}`
   const grants =
-    document(evidence.goApiLambdaPolicy?.Policy)?.Statement?.filter(
+    document(evidence.apiLambdaPolicy?.Policy)?.Statement?.filter(
       (statement) => statement.Effect === 'Allow'
     ) ?? []
   const granted = (action, condition) =>
@@ -419,7 +419,7 @@ function verifyIngress(expected, evidence) {
       (statement) =>
         statement.Action === action &&
         statement.Principal?.Service === 'cloudfront.amazonaws.com' &&
-        statement.Resource === expected.goApi.aliasArn &&
+        statement.Resource === expected.api.aliasArn &&
         statement.Condition?.ArnLike?.['AWS:SourceArn'] === distributionArn &&
         condition(statement.Condition)
     )
@@ -646,7 +646,7 @@ function verifyRetainedData(expected, evidence) {
  * generated command is evaluated or executed. The conductor-end rule's targets are read by the name that the
  * rules invoking the conductor step answer, so that command is listed once `observed` holds their answer
  * (`conductorStepRuleNames`), and the API origin's access control by the ID the distribution and the alias URL
- * answer (`distribution`, `goApiUrl`): run the listed commands, then list again with what they answered.
+ * answer (`distribution`, `apiUrl`): run the listed commands, then list again with what they answered.
  */
 export function operatorCommands(expected, observed = {}) {
   const commands = []
@@ -666,10 +666,10 @@ export function operatorCommands(expected, observed = {}) {
       target.version,
     ])
   }
-  const goFunctionArn = expected.goApi.aliasArn.slice(0, expected.goApi.aliasArn.lastIndexOf(':'))
-  add('goApiLambdaPolicy.json', 'lambda', 'get-policy', [
+  const apiFunctionArn = expected.api.aliasArn.slice(0, expected.api.aliasArn.lastIndexOf(':'))
+  add('apiLambdaPolicy.json', 'lambda', 'get-policy', [
     '--function-name',
-    goFunctionArn,
+    apiFunctionArn,
     '--qualifier',
     'live',
   ])
@@ -707,9 +707,9 @@ export function operatorCommands(expected, observed = {}) {
       `imageTag=${image.sourceCommit}`,
     ])
   }
-  add('goApiUrl.json', 'lambda', 'get-function-url-config', [
+  add('apiUrl.json', 'lambda', 'get-function-url-config', [
     '--function-name',
-    goFunctionArn,
+    apiFunctionArn,
     '--qualifier',
     'live',
   ])
@@ -723,7 +723,7 @@ export function operatorCommands(expected, observed = {}) {
     '--id',
     expected.ingress.distributionId,
   ])
-  const access = apiOrigin(observed?.distribution, observed?.goApiUrl?.FunctionUrl)?.OriginAccessControlId
+  const access = apiOrigin(observed?.distribution, observed?.apiUrl?.FunctionUrl)?.OriginAccessControlId
   if (access) global('apiOriginAccess.json', 'cloudfront', 'get-origin-access-control', ['--id', access])
   const [webAclName, webAclId] = expected.ingress.webAclArn.split('/').slice(-2)
   global('waf.json', 'wafv2', 'get-web-acl', [

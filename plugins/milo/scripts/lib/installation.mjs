@@ -86,7 +86,7 @@ export function deployedCommits(parameters) {
   return {
     worker: parameters.WorkerSourceCommit ?? null,
     runtime: parameters.RuntimeSourceCommit ?? null,
-    'go-api': parameters.GoApiSourceCommit ?? null,
+    api: parameters.ApiSourceCommit ?? null,
     'deploy-steps': parameters.DeployStepsSourceCommit ?? null,
     configuration: parameters.ConfigurationSourceCommit ?? null,
   }

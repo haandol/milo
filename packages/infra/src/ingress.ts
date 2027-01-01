@@ -20,7 +20,7 @@ export function ingress(
 ) {
   // The URL of the `live` alias, so a release moves it with the alias. It streams: the API answers in the
   // HTTP integration response stream format, which only a response-streaming invocation carries.
-  const url = new lambda.CfnUrl(stack, 'GoApiUrl', {
+  const url = new lambda.CfnUrl(stack, 'ApiUrl', {
     targetFunctionArn: api.resource.ref,
     qualifier: LIVE_QUALIFIER,
     authType: lambda.FunctionUrlAuthType.AWS_IAM,
@@ -96,7 +96,7 @@ export function ingress(
       sourceArn: distribution.distributionArn,
       ...extra,
     })
-  invoke('CloudFrontInvokeGoApiUrl', 'lambda:InvokeFunctionUrl', { functionUrlAuthType: 'AWS_IAM' })
-  invoke('CloudFrontInvokeGoApi', 'lambda:InvokeFunction', { invokedViaFunctionUrl: true })
+  invoke('CloudFrontInvokeApiUrl', 'lambda:InvokeFunctionUrl', { functionUrlAuthType: 'AWS_IAM' })
+  invoke('CloudFrontInvokeApi', 'lambda:InvokeFunction', { invokedViaFunctionUrl: true })
   return { distribution, url, publicUrl: `https://${distribution.distributionDomainName}` }
 }
